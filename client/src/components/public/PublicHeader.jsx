@@ -1,0 +1,206 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { ArrowUpRight, X } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import "../../styles/public-header.css";
+
+const navItems = [
+  { label: "Home", path: "/" },
+  { label: "Services", path: "/services" },
+  { label: "About", path: "/about" },
+  { label: "Contact", path: "/contact" },
+];
+
+const PublicHeader = () => {
+  const { pathname } = useLocation();
+  const reduceMotion = useReducedMotion();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const headerRef = useRef(null);
+  const dialogRef = useRef(null);
+  const triggerRef = useRef(null);
+  const closeRef = useRef(null);
+  const exitAnimation = useRef(null);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    const update = () => {
+      header.dataset.scrolled = String(window.scrollY > 20);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
+  // A native modal supplies focus containment and an inert page behind the menu.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const root = document.documentElement;
+    const body = document.body;
+    const previous = {
+      rootOverflow: root.style.overflow,
+      bodyOverflow: body.style.overflow,
+      bodyPadding: body.style.paddingRight,
+    };
+    const gutter = Math.max(0, window.innerWidth - root.clientWidth);
+    if (gutter) {
+      body.style.paddingRight = `${parseFloat(getComputedStyle(body).paddingRight) + gutter}px`;
+    }
+    root.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = previous.rootOverflow;
+      body.style.overflow = previous.bodyOverflow;
+      body.style.paddingRight = previous.bodyPadding;
+    };
+  }, [isMenuOpen]);
+
+  // Close after history/programmatic navigation too, not just a menu-link click.
+  useEffect(() => {
+    dialogRef.current?.close();
+  }, [pathname]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 960px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) dialogRef.current?.close();
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      exitAnimation.current?.cancel();
+    };
+  }, []);
+
+  const openMenu = () => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    exitAnimation.current?.cancel();
+    dialog.showModal();
+    setIsMenuOpen(true);
+    closeRef.current?.focus({ preventScroll: true });
+  };
+
+  const closeMenu = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (!dialog?.open || exitAnimation.current?.playState === "running") return;
+    if (reduceMotion || !dialog.animate) {
+      dialog.close();
+      return;
+    }
+    const animation = dialog.animate(
+      [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-8px)" }],
+      { duration: 150, easing: "ease-in", fill: "forwards" },
+    );
+    exitAnimation.current = animation;
+    animation.finished.then(() => {
+      if (dialog.open) dialog.close();
+      animation.cancel();
+    }).catch(() => {});
+  }, [reduceMotion]);
+
+  const handleClosed = () => {
+    exitAnimation.current?.cancel();
+    setIsMenuOpen(false);
+    // Resizing to desktop hides the trigger; do not focus a hidden element.
+    if (!window.matchMedia("(min-width: 960px)").matches) {
+      triggerRef.current?.focus({ preventScroll: true });
+    }
+  };
+
+  const tiltLogin = (event) => {
+    if (reduceMotion || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const link = event.currentTarget;
+    const rect = link.getBoundingClientRect();
+    link.style.setProperty("--gv-tilt-x", `${-(event.clientY - rect.top - rect.height / 2) / rect.height * 4}deg`);
+    link.style.setProperty("--gv-tilt-y", `${(event.clientX - rect.left - rect.width / 2) / rect.width * 4}deg`);
+  };
+
+  const resetTilt = (event) => {
+    event.currentTarget.style.removeProperty("--gv-tilt-x");
+    event.currentTarget.style.removeProperty("--gv-tilt-y");
+  };
+
+  const mobileMenu = (
+    <dialog
+      id="gv-public-menu"
+      ref={dialogRef}
+      className="gv-navigation-dialog"
+      aria-labelledby="gv-menu-title"
+      onClose={handleClosed}
+      onCancel={(event) => { event.preventDefault(); closeMenu(); }}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const controls = Array.from(event.currentTarget.querySelectorAll("a[href], button:not([disabled])"));
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault(); last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault(); first?.focus();
+        }
+      }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeMenu();
+      }}
+    >
+      <div className="gv-menu-top">
+        <Link to="/" className="gv-header-brand" aria-label="Glow Ventures home" onClick={closeMenu}>
+          <img src="/Logo.png" alt="Glow Ventures" width="866" height="288" />
+        </Link>
+        <button ref={closeRef} type="button" className="gv-menu-close" onClick={closeMenu} aria-label="Close menu"><X size={19} strokeWidth={1.6} aria-hidden="true" /></button>
+      </div>
+      <div className="gv-menu-content">
+        <p id="gv-menu-title" className="gv-menu-eyebrow">Explore Glow Ventures</p>
+        <nav aria-label="Mobile navigation">
+          {navItems.map((item, index) => (
+            <NavLink key={item.path} to={item.path} end={item.path === "/"} onClick={closeMenu} className="gv-mobile-link">
+              <span className="gv-menu-number" aria-hidden="true">0{index + 1}</span>
+              <span>{item.label}</span>
+              <ArrowUpRight size={22} strokeWidth={1.4} aria-hidden="true" />
+            </NavLink>
+          ))}
+        </nav>
+        <div className="gv-menu-bottom">
+          <Link className="gv-header-login gv-menu-login" to="/login" onClick={closeMenu}><span>Login</span><ArrowUpRight size={17} strokeWidth={1.7} aria-hidden="true" /></Link>
+        </div>
+      </div>
+    </dialog>
+  );
+
+  return (
+    <>
+      <header ref={headerRef} className="gv-header" data-scrolled="false">
+        <div className="gv-header-inner">
+          <Link className="gv-header-brand" to="/" aria-label="Glow Ventures home">
+            <img src="/Logo.png" alt="Glow Ventures" width="866" height="288" />
+          </Link>
+          <nav className="gv-header-nav" aria-label="Primary navigation">
+            {navItems.map((item) => (
+              <NavLink key={item.path} to={item.path} end={item.path === "/"} className="gv-header-link">
+                {({ isActive }) => <>
+                  {isActive && <motion.span className="gv-nav-active" layoutId="gv-header-active" initial={false} transition={{ duration: reduceMotion ? 0 : .25, ease: [.22, 1, .36, 1] }} aria-hidden="true" />}
+                  <span className="gv-nav-dot" aria-hidden="true" />
+                  <span className="gv-nav-label">{item.label}</span>
+                </>}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="gv-header-actions">
+            <Link to="/login" className="gv-header-login" onPointerMove={tiltLogin} onPointerLeave={resetTilt} onBlur={resetTilt}>
+              <span>Login</span><ArrowUpRight size={16} strokeWidth={1.7} aria-hidden="true" />
+            </Link>
+            <button ref={triggerRef} type="button" className="gv-menu-trigger" aria-label="Open menu" aria-expanded={isMenuOpen} aria-controls="gv-public-menu" onClick={openMenu}>
+              <span>Menu</span><span className="gv-menu-lines" aria-hidden="true"><i /><i /></span>
+            </button>
+          </div>
+        </div>
+      </header>
+      {createPortal(mobileMenu, document.body)}
+    </>
+  );
+};
+
+export default PublicHeader;

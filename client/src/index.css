@@ -1,0 +1,874 @@
+@import "tailwindcss";
+
+/* =========================================================
+   GLOBAL RESET
+========================================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+
+  background: #f7f7f8;
+  color: #18181b;
+
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* =========================================================
+   FORM ELEMENTS
+========================================================= */
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* All refresh actions share the same hover motion; loading spinners stay active. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :where(button, a) .lucide-refresh-cw {
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :where(button, a):hover:not(:disabled):not([aria-disabled="true"]) .lucide-refresh-cw:not(.animate-spin) {
+    transform: rotate(180deg);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .public-page .heading-cursor-enabled,
+  .public-page .heading-cursor-enabled * {
+    cursor: none;
+  }
+
+  .heading-cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    display: block;
+    width: 52px;
+    height: 52px;
+    pointer-events: none;
+    will-change: transform, opacity;
+    mix-blend-mode: difference;
+  }
+
+  .heading-cursor__surface {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgb(255 255 255 / 92%);
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 2px 18px rgb(0 0 0 / 30%);
+    -webkit-backdrop-filter: invert(1) contrast(8);
+    backdrop-filter: invert(1) contrast(8);
+    transform: translate(-50%, -50%);
+  }
+
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .public-page .public-parallax-layer {
+    transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .public-page .public-parallax-strong {
+    transform: translate3d(
+      var(--public-parallax-x-strong, 0px),
+      var(--public-parallax-y-strong, 0px),
+      0
+    );
+  }
+
+  .public-page .public-parallax-medium {
+    transform: translate3d(
+      var(--public-parallax-x-medium, 0px),
+      var(--public-parallax-y-medium, 0px),
+      0
+    );
+  }
+
+  .public-page .public-parallax-subtle {
+    transform: translate3d(
+      var(--public-parallax-x-subtle, 0px),
+      var(--public-parallax-y-subtle, 0px),
+      0
+    );
+  }
+
+  .public-page .public-service-nav-link {
+    position: relative;
+  }
+
+  .public-page .public-service-nav-link::after {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: rgb(24 24 27 / 50%);
+    content: "";
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .public-page .public-service-nav-link:hover::after,
+  .public-page .public-service-nav-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .public-page .public-service-row::after {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: rgb(24 24 27 / 25%);
+    content: "";
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .public-page .public-service-row:hover::after {
+    transform: scaleX(1);
+  }
+
+  .public-page .public-service-row__title,
+  .public-page .public-service-row__price,
+  .public-page .public-process-row__title,
+  .public-page .public-process-row__description {
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .public-page .public-service-row:hover .public-service-row__title,
+  .public-page .public-service-row:hover .public-service-row__price,
+  .public-page .public-process-row:hover .public-process-row__title,
+  .public-page .public-process-row:hover .public-process-row__description {
+    transform: translateX(4px);
+  }
+
+  .public-page .public-process-row__number {
+    transition: color 300ms ease;
+  }
+
+  .public-page .public-process-row:hover .public-process-row__number {
+    color: #71717a;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heading-cursor {
+    display: none;
+  }
+
+}
+
+input,
+textarea,
+select {
+  color: #18181b;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #a1a1aa;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+
+/* =========================================================
+   LINKS
+========================================================= */
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* =========================================================
+   GLOBAL TEXT SELECTION
+========================================================= */
+
+::selection {
+  background: #e4e4e7;
+  color: #18181b;
+}
+
+::-moz-selection {
+  background: #e4e4e7;
+  color: #18181b;
+}
+
+/* =========================================================
+   GLOBAL SCROLLBAR
+========================================================= */
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #c4c4c7 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c4c4c7;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+
+/* =========================================================
+   CUSTOM SELECT SCROLLBAR
+========================================================= */
+
+.custom-select-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
+}
+
+.custom-select-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.custom-select-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-select-scroll::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 999px;
+}
+
+.custom-select-scroll::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+
+.order-summary-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+}
+
+.order-summary-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.order-summary-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.order-summary-scroll::-webkit-scrollbar-thumb {
+  min-height: 28px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  background-clip: padding-box;
+}
+
+.order-summary-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.42);
+  background-clip: padding-box;
+}
+
+/* =========================================================
+   SHARED LIGHT THEME VARIABLES
+========================================================= */
+
+:root {
+  --color-page: #f7f7f8;
+
+  --color-surface: #ffffff;
+  --color-surface-soft: #fafafa;
+  --color-surface-muted: #f4f4f5;
+  --color-surface-hover: #f8f8f8;
+
+  --color-border: #e5e7eb;
+  --color-border-soft: #ededee;
+  --color-border-strong: #d4d4d8;
+
+  --color-text-primary: #18181b;
+  --color-text-secondary: #3f3f46;
+  --color-text-body: #52525b;
+  --color-text-muted: #71717a;
+  --color-text-subtle: #a1a1aa;
+
+  --color-success: #15803d;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+
+  --color-warning: #a16207;
+  --color-warning-bg: #fefce8;
+  --color-warning-border: #fde68a;
+
+  --color-danger: #dc2626;
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #fecaca;
+
+  --color-info: #2563eb;
+  --color-info-bg: #eff6ff;
+  --color-info-border: #bfdbfe;
+
+  --shadow-card:
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 8px 30px rgba(0, 0, 0, 0.04);
+
+  --shadow-card-hover:
+    0 4px 6px rgba(0, 0, 0, 0.03),
+    0 14px 40px rgba(0, 0, 0, 0.07);
+
+  --shadow-dropdown:
+    0 10px 30px rgba(0, 0, 0, 0.10),
+    0 2px 8px rgba(0, 0, 0, 0.05);
+
+  --transition-fast: 150ms ease;
+  --transition-normal: 220ms ease;
+  --transition-slow: 320ms ease;
+}
+
+/* =========================================================
+   PUBLIC WEBSITE DESIGN TOKENS
+========================================================= */
+
+:root {
+  --public-max-width: 1400px;
+  --public-content-width: 1280px;
+
+  --public-radius-sm: 12px;
+  --public-radius-md: 18px;
+  --public-radius-lg: 24px;
+  --public-radius-xl: 32px;
+
+  --public-section-space: 7rem;
+
+  --public-motion-fast: 180ms;
+  --public-motion-base: 320ms;
+  --public-motion-slow: 600ms;
+
+  --public-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.public-container {
+  width: 100%;
+  max-width: var(--public-max-width);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 640px) {
+  .public-container {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .public-container {
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 1536px) {
+  .public-container {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Premium ambient glow */
+
+.public-ambient-glow {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.18;
+  transform: translateZ(0);
+}
+
+/* Subtle glass surface */
+
+.public-glass {
+  border: 1px solid rgba(229, 231, 235, 0.8);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* Premium gradient border */
+
+.public-gradient-border {
+  position: relative;
+  isolation: isolate;
+}
+
+.public-gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+
+  background: linear-gradient(
+    135deg,
+    rgba(63, 63, 70, 0.24),
+    rgba(161, 161, 170, 0.18),
+    rgba(39, 39, 42, 0.24)
+  );
+
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+/* Prevent accidental horizontal overflow from effects */
+
+.public-page {
+  width: 100%;
+  overflow-x: clip;
+}
+
+@supports not (overflow: clip) {
+  .public-page {
+    overflow-x: hidden;
+  }
+}
+
+
+/* =========================================================
+   SHARED LIGHT SURFACES
+========================================================= */
+
+.light-surface {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+.light-surface-soft {
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border-soft);
+}
+
+.light-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+
+  transition:
+    transform var(--transition-normal),
+    box-shadow var(--transition-normal),
+    border-color var(--transition-normal);
+}
+
+.light-card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* =========================================================
+   SMOOTH INTERACTIONS
+========================================================= */
+
+button:not(:disabled),
+a {
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+input,
+textarea,
+select {
+  transition:
+    border-color var(--transition-normal),
+    background-color var(--transition-normal),
+    box-shadow var(--transition-normal);
+}
+
+/* =========================================================
+   FOCUS RING
+========================================================= */
+
+.focus-ring:focus-visible {
+  outline: 2px solid rgba(24, 24, 27, 0.18);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   PAGE ENTER ANIMATION
+========================================================= */
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: pageEnter 320ms ease-out both;
+}
+
+/* =========================================================
+   FADE UP ANIMATION
+========================================================= */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 360ms ease-out both;
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 640px) {
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+}
+
+/* =========================================================
+   PUBLIC HERO / DECORATIVE PERFORMANCE
+========================================================= */
+
+.public-page .will-change-transform {
+  will-change: transform;
+}
+
+.public-page img {
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .public-page *,
+  .public-page *::before,
+  .public-page *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   PUBLIC BUTTON SYSTEM
+========================================================= */
+
+.public-button {
+  --button-bg: #334155;
+  --button-text: #fff;
+  --button-border: #334155;
+  --button-hover-bg: #1e293b;
+  --button-hover-border: #1e293b;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  max-width: 100%;
+  border: 1px solid var(--button-border);
+  border-radius: 9999px;
+  background: var(--button-bg);
+  color: var(--button-text);
+  padding: 0.75rem 1.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  box-shadow: 0 2px 4px rgb(15 23 42 / 0.05);
+}
+.public-button__content { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.public-button__icon { display: inline-flex; flex: 0 0 auto; transition: transform 175ms ease; }
+.public-button--secondary {
+  --button-bg: #fff;
+  --button-text: #334155;
+  --button-border: #e2e8f0;
+  --button-hover-bg: #f8fafc;
+  --button-hover-border: #cbd5e1;
+}
+.public-button--outline {
+  --button-bg: transparent;
+  --button-text: #334155;
+  --button-border: #cbd5e1;
+  --button-hover-bg: #f1f5f9;
+  --button-hover-border: #94a3b8;
+}
+.public-button--ghost {
+  --button-bg: transparent;
+  --button-text: #475569;
+  --button-border: transparent;
+  --button-hover-bg: #f1f5f9;
+  --button-hover-border: transparent;
+  --action-hover-shadow: none;
+  --action-lift: 0px;
+  --action-pressed-shadow: none;
+  box-shadow: none;
+}
+.public-button--destructive {
+  --button-bg: #fef2f2;
+  --button-text: #b91c1c;
+  --button-border: #fecaca;
+  --button-hover-bg: #fee2e2;
+  --button-hover-border: #fca5a5;
+  --action-hover-shadow: 0 3px 8px rgb(185 28 28 / 0.08);
+}
+.public-button:disabled, .public-button[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
+@media (min-width: 640px) {
+  .public-button { min-height: 50px; padding-inline: 1.5rem; }
+}
+
+/* Shared action motion is opt-in: navigation rows, selects and accordions keep
+   their existing behavior. Transform leaves positioned icon offsets intact. */
+:is(.dashboard-ui .dashboard-action, .public-button, .button-action) {
+  transition: transform 175ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 175ms ease, border-color 175ms ease,
+    color 175ms ease, box-shadow 175ms ease;
+  transform: none;
+  scale: 1;
+}
+.button-action--ghost { --action-lift: 0px; --action-hover-shadow: none; --action-pressed-shadow: none; }
+.button-action--icon { --action-lift: -1px; --action-hover-shadow: 0 2px 5px rgb(15 23 42 / 0.06); }
+:is(.dashboard-ui .dashboard-action, .public-button, .button-action):focus-visible {
+  outline: 2px solid #64748b;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .public-button:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--button-hover-bg);
+    border-color: var(--button-hover-border);
+  }
+  :is(.dashboard-ui .dashboard-action, .public-button, .button-action):hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(var(--action-lift, -2px));
+    box-shadow: var(--action-hover-shadow, 0 4px 10px rgb(15 23 42 / 0.09));
+  }
+  .public-button:hover:not(:disabled):not([aria-disabled="true"]) .public-button__icon { transform: translateX(2px); }
+}
+:is(.dashboard-ui .dashboard-action, .public-button, .button-action):active:not(:disabled):not([aria-disabled="true"]) {
+  transform: none;
+  box-shadow: var(--action-pressed-shadow, 0 1px 3px rgb(15 23 42 / 0.06));
+}
+:is(.dashboard-ui .dashboard-action, .public-button, .button-action):is(:disabled, [aria-disabled="true"]) {
+  transform: none;
+  box-shadow: none;
+  transition: none;
+}
+.public-button:active:not(:disabled):not([aria-disabled="true"]) .public-button__icon { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.dashboard-ui .dashboard-action, .public-button, .button-action),
+  :is(.dashboard-ui .dashboard-action, .public-button, .button-action) * { transition: none !important; }
+  :is(.dashboard-ui .dashboard-action, .public-button, .button-action):is(:hover, :active),
+  .public-button:is(:hover, :active) .public-button__icon { transform: none !important; }
+}
+
+/* =========================================================
+   GRADIENT TEXT
+========================================================= */
+
+.gradient-text {
+  display: inline-block;
+  vertical-align: baseline;
+
+  /*
+    Give the gradient glyphs enough vertical room.
+    This prevents descenders from being visually clipped
+    when the parent heading uses tight line-height.
+  */
+  line-height: 1.3;
+
+  -webkit-background-clip: text;
+  background-clip: text;
+
+  -webkit-text-fill-color: transparent;
+
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+
+  position: relative;
+}
+
+/* =========================================================
+   PUBLIC HEADING TEXT SELECTION
+========================================================= */
+
+.public-page h1::selection,
+.public-page h1 *::selection,
+.public-page h2::selection,
+.public-page h2 *::selection {
+  background: transparent;
+  color: currentColor;
+}
+
+.public-page h1::-moz-selection,
+.public-page h1 *::-moz-selection,
+.public-page h2::-moz-selection,
+.public-page h2 *::-moz-selection {
+  background: transparent;
+  color: currentColor;
+}
+
+.public-page h1 .gradient-text[data-gradient-variant="dark"]::selection,
+.public-page h2 .gradient-text[data-gradient-variant="dark"]::selection {
+  color: #52525b;
+  -webkit-text-fill-color: #52525b;
+}
+
+.public-page h1 .gradient-text[data-gradient-variant="dark"]::-moz-selection,
+.public-page h2 .gradient-text[data-gradient-variant="dark"]::-moz-selection {
+  color: #52525b;
+  -webkit-text-fill-color: #52525b;
+}
+
+.public-page h1 .gradient-text[data-gradient-variant="light"]::selection,
+.public-page h2 .gradient-text[data-gradient-variant="light"]::selection {
+  color: #f4f4f5;
+  -webkit-text-fill-color: #f4f4f5;
+}
+
+.public-page h1 .gradient-text[data-gradient-variant="light"]::-moz-selection,
+.public-page h2 .gradient-text[data-gradient-variant="light"]::-moz-selection {
+  color: #f4f4f5;
+  -webkit-text-fill-color: #f4f4f5;
+}
+/* =========================================================
+   PUBLIC HERO HEADING
+========================================================= */
+
+.public-page h1 {
+  text-wrap: balance;
+  letter-spacing: -0.05em;
+}
+
+.public-page h2 {
+  letter-spacing: -0.05em;
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient-text {
+    transition: none;
+  }
+}
+
+button,
+a {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+#order-coupon-code {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+}
+
+/* Shared form states follow Login; native choice, file and hidden controls retain their behavior. */
+:root { --control-border: #e4e4e7; --control-hover-border: #d4d4d8; --control-focus-border: #a1a1aa; --control-focus-shadow: 0 0 0 4px rgb(24 24 27 / 0.04); }
+:is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="submit"]):not([type="button"]):not(.sr-only):not(#order-coupon-code), textarea, select, .custom-select-trigger) {
+  border-color: var(--control-border);
+  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+:is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not(.sr-only):not(#order-coupon-code), textarea, select, .custom-select-trigger):not(:disabled):hover { border-color: var(--control-hover-border); }
+:is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not(.sr-only):not(#order-coupon-code), textarea, select, .custom-select-trigger):not(:disabled):focus {
+  border-color: var(--control-focus-border); background-color: #fff; outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--control-focus-shadow);
+}
+:is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), textarea, select, .custom-select-trigger):is([aria-invalid="true"], :user-invalid) { border-color: #b91c1c; }
+:is(.dashboard-ui, .public-page, .app-modal) :is(input, textarea, select, .custom-select-trigger):is([aria-invalid="true"], :user-invalid):focus { box-shadow: 0 0 0 4px rgb(185 28 28 / 0.08); }
+:is(.dashboard-ui, .public-page, .app-modal) :is(input, textarea, select, .custom-select-trigger):focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
+:is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), textarea, select, .custom-select-trigger):disabled { cursor: not-allowed; opacity: 0.6; box-shadow: none; }
+@media (forced-colors: active) {
+  :is(.dashboard-ui, .public-page, .app-modal) :is(input, textarea, select, .custom-select-trigger):focus { outline: 2px solid Highlight; }
+}

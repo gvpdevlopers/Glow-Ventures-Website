@@ -1,0 +1,224 @@
+const express = require("express");
+
+const {
+  getPaymentPricing,
+  getCouponQuote,
+  getOrderQuote,
+  createOrder,
+  getMyOrders,
+  getLatestMyOrder,
+  getOrderById,
+  getAdminOrders,
+  getAdminOrderById,
+  getStaffOrders,
+  getStaffOrderById,
+  updateServiceProgress,
+  updateServiceDelivery,
+  updateDeliverable,
+  updateOrderStatus,
+  updatePaymentStatus,
+  updateDeliveryLink,
+  updateInvoice,
+  updateAdminNotes,
+  getAdminCodOrders,
+} = require("../controllers/orderController");
+
+const protect = require("../middleware/auth");
+const adminOnly = require("../middleware/admin");
+const orderStaff = require("../middleware/orderStaff");
+
+const router = express.Router();
+const { archiveOrder, restoreOrder } = require("../controllers/orderArchiveController");
+router.delete("/admin/:id", protect, adminOnly, archiveOrder);
+router.post("/admin/:id/restore", protect, adminOnly, restoreOrder);
+const adCredit = require("../controllers/adCreditController");
+router.get("/ad-credit", protect, adCredit.getMyAdCredit);
+router.get("/admin/:id/ad-credit", protect, adminOnly, adCredit.getOrderAdCredit);
+router.post("/admin/:id/ad-credit", protect, adminOnly, adCredit.issueAdCredit);
+router.get("/staff/:id/ad-credit", protect, orderStaff, adCredit.getOrderAdCredit);
+router.post("/staff/:id/ad-credit", protect, orderStaff, adCredit.issueAdCredit);
+router.post("/admin/:id/ad-credit/apply", protect, adminOnly, adCredit.applyOrderCredit);
+router.post("/staff/:id/ad-credit/apply", protect, orderStaff, adCredit.applyOrderCredit);
+
+router.get(
+  "/payment-pricing",
+  protect,
+  getPaymentPricing
+);
+
+router.post(
+  "/coupon-quote",
+  protect,
+  getCouponQuote,
+);
+
+router.post(
+  "/quote",
+  protect,
+  getOrderQuote,
+);
+
+/*
+|--------------------------------------------------------------------------
+| Admin Routes
+|--------------------------------------------------------------------------
+| Keep these BEFORE /:id
+|--------------------------------------------------------------------------
+*/
+
+router.get(
+  "/admin",
+  protect,
+  adminOnly,
+  getAdminOrders
+);
+
+router.get(
+  "/admin/cod",
+  protect,
+  adminOnly,
+  getAdminCodOrders
+);
+
+router.get(
+  "/admin/:id",
+  protect,
+  adminOnly,
+  getAdminOrderById
+);
+
+router.patch(
+  "/admin/:id/items/:itemId/service-progress",
+  protect,
+  adminOnly,
+  updateServiceProgress
+);
+
+router.patch(
+  "/admin/:id/status",
+  protect,
+  adminOnly,
+  updateOrderStatus
+);
+
+router.patch(
+  "/admin/:id/payment-status",
+  protect,
+  adminOnly,
+  updatePaymentStatus
+);
+
+router.patch(
+  "/admin/:id/delivery",
+  protect,
+  adminOnly,
+  updateDeliveryLink
+);
+
+router.patch(
+  "/admin/:id/invoice",
+  protect,
+  adminOnly,
+  updateInvoice
+);
+
+router.patch(
+  "/admin/:id/notes",
+  protect,
+  adminOnly,
+  updateAdminNotes
+);
+
+/*
+|--------------------------------------------------------------------------
+| Employee order operations
+|--------------------------------------------------------------------------
+| Employees can process orders, but cannot access admin notes or COD tools.
+|--------------------------------------------------------------------------
+*/
+
+router.get(
+  "/staff",
+  protect,
+  orderStaff,
+  getStaffOrders
+);
+
+router.get(
+  "/staff/:id",
+  protect,
+  orderStaff,
+  getStaffOrderById
+);
+
+router.patch(
+  "/staff/:id/items/:itemId/service-progress",
+  protect,
+  orderStaff,
+  updateServiceProgress
+);
+
+router.patch(
+  "/staff/:id/status",
+  protect,
+  orderStaff,
+  updateOrderStatus
+);
+
+router.patch(
+  "/staff/:id/payment-status",
+  protect,
+  orderStaff,
+  updatePaymentStatus
+);
+
+router.patch(
+  "/staff/:id/delivery",
+  protect,
+  orderStaff,
+  updateDeliveryLink
+);
+
+router.patch(
+  "/staff/:id/invoice",
+  protect,
+  orderStaff,
+  updateInvoice
+);
+
+router.patch("/admin/:id/items/:itemId/deliverables/:deliverableKey", protect, adminOnly, updateDeliverable);
+router.patch("/staff/:id/items/:itemId/deliverables/:deliverableKey", protect, orderStaff, updateDeliverable);
+router.patch("/admin/:id/items/:itemId/delivery", protect, adminOnly, updateServiceDelivery);
+router.patch("/staff/:id/items/:itemId/delivery", protect, orderStaff, updateServiceDelivery);
+
+/*
+|--------------------------------------------------------------------------
+| Client Routes
+|--------------------------------------------------------------------------
+*/
+
+router.get(
+  "/",
+  protect,
+  getMyOrders
+);
+
+router.get(
+  "/latest",
+  protect,
+  getLatestMyOrder
+);
+
+router.get(
+  "/:id",
+  protect,
+  getOrderById
+);
+
+router.post(
+  "/",
+  protect,
+  createOrder
+);
+
+module.exports = router;

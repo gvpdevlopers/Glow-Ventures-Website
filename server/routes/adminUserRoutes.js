@@ -1,0 +1,45 @@
+const express = require("express");
+
+const {
+  createAdminUser,
+  updateServiceAccess,
+  updateMonthEndPermission,
+  getAdminUsers,
+  getAdminUserById,
+  updateUserStatus,
+  deleteAdminUser,
+  resetAdminUserPassword,
+  getAdminUserOrders,
+} = require("../controllers/adminUserController");
+
+const protect = require("../middleware/auth");
+const adminOnly = require("../middleware/admin");
+
+const router = express.Router();
+
+router.use(protect, adminOnly);
+
+// Create user
+router.post("/", createAdminUser);
+
+// Get all users
+router.get("/", getAdminUsers);
+
+// Get single user
+router.get("/:id", getAdminUserById);
+
+router.patch("/:id/service-access", updateServiceAccess);
+
+router.patch("/:id/payment-permissions", updateMonthEndPermission);
+
+// Update user status
+router.patch("/:id/status", updateUserStatus);
+
+// Reset password and delete account
+router.patch("/:id/password", resetAdminUserPassword);
+router.delete("/:id", deleteAdminUser);
+
+// Get user's orders
+router.get("/:id/orders", getAdminUserOrders);
+
+module.exports = router;
