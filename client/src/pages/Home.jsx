@@ -1,16 +1,15 @@
 import HeroSection from "../components/public/home/HeroSection";
-import IntroSection from "../components/public/home/IntroSection";
-import ServicesSection from "../components/public/home/ServicesSection";
-import HowItWorksSection from "../components/public/home/HowItWorksSection";
-import FinalCTA from "../components/public/home/FinalCTA";
+import GlowWaySection from "../components/public/home/GlowWaySection";
+import ClientsSection from "../components/public/home/ClientsSection";
+
+import HomeEditorial from "../components/public/home/HomeEditorial";
 
 const Home = () => (
   <>
     <HeroSection />
-    <IntroSection />
-    <ServicesSection />
-    <HowItWorksSection />
-    <FinalCTA />
+    <GlowWaySection />
+    <ClientsSection />
+    <HomeEditorial />
   </>
 );
 

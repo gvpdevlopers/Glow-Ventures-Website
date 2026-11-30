@@ -7,7 +7,12 @@
     "dev": "vite",
     "build": "vite build --configLoader native",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:public": "vite --mode public",
+    "build:public": "vite build --configLoader native --mode public",
+    "preview:public": "vite preview --mode public",
+    "build:dashboard": "vite build --configLoader native --mode dashboard",
+    "preview:dashboard": "vite preview --mode dashboard"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -18,7 +23,8 @@
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2",
     "sonner": "^2.0.8",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.3",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

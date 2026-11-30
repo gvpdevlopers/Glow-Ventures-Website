@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import AccountLink from "./AccountLink";
 import { ArrowUpRight } from "lucide-react";
 
 const PublicButton = ({
@@ -38,9 +38,9 @@ const PublicButton = ({
   if (to) {
     return (
       <span className={`inline-flex max-w-full ${wrapperClassName}`}>
-        <Link to={to} className={classes} {...props}>
+        <AccountLink to={to} className={classes} {...props}>
           {content}
-        </Link>
+        </AccountLink>
       </span>
     );
   }

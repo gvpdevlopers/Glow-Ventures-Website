@@ -1,0 +1,42 @@
+/* A single, scroll-led brand statement. All effects stay within this section. */
+.gv-glow-way { position: relative; height: 185svh; background: #141619; color: #f5f4ee; --gw-progress: 1; }
+.gv-glow-way-stage { position: sticky; top: 0; min-height: 100svh; display: flex; align-items: center; overflow: clip; }
+.gv-glow-way-inner { width: 100%; max-width: 1440px; margin: auto; padding: 100px clamp(24px, 6vw, 88px) 48px; }
+.gv-glow-way-eyebrow { display: flex; align-items: center; gap: 12px; margin: 0 0 30px; color: #b8bbc1; font-size: 11px; line-height: 1.5; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; }
+.gv-glow-way-eyebrow > span { width: 24px; height: 1px; background: #b8bbc1; }
+.public-page .gv-glow-way-title { margin: 0; color: #85888e; font-size: clamp(64px, 8.8vw, 132px); font-weight: 600; letter-spacing: -.065em; line-height: .98; text-transform: uppercase; }
+.gv-glow-way-line { position: relative; display: block; width: fit-content; padding-block: 3px; }
+.gv-glow-way-fill { position: absolute; inset: 3px 0; color: #f5f4ee; }
+.gv-glow-way-line:last-child .gv-glow-way-fill { color: #c8d4dd; }
+.gv-glow-way-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; margin-top: 42px; }
+.gv-glow-way-bottom p { max-width: 440px; margin: 0; color: #b8bbc1; font-size: 16px; line-height: 1.75; }
+.gv-glow-way-bottom a { display: inline-flex; align-items: center; gap: 28px; flex: none; min-height: 48px; border-bottom: 1px solid #62666e; color: #f5f4ee; font-size: 14px; text-decoration: none; }
+.gv-glow-way-bottom a svg { transition: transform .2s ease; }
+.gv-glow-way-bottom a:hover svg { transform: translate(3px, 3px); }
+.gv-glow-way-bottom a:focus-visible { outline: 2px solid #c8d4dd; outline-offset: 6px; }
+.gv-glow-way-track { height: 1px; margin-top: 38px; background: #35383e; }
+.gv-glow-way-track span { display: block; height: 100%; background: #c8d4dd; transform: scaleX(var(--gw-progress)); transform-origin: left; }
+@media (max-width: 767px) {
+  .gv-glow-way { height: 160svh; }
+  .gv-glow-way-inner { padding-block: 94px 38px; }
+  .public-page .gv-glow-way-title { font-size: clamp(39px, 9.5vw, 72px); letter-spacing: -.06em; line-height: 1.05; }
+  .gv-glow-way-eyebrow { margin-bottom: 34px; font-size: 10px; }
+  .gv-glow-way-bottom { flex-direction: column; align-items: flex-start; gap: 22px; margin-top: 34px; }
+  .gv-glow-way-bottom p { max-width: 360px; font-size: 14px; }
+  .gv-glow-way-track { margin-top: 30px; }
+}
+@media (max-height: 600px), (prefers-reduced-motion: reduce) {
+  .gv-glow-way { height: auto; }
+  .gv-glow-way-stage { position: relative; min-height: auto; }
+  .gv-glow-way-inner { padding-block: 88px 60px; }
+  .gv-glow-way-fill { clip-path: none !important; }
+  .gv-glow-way-track span { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gv-glow-way-bottom a svg { transition: none; }
+}
+
+.public-page #how-it-works { scroll-margin-top: 110px; }
+@media (prefers-reduced-motion: reduce) {
+  html:has(.gv-glow-way) { scroll-behavior: auto; }
+}

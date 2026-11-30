@@ -1,3 +1,4 @@
+import AccountLink from "./AccountLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
@@ -164,7 +165,7 @@ const PublicHeader = () => {
           ))}
         </nav>
         <div className="gv-menu-bottom">
-          <Link className="gv-header-login gv-menu-login" to="/login" onClick={closeMenu}><span>Login</span><ArrowUpRight size={17} strokeWidth={1.7} aria-hidden="true" /></Link>
+          <AccountLink className="gv-header-login gv-menu-login" to="/login" onClick={closeMenu}><span>Login</span><ArrowUpRight size={17} strokeWidth={1.7} aria-hidden="true" /></AccountLink>
         </div>
       </div>
     </dialog>
@@ -189,9 +190,9 @@ const PublicHeader = () => {
             ))}
           </nav>
           <div className="gv-header-actions">
-            <Link to="/login" className="gv-header-login" onPointerMove={tiltLogin} onPointerLeave={resetTilt} onBlur={resetTilt}>
+            <AccountLink to="/login" className="gv-header-login" onPointerMove={tiltLogin} onPointerLeave={resetTilt} onBlur={resetTilt}>
               <span>Login</span><ArrowUpRight size={16} strokeWidth={1.7} aria-hidden="true" />
-            </Link>
+            </AccountLink>
             <button ref={triggerRef} type="button" className="gv-menu-trigger" aria-label="Open menu" aria-expanded={isMenuOpen} aria-controls="gv-public-menu" onClick={openMenu}>
               <span>Menu</span><span className="gv-menu-lines" aria-hidden="true"><i /><i /></span>
             </button>

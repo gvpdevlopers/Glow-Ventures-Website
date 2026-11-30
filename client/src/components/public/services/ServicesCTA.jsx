@@ -1,3 +1,4 @@
+import AccountLink from "../AccountLink";
 
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -50,7 +51,7 @@ const ServicesCTA = () => (
       />
     </Link>
 
-    <Link
+    <AccountLink
       to="/login"
       className="
         group inline-flex min-h-12 items-center justify-center rounded-full
@@ -78,7 +79,7 @@ const ServicesCTA = () => (
       >
         Enter client platform
       </span>
-    </Link>
+    </AccountLink>
   </PublicDarkCTA>
 );
 

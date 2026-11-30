@@ -27,7 +27,7 @@ const steps = [
 ];
 
 const HowItWorksSection = () => (
-  <Section className="bg-white !py-20 sm:!py-28 lg:!py-36">
+  <Section id="how-it-works" className="bg-white !py-20 sm:!py-28 lg:!py-36">
     <div className="mx-auto max-w-6xl">
       <Reveal className="mx-auto max-w-3xl text-center">
         <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-zinc-500 sm:text-xs">

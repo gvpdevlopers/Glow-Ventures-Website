@@ -2,3 +2,8 @@ node_modules/
 .env
 dist/
 .DS_Store
+# Opt-in deployment artifacts and local mode overrides
+dist-public/
+dist-dashboard/
+.env.*
+!.env.public.example

@@ -1,6 +1,6 @@
+import AccountLink from "../components/public/AccountLink";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
-import { Link } from "react-router-dom";
 
 import serviceService from "../services/serviceService";
 import ServicesHero from "../components/public/services/ServicesHero";
@@ -220,7 +220,7 @@ const Services = () => {
                               ? `Starting from ${formatStartingPrice(startingPrice)}`
                               : "Custom pricing"}
                           </p>
-                          <Link
+                          <AccountLink
                             to="/login"
                             className="group mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-zinc-800 transition-colors duration-300 hover:text-zinc-500"
                           >
@@ -230,7 +230,7 @@ const Services = () => {
                               className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                               aria-hidden="true"
                             />
-                          </Link>
+                          </AccountLink>
                         </div>
                       </div>
                       <div className="sm:ml-[76px] lg:ml-[104px]">

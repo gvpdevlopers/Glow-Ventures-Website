@@ -1,5 +1,5 @@
+import AccountLink from "../AccountLink";
 import { ArrowUpRight, Mail, Phone } from "lucide-react";
-import { Link } from "react-router-dom";
 import Reveal from "../Reveal";
 
 const contacts = [
@@ -56,12 +56,12 @@ const ContactInfo = () => (
       </div>
       <p className="mt-5 text-xs text-zinc-500">
         Already a client?{" "}
-        <Link
+        <AccountLink
           to="/login"
           className="font-semibold text-zinc-800 underline decoration-zinc-300 underline-offset-4 transition hover:text-zinc-500"
         >
           Sign in
-        </Link>{" "}
+        </AccountLink>{" "}
         to manage your services and orders.
       </p>
     </div>
