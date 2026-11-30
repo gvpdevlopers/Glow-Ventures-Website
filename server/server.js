@@ -1,7 +1,9 @@
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
-dotenv.config();
+dotenv.config({
+  path: process.env.ENV_FILE || ".env",
+});
 
 const authRoutes = require("./routes/authRoutes");
 const serviceRoutes = require("./routes/serviceRoutes");
@@ -61,10 +63,17 @@ app.use("/api/packages", packageRoutes);
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-  const activateScheduled = () => activateDueScheduledServices().catch((error) => {
-    console.error("Scheduled service activation failed:", error.message);
-  });
-  activateScheduled();
-  setInterval(activateScheduled, 60 * 1000).unref();
+  console.log(`Glow Ventures API running on port ${PORT}`);
+
+  if (process.env.ENABLE_SCHEDULED_ACTIVATION !== "false") {
+    const activateScheduled = () =>
+      activateDueScheduledServices().catch((error) => {
+        console.error("Scheduled service activation failed:", error.message);
+      });
+
+    activateScheduled();
+    setInterval(activateScheduled, 60 * 1000).unref();
+  } else {
+    console.log("Scheduled activation disabled for this instance.");
+  }
 });
