@@ -19,7 +19,7 @@ const HeroSection = () => (
           <ul className="gv-hero-disciplines" aria-label="Our disciplines">
             {disciplines.map((discipline, index) => <li key={discipline} style={{ "--gv-order": index }}>{discipline}</li>)}
           </ul>
-          <p className="gv-hero-description">Glow Ventures runs your marketing and PR, SEO, content and website from one plan, so what people see in your ad matches what they find on your site.</p>
+          <p className="gv-hero-description">From the first impression to the final enquiry, we align every campaign, search result, story and screen around one measurable growth plan.</p>
           <div className="gv-hero-actions">
             <Link className="gv-hero-primary" to="/contact"><span>Book a free consultation</span><ArrowUpRight size={18} strokeWidth={1.7} aria-hidden="true" /></Link>
             <Link className="gv-hero-secondary" to="/services"><span>See our services</span><ArrowUpRight size={17} strokeWidth={1.7} aria-hidden="true" /></Link>

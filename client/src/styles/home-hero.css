@@ -1,5 +1,5 @@
 /* Homepage hero only. Header, other public sections and dashboard rules stay intact. */
-.gv-home-hero { position: relative; isolation: isolate; overflow: clip; background: #f7f7f8; color: #18181b; }
+.gv-home-hero { --gv-accent: #d85f46; position: relative; isolation: isolate; overflow: clip; background: #f7f7f8; color: #18181b; }
 .gv-hero-wrap { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: clamp(24px, 4vw, 56px); }
 .gv-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; gap: 18px; min-height: min(760px, calc(100svh - 148px)); padding-block: 52px 48px; }
 .gv-hero-copy { position: relative; z-index: 2; min-width: 0; }
@@ -9,7 +9,7 @@
 .gv-hero-line { display: block; overflow: hidden; padding-block: 2px; }
 .gv-hero-line > span { display: block; animation: gv-hero-enter 600ms cubic-bezier(.22, 1, .36, 1) both; }
 .gv-hero-line:nth-of-type(2) > span { animation-delay: 65ms; }
-.gv-hero-line:nth-of-type(3) > span { color: #334155; animation-delay: 130ms; }
+.gv-hero-line:nth-of-type(3) > span { color: var(--gv-accent); animation-delay: 130ms; }
 .gv-hero-disciplines { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 0; margin: 27px 0 0; padding: 0; list-style: none; }
 .gv-hero-disciplines li { display: inline-flex; align-items: center; color: #3f3f46; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: nowrap; animation: gv-hero-settle 400ms ease both; animation-delay: calc(200ms + var(--gv-order) * 90ms); }
 .gv-hero-disciplines li + li::before { width: 2px; height: 2px; margin-inline: 12px; border-radius: 50%; background: #71717a; content: ""; }

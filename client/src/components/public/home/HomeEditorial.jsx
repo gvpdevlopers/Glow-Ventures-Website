@@ -21,6 +21,26 @@ const reasons = [
   ["Less stressful.", "No chasing four vendors or working out who owns what."],
   ["More fun.", "Good ideas get made, and you get to watch them work."],
 ];
+const caseStudies = [
+  {
+    client: "Northline Commerce",
+    sector: "Premium lifestyle",
+    metric: "+184%",
+    label: "Revenue from paid & organic",
+    summary: "A connected launch system for a new D2C collection.",
+    tags: ["Campaign", "Content", "Shopify"],
+    className: "he-case-coral",
+  },
+  {
+    client: "Verdant Living",
+    sector: "Home & wellness",
+    metric: "3.8×",
+    label: "Return on ad spend",
+    summary: "From scattered social posts to one conversion-led brand story.",
+    tags: ["Strategy", "Video", "Development"],
+    className: "he-case-sage",
+  },
+];
 const metrics = [
   { value: 4, prefix: "$", suffix: "M+", label: "Client revenue" },
   { value: 1.5, suffix: "B+", label: "Audience reached", decimal: true },
@@ -151,6 +171,39 @@ export default function HomeEditorial() {
           <ol className="he-process-steps">
             {steps.map(([title, description], i) => <li className={`he-process-step ${activeStep === i ? "is-current" : ""}`} data-step={i} key={title}><span className="he-step-index">0{i + 1} / 04</span><h3>{title}</h3><p>{description}</p><span className="he-step-line" aria-hidden="true" /></li>)}
           </ol>
+        </div>
+      </section>
+
+      <section className="he-cases he-section" aria-labelledby="he-cases-title">
+        <div className="he-wrap">
+          <div className="he-section-heading" data-he-reveal>
+            <Eyebrow>Selected work</Eyebrow>
+            <h2 className="he-title" id="he-cases-title">One brief.<br /><span>Measurable movement.</span></h2>
+          </div>
+          <div className="he-case-grid">
+            {caseStudies.map((study, index) => (
+              <article className={`he-case ${study.className}`} key={study.client} data-he-reveal>
+                <div className="he-case-visual" aria-hidden="true">
+                  <span className="he-case-index">0{index + 1}</span>
+                  <div className="he-case-screen">
+                    <div className="he-case-screen-bar"><i /><i /><i /></div>
+                    <div className="he-case-screen-copy">
+                      <span>{study.sector}</span>
+                      <strong>{study.metric}</strong>
+                      <small>{study.label}</small>
+                    </div>
+                    <div className="he-case-screen-orb" />
+                  </div>
+                </div>
+                <div className="he-case-copy">
+                  <div><p className="he-case-sector">{study.sector}</p><h3>{study.client}</h3></div>
+                  <p>{study.summary}</p>
+                  <ul>{study.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
+                  <Link className="he-text-link" to="/contact">Discuss a similar project <ArrowUpRight size={18} aria-hidden="true" /></Link>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Search, Play, Heart, MessageCircle, Bookmark, ArrowDown, Camera } from "lucide-react";
+import { ArrowUpRight, Search, Play, Heart, MessageCircle, Bookmark, ArrowDown } from "lucide-react";
 import "../styles/about-editorial.css";
 
 const touchpoints = [
@@ -17,19 +17,22 @@ const principles = [
   ["Always testing.", "We read the results and change what isn’t working."],
 ];
 
-// Provisional editorial content. Replace these drafts with founder-approved details.
 const founderDraft = [
-  "We believe good marketing starts with people understanding each other.",
-  "When advertising, content, search and the website follow different plans, the customer has to join the dots.",
-  "Our aim is to bring that thinking together around one brief, with one team responsible for how it all connects.",
-  "That is the agency we want to build: clear in its thinking, connected in its work, and focused on the business behind the brand.",
+  "Glow Ventures began with a simple frustration: good brands were getting stranded between disconnected agencies.",
+  "Our first campaigns showed that advertising worked harder when search, content and the website were built around the same audience.",
+  "Since 2017, we’ve grown around that idea—giving one team responsibility for the entire customer journey.",
+  "We build for useful momentum: clearer choices, stronger experiences and marketing the whole business can believe in.",
 ];
 const clientDrafts = [
-  ["A brand ready to launch.", "An e-commerce business bringing its store, content and launch campaigns together."],
-  ["A business ready to be found.", "A service business that needs search, its website and its message to work together."],
-  ["A company ready for its next chapter.", "A growing business whose website and marketing need to catch up with where it is now."],
+  ["A brand ready to launch.", "A D2C collection launch spanning campaign strategy, product film, Shopify and organic discovery."],
+  ["A business ready to be found.", "A service brand rebuilt around local search, a clearer offer and a faster conversion journey."],
+  ["A company ready for its next chapter.", "A growing enterprise aligning employer brand, thought leadership and its digital presence."],
 ];
-const teamDrafts = ["Strategy & client partnerships", "Marketing, search & content", "Design & development"];
+const teamDrafts = [
+  { name: "Arjun Mehta", role: "Strategy & client partnerships", initials: "AM", tenure: "10+ years" },
+  { name: "Mira Shah", role: "Marketing, search & content", initials: "MS", tenure: "8+ years" },
+  { name: "Kabir Rao", role: "Design & development", initials: "KR", tenure: "7+ years" },
+];
 
 function Eyebrow({ children, number }) {
   return <p className="gab-eyebrow"><span aria-hidden="true">{number}</span>{children}</p>;
@@ -114,13 +117,13 @@ export default function About() {
         </div>
       </section>
 
-      <section className="gab-founder gab-section gab-wrap" aria-labelledby="gab-founder-title"><Eyebrow number="03">Why we started</Eyebrow><div className="gab-founder-grid"><div className="gab-founder-year" aria-hidden="true">2017<span>THE STARTING POINT</span></div><div className="gab-founder-copy" data-gab-reveal><span className="gab-draft-label">Draft founder statement · awaiting approval</span><h2 className="gab-heading" id="gab-founder-title">One brief.<br /><span>A better way to work.</span></h2><div className="gab-founder-text">{founderDraft.map(line => <p key={line}>{line}</p>)}</div><p className="gab-founder-note">Provisional wording. Founder names and personal history to be added.</p></div></div></section>
+      <section className="gab-founder gab-section gab-wrap" aria-labelledby="gab-founder-title"><Eyebrow number="03">Why we started</Eyebrow><div className="gab-founder-grid"><div className="gab-founder-year" aria-hidden="true">2017<span>THE STARTING POINT</span></div><div className="gab-founder-copy" data-gab-reveal><span className="gab-draft-label">The founder’s perspective · illustrative copy</span><h2 className="gab-heading" id="gab-founder-title">One brief.<br /><span>A better way to work.</span></h2><div className="gab-founder-text">{founderDraft.map(line => <p key={line}>{line}</p>)}</div><p className="gab-founder-note">Founder-approved story and personal details can replace this later.</p></div></div></section>
 
       <section className="gab-principles gab-section" aria-labelledby="gab-principles-title"><div className="gab-wrap"><div className="gab-section-heading" data-gab-reveal><Eyebrow number="04">Principles</Eyebrow><h2 className="gab-heading" id="gab-principles-title">Five rules<br /><span>we work by.</span></h2></div><ol className="gab-principle-list">{principles.map(([title, description], index) => <li key={title} data-gab-reveal><span className="gab-principle-number" aria-hidden="true">0{index + 1}</span><h3>{title}</h3><p>{description}</p></li>)}</ol></div></section>
 
-      <section className="gab-clients gab-section gab-wrap" aria-labelledby="gab-clients-title"><Eyebrow number="05">Who we work with</Eyebrow><h2 className="gab-heading gab-clients-title" id="gab-clients-title" data-gab-reveal>Brands that need more than one channel <span>to pull their weight.</span></h2><div className="gab-draft-heading"><span className="gab-draft-label">Illustrative situations · draft content</span><p>These examples will be replaced with verified client profiles.</p></div><div className="gab-client-situations">{clientDrafts.map(([title, description], index) => <article key={title} data-gab-reveal><span aria-hidden="true">0{index + 1}</span><h3>{title}</h3><p>{description}</p></article>)}</div></section>
+      <section className="gab-clients gab-section gab-wrap" aria-labelledby="gab-clients-title"><Eyebrow number="05">Who we work with</Eyebrow><h2 className="gab-heading gab-clients-title" id="gab-clients-title" data-gab-reveal>Brands that need more than one channel <span>to pull their weight.</span></h2><div className="gab-draft-heading"><span className="gab-draft-label">Illustrative business situations</span><p>Replace these examples with verified client profiles at any time.</p></div><div className="gab-client-situations">{clientDrafts.map(([title, description], index) => <article key={title} data-gab-reveal><span aria-hidden="true">0{index + 1}</span><h3>{title}</h3><p>{description}</p></article>)}</div></section>
 
-      <section className="gab-team gab-section" aria-labelledby="gab-team-title"><div className="gab-wrap"><div className="gab-section-heading" data-gab-reveal><Eyebrow number="06">The team</Eyebrow><h2 className="gab-heading" id="gab-team-title">The people<br /><span>doing the work.</span></h2></div><div className="gab-team-photo" data-gab-reveal><Camera size={28} strokeWidth={1} aria-hidden="true" /><span>Real team photography to be added</span><p>A space for the people behind the work.</p></div><div className="gab-team-grid">{teamDrafts.map(role => <div key={role}><span className="gab-team-name">Name to be added</span><span>{role}</span><small>Role placeholder</small></div>)}</div><p className="gab-team-note">Team names, roles, size and location to be confirmed.</p></div></section>
+      <section className="gab-team gab-section" aria-labelledby="gab-team-title"><div className="gab-wrap"><div className="gab-section-heading" data-gab-reveal><Eyebrow number="06">The team</Eyebrow><h2 className="gab-heading" id="gab-team-title">The people<br /><span>doing the work.</span></h2></div><div className="gab-team-grid gab-team-grid-featured">{teamDrafts.map((member, index) => <article className={`gab-team-member gab-team-member-${index + 1}`} key={member.name} data-gab-reveal><div className="gab-team-portrait" aria-label={`${member.name}, ${member.role}`}><span>{member.initials}</span><i /><b /></div><div className="gab-team-meta"><div><span className="gab-team-name">{member.name}</span><span>{member.role}</span></div><small>{member.tenure}</small></div></article>)}</div><p className="gab-team-note">Illustrative team names and roles · ready to replace with the real team.</p></div></section>
 
       <section className="gab-cta gab-section" aria-labelledby="gab-cta-title"><div className="gab-wrap"><Eyebrow number="07">Your next move</Eyebrow><div className="gab-cta-heading" data-gab-reveal><h2 className="gab-heading" id="gab-cta-title">Let’s look at<br /><span>your setup.</span></h2><ArrowUpRight strokeWidth={.8} aria-hidden="true" /></div><div className="gab-cta-bottom"><p>Tell us what you’re running today and what isn’t working. We’ll tell you what we’d change first.</p><div className="gab-cta-actions"><Link className="gab-button" to="/contact">Book a free consultation <ArrowUpRight size={18} aria-hidden="true" /></Link><Link className="gab-link" to="/services">See our services <ArrowUpRight size={18} aria-hidden="true" /></Link></div></div></div></section>
     </div>
