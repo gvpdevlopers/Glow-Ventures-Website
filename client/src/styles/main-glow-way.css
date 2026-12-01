@@ -1,0 +1,55 @@
+.glow-statement { position: relative; isolation: isolate; display: flex; align-items: center; overflow: clip; min-height: min(960px,100svh); padding: clamp(80px,8vw,128px) clamp(24px,5vw,80px); background: #101010; color: #fff; }
+.glow-statement-content { position: relative; z-index: 1; width: 100%; max-width: 1280px; margin-inline: auto; }
+.glow-statement-eyebrow { margin: 0 0 38px; color: #a5a5a5; font-size: 10px; line-height: 1.6; font-weight: 500; letter-spacing: .25em; }
+.glow-statement h2 { margin: 0; font-weight: 700; letter-spacing: -.065em; }
+.glow-statement-mask { display: block; overflow: hidden; padding-bottom: .09em; margin-bottom: -.04em; }
+.glow-statement-mask > span, .glow-statement-mask > em { display: block; width: fit-content; }
+.glow-statement-like { font-size: clamp(48px,6vw,92px); line-height: .95; font-weight: 650; }
+.glow-statement-steroids { margin-top: 10px; font-size: clamp(90px,13vw,204px); line-height: .9; font-weight: 750; letter-spacing: -.075em; }
+.glow-statement-business { margin-top: 12px; font-size: clamp(36px,5.7vw,86px); line-height: 1.07; letter-spacing: -.06em; }
+.glow-statement-business em { padding-right: .13em; color: #a5a5a5; font-style: italic; font-weight: 500; }
+.glow-statement-description { max-width: 680px; margin: 36px 0 0; color: #a5a5a5; font-size: clamp(15px,1.25vw,18px); line-height: 1.85; letter-spacing: -.01em; text-wrap: pretty; }
+.glow-statement-wave { position: absolute; z-index: 0; right: -8%; bottom: -7%; width: 85%; height: 76%; pointer-events: none; mask-image: linear-gradient(140deg,transparent 7%,#000 62%); -webkit-mask-image: linear-gradient(140deg,transparent 7%,#000 62%); opacity: .85; }
+@media (min-width: 1600px) { .glow-statement-content { max-width: 1440px; } }
+@media (max-width: 1023px) { .glow-statement { min-height: 740px; } .glow-statement-steroids { font-size: clamp(90px,14vw,148px); } .glow-statement-business { font-size: clamp(34px,5.9vw,60px); } .glow-statement-wave { width: 105%; height: 64%; right: -15%; opacity: .65; } .glow-statement-description { max-width: 560px; } }
+@media (max-width: 599px) { .glow-statement { min-height: min(680px,90svh); padding: 78px 24px 110px; align-items: flex-start; } .glow-statement-eyebrow { margin-bottom: 34px; font-size: 9px; letter-spacing: .22em; } .glow-statement-like { font-size: 42px; } .glow-statement-steroids { margin-top: 12px; font-size: clamp(56px,17.4vw,96px); line-height: .96; letter-spacing: -.07em; } .glow-statement-business { margin-top: 12px; font-size: clamp(24px,6.8vw,40px); line-height: 1.18; letter-spacing: -.055em; } .glow-statement-description { margin-top: 30px; max-width: 380px; font-size: 14px; line-height: 1.85; } .glow-statement-wave { width: 140%; height: 55%; bottom: -6%; right: -28%; opacity: .65; } }
+@media (forced-colors: active) { .glow-statement-wave { display: none; } }
+
+/* Preserve the entrance masks; depth affects their outer wrappers only. */
+.glow-statement { --gw-text-progress: 1; --gw-depth: 0px; }
+.glow-statement-like { transform: translateY(calc(var(--gw-depth) * -.75)); }
+.glow-statement-business { transform: translateY(calc(var(--gw-depth) * .6)); }
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .glow-statement-word {
+    --word-fill: clamp(0%,calc((var(--gw-text-progress) * var(--word-count) - var(--word-index)) * 100%),100%);
+    background: linear-gradient(90deg,#fff var(--word-fill),#a5a5a5 var(--word-fill));
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+}
+@media (max-width: 1023px), (prefers-reduced-motion: reduce) {
+  .glow-statement-like, .glow-statement-business { transform: none; }
+  .glow-statement-word { background: none; color: inherit; }
+}
+@media (forced-colors: active) { .glow-statement-word { background: none; color: CanvasText; } }
+
+/* Silver editorial composition: the syringe occupies the I's advance width. */
+.glow-statement-eyebrow { display:flex; align-items:center; gap:24px; color:#fff; letter-spacing:.38em; }
+.glow-statement-eyebrow::after { content:""; width:150px; height:1px; background:linear-gradient(90deg,#fff,transparent); }
+.glow-statement-like { font-style:italic; font-weight:750; }
+.glow-statement-steroids { overflow:hidden; padding-top:.24em; margin-top:-.24em; font-size:clamp(90px,17vw,260px); letter-spacing:-.065em; line-height:1; }
+.glow-statement-mask > .glow-steroids-word { display:flex; align-items:center; white-space:nowrap; width:fit-content; font-style:italic; padding-right:.12em; }
+.glow-metal-type { flex-shrink:0; padding-inline:.04em .16em; margin-inline:-.04em -.16em; background:linear-gradient(155deg,#fff 12%,#fff 38%,#bdbdbd 66%,#f8f8f8 84%,#777 100%); color:transparent; background-clip:text; -webkit-background-clip:text; filter:drop-shadow(0 1px 0 #777); }
+.glow-syringe { display:block; flex:none; width:.30em; height:1.22em; margin: -.13em -.005em -.09em .025em; overflow:visible; }
+.glow-statement-business { margin-top:0; font-size:clamp(34px,4.8vw,74px); }
+.glow-statement-business em { font-weight:650; }
+.glow-energy { position:absolute; z-index:0; pointer-events:none; width:60%; aspect-ratio:1; left:35%; top:-6%; opacity:1; mask-image:linear-gradient(transparent,#000 30%,#000 65%,transparent); }
+.glow-energy span { position:absolute; inset:8%; border:1px solid #777; border-radius:50%; box-shadow:inset 0 1px 2px #ffffff08; animation:glow-energy-expand 20s linear infinite; animation-delay:calc(var(--ring-index) * -5s); animation-play-state:paused; }
+.glow-statement[data-ambient="running"] .glow-energy span { animation-play-state:running; }
+@keyframes glow-energy-expand { 0% { transform:scale(.45); opacity:0; } 20% { opacity:.15; } 75% { opacity:.08; } 100% { transform:scale(1.18); opacity:0; } }
+.glow-statement-wave { width:64%; height:34%; bottom:-7%; right:-10%; opacity:.48; mask-image:linear-gradient(145deg,transparent 12%,#000 75%); -webkit-mask-image:linear-gradient(145deg,transparent 12%,#000 75%); }
+@media(max-width:1023px) { .glow-statement-steroids { font-size:15vw; } .glow-energy { width:85%; left:24%; top:10%; opacity:.85; } .glow-statement-wave { width:72%; height:30%; } }
+@media(max-width:599px) { .glow-statement-steroids { font-size:16.1vw; letter-spacing:-.065em; margin-top:8px; } .glow-statement-like { font-size:42px; } .glow-statement-business { font-size:6.5vw; margin-top:12px; } .glow-statement-eyebrow { gap:18px; letter-spacing:.26em; } .glow-statement-eyebrow::after { width:70px; } .glow-energy { width:120%; left:8%; top:14%; opacity:.75; } .glow-energy span:nth-child(even) { display:none; } .glow-statement-wave { width:90%; height:26%; right:-18%; bottom:-4%; opacity:.4; } }
+@media(prefers-reduced-motion:reduce) { .glow-energy span { animation:none; opacity:.12; transform:scale(calc(.4 + var(--ring-index) * .22)); } }
+@media(forced-colors:active) { .glow-metal-type { flex-shrink:0; padding-inline:.04em .16em; margin-inline:-.04em -.16em; background:none; color:CanvasText; filter:none; } .glow-energy { display:none; } }

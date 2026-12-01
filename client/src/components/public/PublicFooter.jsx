@@ -1,6 +1,6 @@
 import AccountLink from "./AccountLink";
 import { useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 import "../../styles/public-footer.css";
 
@@ -12,6 +12,8 @@ const navigation = [
 
 export default function PublicFooter() {
   const footerRef = useRef(null);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   useEffect(() => {
     const footer = footerRef.current;
     const observer = new IntersectionObserver(([entry]) => {
@@ -41,6 +43,21 @@ export default function PublicFooter() {
         <div className="gv-footer-navigation">
           {navigation.map(({ title, links }) => <nav key={title} aria-label={`Footer ${title}`}><h2 className="gv-footer-label">{title}</h2><ul>{links.map(([label, to]) => <li key={label}><AccountLink to={to}>{label}<ArrowUpRight size={13} aria-hidden="true" /></AccountLink></li>)}</ul></nav>)}
           <div className="gv-footer-contact"><h2 className="gv-footer-label">Get in touch</h2><a className="gv-footer-phone" href="tel:+917045215444">+91 70452 15444<ArrowUpRight size={14} aria-hidden="true" /></a><AccountLink className="gv-footer-platform" to="/login">Access client platform<ArrowUpRight size={15} aria-hidden="true" /></AccountLink><button className="gv-footer-top" type="button" onClick={backToTop}>Back to top<ArrowUp size={16} aria-hidden="true" /></button></div>
+        </div>
+
+        <div className="gv-footer-preview">
+          <label className="gv-footer-preview-control">
+            <span>Homepage Preview</span>
+            <select
+              value={pathname === "/home-3" ? "home-3" : pathname === "/home-2" ? "home-2" : "home-1"}
+              onChange={(event) => navigate(event.target.value === "home-1" ? "/" : `/${event.target.value}`)}
+              aria-label="Homepage preview"
+            >
+              <option value="home-1">Main Home</option>
+              <option value="home-2">Home 2</option>
+              <option value="home-3">Home 3</option>
+            </select>
+          </label>
         </div>
 
         <div className="gv-footer-signature" aria-hidden="true"><span>GLOW VENTURES<span className="gv-footer-period">.</span></span></div>

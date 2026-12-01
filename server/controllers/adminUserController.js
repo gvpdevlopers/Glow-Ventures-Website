@@ -36,7 +36,7 @@ const getAdminUserById = async (req, res) => {
         message: "User not found.",
       });
     }
-
+c
     return res.status(200).json({
       success: true,
       user,

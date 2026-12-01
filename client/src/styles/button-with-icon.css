@@ -1,0 +1,39 @@
+/* Reusable CTA. Equal padding totals keep the pill width stable during hover. */
+.gv-icon-button {
+  --cta-height: 48px;
+  --cta-circle: calc(var(--cta-height) - 8px);
+  position: relative; isolation: isolate; display: inline-flex; align-items: center;
+  justify-content: center; flex: none; width: fit-content; min-width: 126px;
+  height: var(--cta-height); min-height: var(--cta-height); padding: 0 58px 0 22px;
+  overflow: hidden; border: 0; border-radius: 999px; background: #191919; color: #fff;
+  font: inherit; font-size: 14px; font-weight: 500; line-height: 1.4;
+  white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: padding var(--cta-duration, 650ms) cubic-bezier(.4,0,.2,1), background-color 200ms ease;
+}
+.gv-icon-button__label { position: relative; z-index: 1; display: block; }
+.gv-icon-button__circle {
+  position: absolute; top: 4px; left: calc(100% - var(--cta-circle) - 4px);
+  display: grid; place-items: center; width: var(--cta-circle); height: var(--cta-circle);
+  border-radius: 50%; background: #fff; color: #191919; pointer-events: none;
+  transition: left var(--cta-duration, 650ms) cubic-bezier(.4,0,.2,1);
+}
+.gv-icon-button__circle svg { width: 18px; height: 18px; transition: transform var(--cta-duration, 650ms) cubic-bezier(.4,0,.2,1); }
+.gv-icon-button:focus-visible { outline: 2px solid #64748b; outline-offset: 4px; }
+.gv-icon-button:focus-visible { padding-left: 58px; padding-right: 22px; }
+.gv-icon-button:focus-visible .gv-icon-button__circle { left: 4px; }
+.gv-icon-button:focus-visible .gv-icon-button__circle svg { transform: translateX(1px); }
+@media (hover: hover) and (pointer: fine) {
+  .gv-icon-button:not(:disabled):hover { padding-left: 58px; padding-right: 22px; background: #191919; }
+  .gv-icon-button:not(:disabled):hover .gv-icon-button__circle { left: 4px; }
+  .gv-icon-button:not(:disabled):hover .gv-icon-button__circle svg { transform: translateX(1px); }
+}
+.gv-icon-button:disabled { opacity: .45; cursor: not-allowed; pointer-events: auto; }
+.gv-icon-button--full { width: 100%; }
+.gv-header-actions > .gv-icon-button { --cta-height: 44px; }
+@media (max-width: 959px) { .gv-header-actions > .gv-icon-button { display: none; } }
+@media (max-width: 1023px) { .g2-header-actions > .gv-icon-button { --cta-height: 44px; } }
+@media (max-width: 599px) { .g2-header-actions > .gv-icon-button { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .gv-icon-button, .gv-icon-button__circle, .gv-icon-button__circle svg { transition: none !important; }
+}
+@media (forced-colors: active) { .gv-icon-button { border: 1px solid ButtonText; } .gv-icon-button__circle { border: 1px solid ButtonText; } }

@@ -5,6 +5,8 @@ import PublicLayout from "./layouts/PublicLayout";
 import ScrollToTop from "./components/ScrollToTop";
 import NetworkStatus from "./components/NetworkStatus";
 import Home from "./pages/Home";
+import MainHome from "./pages/MainHome";
+import Home2 from "./pages/Home2";
 import About from "./pages/About";
 import Services from "./pages/Services";
 import Contact from "./pages/Contact";
@@ -14,6 +16,8 @@ import RefundCancellation from "./pages/legal/RefundCancellation";
 
 const titles = {
   "/": "Glow Ventures | Marketing, PR, SEO, Content & Development",
+  "/home-2": "Home 2 Preview | Glow Ventures",
+  "/home-3": "Home 3 Preview | Glow Ventures",
   "/about": "About | Glow Ventures",
   "/services": "Services | Glow Ventures",
   "/contact": "Contact | Glow Ventures",
@@ -37,7 +41,9 @@ export default function PublicApp() {
       <NetworkStatus />
       <Routes>
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<MainHome />} />
+          <Route path="/home-2" element={<Home />} />
+          <Route path="/home-3" element={<Home2 />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services />} />
           <Route path="/contact" element={<Contact />} />

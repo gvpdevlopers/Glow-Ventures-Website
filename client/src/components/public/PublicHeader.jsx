@@ -1,8 +1,11 @@
+import { ButtonWithIcon } from "../ui/button-witn-icon";
+import ServiceNavigation from "./ServiceNavigation";
+import HomeTwoHeader from "./HomeTwoHeader";
 import AccountLink from "./AccountLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import "../../styles/public-header.css";
 
@@ -109,19 +112,6 @@ const PublicHeader = () => {
     }
   };
 
-  const tiltLogin = (event) => {
-    if (reduceMotion || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const link = event.currentTarget;
-    const rect = link.getBoundingClientRect();
-    link.style.setProperty("--gv-tilt-x", `${-(event.clientY - rect.top - rect.height / 2) / rect.height * 4}deg`);
-    link.style.setProperty("--gv-tilt-y", `${(event.clientX - rect.left - rect.width / 2) / rect.width * 4}deg`);
-  };
-
-  const resetTilt = (event) => {
-    event.currentTarget.style.removeProperty("--gv-tilt-x");
-    event.currentTarget.style.removeProperty("--gv-tilt-y");
-  };
-
   const mobileMenu = (
     <dialog
       id="gv-public-menu"
@@ -132,7 +122,7 @@ const PublicHeader = () => {
       onCancel={(event) => { event.preventDefault(); closeMenu(); }}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
-        const controls = Array.from(event.currentTarget.querySelectorAll("a[href], button:not([disabled])"));
+        const controls = Array.from(event.currentTarget.querySelectorAll("a[href], button:not([disabled])")).filter((element) => element.getClientRects().length > 0 && !element.closest("[inert]"));
         const first = controls[0];
         const last = controls[controls.length - 1];
         if (event.shiftKey && document.activeElement === first) {
@@ -156,16 +146,18 @@ const PublicHeader = () => {
       <div className="gv-menu-content">
         <p id="gv-menu-title" className="gv-menu-eyebrow">Explore Glow Ventures</p>
         <nav aria-label="Mobile navigation">
-          {navItems.map((item, index) => (
+          {navItems.map((item, index) => item.path === "/services" ? (
+            <ServiceNavigation key={item.path} mobile onNavigate={closeMenu} active={pathname === "/services"} />
+          ) : (
             <NavLink key={item.path} to={item.path} end={item.path === "/"} onClick={closeMenu} className="gv-mobile-link">
               <span className="gv-menu-number" aria-hidden="true">0{index + 1}</span>
               <span>{item.label}</span>
-              <ArrowUpRight size={22} strokeWidth={1.4} aria-hidden="true" />
+              <ArrowRight size={22} strokeWidth={1.4} aria-hidden="true" />
             </NavLink>
           ))}
         </nav>
         <div className="gv-menu-bottom">
-          <AccountLink className="gv-header-login gv-menu-login" to="/login" onClick={closeMenu}><span>Login</span><ArrowUpRight size={17} strokeWidth={1.7} aria-hidden="true" /></AccountLink>
+          <ButtonWithIcon asChild fullWidth><AccountLink to="/login" onClick={closeMenu}>Login</AccountLink></ButtonWithIcon>
         </div>
       </div>
     </dialog>
@@ -173,26 +165,25 @@ const PublicHeader = () => {
 
   return (
     <>
-      <header ref={headerRef} className="gv-header" data-scrolled="false">
+      <header ref={headerRef} className={`gv-header${pathname === "/" ? " gv-header--hero" : ""}`} data-scrolled="false">
         <div className="gv-header-inner">
           <Link className="gv-header-brand" to="/" aria-label="Glow Ventures home">
             <img src="/Logo.png" alt="Glow Ventures" width="866" height="288" />
           </Link>
           <nav className="gv-header-nav" aria-label="Primary navigation">
-            {navItems.map((item) => (
+            {navItems.map((item) => item.path === "/services" ? (
+              <ServiceNavigation key={item.path} active={pathname === "/services"} />
+            ) : (
               <NavLink key={item.path} to={item.path} end={item.path === "/"} className="gv-header-link">
                 {({ isActive }) => <>
                   {isActive && <motion.span className="gv-nav-active" layoutId="gv-header-active" initial={false} transition={{ duration: reduceMotion ? 0 : .25, ease: [.22, 1, .36, 1] }} aria-hidden="true" />}
-                  <span className="gv-nav-dot" aria-hidden="true" />
-                  <span className="gv-nav-label">{item.label}</span>
+                  <span className="gv-nav-label"><span>{item.label}</span><span aria-hidden="true">{item.label}</span></span>
                 </>}
               </NavLink>
             ))}
           </nav>
           <div className="gv-header-actions">
-            <AccountLink to="/login" className="gv-header-login" onPointerMove={tiltLogin} onPointerLeave={resetTilt} onBlur={resetTilt}>
-              <span>Login</span><ArrowUpRight size={16} strokeWidth={1.7} aria-hidden="true" />
-            </AccountLink>
+            <ButtonWithIcon asChild><AccountLink to="/login">Login</AccountLink></ButtonWithIcon>
             <button ref={triggerRef} type="button" className="gv-menu-trigger" aria-label="Open menu" aria-expanded={isMenuOpen} aria-controls="gv-public-menu" onClick={openMenu}>
               <span>Menu</span><span className="gv-menu-lines" aria-hidden="true"><i /><i /></span>
             </button>
@@ -204,4 +195,7 @@ const PublicHeader = () => {
   );
 };
 
-export default PublicHeader;
+export default function PublicHeaderByPage() {
+  const { pathname } = useLocation();
+  return pathname === "/home-3" ? <HomeTwoHeader /> : <PublicHeader />;
+}

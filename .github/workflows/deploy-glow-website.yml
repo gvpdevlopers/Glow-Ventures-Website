@@ -31,6 +31,7 @@ jobs:
         working-directory: client
         run: npm ci
 
+      # Build public website
       - name: Build public website
         working-directory: client
         env:
@@ -39,14 +40,18 @@ jobs:
           VITE_DASHBOARD_API_URL: /api
         run: npm run build:public
 
+      # Build dashboard
       - name: Build dashboard
         working-directory: client
         env:
+          VITE_API_URL: /api
           VITE_PUBLIC_API_URL: /api
           VITE_DASHBOARD_URL: /login
           VITE_DASHBOARD_API_URL: /api
+          VITE_RAZORPAY_KEY_ID: ${{ secrets.VITE_RAZORPAY_KEY_ID }}
         run: npm run build:dashboard
 
+      # Configure SSH
       - name: Configure SSH
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -58,6 +63,7 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
+      # Prepare deployment directories
       - name: Prepare deployment directories
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -68,6 +74,7 @@ jobs:
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "mkdir -p '$DEPLOY_PATH/dashboard-app'"
 
+      # Deploy public website
       - name: Deploy public website
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -80,6 +87,7 @@ jobs:
             client/dist-public/ \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
 
+      # Deploy dashboard
       - name: Deploy dashboard
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}

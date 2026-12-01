@@ -46,5 +46,23 @@
   {
     "file": "client-12.webp",
     "source": "https://static.wixstatic.com/media/73ca03_de5cc12ef9fe4b47aaf360c5a2d59029~mv2.png"
+  },
+  {
+    "file": "client-13.png",
+    "brand": "T-Series",
+    "source": "https://www.tseries.com/sites/default/files/tseries-logo_0_0.png",
+    "sourcePage": "https://tseries.com/"
+  },
+  {
+    "file": "client-14.png",
+    "brand": "Zydus",
+    "source": "https://www.zyduslife.com/public/images/zydus-logo.png",
+    "sourcePage": "https://www.zyduslife.com/"
+  },
+  {
+    "file": "client-15.svg",
+    "brand": "vivo",
+    "source": "https://www.vivo.com/in",
+    "note": "Original inline SVG logo extracted; paths and viewBox preserved."
   }
 ]

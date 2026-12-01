@@ -25,10 +25,10 @@ export default defineConfig(({ mode, command }) => {
   } : {},
   build: publicWebsite ? { outDir: "dist-public" } : dashboardWebsite ? { outDir: "dist-dashboard" } : {},
   resolve: {
-    alias: publicWebsite ? [
+    alias: [{ find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) }, ...(publicWebsite ? [
       { find: /^(?:\.\.\/)+services\/serviceService$/, replacement: fileURLToPath(new URL("./src/services/publicWebsiteServices.js", import.meta.url)) },
       { find: /^(?:\.\.\/)+services\/contactSubmissionService$/, replacement: fileURLToPath(new URL("./src/services/publicWebsiteContact.js", import.meta.url)) },
-    ] : [],
+    ] : [])],
   },
   plugins: [
     publicWebsite && {
@@ -103,10 +103,10 @@ export default defineConfig(({ mode, command }) => {
         navigateFallback: "/index.html",
         navigateFallbackAllowlist: publicWebsite ? [
           /^\/$/,
-          /^\/(?:services|about|contact|privacy|terms|privacy-policy|terms-conditions|refund-cancellation)\/?$/,
+          /^\/(?:services|about|contact|home-2|home-3|privacy|terms|privacy-policy|terms-conditions|refund-cancellation)\/?$/,
         ] : [
           /^\/$/,
-          /^\/(?:services|about|contact|privacy|terms|privacy-policy|terms-conditions)\/?$/,
+          /^\/(?:services|about|contact|home-2|home-3|privacy|terms|privacy-policy|terms-conditions)\/?$/,
           /^\/(?:login|dashboard|admin|staff)(?:\/|$)/,
         ],
         navigateFallbackDenylist: publicWebsite ? [/^\/(?:api|login|dashboard|admin|staff)(?:\/|$)/] : [/^\/api(?:\/|$)/],

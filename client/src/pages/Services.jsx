@@ -1,5 +1,6 @@
 import AccountLink from "../components/public/AccountLink";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 
 import serviceService from "../services/serviceService";
@@ -58,7 +59,16 @@ const ServiceOptions = ({ options }) => {
 };
 
 const Services = () => {
-  const [services, setServices] = useState([]);
+  const [allServices, setServices] = useState([]);
+  const [searchParams] = useSearchParams();
+  const category = searchParams.get("category");
+  const categoryNames = { content: "Content", pr: "Public Relations", seo: "SEO", development: "Development" };
+  const services = useMemo(() => allServices.filter((service) => {
+    if (!["content", "pr", "seo", "development"].includes(category)) return true;
+    const label = `${service.category || ""} ${service.name || ""}`.toLowerCase();
+    const group = /public relations|\bpr\b/.test(label) ? "pr" : service.serviceGroup || (/seo/.test(label) ? "seo" : /development|website/.test(label) ? "development" : "content");
+    return group === category;
+  }), [allServices, category]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -108,11 +118,19 @@ const Services = () => {
     };
   }, [reloadKey]);
 
+  useEffect(() => {
+    if (loading || !window.location.hash) return;
+    let id;
+    try { id = decodeURIComponent(window.location.hash.slice(1)); } catch { return; }
+    document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [loading, services]);
+
   const visibleServices = services.slice(0, 6);
 
   return (
     <>
       <ServicesHero />
+      {categoryNames[category] && <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 pt-8" role="status"><p className="text-sm text-slate-600">Showing {categoryNames[category]} services</p><Link to="/services" className="text-sm font-medium text-slate-700 underline underline-offset-4">View all services</Link></div>}
 
       <Section className="bg-white !pt-16 !pb-10 sm:!pt-24 sm:!pb-14 lg:!pt-32">
         <Reveal className="mx-auto max-w-4xl text-center">
