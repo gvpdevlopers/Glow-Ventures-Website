@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import ClientOrbitPlatform from "./ClientOrbitPlatform";
 import useClientOrbit from "./useClientOrbit";
 import "../../../styles/main-clients.css";
 
@@ -24,10 +25,10 @@ export default function MainClients() {
       <motion.h2 id="main-clients-title" variants={entrance}>Brands we’ve <em>worked with</em></motion.h2>
     </motion.header>
     <motion.div className="client-orbits" initial={reduce ? false : { opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .1 }} transition={{ duration: .9 }}>
-      <div className="client-orbit-light" aria-hidden="true" />
-      <div ref={sceneRef} className="client-orbit-scene" tabIndex={0} role="region" aria-label="Client logo orbit. Use left and right arrow keys to browse. Movement pauses on hover or keyboard focus.">
+      <ClientOrbitPlatform />
+      <div ref={sceneRef} className="client-orbit-scene" tabIndex={0} role="region" aria-label={reduce ? "Our 15 client brands" : "Client logo orbit. Use left and right arrow keys to browse. Movement pauses on keyboard focus."}>
         <ul className="client-orbit" aria-label="Our 15 clients">
-          {clients.map(([asset, name], index) => <li key={asset} className="client-position" style={{ "--reveal-delay": `${index * 35}ms` }}>
+          {clients.map(([asset, name], index) => <li key={asset} className="client-position" data-orbit-layer={Math.floor(index / 5)} style={{ "--reveal-delay": `${index * 35}ms` }}>
             <div className="client-reveal"><figure className="client-glass">
               <img className={asset === 13 ? "client-logo-native" : undefined} src={`/clients/${assetFiles[asset] || `client-${String(asset).padStart(2, "0")}.webp`}`} alt={name} width="400" height="180" loading="lazy" decoding="async" />
             </figure></div>
