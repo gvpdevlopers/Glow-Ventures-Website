@@ -64,5 +64,82 @@
     "brand": "vivo",
     "source": "https://www.vivo.com/in",
     "note": "Original inline SVG logo extracted; paths and viewBox preserved."
+  },
+  {
+    "file": "client-01-colour.webp",
+    "source": "https://www.siyaram.com/assets/images/siyarams-logo.webp",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-02-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Tata_Motors_Logo.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-03-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/9/90/Prime_Video_logo_%282024%29.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-04-colour.png",
+    "source": "https://assets.pidilite.com/is/image/pidilite/pidilite-logo-1?fmt=png-alpha&wid=480",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-05-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/7/73/Network_18_2016.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-06-colour.svg",
+    "source": "https://iconape.com/wp-content/files/bg/314570/svg/hrx-seeklogo.com.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved.",
+    "note": "Original red #C5262C preserved. White foreground uses the existing approved dark foreground for legibility on white; SVG paths and proportions unchanged."
+  },
+  {
+    "file": "client-07-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/b/b1/MX_Player_Logo.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-08-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/f/f0/65c5da9f878952603e370d03_Myntra-Logo_1.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-09-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Lufthansa_Logo_2018.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-10-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/en/c/c5/Apollo_Hospitals_Logo.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-11-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/8/8d/LG_logo_%282014%29.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-12-colour.svg",
+    "source": "https://iconape.com/wp-content/files/qi/361240/svg/361240.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved.",
+    "reference": "https://www.gujarattourism.com/content/dam/gujrattourism/images/other-images/gujarat-tourism-logo.png"
+  },
+  {
+    "file": "client-13-colour.png",
+    "source": "https://www.tseries.com/sites/default/files/tseries-logo_0_0.png",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-14-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/en/0/0f/Zydus_Lifesciences.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
+  },
+  {
+    "file": "client-15-colour.svg",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/0/04/Vivo_%28China%29_logo.svg",
+    "usage": "Original brand-colour hover asset; the existing default mark is preserved."
   }
 ]

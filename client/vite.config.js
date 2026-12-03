@@ -50,7 +50,7 @@ export default defineConfig(({ mode, command }) => {
             .replace(/\s*<script src="https:\/\/checkout\.razorpay\.com\/v1\/checkout\.js"><\/script>/, "")
             .replace('<title>Glow Ventures - Content Dashboard</title>', '<title>Glow Ventures | Marketing, PR, SEO, Content &amp; Development</title>')
             .replace('type="image/svg+xml" href="/icon.png"', 'type="image/png" href="/icon.png"')
-            .replace('</head>', '<meta name="description" content="Glow Ventures brings Marketing &amp; PR, SEO, Content and Development together around one brief. Independent thinking since 2017." />\n  </head>');
+            .replace('</head>', '<link rel="preload" href="/fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin />\n    <link rel="preload" href="/fonts/inter/InterVariable-Italic.woff2" as="font" type="font/woff2" crossorigin />\n    <meta name="description" content="Glow Ventures brings Marketing &amp; PR, SEO, Content and Development together around one brief. Independent thinking since 2017." />\n  </head>');
         },
       },
     },

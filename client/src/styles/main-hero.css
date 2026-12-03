@@ -15,8 +15,8 @@
 }
 .main-hero-description { max-width: 810px; margin: 32px auto 0; color: #666; font-size: clamp(15px,1.3vw,19px); font-weight: 400; line-height: 1.75; letter-spacing: -.012em; text-wrap: pretty; }
 .main-hero-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 20px; margin-top: 38px; }
-.main-hero-actions .gv-icon-button { --cta-height: 50px; --cta-duration: 480ms; padding-left: 22px; padding-right: 60px; font-size: 14px; }
-.main-hero-actions .gv-icon-button:hover, .main-hero-actions .gv-icon-button:focus-visible { padding-left: 60px; padding-right: 22px; }
+.main-hero-actions .gv-icon-button { --cta-height: 50px; --cta-duration: 480ms; font-size: 14px; }
+
 @keyframes main-mark-light { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -1000; } }
 @media (max-width: 900px) { .main-hero { min-height: max(675px,90svh); } .main-hero-mark { width: 86vw; } .main-hero h1 { font-size: clamp(40px,7.1vw,64px); } .main-hero-description { max-width: 660px; } }
 @media (max-width: 599px) { .main-hero { min-height: 90svh; padding: 107px 20px 48px; align-items: start; } .main-hero-mark { width: calc(100% - 40px); height: 55%; top: 42%; } .main-hero-mark__fill { opacity: .6; } .main-hero-mark__glow--soft { display: none; } .main-hero-eyebrow { gap: 10px; font-size: 9px; letter-spacing: .16em; margin-bottom: 28px; } .main-hero-eyebrow::before, .main-hero-eyebrow::after { width: 18px; } .main-hero h1 { font-size: clamp(31px,8vw,47px); line-height: 1.14; letter-spacing: -.06em; } .main-hero-description { margin-top: 25px; font-size: 14px; line-height: 1.8; max-width: 440px; } .main-hero-actions { flex-direction: column; gap: 12px; margin-top: 30px; } .main-hero-actions > a { width: min(100%,290px); min-height: 50px; } .main-hero-actions .gv-icon-button { --cta-height: 50px; font-size: 13px; } .main-hero-secondary { font-size: 13px; } }
@@ -43,10 +43,12 @@
 }
 @media (forced-colors: active) { .main-hero::before { display: none; } }
 
-.main-hero-actions .gv-icon-button.main-hero-secondary,
-.main-hero-actions .gv-icon-button.main-hero-secondary:hover {
-  background: #ECEDEF;
-  color: #111;
-  border: 1px solid #e5e5e5;
+.main-hero-secondary {
+  --secondary-background: #00000006;
+  --secondary-background-hover: #0000000e;
+  --secondary-color: #191919;
+  --secondary-border: #aaa;
+  --secondary-border-hover: #666;
 }
-.main-hero-secondary .gv-icon-button__circle { background: #fff; color: #111; }
+
+.main-hero-actions .main-hero-secondary .gv-icon-button__circle { background: #fff; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-/** One procedural silver surface. Render at 24fps only while visible. */
+/** One procedural silver surface. Render at a paced 30fps only while visible. */
 export default function SilverParticleWave() {
   const ref = useRef(null);
   useEffect(() => {
@@ -8,7 +8,7 @@ export default function SilverParticleWave() {
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    let width = 0, height = 0, frame = 0, last = 0, elapsed = 0, visible = false;
+    let width = 0, height = 0, frame = 0, last = 0, elapsed = 0, accumulated = 0, visible = false;
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
       const mobile = width < 600, columns = mobile ? 28 : 52, rows = mobile ? 15 : 25;
@@ -33,13 +33,19 @@ export default function SilverParticleWave() {
     const tick = (time) => {
       frame = 0;
       if (!visible || document.hidden || reduce.matches) return;
-      if (time - last >= 1000 / 24) {
-        elapsed += Math.min(time - (last || time), 80); last = time; draw();
+      const delta = last ? Math.min(time - last, 64) : 0;
+      last = time;
+      elapsed += delta;
+      accumulated += delta;
+      // Carry the remainder forward instead of dropping time on each draw.
+      if (accumulated >= 1000 / 30) {
+        accumulated %= 1000 / 30;
+        draw();
       }
       frame = requestAnimationFrame(tick);
     };
     const start = () => {
-      cancelAnimationFrame(frame); frame = 0; last = 0;
+      cancelAnimationFrame(frame); frame = 0; last = 0; accumulated = 0;
       canvas.dataset.animating = String(visible && !document.hidden && !reduce.matches);
       if (visible && !document.hidden) {
         draw(); if (!reduce.matches) frame = requestAnimationFrame(tick);

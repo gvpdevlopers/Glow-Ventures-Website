@@ -1,0 +1,50 @@
+.main-why-glow { position:relative; isolation:isolate; overflow:clip; background:#fff; color:#111; padding:clamp(72px,7vw,112px) 5vw; }
+.why-glow-layout { display:grid; grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr); gap:clamp(40px,5vw,80px); max-width:1280px; margin-inline:auto; align-items:start; }
+.why-glow-intro { min-width:0; max-width:620px; padding-top:18px; }
+.why-glow-eyebrow { display:flex; align-items:center; gap:16px; margin:0 0 32px; font-size:11px; font-weight:600; letter-spacing:.22em; }
+.why-glow-eyebrow::before { content:""; width:32px; height:1px; background:#777; }
+.main-why-glow h2 { margin:0; font-weight:600; letter-spacing:-.05em; }
+.why-glow-heading-lead { display:block; max-width:580px; font-size:clamp(36px,3.65vw,58px); line-height:1.1; text-wrap:pretty; }
+.why-glow-heading-promise { display:block; margin-top:28px; font-size:clamp(26px,2.8vw,40px); line-height:1.32; color:#777; text-wrap:pretty; }
+.why-glow-heading-promise em { color:#555; font-weight:600; }
+.why-glow-action { margin-top:34px; }
+.why-glow-action .gv-icon-button { --cta-height:50px; --cta-duration:550ms; min-width:152px; }
+.why-glow-benefits { display:grid; gap:20px; list-style:none; padding:0; margin:0; min-width:0; }
+.why-glow-benefit { display:grid; grid-template-columns:clamp(52px,5vw,74px) minmax(0,1fr); align-items:center; gap:clamp(18px,1.8vw,28px); padding:clamp(22px,2vw,30px); border:1px solid #ededed; border-radius:clamp(22px,2.2vw,30px); background:#ffffffed; box-shadow:0 12px 22px -18px #2224; transition:box-shadow .45s,border-color .45s; }
+.why-glow-icon { display:grid; place-items:center; width:100%; aspect-ratio:1; border-radius:24%; background:#f1f1f0; color:#222; }
+.why-glow-icon svg { width:50%; height:50%; }
+.why-glow-benefit-copy { min-width:0; border-left:1px solid #dcdcdc; padding-left:clamp(18px,1.8vw,28px); }
+.why-glow-benefit h3 { margin:0; font-size:clamp(23px,2vw,30px); font-weight:600; line-height:1.15; letter-spacing:-.04em; }
+.main-home .main-why-glow .why-glow-benefit p { max-width:480px; margin:8px 0 0; font-size:clamp(15px,1.15vw,17px); line-height:1.6; color:#5b5b5b; }
+@media(hover:hover) and (pointer:fine) {
+ .why-glow-benefit:hover { border-color:#d8d8d8; box-shadow:0 15px 24px -18px #2225; }
+}
+@media(max-width:859px) {
+ .why-glow-layout { grid-template-columns:minmax(0,1fr); gap:36px; }
+ .why-glow-intro { max-width:680px; padding-top:0; }
+ .why-glow-heading-lead { max-width:620px; }
+ .why-glow-heading-promise { max-width:660px; }
+ .why-glow-benefits { gap:16px; }
+ .why-glow-benefit { grid-template-columns:64px minmax(0,1fr); padding:24px; }
+}
+@media(max-width:479px) {
+ .why-glow-layout { gap:34px; }
+ .why-glow-heading-promise { margin-top:22px; }
+ .why-glow-action { margin-top:28px; }
+ .why-glow-benefit { grid-template-columns:44px minmax(0,1fr); padding:20px 18px; gap:16px; border-radius:22px; }
+ .why-glow-benefit-copy { padding-left:16px; }
+ .why-glow-benefit h3 { font-size:23px; }
+ .main-home .main-why-glow .why-glow-benefit p { font-size:15px; line-height:1.65; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .main-why-glow .why-glow-intro > div,.main-why-glow .why-glow-benefit { opacity:1!important; transform:none!important; transition:none; }
+}
+@media(forced-colors:active) {
+ .why-glow-benefit,.why-glow-benefit-copy { border-color:CanvasText; }
+ .why-glow-icon { color:CanvasText; background:Canvas; border:1px solid CanvasText; }
+}
+
+/* Stick within the benefit grid, then release at the section boundary. */
+@media (min-width: 860px) {
+ .why-glow-intro { position:sticky; top:calc(75px + clamp(24px,3vh,40px)); align-self:start; }
+}

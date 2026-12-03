@@ -1,0 +1,19 @@
+/* The white leading edge is welded to Clients, never a floating circle/card. */
+.glow-clients-bridge { position: relative; isolation: isolate; z-index: 1; }
+.glow-clients-curve {
+  position: absolute; z-index: 0; pointer-events: none;
+  left: 0; right: 0; bottom: calc(100% - 1px);
+  height: var(--clients-arch-height, 0px); overflow: hidden;
+}
+.glow-clients-surface {
+  position: absolute; left: -20%; bottom: -1px;
+  width: 140%; height: calc(100% + 1px);
+  background: var(--home-white, #fff);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  transform-origin: 50% 100%;
+}
+.glow-clients-surface--static { transform: scaleY(.5); }
+@media (max-width: 767px) {
+  .glow-clients-surface { left: -30%; width: 160%; }
+}
+@media (forced-colors: active) { .glow-clients-curve { display: none; } }

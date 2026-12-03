@@ -10,7 +10,9 @@ export default function SyringeLetter() {
       </linearGradient>
       <linearGradient id={`${id}-cap`} x2="0" y2="1"><stop stopColor="#fff"/><stop offset=".45" stopColor="#bdbdbd"/><stop offset="1" stopColor="#555"/></linearGradient>
     </defs>
-    <g transform="rotate(9 33 120)" stroke="#bdbdbd" strokeWidth="1">
+    {/* Keep the letter advance unchanged; slim and shorten the artwork around
+        the needle axis, with a restrained italic slant matching the headline. */}
+    <g transform="translate(0 110) skewX(-7) translate(0 -110) translate(33.5 212) scale(.82 .9) translate(-33.5 -238)" stroke="#bdbdbd" strokeWidth="1">
       <path d="M28 15h11v46H28z" fill={`url(#${id}-metal)`}/>
       <rect x="15" y="9" width="38" height="8" rx="4" fill={`url(#${id}-cap)`}/>
       <path d="M17 63h33v116q0 7-8 9H25q-8-2-8-9z" fill={`url(#${id}-metal)`}/>

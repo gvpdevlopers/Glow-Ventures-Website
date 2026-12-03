@@ -37,3 +37,18 @@
   .gv-icon-button, .gv-icon-button__circle, .gv-icon-button__circle svg { transition: none !important; }
 }
 @media (forced-colors: active) { .gv-icon-button { border: 1px solid ButtonText; } .gv-icon-button__circle { border: 1px solid ButtonText; } }
+
+/* Shared outlined secondary CTA; sections supply only their light/dark colours. */
+.gv-icon-button.gv-icon-button--secondary {
+  background: var(--secondary-background, transparent);
+  color: var(--secondary-color, #191919);
+  border: 1px solid var(--secondary-border, #aaa);
+  font-weight: 500;
+  transition: padding var(--cta-duration, 650ms) cubic-bezier(.4,0,.2,1), background-color 200ms ease, border-color 200ms ease;
+}
+.gv-icon-button--secondary .gv-icon-button__circle { background: #e9e9e9; color: #191919; }
+@media (hover: hover) and (pointer: fine) {
+  .gv-icon-button.gv-icon-button--secondary:hover { background: var(--secondary-background-hover, #0000000e); border-color: var(--secondary-border-hover, #666); }
+}
+@media (prefers-reduced-motion: reduce) { .gv-icon-button.gv-icon-button--secondary { transition: none; } }
+@media (forced-colors: active) { .gv-icon-button.gv-icon-button--secondary { border-color: ButtonText; color: ButtonText; } }

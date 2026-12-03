@@ -1,0 +1,28 @@
+.main-final-cta { position:relative; isolation:isolate; overflow:clip; background:#191919; color:#fafafa; border-top:1px solid #292929; }
+.final-cta-grid { padding:clamp(88px,9vw,144px) 5vw; }
+.final-cta-content { position:relative; max-width:1160px; margin-inline:auto; text-align:center; }
+.main-final-cta h2 { margin:0; font-size:clamp(46px,6.3vw,96px); font-weight:600; line-height:1.04; letter-spacing:-.06em; }
+.main-final-cta h2 > span { display:block; }
+.main-final-cta h2 em { font-weight:600; color:#bababa; }
+@supports(background-clip:text) or (-webkit-background-clip:text) { .main-final-cta h2 em { background:linear-gradient(105deg,#f2f2f2,#aaa); background-clip:text; -webkit-background-clip:text; color:transparent; padding-right:.06em; } }
+.final-cta-content p { max-width:650px; margin:30px auto 0; font-size:clamp(15px,1.25vw,18px); line-height:1.8; color:#b4b4b4; }
+.final-cta-actions { display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; margin-top:36px; }
+.final-cta-actions .gv-icon-button { --cta-height:52px; --cta-duration:550ms; font-size:13px; }
+.final-cta-actions .gv-icon-button.final-cta-primary { background:#f6f6f4; color:#171717; }
+.final-cta-primary .gv-icon-button__circle { background:#242424; color:#fff; }
+.final-cta-secondary { --secondary-background:#ffffff06; --secondary-background-hover:#ffffff0e; --secondary-color:#e5e5e5; --secondary-border:#555; --secondary-border-hover:#999; }
+.final-cta-actions .gv-icon-button:focus-visible { outline:2px solid #fff; outline-offset:6px; }
+
+@media(max-width:767px) {
+  .final-cta-grid { padding:80px 24px; }
+  .main-final-cta h2 { font-size:clamp(39px,7.8vw,62px); line-height:1.1; }
+  .final-cta-content p { max-width:520px; margin-top:26px; font-size:15px; }
+}
+@media(max-width:479px) {
+  .final-cta-grid { padding:68px 22px 76px; }
+  .main-final-cta h2 { font-size:clamp(36px,9.3vw,46px); }
+  .final-cta-content p { font-size:14px; line-height:1.8; }
+  .final-cta-actions { flex-direction:column; gap:12px; margin-top:30px; }
+  .final-cta-actions .gv-icon-button { width:min(100%,290px); --cta-height:50px; font-size:12px; }
+}
+@media(forced-colors:active) { .main-final-cta h2 em { background:none; color:CanvasText; } .final-cta-actions .gv-icon-button { border:1px solid ButtonText; } }

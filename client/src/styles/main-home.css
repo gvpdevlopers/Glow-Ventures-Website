@@ -1,0 +1,184 @@
+/* Main-home type roles stay fluid across layout breakpoints.
+   Display treatments (Glow Way and final CTA) intentionally retain their own scale. */
+.main-home {
+  --home-heading-size: clamp(32px, calc(24px + 2vw), 60px);
+  --home-heading-secondary-size: clamp(26px, calc(20px + 1.35vw), 40px);
+  --home-hero-size: clamp(34px, calc(6px + 8vw), 104px);
+}
+.main-home :is(.main-clients, .main-problem, .main-services, .main-how-we-work, .main-experience) h2,
+.main-home .why-glow-heading-lead {
+  font-size: var(--home-heading-size);
+}
+.main-home .why-glow-heading-promise { font-size: var(--home-heading-secondary-size); }
+.main-home .main-hero h1 { font-size: var(--home-hero-size); }
+.main-home .main-hero-description { max-width: 850px; }
+
+/* Keep tablet content near the header rather than centering it in a tall poster. */
+@media (max-width: 1023px) {
+  .main-home .main-hero {
+    min-height: 0;
+    padding-top: calc(75px + clamp(36px, 6vw, 64px));
+    padding-bottom: clamp(56px, 8vw, 80px);
+  }
+}
+@media (max-width: 599px) {
+  .main-home .main-hero { padding-top: 107px; padding-bottom: 56px; }
+}
+
+/* Shared homepage roles also reach its header/footer, without affecting other routes. */
+.public-page--main-home {
+  --home-white: #fff;
+  --home-surface: #f4f4f3;
+  --home-charcoal: #191919;
+  --home-copy: #5b5b5b;
+  --home-muted: #666;
+  --home-body: clamp(15px, calc(14px + .2vw), 17px);
+  --home-lead: clamp(16px, calc(15px + .25vw), 20px);
+  --home-gutter: clamp(22px, 5vw, 80px);
+  --home-content-width: 1280px;
+  --home-section-space: clamp(64px, 6.5vw, 104px);
+  --home-heading-gap: clamp(24px, 2vw, 32px);
+  --home-reveal-time: 650ms;
+  --home-interaction-time: 550ms;
+}
+.main-home :is(.main-problem, .main-how-we-work, .main-experience) { background-color: var(--home-surface); }
+.main-home :is(.main-services, .main-why-glow) { background-color: var(--home-white); }
+.main-home .main-clients { background: var(--home-white); }
+.main-home :is(.glow-statement, .main-final-cta) { background-color: var(--home-charcoal); }
+.public-page--main-home .gv-footer { background-color: var(--home-white); }
+
+/* One outer alignment; text columns keep their individual reading widths. */
+.main-home :is(.glow-statement, .main-clients, .main-problem, .main-why-glow, .main-experience, .services-story-stage, .process-story-stage, .final-cta-grid) { padding-inline: var(--home-gutter); }
+.main-home :is(.glow-statement-content, .main-problem-layout, .services-story-layout, .process-story-layout, .why-glow-layout, .experience-layout, .client-orbits) { max-width: var(--home-content-width); }
+.main-home :is(.main-clients, .main-problem, .main-why-glow, .main-experience) { padding-block: var(--home-section-space); }
+.main-home .main-clients header { padding-inline: 0; }
+.public-page--main-home :is(.gv-header-inner, .gv-footer-inner) { max-width: calc(var(--home-content-width) + var(--home-gutter) * 2); padding-inline: var(--home-gutter); }
+.public-page--main-home .gv-footer-inner { padding-top: var(--home-section-space); }
+
+/* Consistent paragraph roles: standard copy and a slightly larger lead. */
+.main-home :is(.main-problem-description p, .services-story-summary, .services-story-description, .why-glow-benefit p, .glow-statement-description) { font-size: var(--home-body); line-height: 1.75; color: var(--home-copy); }
+.main-home :is(.main-hero-description, .process-chapter-copy p, .final-cta-content p) { font-size: var(--home-lead); line-height: 1.7; }
+.main-home :is(.main-hero-description, .process-chapter-copy p) { color: var(--home-copy); }
+.main-home .glow-statement-description { color: #b4b4b4; }
+.main-home .final-cta-content p { color: #b4b4b4; }
+.main-home .services-story-summary { max-width: 310px; }
+.public-page--main-home .gv-footer-brand p { font-size: 15px; line-height: 1.75; color: var(--home-copy); }
+
+/* A single neutral italic emphasis for editorial section headings. */
+.main-home :is(.main-clients, .main-problem, .main-services, .main-how-we-work, .main-experience, .main-why-glow) h2 em { color: #666; font-style: italic; font-weight: 600; }
+.main-home .why-glow-heading-promise { color: #707070; }
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .main-home :is(.main-clients, .main-problem, .main-services, .main-how-we-work, .main-experience, .main-why-glow) h2 em {
+    background: linear-gradient(110deg, #555, #858585);
+    background-clip: text; -webkit-background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+  }
+}
+
+.main-home :is(.main-hero-eyebrow, .glow-statement-eyebrow, .main-clients-eyebrow, .main-problem-eyebrow, .services-story-eyebrow, .process-story-eyebrow, .why-glow-eyebrow, .experience-eyebrow) {
+  font-size: 11px; font-weight: 600; letter-spacing: .22em; line-height: 1.6;
+  gap: 16px; margin-bottom: var(--home-heading-gap);
+}
+.main-home :is(.main-hero-eyebrow, .main-clients-eyebrow, .main-problem-eyebrow, .services-story-eyebrow, .process-story-eyebrow, .why-glow-eyebrow, .experience-eyebrow)::before,
+.main-home :is(.main-hero-eyebrow, .main-clients-eyebrow)::after { width: 32px; flex-shrink: 0; }
+.main-home .glow-statement-eyebrow::after { width: 64px; }
+
+/* Readable supporting controls and labels. */
+.main-home .services-story-selector { font-size: 12px; line-height: 1.5; color: #626262; min-height: 72px; }
+.main-home .services-story-selector[aria-pressed="true"] { color: #111; }
+.main-home .services-story-label > span { font-size: 11px; color: #666; }
+.main-home .services-story-link { font-size: 14px; }
+.main-home .experience-metric dt { font-size: 13px; color: #626262; letter-spacing: .01em; }
+.main-home :is(.process-rail-label > span, .process-story-counter > span) { color: #666; }
+.public-page--main-home .gv-footer h2.gv-footer-label { font-size: 11px; letter-spacing: .22em; }
+.public-page--main-home .gv-footer-utility-links :is(a, button) { font-size: 12px; color: #626262; }
+.public-page--main-home .gv-footer-preview-control { font-size: 11px; color: #626262; }
+.public-page--main-home .gv-footer-preview-control select { font-size: 12px; }
+.public-page--main-home .gv-footer-bottom :is(p, nav a) { font-size: 12px; }
+
+.public-page--main-home :is(.main-home, .gv-footer) .gv-icon-button {
+  --cta-height: 50px; --cta-duration: var(--home-interaction-time); font-size: 14px;
+}
+.public-page--main-home .gv-header .gv-icon-button { --cta-duration: var(--home-interaction-time); }
+.main-home .client-reveal { transition-duration: var(--home-reveal-time); }
+.main-home :is(.client-glass, .client-logo, .problem-card-surface, .why-glow-benefit h3, .why-glow-index) { transition-duration: var(--home-interaction-time); }
+.main-home .services-story-nav { margin-bottom: 28px; }
+
+@media (max-width: 767px) {
+  .main-home :is(.main-hero-eyebrow, .glow-statement-eyebrow, .main-clients-eyebrow, .main-problem-eyebrow, .services-story-eyebrow, .process-story-eyebrow, .why-glow-eyebrow, .experience-eyebrow) { font-size: 10px; }
+  .main-home .main-hero-eyebrow { letter-spacing: .12em; gap: 12px; }
+  .main-home .main-hero-eyebrow::before, .main-home .main-hero-eyebrow::after { width: 20px; }
+  .public-page--main-home :is(.main-home, .gv-footer) .gv-icon-button { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-home :is(.client-reveal, .client-glass, .client-logo, .problem-card-surface, .why-glow-benefit h3, .why-glow-index) { transition: none; }
+}
+@media (forced-colors: active) {
+  .main-home :is(.main-clients, .main-problem, .main-services, .main-how-we-work, .main-experience, .main-why-glow) h2 em { background: none; color: CanvasText; -webkit-text-fill-color: currentColor; }
+}
+
+/* Cohesion pass: shared rhythm and quieter supporting sections. */
+.public-page--main-home {
+ --home-space-small: 16px;
+ --home-space-copy: 24px;
+ --home-space-action: 32px;
+ --home-card-gap: clamp(16px,2vw,24px);
+}
+.main-home .main-problem.main-problem { padding-inline:var(--home-gutter); }
+.main-home .main-how-we-work.main-how-we-work { background:var(--home-charcoal); }
+.main-home :is(.services-story-summary,.why-glow-heading-promise) { margin-top:var(--home-space-copy); }
+.main-home :is(.main-hero-actions,.why-glow-action,.final-cta-actions) { margin-top:var(--home-space-action); }
+.main-home .why-glow-benefits { gap:var(--home-card-gap); }
+.main-home :is(.main-clients,.main-problem,.main-services,.main-experience) h2 em,
+.main-home .why-glow-heading-promise em { background:none; -webkit-text-fill-color:currentColor; color:#666; }
+.main-home :is(.main-services,.main-experience) h2 em { font-style:normal; color:inherit; }
+.main-home .why-glow-heading-promise em { font-style:normal; }
+.main-home .main-how-we-work.main-how-we-work h2 em { background:none; -webkit-text-fill-color:currentColor; color:#aaa; font-style:normal; }
+.main-home .problem-card-surface { animation:none!important; }
+.main-home .glow-energy span { animation-duration:28s; }
+.main-home .glow-statement-wave { opacity:.3; }
+.main-home .main-hero-mark__glow { animation-duration:24s; }
+.main-home .main-final-cta .kinetic-grid__canvas { opacity:.7; }
+.hero-description-compact { display:none; }
+.public-page--main-home .gv-footer-utility-links :is(a,button),
+.public-page--main-home .gv-footer-bottom :is(p,nav a) { font-size:13px; }
+.public-page--main-home .gv-footer-preview-control { font-size:12px; }
+.main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow) { font-size:11px; letter-spacing:.18em; }
+.client-motion-controls { display:flex; justify-content:center; margin-top:12px; }
+.client-motion-controls button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:4px 12px; border:1px solid #e5e5e5; border-radius:999px; background:#fff; color:#626262; font:inherit; font-size:12px; cursor:pointer; }
+.client-motion-controls button:hover { border-color:#999; color:#111; }
+.client-motion-controls button:focus-visible { outline:2px solid #555; outline-offset:4px; }
+.main-clients[data-motion-paused="true"] .client-mobile-track { animation-play-state:paused!important; }
+.main-clients .client-orbits { margin-top:24px; }
+.public-skip-link { position:fixed; z-index:99999; left:16px; top:12px; padding:12px 18px; border:2px solid #fff; border-radius:8px; background:#191919; color:#fff; font-size:15px; text-decoration:none; transform:translateY(-160%); }
+.public-skip-link:focus { transform:none; outline:2px solid #191919; outline-offset:2px; }
+#site-main { scroll-margin-top:90px; }
+@media(max-width:767px) {
+ .public-page--main-home { --home-space-copy:20px; --home-space-action:28px; --home-card-gap:16px; }
+ .main-home .main-hero { padding-inline:var(--home-gutter); }
+ .hero-description-full { display:none; }
+ .hero-description-compact { display:inline; }
+ .main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow) { font-size:11px; letter-spacing:.14em; }
+}
+@media(max-width:559px) {
+ .main-home .services-central-visual { width:min(100%,220px); margin-bottom:0; }
+ .main-home .services-central-visual .services-layer-stack { height:250px; }
+ .main-home .services-card-composition { gap:14px; }
+ .main-home .services-story-intro { margin-bottom:24px; }
+ .main-home .services-story-item { padding:22px; }
+ .main-home .services-story-label { margin-bottom:14px; }
+ .main-home .services-story-description { margin-block:14px 16px; }
+ .main-home .services-story-promise { font-size:25px; }
+ .main-home .services-story-link { margin-top:auto; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .client-motion-controls { display:none; }
+ .public-skip-link { transition:none; }
+}
+.public-skip-link:not(:focus) { width:1px; height:1px; padding:0; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media(forced-colors:active) {
+ .main-home :is(.main-clients,.main-problem,.main-services,.main-experience) h2 em,
+ .main-home .why-glow-heading-promise em,
+ .main-home .main-how-we-work.main-how-we-work h2 em { color:CanvasText; -webkit-text-fill-color:currentColor; background:none; }
+}.main-home :is(.main-hero-description,.main-problem-description),
+.main-home .final-cta-content p { margin-top:var(--home-space-copy); }

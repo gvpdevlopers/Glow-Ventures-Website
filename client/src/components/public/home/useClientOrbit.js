@@ -1,24 +1,26 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 /** A single transform loop, no per-frame React state or layout measurements. */
-export default function useClientOrbit(sectionRef, sceneRef) {
+export default function useClientOrbit(sectionRef, sceneRef, paused = false) {
+  const pauseRef = useRef(paused);
+  useEffect(() => {
+    pauseRef.current = paused;
+    sectionRef.current?.dispatchEvent(new Event("client-motion-change"));
+  }, [paused, sectionRef]);
   useEffect(() => {
     const section = sectionRef.current, scene = sceneRef.current;
     const cards = [...scene.querySelectorAll(".client-position")];
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const mobileQuery = matchMedia("(max-width: 599px)");
+    const mobileQuery = matchMedia("(max-width: 1023px)");
     let width = 0, height = 0, mobile = false, visible = false;
     let focused = false, touching = false, frame = 0, last = 0;
-    let phase = 0, activeTime = 0, direction = 1, resumeAt = 0;
+    let phase = 0, activeTime = 0;
     const trackLength = 2.5;
     const wrap = value => ((value + 1.25) % trackLength + trackLength) % trackLength - 1.25;
     const paint = () => {
       if (mobile) {
-        const scroll = scene.scrollLeft;
-        cards.forEach((card, index) => {
-          const center = index * 166 + 76 + 22 - scroll;
-          const relative = Math.max(-1.4, Math.min(1.4, (center - width / 2) / (width / 2)));
-          card.style.transform = reduce.matches ? "none" : `translate3d(0,${(relative * relative * 10).toFixed(2)}px,0) rotateY(${(-relative * 13).toFixed(2)}deg)`;
+        cards.forEach(card => {
+          card.style.transform = "none";
           card.style.zIndex = "1"; card.style.opacity = "1";
         });
       } else {
@@ -39,26 +41,21 @@ export default function useClientOrbit(sectionRef, sceneRef) {
       }
       scene.dataset.ready = "true";
     };
-    const eligible = () => visible && !document.hidden && !reduce.matches && !focused && !touching;
+    const eligible = () => visible && !mobile && !document.hidden && !reduce.matches && !focused && !touching && !pauseRef.current;
     const tick = time => {
       frame = 0;
-      if (!eligible()) return;
-      if (!last) last = time;
-      const dt = time - last;
-      if (dt >= 1000 / 30) {
-        last = time;
-        const step = Math.min(dt, 80);
-        activeTime += step;
-        if (mobile) {
-          if (time >= resumeAt) {
-            const max = scene.scrollWidth - width;
-            const next = scene.scrollLeft + direction * step * .012;
-            scene.scrollLeft = Math.max(0, Math.min(max, next));
-            if (next >= max || next <= 0) direction *= -1;
-          }
-        } else phase += step * trackLength / 160000;
-        paint();
+      if (!eligible()) {
+        section.dataset.orbitState = "paused";
+        if (reduce.matches) paint();
+        return;
       }
+      if (!last) last = time;
+      // Advance every display frame; a 30fps threshold creates uneven 33/50ms steps.
+      const step = Math.min(time - last, 50);
+      last = time;
+      activeTime += step;
+      phase += step * trackLength / 160000;
+      paint();
       frame = requestAnimationFrame(tick);
     };
     const sync = () => {
@@ -69,28 +66,26 @@ export default function useClientOrbit(sectionRef, sceneRef) {
     const resize = () => {
       const bounds = scene.getBoundingClientRect();
       width = bounds.width; height = bounds.height; mobile = mobileQuery.matches;
+      scene.tabIndex = mobile ? -1 : 0;
+      scene.setAttribute("aria-label", mobile || reduce.matches ? "Our 15 client brands" : "Client logo orbit. Use left and right arrow keys to browse. Movement pauses on keyboard focus.");
       paint(); sync();
     };
+    const preference = () => { paint(); sync(); };
     const focusIn = () => { focused = true; sync(); };
     const focusOut = e => { focused = scene.contains(e.relatedTarget); sync(); };
     const down = () => { touching = true; sync(); };
-    const up = () => { if (!touching) return; touching = false; resumeAt = performance.now() + 6000; sync(); };
-    const scroll = () => { if (mobile) paint(); };
+    const up = () => { if (!touching) return; touching = false; sync(); };
     const key = e => {
-      if ((!mobile && reduce.matches) || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      if ((mobile || reduce.matches) || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
       e.preventDefault();
-      if (mobile) {
-        const target = e.key === "Home" ? 0 : e.key === "End" ? scene.scrollWidth : scene.scrollLeft + (e.key === "ArrowRight" ? 166 : -166);
-        scene.scrollTo({ left: target, behavior: reduce.matches ? "instant" : "smooth" });
-      } else {
-        if (e.key === "Home") phase = 0;
-        else if (e.key === "End") phase = -2;
-        else phase += e.key === "ArrowRight" ? .5 : -.5;
-        paint();
-      }
+      if (e.key === "Home") phase = 0;
+      else if (e.key === "End") phase = -2;
+      else phase += e.key === "ArrowRight" ? .5 : -.5;
+      paint();
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      section.dataset.orbitVisible = String(visible);
       if (visible) { section.dataset.orbitRevealed = "true"; paint(); }
       sync();
     }, { threshold: .05 });
@@ -98,17 +93,19 @@ export default function useClientOrbit(sectionRef, sceneRef) {
     observer.observe(section); sizing.observe(scene);
     scene.addEventListener("focusin", focusIn); scene.addEventListener("focusout", focusOut);
     scene.addEventListener("pointerdown", down); window.addEventListener("pointerup", up);
-    scene.addEventListener("pointercancel", up); scene.addEventListener("scroll", scroll, { passive: true }); scene.addEventListener("keydown", key);
+    scene.addEventListener("pointercancel", up); scene.addEventListener("keydown", key);
     document.addEventListener("visibilitychange", sync);
-    reduce.addEventListener("change", resize); mobileQuery.addEventListener("change", resize);
+    reduce.addEventListener("change", preference); mobileQuery.addEventListener("change", resize);
+    section.addEventListener("client-motion-change", sync);
     resize();
     return () => {
+      section.removeEventListener("client-motion-change", sync);
       cancelAnimationFrame(frame); observer.disconnect(); sizing.disconnect();
       scene.removeEventListener("focusin", focusIn); scene.removeEventListener("focusout", focusOut);
       scene.removeEventListener("pointerdown", down); window.removeEventListener("pointerup", up);
-      scene.removeEventListener("pointercancel", up); scene.removeEventListener("scroll", scroll); scene.removeEventListener("keydown", key);
+      scene.removeEventListener("pointercancel", up); scene.removeEventListener("keydown", key);
       document.removeEventListener("visibilitychange", sync);
-      reduce.removeEventListener("change", resize); mobileQuery.removeEventListener("change", resize);
+      reduce.removeEventListener("change", preference); mobileQuery.removeEventListener("change", resize);
     };
   }, [sectionRef, sceneRef]);
 }

@@ -1,0 +1,16 @@
+/* Locally hosted, licensed Inter; isolated from dashboard typography. */
+@font-face {
+  font-family: "Glow Inter";
+  src: url("/fonts/inter/InterVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Glow Inter";
+  src: url("/fonts/inter/InterVariable-Italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+.public-page { font-family: "Glow Inter", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }

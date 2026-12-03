@@ -45,7 +45,7 @@ function ArrowLink({ to, children, className = "", external = false }) {
   return <Link className={className} to={to}>{children}<ArrowUpRight size={16} aria-hidden="true" /></Link>;
 }
 
-export default function Home2({ hero, introduction, clientShowcase }) {
+export default function Home2({ hero, introduction, clientShowcase, problem, serviceShowcase, processShowcase, whyShowcase, experienceShowcase, finalCTA }) {
   const reduceMotion = useReducedMotion();
   const rootRef = useRef(null);
   const [activeService, setActiveService] = useState(0);
@@ -112,8 +112,9 @@ export default function Home2({ hero, introduction, clientShowcase }) {
       </section>}
 
       {clientShowcase}
+      {problem}
 
-      <section className="h2-services h2-section" aria-labelledby="h2-services-title">
+      {serviceShowcase || <section className="h2-services h2-section" aria-labelledby="h2-services-title">
         <div className="h2-wrap">
           <header className="h2-section-head">
             <Reveal><p className="h2-kicker"><span />What we do</p></Reveal>
@@ -153,7 +154,7 @@ export default function Home2({ hero, introduction, clientShowcase }) {
             </motion.div>
           </div>
         </div>
-      </section>
+      </section>}
 
       {!clientShowcase && <section className="h2-work h2-section" aria-labelledby="h2-work-title">
         <div className="h2-wrap">
@@ -174,6 +175,7 @@ export default function Home2({ hero, introduction, clientShowcase }) {
         </div>
       </section>}
 
+      {processShowcase || <>
       <section className="h2-strength h2-section" aria-labelledby="h2-strength-title">
         <div className="h2-wrap h2-strength-grid">
           <Reveal className="h2-strength-copy">
@@ -206,7 +208,12 @@ export default function Home2({ hero, introduction, clientShowcase }) {
         </div>
       </section>
 
-      <section className="h2-cta" aria-labelledby="h2-cta-title">
+      </>}
+
+      {whyShowcase}
+      {experienceShowcase}
+
+      {finalCTA || <section className="h2-cta" aria-labelledby="h2-cta-title">
         <div className="h2-wrap h2-cta-grid">
           <Reveal>
             <p className="h2-kicker"><span />Your next move</p>
@@ -217,7 +224,7 @@ export default function Home2({ hero, introduction, clientShowcase }) {
             <ArrowLink to="/contact" className="h2-button h2-button-primary">Let’s make it mean something</ArrowLink>
           </Reveal>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
