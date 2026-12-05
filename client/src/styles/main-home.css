@@ -8,8 +8,14 @@
 .main-home :is(.main-clients, .main-problem, .main-services, .main-how-we-work, .main-experience) h2,
 .main-home .why-glow-heading-lead {
   font-size: var(--home-heading-size);
+  font-weight: 600;
+  line-height: var(--home-heading-leading);
+  letter-spacing: var(--home-heading-tracking);
+  text-wrap: balance;
 }
 .main-home .why-glow-heading-promise { font-size: var(--home-heading-secondary-size); }
+/* Keep this short editorial sentence together at its natural phrase break. */
+.main-home .why-glow-heading-lead { text-wrap:pretty; }
 .main-home .main-hero h1 { font-size: var(--home-hero-size); }
 .main-home .main-hero-description { max-width: 850px; }
 
@@ -32,12 +38,25 @@
   --home-charcoal: #191919;
   --home-copy: #5b5b5b;
   --home-muted: #666;
+  --home-copy-on-dark: #b4b4b4;
+  --home-muted-on-dark: #a5a5a5;
+  --home-heading-leading: 1.12;
+  --home-heading-tracking: -.05em;
+  --home-heading-word-spacing: .08em;
+  --home-card-title: clamp(23px, 2vw, 30px);
+  --home-card-leading: 1.15;
+  --home-card-copy-leading: 1.65;
+  --home-card-padding: clamp(20px, 2.2vw, 32px);
+  --home-card-radius: clamp(22px, 2.2vw, 30px);
+  --home-card-shadow: 0 12px 22px -18px #2224;
   --home-body: clamp(15px, calc(14px + .2vw), 17px);
   --home-lead: clamp(16px, calc(15px + .25vw), 20px);
   --home-gutter: clamp(22px, 5vw, 80px);
   --home-content-width: 1280px;
   --home-section-space: clamp(64px, 6.5vw, 104px);
   --home-heading-gap: clamp(24px, 2vw, 32px);
+  --home-content-gap: clamp(32px, 4vw, 56px);
+  --home-column-gap: clamp(32px, 4vw, 64px);
   --home-reveal-time: 650ms;
   --home-interaction-time: 550ms;
 }
@@ -48,10 +67,10 @@
 .public-page--main-home .gv-footer { background-color: var(--home-white); }
 
 /* One outer alignment; text columns keep their individual reading widths. */
-.main-home :is(.glow-statement, .main-clients, .main-problem, .main-why-glow, .main-experience, .services-story-stage, .process-story-stage, .final-cta-grid) { padding-inline: var(--home-gutter); }
+.main-home :is(.main-hero, .glow-statement, .main-clients, .main-problem, .main-why-glow, .main-experience, .services-story-stage, .process-story-stage, .final-cta-grid) { padding-inline: var(--home-gutter); }
 .main-home :is(.glow-statement-content, .main-problem-layout, .services-story-layout, .process-story-layout, .why-glow-layout, .experience-layout, .client-orbits) { max-width: var(--home-content-width); }
 .main-home :is(.main-clients, .main-problem, .main-why-glow, .main-experience) { padding-block: var(--home-section-space); }
-.main-home .main-clients header { padding-inline: 0; }
+.main-home .main-clients header { max-width:var(--home-content-width); margin-inline:auto; padding-inline:0; }
 .public-page--main-home :is(.gv-header-inner, .gv-footer-inner) { max-width: calc(var(--home-content-width) + var(--home-gutter) * 2); padding-inline: var(--home-gutter); }
 .public-page--main-home .gv-footer-inner { padding-top: var(--home-section-space); }
 
@@ -59,8 +78,8 @@
 .main-home :is(.main-problem-description p, .services-story-summary, .services-story-description, .why-glow-benefit p, .glow-statement-description) { font-size: var(--home-body); line-height: 1.75; color: var(--home-copy); }
 .main-home :is(.main-hero-description, .process-chapter-copy p, .final-cta-content p) { font-size: var(--home-lead); line-height: 1.7; }
 .main-home :is(.main-hero-description, .process-chapter-copy p) { color: var(--home-copy); }
-.main-home .glow-statement-description { color: #b4b4b4; }
-.main-home .final-cta-content p { color: #b4b4b4; }
+.main-home .glow-statement-description { color: var(--home-copy-on-dark); }
+.main-home .final-cta-content p { color: var(--home-copy-on-dark); }
 .main-home .services-story-summary { max-width: 310px; }
 .public-page--main-home .gv-footer-brand p { font-size: 15px; line-height: 1.75; color: var(--home-copy); }
 
@@ -75,21 +94,13 @@
   }
 }
 
-.main-home :is(.main-hero-eyebrow, .glow-statement-eyebrow, .main-clients-eyebrow, .main-problem-eyebrow, .services-story-eyebrow, .process-story-eyebrow, .why-glow-eyebrow, .experience-eyebrow) {
-  font-size: 11px; font-weight: 600; letter-spacing: .22em; line-height: 1.6;
-  gap: 16px; margin-bottom: var(--home-heading-gap);
-}
-.main-home :is(.main-hero-eyebrow, .main-clients-eyebrow, .main-problem-eyebrow, .services-story-eyebrow, .process-story-eyebrow, .why-glow-eyebrow, .experience-eyebrow)::before,
-.main-home :is(.main-hero-eyebrow, .main-clients-eyebrow)::after { width: 32px; flex-shrink: 0; }
-.main-home .glow-statement-eyebrow::after { width: 64px; }
-
 /* Readable supporting controls and labels. */
 .main-home .services-story-selector { font-size: 12px; line-height: 1.5; color: #626262; min-height: 72px; }
 .main-home .services-story-selector[aria-pressed="true"] { color: #111; }
 .main-home .services-story-label > span { font-size: 11px; color: #666; }
 .main-home .services-story-link { font-size: 14px; }
 .main-home .experience-metric dt { font-size: 13px; color: #626262; letter-spacing: .01em; }
-.main-home :is(.process-rail-label > span, .process-story-counter > span) { color: #666; }
+.main-home :is(.process-rail-label > span, .process-story-counter > span) { color: var(--home-muted-on-dark); }
 .public-page--main-home .gv-footer h2.gv-footer-label { font-size: 11px; letter-spacing: .22em; }
 .public-page--main-home .gv-footer-utility-links :is(a, button) { font-size: 12px; color: #626262; }
 .public-page--main-home .gv-footer-preview-control { font-size: 11px; color: #626262; }
@@ -105,9 +116,6 @@
 .main-home .services-story-nav { margin-bottom: 28px; }
 
 @media (max-width: 767px) {
-  .main-home :is(.main-hero-eyebrow, .glow-statement-eyebrow, .main-clients-eyebrow, .main-problem-eyebrow, .services-story-eyebrow, .process-story-eyebrow, .why-glow-eyebrow, .experience-eyebrow) { font-size: 10px; }
-  .main-home .main-hero-eyebrow { letter-spacing: .12em; gap: 12px; }
-  .main-home .main-hero-eyebrow::before, .main-home .main-hero-eyebrow::after { width: 20px; }
   .public-page--main-home :is(.main-home, .gv-footer) .gv-icon-button { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -143,13 +151,7 @@
 .public-page--main-home .gv-footer-utility-links :is(a,button),
 .public-page--main-home .gv-footer-bottom :is(p,nav a) { font-size:13px; }
 .public-page--main-home .gv-footer-preview-control { font-size:12px; }
-.main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow) { font-size:11px; letter-spacing:.18em; }
-.client-motion-controls { display:flex; justify-content:center; margin-top:12px; }
-.client-motion-controls button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:4px 12px; border:1px solid #e5e5e5; border-radius:999px; background:#fff; color:#626262; font:inherit; font-size:12px; cursor:pointer; }
-.client-motion-controls button:hover { border-color:#999; color:#111; }
-.client-motion-controls button:focus-visible { outline:2px solid #555; outline-offset:4px; }
-.main-clients[data-motion-paused="true"] .client-mobile-track { animation-play-state:paused!important; }
-.main-clients .client-orbits { margin-top:24px; }
+.main-home .main-clients .client-orbits { margin-top:var(--home-content-gap); }
 .public-skip-link { position:fixed; z-index:99999; left:16px; top:12px; padding:12px 18px; border:2px solid #fff; border-radius:8px; background:#191919; color:#fff; font-size:15px; text-decoration:none; transform:translateY(-160%); }
 .public-skip-link:focus { transform:none; outline:2px solid #191919; outline-offset:2px; }
 #site-main { scroll-margin-top:90px; }
@@ -158,21 +160,19 @@
  .main-home .main-hero { padding-inline:var(--home-gutter); }
  .hero-description-full { display:none; }
  .hero-description-compact { display:inline; }
- .main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow) { font-size:11px; letter-spacing:.14em; }
 }
 @media(max-width:559px) {
  .main-home .services-central-visual { width:min(100%,220px); margin-bottom:0; }
  .main-home .services-central-visual .services-layer-stack { height:250px; }
- .main-home .services-card-composition { gap:14px; }
+ .main-home .services-card-composition { gap:var(--home-card-gap); }
  .main-home .services-story-intro { margin-bottom:24px; }
- .main-home .services-story-item { padding:22px; }
+ .main-home .services-story-item { padding:var(--home-card-padding); }
  .main-home .services-story-label { margin-bottom:14px; }
- .main-home .services-story-description { margin-block:14px 16px; }
- .main-home .services-story-promise { font-size:25px; }
+ .main-home .main-services .services-story-description { margin-block:var(--home-space-small) var(--home-space-copy); }
+
  .main-home .services-story-link { margin-top:auto; }
 }
 @media(prefers-reduced-motion:reduce) {
- .client-motion-controls { display:none; }
  .public-skip-link { transition:none; }
 }
 .public-skip-link:not(:focus) { width:1px; height:1px; padding:0; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -182,3 +182,93 @@
  .main-home .main-how-we-work.main-how-we-work h2 em { color:CanvasText; -webkit-text-fill-color:currentColor; background:none; }
 }.main-home :is(.main-hero-description,.main-problem-description),
 .main-home .final-cta-content p { margin-top:var(--home-space-copy); }
+/* Reuse the hero highlight on light surfaces without changing type or geometry. */
+@supports (background-clip:text) or (-webkit-background-clip:text) {
+ @media (forced-colors:none) {
+  .main-home :is(.main-clients,.main-problem,.main-services,.main-experience,.main-why-glow) h2 em {
+   background:var(--gv-heading-gradient);
+   background-clip:text;
+   -webkit-background-clip:text;
+   color:transparent;
+   -webkit-text-fill-color:transparent;
+  }
+ }
+}
+
+/* Canonical homepage eyebrow: Clients typography with Glow Way's restrained rule. */
+.main-home {
+ --home-label-size:11px;
+ --home-label-weight:600;
+ --home-label-tracking:.18em;
+ --home-label-rule:32px;
+ --home-label-gap:16px;
+ --home-label-rule-color:#777;
+}
+.main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow) {
+ display:flex;
+ align-items:center;
+ gap:var(--home-label-gap);
+ font-size:var(--home-label-size);
+ font-weight:var(--home-label-weight);
+ letter-spacing:var(--home-label-tracking);
+ line-height:1.6;
+ text-transform:uppercase;
+ margin:0 0 var(--home-heading-gap);
+}
+.main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow)::before,
+.main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow)::after {
+ width:var(--home-label-rule);
+ height:1px;
+ flex:0 0 var(--home-label-rule);
+ margin:0;
+ padding:0;
+ border:0;
+ opacity:1;
+ background:linear-gradient(90deg,transparent,var(--home-label-rule-color));
+}
+.main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow)::before { transform:none; }
+.main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow)::after { transform:rotate(180deg); }
+@media(max-width:767px) {
+ .main-home { --home-label-rule:24px; --home-label-gap:12px; --home-label-tracking:.14em; }
+}
+@media(forced-colors:active) {
+ .main-home { --home-label-rule-color:CanvasText; }
+}
+
+/* Explicit highlights for headings that previously had no emphasis wrapper. */
+.main-home .main-services h2 > .home-heading-highlight { margin:0; }
+@supports (background-clip:text) or (-webkit-background-clip:text) {
+ @media (forced-colors:none) {
+  .main-home .home-heading-highlight {
+   background:var(--gv-heading-gradient);
+   background-clip:text;
+   -webkit-background-clip:text;
+   color:transparent;
+   -webkit-text-fill-color:transparent;
+  }
+  .main-home .why-glow-heading-promise.home-heading-highlight em {
+   background:none;
+   color:inherit;
+   -webkit-text-fill-color:inherit;
+  }
+  .main-home .main-how-we-work.main-how-we-work h2 em {
+   background:linear-gradient(105deg,#f2f2f2 8%,#bbb 48%,#888 100%);
+   background-clip:text;
+   -webkit-background-clip:text;
+   color:transparent;
+   -webkit-text-fill-color:transparent;
+  }
+ }
+}
+@media(forced-colors:active) {
+ .main-home .home-heading-highlight { background:none; color:CanvasText; -webkit-text-fill-color:currentColor; }
+}
+
+/* Consistent breathing room between words in homepage display headings. */
+.main-home :is(h1,h2) { word-spacing:var(--home-heading-word-spacing); }
+/* These spans have their own type scale; resolve spacing at that size, not the parent. */
+.main-home :is(.why-glow-heading-lead,.why-glow-heading-promise) {
+ letter-spacing:var(--home-heading-tracking);
+ word-spacing:var(--home-heading-word-spacing);
+}
+.main-home .glow-statement-business em { word-spacing:var(--home-heading-word-spacing); }

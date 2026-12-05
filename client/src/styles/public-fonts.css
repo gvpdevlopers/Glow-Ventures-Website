@@ -13,4 +13,7 @@
   font-weight: 100 900;
   font-display: swap;
 }
-.public-page { font-family: "Glow Inter", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.public-page, .gv-navigation-dialog.gv-navigation-dialog--main-home { font-family: "Glow Inter", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+/* Shared monochrome heading highlight, matching the main hero exactly. */
+.public-page { --gv-heading-gradient: linear-gradient(105deg,#111 8%,#444 48%,#888 100%); }

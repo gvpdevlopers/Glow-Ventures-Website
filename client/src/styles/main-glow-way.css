@@ -77,3 +77,66 @@
   .glow-statement[data-scroll-motion="desktop"] h2 { translate:0 var(--gw-type-depth,0px); }
   .glow-statement[data-scroll-motion="desktop"] .glow-syringe { translate:0 var(--gw-syringe-depth,0px); }
 }
+
+/* Give the supporting headline words a little more breathing room. */
+.glow-statement-business em { word-spacing:.12em; }
+/* One scrubbed material pass; backgrounds stay clipped to the original glyphs. */
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .glow-statement:is([data-scroll-motion="desktop"],[data-scroll-motion="compact"]) .glow-metal-type,
+  .glow-statement:is([data-scroll-motion="desktop"],[data-scroll-motion="compact"]) .glow-metal-like {
+    background-image:
+      linear-gradient(90deg,transparent calc(var(--gw-metal-edge,-16%) - 10%),#fff calc(var(--gw-metal-edge,-16%) + 10%)),
+      linear-gradient(155deg,#fff 12%,#fff 38%,#bdbdbd 66%,#f8f8f8 84%,#777 100%);
+    color:transparent;
+    background-clip:text;
+    -webkit-background-clip:text;
+  }
+  .glow-statement .glow-metal-like { --gw-metal-edge:var(--gw-like-edge,-16%); }
+  .glow-statement [data-gw-reveal="stero"] { --gw-metal-edge:var(--gw-stero-edge,-16%); }
+  .glow-statement [data-gw-reveal="ds"] { --gw-metal-edge:var(--gw-ds-edge,-16%); }
+  .glow-statement:is([data-scroll-motion="desktop"],[data-scroll-motion="compact"]) .glow-statement-business em {
+    color:rgb(var(--gw-business-tone,165) var(--gw-business-tone,165) var(--gw-business-tone,165));
+  }
+  .glow-statement[data-scroll-motion="compact"] :is(.glow-metal-type,.glow-metal-like) {
+    background-image:
+      linear-gradient(rgb(255 255 255 / var(--gw-white-opacity,1)),rgb(255 255 255 / var(--gw-white-opacity,1))),
+      linear-gradient(155deg,#fff 12%,#fff 38%,#bdbdbd 66%,#f8f8f8 84%,#777 100%);
+  }
+}
+.glow-syringe-reflection { opacity:0; pointer-events:none; }
+@media (min-width:1024px) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .glow-statement[data-scroll-motion="desktop"] .glow-energy {
+    transform:translate3d(0,var(--gw-ring-depth,0px),0) rotate(var(--gw-ring-turn,0deg)) scale(var(--gw-ring-scale,1));
+  }
+  /* Only the existing ring strokes catch the light; the dark surface stays clear. */
+  .glow-statement[data-scroll-motion="desktop"] .glow-energy span::after {
+    content:"";
+    position:absolute;
+    inset:-1px;
+    padding:1px;
+    border-radius:inherit;
+    background:conic-gradient(from var(--gw-ring-light-angle,-50deg),transparent 0deg 260deg,#ffffffb3 300deg,transparent 340deg);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;
+    mask-composite:exclude;
+    opacity:.55;
+  }
+  .glow-statement[data-scroll-motion="desktop"] .glow-syringe-reflection {
+    transform:translateY(var(--gw-reflection-y,-30px));
+    opacity:var(--gw-reflection-opacity,0);
+  }
+}
+
+/* Separate the editorial slant from the existing scroll-reveal transforms. */
+.glow-metal-group { flex:none; }
+.glow-metal-group > .glow-metal-type {
+  display:block;
+  font-style:italic;
+  letter-spacing:-.055em;
+  transform:skewX(-10deg);
+  transform-origin:50% 50%;
+}
+/* Five letters gain .01em each; retain the syringe's original letter advance. */
+.glow-metal-group[data-gw-reveal="stero"] { margin-inline-end:-.05em; }
+/* Allow the leaning S its overhang without moving the text or syringe. */
+.glow-statement-steroids { padding-inline-start:.1em; margin-inline-start:-.1em; }

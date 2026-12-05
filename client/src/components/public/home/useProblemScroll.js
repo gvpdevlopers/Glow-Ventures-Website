@@ -4,7 +4,7 @@ const clamp = value => Math.min(1, Math.max(0, value));
 const ease = value => value * value * (3 - 2 * value);
 
 /** Local scrubbed sequence: no pin, spacer, React updates, or permanent render loop. */
-export default function useProblemScroll(ref) {
+export default function useProblemScroll(ref, structureKey = "") {
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root) return;
@@ -90,5 +90,5 @@ export default function useProblemScroll(ref) {
       media.removeEventListener("change", updateMedia);
       compact.removeEventListener("change", updateMedia);
     };
-  }, [ref]);
+  }, [ref, structureKey]);
 }

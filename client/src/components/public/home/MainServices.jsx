@@ -1,42 +1,77 @@
-import { HOME_MOTION } from "./homeMotion";
+import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, Megaphone, Search, Clapperboard, Code2 } from "lucide-react";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { HOME_MOTION } from "./homeMotion";
 import Reveal from "../Reveal";
-import ServicesLayerStack from "./ServicesLayerStack";
 import "../../../styles/main-services.css";
 
 const disciplines = [
-  { title: "Marketing & PR", statement: "Get in front of the right people.", description: "Meta and Google campaigns to find your audience, plus PR and influencer work to get you talked about.", category: "pr" },
-  { title: "SEO", statement: "Be the answer when they search.", description: "Keyword research, technical fixes and content that earn you a place in the results, and help you keep it.", category: "seo" },
-  { title: "Content", statement: "Make something worth watching.", description: "Strategy, scripts, video and creative built to be watched, not scrolled past.", category: "content" },
-  { title: "Development", statement: "A website that does its job.", description: "Business sites and online stores on Shopify, WordPress and custom technologies. Fast, clear and built to turn visitors into customers.", category: "development" },
+  { title: "Marketing & PR", statement: "Get in front of the right people.", description: "Meta and Google campaigns to find your audience, plus PR and influencer work to get you talked about.", category: "pr", Icon: Megaphone, accent: "#748578" },
+  { title: "SEO", statement: "Be the answer when they search.", description: "Keyword research, technical fixes and content that earn you a place in the results, and help you keep it.", category: "seo", Icon: Search, accent: "#748395" },
+  { title: "Content", statement: "Make something worth watching.", description: "Strategy, scripts, video and creative built to be watched, not scrolled past.", category: "content", Icon: Clapperboard, accent: "#95816f" },
+  { title: "Development", statement: "A website that does its job.", description: "Business sites and online stores on Shopify, WordPress and custom technologies. Fast, clear and built to turn visitors into customers.", category: "development", Icon: Code2, accent: "#897b90" },
 ];
 
+// The outer wrapper unfolds with scroll; the inner surface owns hover movement.
+function ServiceCard({ item, index, progress, reduce }) {
+  const spread = useTransform(progress, [index * .025, .9 + index * .025], [0, 1]);
+  const x = useTransform(spread, value => `calc(var(--deck-gather-x, 0px) * ${1 - value})`);
+  const y = useTransform(spread, value => `calc(var(--deck-gather-y, 0px) * ${1 - value} + var(--deck-rest-y, 0px) * ${value})`);
+  const rotate = useTransform(spread, value => `calc(var(--deck-start-turn) * ${1 - value} + var(--deck-rest-turn) * ${value})`);
+  const scale = useTransform(spread, [0, 1], [.94, 1]);
+  const Icon = item.Icon;
+
+  return <motion.div className="service-deck-position"
+    style={{ "--service-index": index, "--service-accent": item.accent, x: reduce ? 0 : x, y: reduce ? 0 : y, rotate: reduce ? 0 : rotate, scale: reduce ? 1 : scale }}>
+    <article id={`service-story-${item.category}`} className={`services-story-item services-card-${item.category}`} aria-labelledby={`service-label-${item.category}`}>
+      <div className="services-card-top">
+        <span className="services-card-icon"><Icon size={27} strokeWidth={1.5} aria-hidden="true"/></span>
+        <span className="services-card-number" aria-hidden="true">0{index + 1}</span>
+      </div>
+      <h3 className="services-story-label" id={`service-label-${item.category}`}>{item.title}</h3>
+      <p className="services-story-promise">{item.statement}</p>
+      <p className="services-story-description">{item.description}</p>
+      <Link className="services-story-link" to={`/services?category=${item.category}`}>Explore {item.title}<span><ArrowRight size={18} aria-hidden="true"/></span></Link>
+    </article>
+  </motion.div>;
+}
+
 export default function MainServices() {
+  const deck = useRef(null);
   const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: deck, offset: ["start 95%", "start 24%"] });
+  const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 32, mass: .45, restDelta: .001 });
+
+  useLayoutEffect(() => {
+    const root = deck.current;
+    if (!root) return;
+    const cards = [...root.children];
+    // Measure the grid's untransformed boxes so zoom and wrapping never alter
+    // the intended centre of the deck. No React renders during scrolling.
+    const measure = () => cards.forEach((card, index) => {
+      const x = root.clientWidth / 2 - card.offsetLeft - card.offsetWidth / 2 + (index - 1.5) * 10;
+      const y = root.clientHeight / 2 - card.offsetTop - card.offsetHeight / 2 + (index - 1.5) * 7;
+      card.style.setProperty("--deck-gather-x", `${x}px`);
+      card.style.setProperty("--deck-gather-y", `${y}px`);
+    });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    cards.forEach(card => observer.observe(card));
+    return () => observer.disconnect();
+  }, []);
+
   return <section className="main-services" id="what-we-do" aria-labelledby="main-services-title">
     <div className="services-story-stage">
       <div className="services-story-layout">
         <header className="services-story-intro">
           <Reveal duration={HOME_MOTION.reveal} y={12}><p className="services-story-eyebrow">WHAT WE DO</p></Reveal>
-          <Reveal duration={HOME_MOTION.reveal} delay={.06} y={12}><h2 id="main-services-title"><span>Four disciplines,</span><em>one brief.</em></h2></Reveal>
-          <Reveal duration={HOME_MOTION.reveal} delay={.12} y={12}><p className="services-story-summary">A connected approach to build visibility, demand and growth for your brand.</p></Reveal>
+          <Reveal duration={HOME_MOTION.reveal} delay={.06} y={12}><h2 id="main-services-title">Everything that moves <span className="home-heading-highlight">your brand forward.</span></h2></Reveal>
+          <Reveal duration={HOME_MOTION.reveal} delay={.12} y={12}><p className="services-story-summary">A connected approach to marketing, visibility, content and technology — bringing every part of your brand together to drive growth.</p></Reveal>
         </header>
-        <div className="services-card-composition">
-          <svg className="services-card-connections" viewBox="0 0 1000 600" preserveAspectRatio="none" fill="none" aria-hidden="true">
-            <path d="M310 140C365 140 355 190 410 190M690 150C635 150 650 285 590 285M310 450C365 450 355 385 410 385M690 460C640 460 645 490 590 490"/>
-            {[[310,140],[690,150],[310,450],[690,460],[410,190],[590,285],[410,385],[590,490]].map(([cx,cy])=><circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="2.5"/>)}
-          </svg>
-          <motion.div className="services-central-visual" initial={reduce ? false : { opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .15 }} transition={{ duration: reduce ? 0 : HOME_MOTION.reveal, ease: HOME_MOTION.ease }}>
-            <ServicesLayerStack active={0} enhanced={false}/>
-          </motion.div>
-          {disciplines.map((item, index) => <motion.article id={`service-story-${item.category}`} className={`services-story-item services-card-${item.category}`} key={item.category} initial={reduce ? false : { opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .15 }} transition={{ duration: reduce ? 0 : HOME_MOTION.reveal, delay: reduce ? 0 : index * .05, ease: HOME_MOTION.ease }}>
-            <h3 className="services-story-label"><span>0{index + 1}</span>{item.title}</h3>
-            <p className="services-story-promise">{item.statement}</p>
-            <p className="services-story-description">{item.description}</p>
-            <Link className="services-story-link" to={`/services?category=${item.category}`}>Explore {item.title}<span><ArrowRight size={17} aria-hidden="true"/></span></Link>
-          </motion.article>)}
+        <div className="services-deck" ref={deck}>
+          {disciplines.map((item, index) => <ServiceCard key={item.category} item={item} index={index} progress={progress} reduce={reduce}/>)}
         </div>
       </div>
     </div>

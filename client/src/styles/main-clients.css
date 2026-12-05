@@ -5,7 +5,7 @@
 .main-clients-eyebrow::after { transform:rotate(180deg); }
 .main-clients h2 { margin:0; font-size:clamp(38px,5.2vw,80px); font-weight:600; letter-spacing:-.055em; line-height:1.12; }
 .main-clients h2 em { color:#777; font-weight:600; }
-.client-orbits { position:relative; max-width:1400px; margin:44px auto 0; }
+.client-orbits { position:relative; max-width:1400px; margin:var(--home-content-gap,44px) auto 0; }
 .client-orbit-scene { position:relative; height:clamp(410px,39vw,580px); perspective:1600px; outline:none; }
 .client-orbit-scene:focus-visible { outline:2px solid #777; outline-offset:6px; border-radius:30px; }
 .client-platform { position:absolute; z-index:0; inset:0; width:100%; height:100%; pointer-events:none; filter:drop-shadow(0 22px 20px #69697414); }
@@ -42,7 +42,7 @@
  .main-clients-eyebrow { font-size:9px; gap:18px; }
  .main-clients-eyebrow::before,.main-clients-eyebrow::after { width:44px; }
  .client-orbits { margin-top:26px; }
- .client-orbit { gap:14px 10px; padding:20px 16px; }
+ .client-orbit { gap:14px 10px; padding:20px 0; }
  .client-glass { border-radius:16px; }
 }
 @media(prefers-reduced-motion:reduce) { .client-reveal { opacity:1; transform:none; transition:none; } .client-glass,.client-glass img { transition:none; } }
@@ -68,8 +68,40 @@
  .client-mobile-card:hover .client-logo { filter:grayscale(0); }
 }
 @media(max-width:1023px) and (prefers-reduced-motion:reduce) {
- .client-mobile-window { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 10px; padding:20px 16px; }
+ .client-mobile-window { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 10px; padding:20px 0; }
  .client-mobile-row,.client-mobile-track,.client-mobile-group { display:contents; animation:none; transition:none; opacity:1; translate:none; }
  .client-mobile-copy { display:none; }
  .client-mobile-card { width:100%; }
+}
+
+/* Preserve italic overhang inside the clipped gradient paint area. */
+.main-home .main-clients h2 em { padding-inline-end:.12em; margin-inline-end:-.12em; }
+/* A compact showcase: reserve space for the heading and the sticky header. */
+.main-home .main-clients.main-clients {
+  --clients-section-padding:clamp(36px,6svh,64px);
+  --home-content-gap:clamp(14px,2svh,20px);
+  padding-block:var(--clients-section-padding);
+}
+@media (min-width:1024px) {
+  .main-clients {
+    --clients-scene-height:clamp(240px,calc(100svh - 75px - var(--clients-section-padding) * 2 - 140px),430px);
+  }
+  .main-clients .client-orbit-scene { height:var(--clients-scene-height); }
+  .main-clients .client-position[data-orbit-layer="0"] { translate:0 calc(clamp(-10px,-1svh,-6px) - 8px); }
+  .main-clients .client-position[data-orbit-layer="2"] { translate:0 calc(clamp(6px,1svh,10px) + 8px); }
+  /* Orbit cards are absolute: create real horizontal clearance at each centre. */
+  .main-clients .client-position { width:calc(16% - 8px); }
+  .main-clients .client-position[data-orbit-layer="1"] { width:calc(17.8% - 8px); }
+  .main-clients .client-position[data-orbit-layer="2"] { width:calc(16.4% - 8px); }
+  .main-clients .client-position[data-orbit-layer] {
+    aspect-ratio:2;
+    max-height:calc(var(--clients-scene-height) * .27);
+  }
+}
+@media (max-width:1023px) {
+  .main-clients .client-mobile-rows { padding-top:0; }
+  .main-clients .client-mobile-window { padding-top:8px; }
+  .main-clients .client-mobile-card { aspect-ratio:1.65; }
+  .main-clients .client-mobile-row + .client-mobile-row { margin-top:30px; }
+  .main-clients .client-mobile-group { gap:20px; padding-right:20px; }
 }

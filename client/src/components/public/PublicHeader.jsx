@@ -116,7 +116,7 @@ const PublicHeader = () => {
     <dialog
       id="gv-public-menu"
       ref={dialogRef}
-      className="gv-navigation-dialog"
+      className={pathname === "/" ? "gv-navigation-dialog gv-navigation-dialog--main-home" : "gv-navigation-dialog"}
       aria-labelledby="gv-menu-title"
       onClose={handleClosed}
       onCancel={(event) => { event.preventDefault(); closeMenu(); }}

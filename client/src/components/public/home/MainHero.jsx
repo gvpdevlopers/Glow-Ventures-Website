@@ -16,11 +16,11 @@ export default function MainHero() {
     <InfinityLogo />
     <div className="main-hero-content">
       <motion.p className="main-hero-eyebrow" {...reveal(.02)}>GLOW VENTURES · SINCE 2017</motion.p>
-      <motion.h1 id="main-hero-title" {...reveal(.10)}><span>Be seen. Be found.</span><em>Be chosen.</em></motion.h1>
-      <motion.p className="main-hero-description" {...reveal(.20)}><span className="hero-description-full">Glow Ventures brings marketing, PR, SEO, content and web development together under one strategy — so every touchpoint works towards making your business more visible, discoverable and trusted.</span><span className="hero-description-compact">Marketing, PR, SEO, content and web development — one strategy to make your business seen, found and trusted.</span></motion.p>
+      <motion.h1 id="main-hero-title" {...reveal(.10)}><span>We make brands</span>{" "}<em>impossible to overlook.</em></motion.h1>
+      <motion.p className="main-hero-description" {...reveal(.20)}>Bringing strategy, marketing, PR, SEO, content and technology together to build stronger brands, increase visibility and accelerate business growth.</motion.p>
       <motion.div className="main-hero-actions" {...reveal(.28)}>
         <ButtonWithIcon asChild><Link to="/contact">Book a free consultation</Link></ButtonWithIcon>
-        <ButtonWithIcon asChild className="gv-icon-button--secondary main-hero-secondary"><Link to="/services">See our services</Link></ButtonWithIcon>
+        <ButtonWithIcon asChild className="gv-icon-button--secondary main-hero-secondary"><Link to="/services">Explore what we do</Link></ButtonWithIcon>
       </motion.div>
     </div>
   </section>;

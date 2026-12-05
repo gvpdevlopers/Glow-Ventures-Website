@@ -34,3 +34,15 @@ npm run typecheck:ui
 `components.json` is configured manually to preserve the established theme. Future components can be added with `npx shadcn@latest add <component>`. On a fresh unconfigured Vite project use `npx shadcn@latest init`; review generated global styles before adopting them. Do not reinitialize this configured project or overwrite its existing button unless replacing it intentionally.
 
 Official reference: https://ui.shadcn.com/docs/installation/vite
+
+
+## Homepage spacing and type
+
+`src/styles/main-home.css` owns the homepage roles, scoped to `.public-page--main-home` and `.main-home`. Reuse these variables in section styles rather than adding breakpoint-specific overrides:
+
+- Layout: `--home-gutter`, `--home-content-width`, `--home-section-space`, `--home-content-gap` and `--home-column-gap`.
+- Text: `--home-heading-size`, `--home-heading-leading`, `--home-heading-tracking`, `--home-body` and `--home-lead`.
+- Cards: `--home-card-title`, `--home-card-leading`, `--home-card-copy-leading`, `--home-card-padding`, `--home-card-radius` and `--home-card-gap`.
+- Internal spacing: `--home-space-small`, `--home-space-copy`, `--home-space-action` and `--home-heading-gap`.
+
+The Hero, Glow Way and Final CTA retain their display typography and feature spacing. The enhanced process stage keeps its viewport-aware spacing so the sticky content and controls fit short screens. Sized heading spans must resolve letter/word spacing at their own font size. Keep the existing `--gv-heading-gradient` for monochrome emphasis.
