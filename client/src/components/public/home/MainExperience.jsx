@@ -1,6 +1,6 @@
 import { HOME_MOTION } from "./homeMotion";
 import { useEffect, useRef } from "react";
-import Reveal from "../Reveal";
+import Reveal from "./HomeReveal";
 import "../../../styles/main-experience.css";
 
 const metrics = [
@@ -34,7 +34,7 @@ export default function MainExperience() {
       if (!visible || document.hidden || done) return;
       if (last) elapsed += Math.min(time - last, 64);
       last = time;
-      const progress = Math.min(1, elapsed / 1300);
+      const progress = Math.min(1, elapsed / 1100);
       paint(progress);
       if (progress < 1) frame = requestAnimationFrame(tick);
       else finish();
@@ -57,13 +57,14 @@ export default function MainExperience() {
     <div className="experience-layout">
       <header>
         <Reveal duration={HOME_MOTION.reveal} y={10}><p className="experience-eyebrow">SINCE 2017</p></Reveal>
-        <Reveal duration={HOME_MOTION.reveal} y={14} delay={.06}><h2 id="main-experience-title">Years of campaigns,<br/><em>content and builds.</em></h2></Reveal>
+        <Reveal duration={HOME_MOTION.reveal} y={14} delay={.06}><h2 id="main-experience-title">Built on experience.<br/><em>Measured by results.</em></h2></Reveal>
+        <Reveal duration={HOME_MOTION.reveal} y={10} delay={.1}><p className="experience-summary">Years of strategy, campaigns, content and technology — helping brands build visibility and achieve measurable growth.</p></Reveal>
       </header>
       <dl className="experience-metrics">
-        {metrics.map(metric => <div className="experience-metric" key={metric.label}>
+        {metrics.map((metric, index) => <Reveal className="experience-metric" key={metric.label} delay={index * HOME_MOTION.stagger} y={12} amount={.15}>
           <dt>{metric.label}</dt>
-          <dd><span className="experience-sr-only">{metric.final}</span><span data-experience-value aria-hidden="true">{metric.final}</span></dd>
-        </div>)}
+          <dd><span className="experience-sr-only">{metric.final}</span><span className="experience-number" aria-hidden="true"><span className="experience-number-reserve">{metric.final}</span><span data-experience-value>{metric.final}</span></span></dd>
+        </Reveal>)}
       </dl>
     </div>
   </section>;

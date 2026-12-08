@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDown, ArrowUpRight, Plus } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -47,23 +47,12 @@ function ArrowLink({ to, children, className = "", external = false }) {
 
 export default function Home2({ hero, introduction, clientShowcase, problem, serviceShowcase, processShowcase, whyShowcase, experienceShowcase, finalCTA }) {
   const reduceMotion = useReducedMotion();
-  const rootRef = useRef(null);
   const [activeService, setActiveService] = useState(0);
 
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const update = () => {
-      const progress = window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      root.style.setProperty("--h2-scroll", reduceMotion ? "0" : String(progress));
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, [reduceMotion]);
+
 
   return (
-    <div className="h2-page" ref={rootRef}>
+    <div className="h2-page">
       {hero || <section className="h2-hero" aria-labelledby="h2-hero-title">
         <div className="h2-wrap h2-hero-grid">
           <motion.div

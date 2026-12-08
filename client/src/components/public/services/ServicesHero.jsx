@@ -10,7 +10,7 @@ const ServicesHero = () => {
       eyebrowIcon={Sparkles}
       title="Ideas deserve"
       highlight="forward motion."
-      description="Explore Internet Marketing, Public Relations, and Content Production—connected around your goals and configured from our current service offering."
+      description="Explore our published services and discuss how digital marketing, PR, search, content, creative and web development can support your business."
       actions={
         <>
           <PublicButton to="/login" variant="primary">

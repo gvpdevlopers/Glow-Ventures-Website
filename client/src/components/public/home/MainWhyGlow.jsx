@@ -1,7 +1,7 @@
 import { HOME_MOTION } from "./homeMotion";
 import { Link } from "react-router-dom";
 import { Network, Compass, ShieldCheck, TrendingUp } from "lucide-react";
-import Reveal from "../Reveal";
+import Reveal from "./HomeReveal";
 import { ButtonWithIcon } from "@/components/ui/button-witn-icon";
 import "../../../styles/main-why-glow.css";
 

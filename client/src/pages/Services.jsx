@@ -5,6 +5,7 @@ import { ArrowUpRight, RefreshCw } from "lucide-react";
 
 import serviceService from "../services/serviceService";
 import ServicesHero from "../components/public/services/ServicesHero";
+import { catalogueGroups, getCatalogueGroup, resolveCatalogueCategory } from "../components/public/services/serviceCatalogue";
 import ServicesCTA from "../components/public/services/ServicesCTA";
 import Section from "../components/public/Section";
 import Reveal from "../components/public/Reveal";
@@ -45,7 +46,7 @@ const ServiceOptions = ({ options }) => {
             key={option._id || `${option.name}-${index}`}
             className="flex min-w-0 items-baseline justify-between gap-3 py-1 text-sm"
           >
-            <span className="truncate text-zinc-700">{option.name}</span>
+            <span className="min-w-0 break-words text-zinc-700">{option.name}</span>
             {Number.isFinite(Number(option.price)) && (
               <span className="shrink-0 text-xs text-zinc-500">
                 {formatStartingPrice(Number(option.price))}
@@ -61,14 +62,13 @@ const ServiceOptions = ({ options }) => {
 const Services = () => {
   const [allServices, setServices] = useState([]);
   const [searchParams] = useSearchParams();
-  const category = searchParams.get("category");
-  const categoryNames = { content: "Content", pr: "Public Relations", seo: "SEO", development: "Development" };
-  const services = useMemo(() => allServices.filter((service) => {
-    if (!["content", "pr", "seo", "development"].includes(category)) return true;
-    const label = `${service.category || ""} ${service.name || ""}`.toLowerCase();
-    const group = /public relations|\bpr\b/.test(label) ? "pr" : service.serviceGroup || (/seo/.test(label) ? "seo" : /development|website/.test(label) ? "development" : "content");
-    return group === category;
-  }), [allServices, category]);
+  const requestedCategory = searchParams.get("category");
+  const category = resolveCatalogueCategory(requestedCategory);
+  const categoryNames = Object.fromEntries(catalogueGroups.map(group => [group.key, group.name]));
+  const services = useMemo(() => allServices.filter(service => !category || getCatalogueGroup(service) === category), [allServices, category]);
+  const availableGroups = useMemo(() => catalogueGroups.map(group => ({
+    ...group, count: allServices.filter(service => getCatalogueGroup(service) === group.key).length,
+  })).filter(group => group.count > 0 || group.key === category), [allServices, category]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -93,7 +93,7 @@ const Services = () => {
         if (mounted) {
           setServices(
             serviceList
-              .filter((service) => service?.isActive !== false)
+              .filter((service) => service && service.isPublic !== false)
               .sort(
                 (left, right) =>
                   (left?.displayOrder ?? 0) - (right?.displayOrder ?? 0),
@@ -125,12 +125,22 @@ const Services = () => {
     document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [loading, services]);
 
-  const visibleServices = services.slice(0, 6);
+  const visibleServices = services;
 
   return (
     <>
       <ServicesHero />
-      {categoryNames[category] && <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 pt-8" role="status"><p className="text-sm text-slate-600">Showing {categoryNames[category]} services</p><Link to="/services" className="text-sm font-medium text-slate-700 underline underline-offset-4">View all services</Link></div>}
+      {!loading && !error && <nav aria-label="Filter services by capability" className="mx-auto flex max-w-6xl flex-wrap gap-3 px-6 pt-8">
+        {[{ key: null, name: "All services", count: allServices.length }, ...availableGroups].map(group => <Link
+          key={group.key || "all"} to={group.key ? `/services?category=${group.key}` : "/services"}
+          aria-current={category === group.key ? "page" : undefined}
+          className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors hover:border-zinc-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-700 ${category === group.key ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 text-zinc-700"}`}>
+          {group.name}<span className="text-xs opacity-70">{group.count}</span>
+        </Link>)}
+      </nav>}
+      {!loading && !error && <p role="status" className="mx-auto max-w-6xl px-6 pt-5 text-sm text-zinc-600">
+        {requestedCategory && !category ? "That category is unavailable. Showing all services." : `Showing ${services.length} ${categoryNames[category] || "available"} service${services.length === 1 ? "" : "s"}.`}
+      </p>}
 
       <Section className="bg-white !pt-16 !pb-10 sm:!pt-24 sm:!pb-14 lg:!pt-32">
         <Reveal className="mx-auto max-w-4xl text-center">
@@ -146,9 +156,9 @@ const Services = () => {
             <span className="text-zinc-400">Many ways to move it forward.</span>
           </HeadingCursor>
           <p className="mx-auto mt-7 max-w-2xl text-sm leading-7 text-zinc-600 sm:text-base sm:leading-8">
-            Internet marketing, public relations, and content production work
-            best when they share a direction. Explore the services below, then
-            shape the right combination for your goals.
+            Browse our published services, review what each includes and
+            explore the available options. If your project needs a different
+            combination, talk to our team about the scope.
           </p>
         </Reveal>
 
@@ -187,18 +197,18 @@ const Services = () => {
           <div className="mx-auto mt-14 max-w-6xl sm:mt-20">
             <nav
               aria-label="Browse services"
-              className="-mx-4 flex gap-x-5 gap-y-3 overflow-x-auto border-y border-zinc-200 px-4 py-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+              className="flex flex-wrap gap-x-5 gap-y-3 border-y border-zinc-200 py-4"
             >
               {visibleServices.map((service, index) => (
                 <a
                   key={getServiceId(service, index)}
                   href={`#${getServiceId(service, index)}`}
-                  className="public-service-nav-link inline-flex min-h-8 shrink-0 items-baseline gap-2 text-xs font-medium text-zinc-500 transition-colors duration-300 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500"
+                  className="public-service-nav-link inline-flex min-h-10 max-w-full items-baseline gap-2 text-xs font-medium text-zinc-500 transition-colors duration-300 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500"
                 >
                   <span className="text-[10px] font-semibold tracking-[0.12em] text-zinc-400">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span>{service.name}</span>
+                  <span className="min-w-0 break-words">{service.name}</span>
                 </a>
               ))}
             </nav>
@@ -238,7 +248,7 @@ const Services = () => {
                               ? `Starting from ${formatStartingPrice(startingPrice)}`
                               : "Custom pricing"}
                           </p>
-                          <AccountLink
+                          {service.isActive === false ? <Link to="/contact" className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold underline underline-offset-4">Discuss this service</Link> : <AccountLink
                             to="/login"
                             className="group mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-zinc-800 transition-colors duration-300 hover:text-zinc-500"
                           >
@@ -248,10 +258,12 @@ const Services = () => {
                               className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                               aria-hidden="true"
                             />
-                          </AccountLink>
+                          </AccountLink>}
                         </div>
                       </div>
                       <div className="sm:ml-[76px] lg:ml-[104px]">
+                        {service.description && <p className="mt-4 max-w-2xl whitespace-pre-line break-words text-sm leading-7 text-zinc-600 sm:text-base">{service.description}</p>}
+                        {service.slug && service.slug !== serviceId && <span id={service.slug} className="block scroll-mt-24" aria-hidden="true" />}
                         <ServiceOptions options={options} />
                       </div>
                     </article>
@@ -264,8 +276,9 @@ const Services = () => {
 
         {!loading && !error && services.length === 0 && (
           <p className="mt-12 text-center text-sm text-zinc-500">
-            Service details are being refreshed. Please check back soon or
-            contact our team.
+            {category ? "No services are currently published in this area." : "No services are currently published."}{" "}
+            <Link to="/contact" className="font-medium underline underline-offset-4">Discuss your project with our team</Link>
+            {category && <> or <Link to="/services" className="font-medium underline underline-offset-4">view all services</Link></>}.
           </p>
         )}
       </Section>
@@ -290,7 +303,7 @@ const Services = () => {
             {[
               {
                 number: "01",
-                title: "Strategize Plan",
+                title: "Agree the plan",
                 description:
                   "Start with your ambition, understand the opportunity, and agree on a clear direction for the work.",
               },
@@ -298,7 +311,7 @@ const Services = () => {
                 number: "02",
                 title: "Spark Progress",
                 description:
-                  "Bring the right marketing, PR, and creative disciplines together to build momentum.",
+                  "Agree on responsibilities, deliverables and priorities before the work begins.",
               },
               {
                 number: "03",

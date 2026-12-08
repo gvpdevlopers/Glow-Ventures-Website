@@ -1,6 +1,6 @@
 import { HOME_MOTION } from "./homeMotion";
 import { useRef, useState } from "react";
-import Reveal from "../Reveal";
+import Reveal from "./HomeReveal";
 import useProcessStory from "./useProcessStory";
 import ProcessStepVisual from "./ProcessStepVisual";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -29,17 +29,17 @@ export default function MainHowWeWork() {
             <Reveal duration={HOME_MOTION.reveal} y={10}><p className="process-story-eyebrow">HOW WE WORK</p></Reveal>
             <Reveal duration={HOME_MOTION.reveal} y={12} delay={.05}><h2 id="main-how-we-work-title">A plan first.<br/><em>Then the work.</em></h2></Reveal>
           </div>
-          {enhanced && <div className="process-story-controls">
+          {enhanced && <Reveal className="process-story-controls" delay={.12} y={8}>
             <span className="process-story-counter" aria-hidden="true">0{active + 1}<span> / 04</span></span>
             <button type="button" aria-label="Previous process step" disabled={active === 0} onClick={() => goTo(active - 1)}><ArrowLeft size={20} aria-hidden="true"/></button>
             <button type="button" aria-label="Next process step" disabled={active === 3} onClick={() => goTo(active + 1)}><ArrowRight size={20} aria-hidden="true"/></button>
-          </div>}
+          </Reveal>}
         </header>
         <span className="process-sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
         <ol className="process-story-chapters">
           {steps.map((step, index) => {
             const visible = !enhanced || active === index;
-            return <li className="process-story-chapter" id={`process-chapter-${index + 1}`} key={step.label} data-active={visible} inert={!visible} aria-hidden={!visible}>
+            return <Reveal as="li" disabled={enhanced} y={12} amount={.12} className="process-story-chapter" id={`process-chapter-${index + 1}`} key={step.label} data-active={visible} inert={!visible} aria-hidden={!visible}>
               <div className="process-chapter-content">
                 <span className="process-chapter-number" aria-hidden="true">0{index + 1}</span>
                 <div className="process-chapter-copy">
@@ -48,12 +48,12 @@ export default function MainHowWeWork() {
                   <div className="process-chapter-details"><p>{step.description}</p><ProcessStepVisual step={index}/></div>
                 </div>
               </div>
-            </li>;
+            </Reveal>;
           })}
         </ol>
-        {enhanced && <nav className="process-story-rail" aria-label="Choose a step in our process">
+        {enhanced && <Reveal as="nav" className="process-story-rail" y={8} delay={.16} aria-label="Choose a step in our process">
           {steps.map((step, index) => <button type="button" key={step.label} aria-pressed={active === index} aria-current={active === index ? "step" : undefined} aria-controls={`process-chapter-${index + 1}`} style={{ "--process-step": index }} onClick={() => goTo(index)}><span className="process-rail-line" aria-hidden="true"/><span className="process-rail-label"><span>0{index + 1}</span>{step.label}.</span></button>)}
-        </nav>}
+        </Reveal>}
       </div>
     </div>
   </section>;

@@ -62,3 +62,6 @@
 @media(forced-colors:active) {
  .main-services .services-story-item,.main-services .services-card-icon,.main-services .services-story-link > span { border-color:CanvasText; }
 }
+
+/* Preserve the card layout while mobile content enters independently of the deck. */
+.services-card-reveal { display:flex; flex-direction:column; flex:1; min-width:0; }

@@ -41,7 +41,7 @@
   --home-copy-on-dark: #b4b4b4;
   --home-muted-on-dark: #a5a5a5;
   --home-heading-leading: 1.12;
-  --home-heading-tracking: -.05em;
+  --home-heading-tracking: -.035em;
   --home-heading-word-spacing: .08em;
   --home-card-title: clamp(23px, 2vw, 30px);
   --home-card-leading: 1.15;
@@ -57,7 +57,7 @@
   --home-heading-gap: clamp(24px, 2vw, 32px);
   --home-content-gap: clamp(32px, 4vw, 56px);
   --home-column-gap: clamp(32px, 4vw, 64px);
-  --home-reveal-time: 650ms;
+  --home-reveal-time: 780ms;
   --home-interaction-time: 550ms;
 }
 .main-home :is(.main-problem, .main-how-we-work, .main-experience) { background-color: var(--home-surface); }
@@ -272,3 +272,23 @@
  word-spacing:var(--home-heading-word-spacing);
 }
 .main-home .glow-statement-business em { word-spacing:var(--home-heading-word-spacing); }
+/* Keep content reachable immediately when focus precedes its entrance. */
+.main-home .home-reveal:focus-within,
+.public-page--main-home .gv-footer .home-reveal:focus-within { opacity:1!important; transform:none!important; }
+@media(prefers-reduced-motion:reduce) {
+ .main-home .home-reveal,
+ .public-page--main-home .gv-footer .home-reveal { opacity:1!important; transform:none!important; transition:none!important; }
+}
+
+/* Keep focused controls clear of the fixed navigation during reveal or hash jumps. */
+.main-home :is(a,button),
+.public-page--main-home .gv-footer :is(a,button,select) { scroll-margin-top:100px; scroll-margin-bottom:24px; }
+@media(prefers-reduced-motion:reduce) {
+ .main-home :is(.main-hero-eyebrow,.main-hero h1 > span,.main-hero h1 > em,.main-hero-description,.main-hero-actions) { opacity:1!important; transform:none!important; }
+}
+/* Open up the reading headings without changing the custom syringe wordmark. */
+.main-home .main-hero h1,
+.main-home .main-final-cta h2 { letter-spacing:var(--home-heading-tracking); }
+@media(max-width:599px) {
+  .public-page--main-home { --home-heading-tracking:-.04em; }
+}

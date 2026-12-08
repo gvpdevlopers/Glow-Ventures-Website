@@ -46,3 +46,20 @@ Official reference: https://ui.shadcn.com/docs/installation/vite
 - Internal spacing: `--home-space-small`, `--home-space-copy`, `--home-space-action` and `--home-heading-gap`.
 
 The Hero, Glow Way and Final CTA retain their display typography and feature spacing. The enhanced process stage keeps its viewport-aware spacing so the sticky content and controls fit short screens. Sized heading spans must resolve letter/word spacing at their own font size. Keep the existing `--gv-heading-gradient` for monochrome emphasis.
+
+## Homepage motion
+
+Use `HomeReveal` from `src/components/public/home/HomeReveal.jsx` for homepage content entrances. Its shared `HOME_MOTION` profile uses a 780ms desktop reveal, a 500ms compact reveal, a restrained upward offset and short stagger delays. `useHomeMotion` shares one compact-viewport subscription; live reduced-motion changes reveal all content immediately.
+
+Keep one dominant animation per section: retain native scroll scenes for Glow Way, the provider network, client orbit, service deck and process progression. Use `disabled` on a `HomeReveal` inside an already animated desktop scene, then enable it for a static mobile layout. Home 1 uses a CSS sticky footer reveal; footer content entrances stay disabled so the layered surface remains immediately readable. Do not add entrance transforms to the same element that owns hover or scrub transforms.
+
+## Homepage versions and Home 2
+
+`homepage-versions.js` records the four preview labels, URLs and public page titles. `/` remains `MainHome`; `/home-2` renders the isolated `HomeTwo` page; `/home-3` renders the original `Home.jsx`; `/home-4` renders the original `Home2.jsx`. Keep the legacy `Home2.jsx` filename and `.h2-*` shell intact because Main Home supplies its sections through that component.
+
+The new design uses `HomeTwo.jsx`, `home-two.css`, `home-two/HomeTwoNavigation.jsx` and `home-two-navigation.css`. All page styling is scoped to `.gv2-*` or `.public-page--home-two`. It reuses the existing footer, approved original-colour client assets, service routes and `AccountLink` Login handoff. The four-step process uses deliberate, keyboard-accessible tabs instead of pinned scrolling. Entrances reuse `HomeReveal`; client logos and statistics have no continuous motion. Reduced-motion preferences keep content static.
+
+
+## Home 1 footer reveal
+
+`home-footer-reveal.css` scopes the dark footer and opaque main-content layer to `.public-page--main-home`. The footer stays in document flow and uses `position: sticky` with a bottom inset derived from its own measured height. `useFooterReveal` uses a `ResizeObserver`, never a scroll listener. Tall footers retain header clearance, then scroll naturally so all content stays reachable. A focus handler exposes any keyboard destination covered by the main layer. Reduced-motion and forced-colour preferences restore normal footer flow. Home 2, Home 3 and Home 4 keep their existing footer presentation.

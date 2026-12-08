@@ -1,6 +1,9 @@
-// Shared entrance rhythm for the main homepage; ambient loops keep their own pace.
+// Shared timing for entrances; signature scrubbed scenes keep their own tracks.
 export const HOME_MOTION = {
-  reveal: .65,
-  stagger: .08,
+  reveal: .78,
+  compactReveal: .5,
+  stagger: .075,
+  distance: 16,
+  compactDistance: 8,
   ease: [.22, 1, .36, 1],
 };

@@ -103,10 +103,10 @@ export default defineConfig(({ mode, command }) => {
         navigateFallback: "/index.html",
         navigateFallbackAllowlist: publicWebsite ? [
           /^\/$/,
-          /^\/(?:services|about|contact|home-2|home-3|privacy|terms|privacy-policy|terms-conditions|refund-cancellation)\/?$/,
+          /^\/(?:services|about|contact|home-2|home-3|home-4|privacy|terms|privacy-policy|terms-conditions|refund-cancellation)\/?$/,
         ] : [
           /^\/$/,
-          /^\/(?:services|about|contact|home-2|home-3|privacy|terms|privacy-policy|terms-conditions)\/?$/,
+          /^\/(?:services|about|contact|home-2|home-3|home-4|privacy|terms|privacy-policy|terms-conditions)\/?$/,
           /^\/(?:login|dashboard|admin|staff)(?:\/|$)/,
         ],
         navigateFallbackDenylist: publicWebsite ? [/^\/(?:api|login|dashboard|admin|staff)(?:\/|$)/] : [/^\/api(?:\/|$)/],

@@ -1,3 +1,4 @@
+import { homeCapabilities } from "./home/homeCapabilities";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChevronDown, FileText, Megaphone, Search, Code2 } from "lucide-react";
@@ -9,7 +10,8 @@ const categories = [
   { key: "development", name: "Development", description: "Websites built around your next move.", Icon: Code2 },
 ];
 
-export default function ServiceNavigation({ mobile = false, active = false, onNavigate }) {
+export default function ServiceNavigation({ mobile = false, active = false, homeOne = false, onNavigate }) {
+  const items = homeOne ? homeCapabilities.map(area => ({ ...area, Icon: categories.find(item => item.key === area.key).Icon })) : categories;
   const [open, setOpen] = useState(false);
   const root = useRef(null);
   const trigger = useRef(null);
@@ -54,8 +56,8 @@ export default function ServiceNavigation({ mobile = false, active = false, onNa
       <ChevronDown size={mobile ? 21 : 14} aria-hidden="true" />
     </button>
     <div id={id} className="gv-services-panel" data-open={open} inert={!open} aria-hidden={!open}>
-      <p className="gv-services-eyebrow">Four disciplines. One direction.</p>
-      <div className="gv-services-grid">{categories.map(({ key, name, description, Icon }) => <Link key={key} to={`/services?category=${key}`} onClick={close} className="gv-services-card">
+      <p className="gv-services-eyebrow">{homeOne ? "Featured capabilities. One connected approach." : "Four disciplines. One direction."}</p>
+      <div className="gv-services-grid">{items.map(({ key, name, description, Icon, to }) => <Link key={key} to={to || `/services?category=${key}`} onClick={close} className="gv-services-card">
         <span className="gv-services-icon"><Icon size={19} strokeWidth={1.5} aria-hidden="true" /></span>
         <span><strong>{name}</strong><small>{description}</small></span><ArrowRight size={16} aria-hidden="true" />
       </Link>)}</div>

@@ -1,6 +1,7 @@
 import { ButtonWithIcon } from "../ui/button-witn-icon";
 import ServiceNavigation from "./ServiceNavigation";
 import HomeTwoHeader from "./HomeTwoHeader";
+import HomeTwoNavigation from "./home-two/HomeTwoNavigation";
 import AccountLink from "./AccountLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -147,7 +148,7 @@ const PublicHeader = () => {
         <p id="gv-menu-title" className="gv-menu-eyebrow">Explore Glow Ventures</p>
         <nav aria-label="Mobile navigation">
           {navItems.map((item, index) => item.path === "/services" ? (
-            <ServiceNavigation key={item.path} mobile onNavigate={closeMenu} active={pathname === "/services"} />
+            <ServiceNavigation homeOne={pathname === "/" || pathname.replace(/\/$/, "") === "/services"} key={item.path} mobile onNavigate={closeMenu} active={pathname === "/services"} />
           ) : (
             <NavLink key={item.path} to={item.path} end={item.path === "/"} onClick={closeMenu} className="gv-mobile-link">
               <span className="gv-menu-number" aria-hidden="true">0{index + 1}</span>
@@ -172,7 +173,7 @@ const PublicHeader = () => {
           </Link>
           <nav className="gv-header-nav" aria-label="Primary navigation">
             {navItems.map((item) => item.path === "/services" ? (
-              <ServiceNavigation key={item.path} active={pathname === "/services"} />
+              <ServiceNavigation homeOne={pathname === "/" || pathname.replace(/\/$/, "") === "/services"} key={item.path} active={pathname === "/services"} />
             ) : (
               <NavLink key={item.path} to={item.path} end={item.path === "/"} className="gv-header-link">
                 {({ isActive }) => <>
@@ -197,5 +198,6 @@ const PublicHeader = () => {
 
 export default function PublicHeaderByPage() {
   const { pathname } = useLocation();
-  return pathname === "/home-3" ? <HomeTwoHeader /> : <PublicHeader />;
+  if (pathname === "/home-2") return <HomeTwoNavigation />;
+  return pathname === "/home-4" ? <HomeTwoHeader /> : <PublicHeader />;
 }

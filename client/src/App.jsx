@@ -8,9 +8,10 @@ import Login from "./pages/Login";
 
 // Public Layout
 import PublicLayout from "./layouts/PublicLayout";
-import Home from "./pages/Home";
+import HomeThree from "./pages/Home";
+import HomeTwo from "./pages/HomeTwo";
 import MainHome from "./pages/MainHome";
-import Home2 from "./pages/Home2";
+import HomeFour from "./pages/Home2";
 import Services from "./pages/Services";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
@@ -65,8 +66,9 @@ const App = () => {
 
         <Route element={<PublicLayout />}>
           <Route path="/" element={<MainHome />} />
-          <Route path="/home-2" element={<Home />} />
-          <Route path="/home-3" element={<Home2 />} />
+          <Route path="/home-2" element={<HomeTwo />} />
+          <Route path="/home-3" element={<HomeThree />} />
+          <Route path="/home-4" element={<HomeFour />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services />} />
           <Route path="/contact" element={<Contact />} />

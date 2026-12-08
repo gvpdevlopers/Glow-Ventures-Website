@@ -2,19 +2,24 @@ import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Megaphone, Search, Clapperboard, Code2 } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { homeCapabilities } from "./homeCapabilities";
 import { HOME_MOTION } from "./homeMotion";
-import Reveal from "../Reveal";
+import Reveal from "./HomeReveal";
+import useHomeMotion from "./useHomeMotion";
 import "../../../styles/main-services.css";
 
 const disciplines = [
-  { title: "Marketing & PR", statement: "Get in front of the right people.", description: "Meta and Google campaigns to find your audience, plus PR and influencer work to get you talked about.", category: "pr", Icon: Megaphone, accent: "#748578" },
+  { title: "Marketing & PR", statement: "Get in front of the right people.", description: "Meta and Google advertising, plus social media management, to help your brand reach the right audience.", category: "pr", Icon: Megaphone, accent: "#748578" },
   { title: "SEO", statement: "Be the answer when they search.", description: "Keyword research, technical fixes and content that earn you a place in the results, and help you keep it.", category: "seo", Icon: Search, accent: "#748395" },
   { title: "Content", statement: "Make something worth watching.", description: "Strategy, scripts, video and creative built to be watched, not scrolled past.", category: "content", Icon: Clapperboard, accent: "#95816f" },
   { title: "Development", statement: "A website that does its job.", description: "Business sites and online stores on Shopify, WordPress and custom technologies. Fast, clear and built to turn visitors into customers.", category: "development", Icon: Code2, accent: "#897b90" },
-];
+].map(item => {
+  const capability = homeCapabilities.find(area => area.key === item.category);
+  return { ...item, title: capability.name, to: capability.to };
+});
 
 // The outer wrapper unfolds with scroll; the inner surface owns hover movement.
-function ServiceCard({ item, index, progress, reduce }) {
+function ServiceCard({ item, index, progress, reduce, compact }) {
   const spread = useTransform(progress, [index * .025, .9 + index * .025], [0, 1]);
   const x = useTransform(spread, value => `calc(var(--deck-gather-x, 0px) * ${1 - value})`);
   const y = useTransform(spread, value => `calc(var(--deck-gather-y, 0px) * ${1 - value} + var(--deck-rest-y, 0px) * ${value})`);
@@ -25,6 +30,7 @@ function ServiceCard({ item, index, progress, reduce }) {
   return <motion.div className="service-deck-position"
     style={{ "--service-index": index, "--service-accent": item.accent, x: reduce ? 0 : x, y: reduce ? 0 : y, rotate: reduce ? 0 : rotate, scale: reduce ? 1 : scale }}>
     <article id={`service-story-${item.category}`} className={`services-story-item services-card-${item.category}`} aria-labelledby={`service-label-${item.category}`}>
+      <Reveal className="services-card-reveal" disabled={!compact} y={12} amount={.12}>
       <div className="services-card-top">
         <span className="services-card-icon"><Icon size={27} strokeWidth={1.5} aria-hidden="true"/></span>
         <span className="services-card-number" aria-hidden="true">0{index + 1}</span>
@@ -32,7 +38,8 @@ function ServiceCard({ item, index, progress, reduce }) {
       <h3 className="services-story-label" id={`service-label-${item.category}`}>{item.title}</h3>
       <p className="services-story-promise">{item.statement}</p>
       <p className="services-story-description">{item.description}</p>
-      <Link className="services-story-link" to={`/services?category=${item.category}`}>Explore {item.title}<span><ArrowRight size={18} aria-hidden="true"/></span></Link>
+      <Link className="services-story-link" to={item.to} aria-label={`Explore ${item.title} services`}>Explore services<span><ArrowRight size={18} aria-hidden="true"/></span></Link>
+      </Reveal>
     </article>
   </motion.div>;
 }
@@ -40,6 +47,7 @@ function ServiceCard({ item, index, progress, reduce }) {
 export default function MainServices() {
   const deck = useRef(null);
   const reduce = useReducedMotion();
+  const { compact } = useHomeMotion();
   const { scrollYProgress } = useScroll({ target: deck, offset: ["start 95%", "start 24%"] });
   const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 32, mass: .45, restDelta: .001 });
 
@@ -68,10 +76,10 @@ export default function MainServices() {
         <header className="services-story-intro">
           <Reveal duration={HOME_MOTION.reveal} y={12}><p className="services-story-eyebrow">WHAT WE DO</p></Reveal>
           <Reveal duration={HOME_MOTION.reveal} delay={.06} y={12}><h2 id="main-services-title">Everything that moves <span className="home-heading-highlight">your brand forward.</span></h2></Reveal>
-          <Reveal duration={HOME_MOTION.reveal} delay={.12} y={12}><p className="services-story-summary">A connected approach to marketing, visibility, content and technology — bringing every part of your brand together to drive growth.</p></Reveal>
+          <Reveal duration={HOME_MOTION.reveal} delay={.12} y={12}><p className="services-story-summary">From advertising and PR to search, content, creative and web development, we bring the right capabilities together around your business goals. These featured areas are part of our wider service offering.</p></Reveal>
         </header>
         <div className="services-deck" ref={deck}>
-          {disciplines.map((item, index) => <ServiceCard key={item.category} item={item} index={index} progress={progress} reduce={reduce}/>)}
+          {disciplines.map((item, index) => <ServiceCard key={item.category} item={item} index={index} progress={progress} reduce={reduce} compact={compact}/>)}
         </div>
       </div>
     </div>

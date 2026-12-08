@@ -1,6 +1,7 @@
 import { HOME_MOTION } from "./homeMotion";
 import { useRef } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
+import Reveal from "./HomeReveal";
 import useClientOrbit from "./useClientOrbit";
 import "../../../styles/main-clients.css";
 
@@ -12,7 +13,6 @@ const groups = [
   [[9, "Lufthansa"], [10, "Apollo Hospitals"], [11, "LG"], [12, "Gujarat Tourism"], [13, "T-Series"]],
 ];
 const clients = groups.flat();
-const entrance = { hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0, transition: { duration: HOME_MOTION.reveal, ease: HOME_MOTION.ease } } };
 
 export default function MainClients() {
   const ref = useRef(null);
@@ -20,11 +20,11 @@ export default function MainClients() {
   const sceneRef = useRef(null);
   useClientOrbit(ref, sceneRef);
   return <section ref={ref} className="main-clients" aria-labelledby="main-clients-title">
-    <motion.header initial={reduce ? false : "hidden"} whileInView="visible" viewport={{ once: true, amount: .5 }} variants={{ visible: { transition: { staggerChildren: HOME_MOTION.stagger } } }}>
-      <motion.p className="main-clients-eyebrow" variants={entrance}>CLIENTS</motion.p>
-      <motion.h2 id="main-clients-title" variants={entrance}>Brands we’ve <em>worked with</em></motion.h2>
-    </motion.header>
-    <motion.div className="client-orbits" initial={reduce ? false : { opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .1 }} transition={{ duration: HOME_MOTION.reveal }}>
+    <header>
+      <Reveal y={8}><p className="main-clients-eyebrow">CLIENTS</p></Reveal>
+      <Reveal delay={HOME_MOTION.stagger} y={14}><h2 id="main-clients-title">Brands we’ve <em>worked with</em></h2></Reveal>
+    </header>
+    <Reveal className="client-orbits" y={12} amount={.08}>
       <div ref={sceneRef} className="client-orbit-scene" tabIndex={0} role="region" aria-label={reduce ? "Our 15 client brands" : "Client logo orbit. Use left and right arrow keys to browse. Movement pauses on keyboard focus."}>
         <ul className="client-orbit" aria-label="Our 15 clients">
           {clients.map(([asset, name], index) => <li key={asset} className="client-position" data-orbit-layer={Math.floor(index / 5)} style={{ "--reveal-delay": `${index * 35}ms` }}>
@@ -47,6 +47,6 @@ export default function MainClients() {
           </div>)}
         </div>
       </div>
-    </motion.div>
+    </Reveal>
   </section>;
 }
