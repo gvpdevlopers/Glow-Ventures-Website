@@ -22,7 +22,7 @@
 .process-chapter-number { display:block; color:transparent; -webkit-text-stroke:1px #858585; font-size:clamp(120px,18vw,240px); font-weight:500; line-height:.94; letter-spacing:-.08em; font-variant-numeric:tabular-nums; user-select:none; }
 .process-chapter-copy { min-width:0; border-left:1px solid #ffffff26; padding-left:clamp(28px,3.6vw,56px); }
 .process-chapter-label { display:block; margin:0 0 12px; color:#a5a5a5; font-size:12px; font-weight:500; letter-spacing:.14em; line-height:1.5; text-transform:uppercase; }
-.process-chapter-copy h3 { margin:0; max-width:760px; font-size:clamp(28px,3.4vw,52px); line-height:1.12; font-weight:550; letter-spacing:-.045em; text-wrap:pretty; }
+.process-chapter-copy h3 { margin:0; max-width:760px; font-size:clamp(28px,3.4vw,52px); line-height:1.12; font-weight:550; letter-spacing:var(--home-card-tracking,-.035em); text-wrap:pretty; }
 .process-chapter-details { display:grid; grid-template-columns:minmax(0,1fr) clamp(88px,9.5vw,136px); gap:clamp(16px,2.2vw,32px); align-items:center; margin-top:18px; }
 .main-home .main-how-we-work .process-chapter-copy p { max-width:610px; margin:0; font-size:var(--home-lead,18px); line-height:1.65; color:var(--home-copy-on-dark,#b4b4b4); letter-spacing:-.012em; }
 .process-step-visual { width:100%; opacity:.85; }

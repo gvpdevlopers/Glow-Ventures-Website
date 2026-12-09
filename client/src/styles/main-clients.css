@@ -16,9 +16,9 @@
 .client-orbit-scene:not([data-ready="true"]) .client-position { visibility:hidden; }
 .client-reveal { width:100%; height:100%; opacity:0; transform:translateY(12px); transition:opacity .85s var(--reveal-delay),transform .85s var(--reveal-delay); }
 .main-clients[data-orbit-revealed="true"] .client-reveal { opacity:1; transform:none; }
-.client-glass { position:relative; display:flex; align-items:center; justify-content:center; width:100%; height:100%; margin:0; border-radius:22px; border:1px solid #ffffffec; background:linear-gradient(145deg,#ffffffd4,#eeeff3a6); box-shadow:inset 0 1px 2px #fff,inset 0 -1px 1px #ffffffa6,0 22px 29px -18px #66667342; transition:transform .55s cubic-bezier(.22,1,.36,1),box-shadow .55s,border-color .55s; }
-.client-glass img { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:block; pointer-events:none; width:73%; height:67%; object-fit:contain; filter:grayscale(1); opacity:.9; transition:opacity .5s,filter .5s; }
-@media(hover:hover) and (pointer:fine) { .client-position:hover .client-glass { transform:translateY(-5px) scale(1.035); border-color:#ddd; box-shadow:inset 0 1px 2px #fff,0 25px 35px -18px #56566366; } .client-position:hover .client-logo { filter: grayscale(0); } }
+.client-glass { position:relative; display:flex; align-items:center; justify-content:center; width:100%; height:100%; margin:0; border-radius:22px; border:1px solid #ffffffec; background:linear-gradient(145deg,#ffffffd4,#eeeff3a6); box-shadow:inset 0 1px 2px #fff,inset 0 -1px 1px #ffffffa6,0 12px 20px -14px #33333330; transition:transform .55s cubic-bezier(.22,1,.36,1),box-shadow .55s,border-color .55s; }
+.client-glass img { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:block; pointer-events:none; width:73%; height:67%; object-fit:contain; filter:grayscale(1) contrast(1.08); opacity:1; transition:opacity .5s,filter .5s; }
+@media(hover:hover) and (pointer:fine) { .client-position:hover .client-glass { transform:translateY(-5px) scale(1.035); border-color:#ddd; box-shadow:inset 0 1px 2px #fff,0 16px 24px -16px #33333345; } .client-position:hover .client-logo { filter: grayscale(0); } }
 @media(max-width:1023px) { .main-clients { padding:80px 4vw 55px; } .client-glass { border-radius:17px; } .client-orbit-scene { perspective:1200px; } }
 /* Compact touch layout; the desktop orbit remains unchanged. */
 @media(max-width:1023px) {
@@ -50,10 +50,14 @@
 
 /* Three seamless logo rails on mobile/tablet, independent of the desktop orbit. */
 .client-mobile-rows { display:none; }
+.client-motion-toggle { display:none; }
 @keyframes client-logo-rail { to { transform:translate3d(-50%,0,0); } }
 @media(max-width:1023px) {
  .client-orbit-scene { display:none; }
  .client-mobile-rows { display:block; position:relative; padding-block:20px 0; }
+ .client-motion-toggle { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; margin:10px auto 0; padding:8px 14px; border:1px solid #d7d7d7; border-radius:999px; background:#fff; color:#333; font:600 12px/1.2 inherit; cursor:pointer; }
+ .client-motion-toggle:focus-visible { outline:2px solid #777; outline-offset:4px; }
+ .main-clients[data-logo-motion="paused"] .client-mobile-track { animation-play-state:paused!important; }
  .client-mobile-window { overflow:hidden; padding-block:10px 24px; }
  .client-mobile-row + .client-mobile-row { margin-top:16px; }
  .client-mobile-track { display:flex; width:max-content; animation:client-logo-rail 48s linear infinite; animation-play-state:paused; will-change:transform; }
@@ -90,12 +94,12 @@
   .main-clients .client-position[data-orbit-layer="0"] { translate:0 calc(clamp(-10px,-1svh,-6px) - 8px); }
   .main-clients .client-position[data-orbit-layer="2"] { translate:0 calc(clamp(6px,1svh,10px) + 8px); }
   /* Orbit cards are absolute: create real horizontal clearance at each centre. */
-  .main-clients .client-position { width:calc(16% - 8px); }
-  .main-clients .client-position[data-orbit-layer="1"] { width:calc(17.8% - 8px); }
-  .main-clients .client-position[data-orbit-layer="2"] { width:calc(16.4% - 8px); }
+  .main-clients .client-position { width:calc(15% - 8px); }
+  .main-clients .client-position[data-orbit-layer="1"] { width:calc(16% - 8px); }
+  .main-clients .client-position[data-orbit-layer="2"] { width:calc(15.4% - 8px); }
   .main-clients .client-position[data-orbit-layer] {
     aspect-ratio:2;
-    max-height:calc(var(--clients-scene-height) * .27);
+    max-height:calc(var(--clients-scene-height) * .25);
   }
 }
 @media (max-width:1023px) {
@@ -104,4 +108,12 @@
   .main-clients .client-mobile-card { aspect-ratio:1.65; }
   .main-clients .client-mobile-row + .client-mobile-row { margin-top:30px; }
   .main-clients .client-mobile-group { gap:20px; padding-right:20px; }
+}
+
+/* Optical sizing for compact portrait marks; retain the original asset ratios. */
+.main-clients .client-logo[data-client="13"] { width:86%; height:88%; }
+.main-clients .client-logo[data-client="10"] { width:82%; height:82%; }
+.main-clients .client-logo[data-client="4"] { filter:grayscale(1) contrast(1.2); }
+@media(hover:hover) and (pointer:fine) {
+ .main-clients :is(.client-position,.client-mobile-card):hover .client-logo { filter:grayscale(0); }
 }

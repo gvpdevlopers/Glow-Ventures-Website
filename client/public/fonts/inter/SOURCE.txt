@@ -1,3 +1,5 @@
 Inter variable fonts by Rasmus Andersson.
 Source: https://github.com/rsms/inter/tree/master/docs/font-files
 Downloaded 2026-12-03. Distributed under the SIL Open Font License 1.1; see LICENSE.txt.
+
+Latin web subsets (InterVariable-latin.woff2 and InterVariable-Italic-latin.woff2) generated locally with fontTools 4.69.1. Original glyphs, variable axes and layout features are retained for U+0000-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2122, U+2190-21FF, U+2212, U+FEFF and U+FFFD. Distributed under the accompanying SIL OFL 1.1. Original files remain for other scripts.

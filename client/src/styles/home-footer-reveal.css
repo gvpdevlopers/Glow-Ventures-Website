@@ -4,8 +4,9 @@
 .public-page--main-home .gv-footer.gv-footer--reveal { z-index:0; background:#141414; color:#f2f2ef; --footer-video-cutout:#141414; border-top-color:#353535; }
 .public-page--main-home .gv-footer--reveal[data-reveal-ready="true"] {
   position:sticky;
-  /* Tall footers stay at the viewport top, then scroll naturally to their end. */
-  bottom:min(0px,calc(100dvh - var(--gv-footer-height) - 100px));
+  /* Footers that fit stay anchored to the viewport bottom. Taller ones
+     reveal from the top, then scroll naturally so no links are clipped. */
+  bottom:min(0px,calc(100dvh - var(--gv-footer-height)));
 }
 .public-page--main-home .gv-footer--reveal .gv-footer-logo img { filter:invert(1); }
 .public-page--main-home .gv-footer--reveal .gv-footer-watermark { opacity:.045; }
@@ -22,10 +23,8 @@
 .public-page--main-home .gv-footer--reveal .gv-icon-button__circle { background:#272727; color:#fff; }
 .public-page--main-home .gv-footer--reveal .gv-footer-contact address > :is(a,span) { color:#b9b9b9; }
 .public-page--main-home .gv-footer--reveal .gv-footer-contact address a:hover { color:#fff; }
-.public-page--main-home .gv-footer--reveal .gv-footer-utility-links :is(a,button),
-.public-page--main-home .gv-footer--reveal .gv-footer-preview-control { color:#aaa; }
+.public-page--main-home .gv-footer--reveal .gv-footer-utility-links :is(a,button) { color:#aaa; }
 .public-page--main-home .gv-footer--reveal .gv-footer-utility-links :is(a,button):hover { color:#fff; }
-.public-page--main-home .gv-footer--reveal .gv-footer-preview-control select { color-scheme:dark; background:#202020; color:#ddd; border-color:#444; }
 .public-page--main-home .gv-footer--reveal .gv-footer-bottom { border-color:#353535; color:#aaa; }
 .public-page--main-home .gv-footer--reveal .gv-footer-bottom nav a { color:#bdbdbd; border-color:#444; }
 .public-page--main-home .gv-footer--reveal .gv-footer-bottom nav a:hover { color:#fff; }
@@ -37,4 +36,17 @@
 @media(forced-colors:active) {
   .public-page--main-home .gv-footer--reveal[data-reveal-ready="true"] { position:relative; bottom:auto; background:Canvas; color:CanvasText; }
   .public-page--main-home .gv-footer--reveal .gv-footer-logo img { filter:none; }
+}
+
+/* Give capability names more room while keeping Company compact. */
+.public-page--main-home .gv-footer-main { grid-template-columns:1.65fr 1.15fr .7fr 2.35fr; }
+.public-page--main-home .gv-footer .gv-footer-contact .gv-icon-button { --cta-height:44px; font-size:12px; padding-left:16px; padding-right:52px; }
+.public-page--main-home .gv-footer .gv-footer-contact .gv-icon-button:is(:hover,:focus-visible) { padding-left:52px; padding-right:16px; }
+@media(max-width:1199px) {
+  .public-page--main-home .gv-footer-main { grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,.85fr); }
+  .public-page--main-home .gv-footer-contact { grid-column:2 / -1; }
+}
+@media(max-width:767px) {
+  .public-page--main-home .gv-footer-main { grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr); }
+  .public-page--main-home .gv-footer-contact { grid-column:1 / -1; }
 }

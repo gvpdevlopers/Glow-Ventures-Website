@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowUp, ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import AccountLink from "./AccountLink";
 import useFooterReveal from "./useFooterReveal";
@@ -9,7 +9,6 @@ import { ButtonWithIcon } from "../ui/button-witn-icon";
 import { infinityPaths, infinityViewBox } from "../../assets/glow-infinity-paths";
 import { homeCapabilities } from "./home/homeCapabilities";
 import { footerNavigation, footerSocialLinks } from "./footer-content";
-import { homepageVersions } from "./homepage-versions";
 import "../../styles/public-footer.css";
 
 function XIcon() {
@@ -29,16 +28,18 @@ const socials = [["LinkedIn", LinkedInIcon], ["Instagram", InstagramIcon], ["You
 export default function PublicFooter() {
   const id = useId().replace(/:/g, "");
   const { pathname, hash } = useLocation();
-  const navigate = useNavigate();
   const currentPath = pathname.replace(/\/$/, "") || "/";
-  const isHomeTwo = currentPath === "/home-2";
   const isMainHome = currentPath === "/";
   const isServiceDiscovery = isMainHome || currentPath === "/services";
   const socialLinks = isServiceDiscovery ? Object.fromEntries(Object.entries(footerSocialLinks).map(([label, url]) => [label, url === "#" ? null : url])) : footerSocialLinks;
-  const navigation = isServiceDiscovery ? footerNavigation.map(group => group.title === "Services" ? { ...group, links: [...homeCapabilities.map(area => [area.name, area.to]), ["Explore all services", "/services"]] } : { ...group, links: group.links.map(([label, to]) => [label, to === "#" ? null : to]) }) : footerNavigation;
+  const navigation = (isServiceDiscovery
+    ? footerNavigation.map(group => group.title === "Services"
+      ? { ...group, links: [...homeCapabilities.map(area => [area.name, area.to]), ["Explore all services", "/services"]] }
+      : { ...group, links: group.links.map(([label, to]) => [label, to === "#" ? null : to]) })
+    : footerNavigation
+  ).filter(group => group.links.length);
   const footerRef = useRef(null);
   useFooterReveal(footerRef, isMainHome);
-  const previewVersion = homepageVersions.find(version => version.path === currentPath) || homepageVersions[0];
   const reveal = { disabled: true, y: 12, amount: .1 };
   useEffect(() => {
     if (!hash) return;
@@ -77,7 +78,7 @@ export default function PublicFooter() {
     <div className="gv-footer-inner">
       <div className="gv-footer-main">
         <HomeReveal {...reveal} className="gv-footer-brand">
-          <Link to={isHomeTwo ? "/home-2" : "/"} className="gv-footer-logo" aria-label="Glow Ventures home"><img src="/Logo.png" alt="Glow Ventures" width="200" height="54" loading="lazy"/></Link>
+          <Link to="/" className="gv-footer-logo" aria-label="Glow Ventures home"><img src="/Logo.png" alt="Glow Ventures" width="200" height="54" loading="lazy"/></Link>
           <p>{isServiceDiscovery ? "A full-service digital marketing agency combining advertising, PR, SEO, content, creative and technology." : "Marketing & PR, SEO, content and development. One team. One shared direction."}</p>
           <div className="gv-footer-socials" role="group" aria-label="Glow Ventures social media">
             {socials.map(([label, Icon]) => socialLinks[label] ? <a key={label} href={socialLinks[label]} target={socialLinks[label] === "#" ? undefined : "_blank"} rel="noopener noreferrer" onClick={socialLinks[label] === "#" ? event => event.preventDefault() : undefined} aria-label={label}><Icon size={19} strokeWidth={1.7}/></a> : <span key={label} className="gv-footer-social-pending" role="link" aria-label={label} aria-disabled="true"><Icon size={19} strokeWidth={1.7}/></span>)}
@@ -85,21 +86,20 @@ export default function PublicFooter() {
         </HomeReveal>
         {navigation.map(({ title, links }, index) => <HomeReveal {...reveal} as="nav" delay={(index + 1) * HOME_MOTION.stagger} className={`gv-footer-nav gv-footer-nav-${title.toLowerCase()}`} key={title} aria-label={`Footer ${title}`}>
           <h2 className="gv-footer-label">{title}</h2>
-          <ul>{links.map(([label, to]) => <li key={label}>{to ? <Link to={isHomeTwo && to === "/#how-it-works" ? "/home-2#process" : to} onClick={to === "#" ? event => event.preventDefault() : undefined}>{label}</Link> : <span aria-disabled="true" title="Page not yet available">{label}</span>}</li>)}</ul>
+          <ul>{links.map(([label, to]) => <li key={label}>{to ? <Link to={to} onClick={to === "#" ? event => event.preventDefault() : undefined}>{label}</Link> : <span aria-disabled="true" title="Page not yet available">{label}</span>}</li>)}</ul>
         </HomeReveal>)}
         <HomeReveal {...reveal} delay={.24} className="gv-footer-contact">
           <h2 className="gv-footer-label">Get in touch</h2>
-          <ButtonWithIcon asChild><Link to="/contact">Book a free consultation</Link></ButtonWithIcon>
+          <ButtonWithIcon asChild><Link to="/contact">Request a free consultation</Link></ButtonWithIcon>
           <address>
             <a href="mailto:team@glowventures.org"><Mail size={17} aria-hidden="true"/><span>team@glowventures.org</span></a>
             <span className="gv-footer-location"><MapPin size={17} aria-hidden="true"/><span>Palanpur, Gujarat, India</span></span>
-            <a href="tel:+917045215444"><Phone size={16} aria-hidden="true"/><span>+91 70452 15444</span></a>
+            <a href="tel:+919316876023"><Phone size={16} aria-hidden="true"/><span>+91 9316876023</span></a>
           </address>
         </HomeReveal>
       </div>
       <HomeReveal {...reveal} y={8} className="gv-footer-utilities">
         <div className="gv-footer-utility-links"><AccountLink to="/login">Client login<ArrowUpRight size={12} aria-hidden="true"/></AccountLink><Link to="/refund-cancellation">Refund &amp; cancellation</Link><button type="button" onClick={backToTop}>Back to top<ArrowUp size={13} aria-hidden="true"/></button></div>
-        <label className="gv-footer-preview-control"><span>Homepage preview</span><select value={previewVersion.id} onChange={event => navigate(homepageVersions.find(version => version.id === event.target.value)?.path || "/")} aria-label="Homepage preview">{homepageVersions.map(({ id: versionId, label, path }) => <option key={path} value={versionId}>{label}</option>)}</select></label>
       </HomeReveal>
       <HomeReveal {...reveal} y={8} className="gv-footer-bottom"><p>&copy; {new Date().getFullYear()} Glow Ventures. All rights reserved.</p><nav aria-label="Footer legal"><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms-conditions">Terms &amp; Conditions</Link><Link to="/privacy-policy#cookies">Cookie Policy</Link></nav></HomeReveal>
     </div>

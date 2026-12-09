@@ -1,24 +1,32 @@
 import "../styles/public-fonts.css";
+import { LazyMotion, domAnimation } from "framer-motion";
+import { Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import PublicHeader from "../components/public/PublicHeader";
 import PublicFooter from "../components/public/PublicFooter";
+import PublicSEO from "../components/public/PublicSEO";
 import PageTransition from "../components/public/PageTransition";
 import "../styles/home-footer-reveal.css";
 
 const PublicLayout = () => {
   const { pathname } = useLocation();
   return (
-    <div className={`public-page${pathname === "/" ? " public-page--main-home" : pathname === "/home-2" ? " public-page--home-two" : ""} min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)]`}>
-      {(pathname === "/" || pathname === "/home-2") && <a className="public-skip-link" href="#site-main">Skip to main content</a>}
-      <PublicHeader />
+    <div className={`public-page${pathname === "/" ? " public-page--main-home" : ""} min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)]`}>
+      {pathname === "/" && <a className="public-skip-link" href="#site-main">Skip to main content</a>}
+      <LazyMotion features={domAnimation}>
+        <PublicSEO />
+        <PublicHeader />
 
-      <main id="site-main" tabIndex={-1}>
-        <PageTransition>
-          <Outlet />
-        </PageTransition>
-      </main>
+        <main id="site-main" tabIndex={-1}>
+          <PageTransition>
+            <Suspense fallback={<div className="min-h-[60vh] px-6 py-32 text-center text-sm text-zinc-600" role="status">Loading page…</div>}>
+              <Outlet />
+            </Suspense>
+          </PageTransition>
+        </main>
 
-      <PublicFooter />
+        <PublicFooter />
+      </LazyMotion>
     </div>
   );
 };

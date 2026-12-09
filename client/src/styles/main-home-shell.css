@@ -1,0 +1,4 @@
+/* The retained homepage shell; no alternate homepage designs are loaded. */
+.main-home-content { overflow:clip; background:#f7f7f8; color:#18181b; }
+.main-home-content :is(h1,h2,h3,p) { text-wrap:pretty; }
+.main-home-content :is(a,button):focus-visible { outline:2px solid #334155; outline-offset:5px; }

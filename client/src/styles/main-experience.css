@@ -47,3 +47,8 @@
   .experience-metric:nth-child(odd) { padding-right:12px; }
   .main-home .main-experience .experience-metric dt { letter-spacing:0; }
 }
+
+
+/* Remove only the shared lower seam of Home 1's statistics section.
+   The metric grid's top divider and internal rules remain unchanged. */
+.main-home .main-experience + .main-final-cta { border-top:0; }

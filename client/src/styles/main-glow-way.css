@@ -15,6 +15,11 @@
 @media (max-width: 599px) { .glow-statement { min-height: min(680px,90svh); padding: 78px 24px 110px; align-items: flex-start; } .glow-statement-eyebrow { margin-bottom: 34px; font-size: 9px; letter-spacing: .22em; } .glow-statement-like { font-size: 42px; } .glow-statement-steroids { margin-top: 12px; font-size: clamp(56px,17.4vw,96px); line-height: .96; letter-spacing: -.07em; } .glow-statement-business { margin-top: 12px; font-size: clamp(24px,6.8vw,40px); line-height: 1.18; letter-spacing: -.055em; } .glow-statement-description { margin-top: 30px; max-width: 380px; font-size: 14px; line-height: 1.85; } .glow-statement-wave { width: 140%; height: 55%; bottom: -6%; right: -28%; opacity: .65; } }
 @media (forced-colors: active) { .glow-statement-wave { display: none; } }
 
+/* With no supporting paragraph, compact screens need only the display and its gutters. */
+@media(max-width:1023px) {
+ .main-home .glow-statement { min-height:0; padding-block:var(--home-section-space,64px); align-items:center; }
+}
+
 /* Scroll transforms affect only nested reveal wrappers and existing backgrounds. */
 .glow-business-word { display: inline-block; }
 .glow-syringe-slot { display: block; flex: none; width: .30em; height: 1.22em; margin: -.13em -.005em -.09em .025em; transform-origin: 50% 86%; }
@@ -136,7 +141,13 @@
   transform:skewX(-10deg);
   transform-origin:50% 50%;
 }
-/* Five letters gain .01em each; retain the syringe's original letter advance. */
-.glow-metal-group[data-gw-reveal="stero"] { margin-inline-end:-.05em; }
+/* Native font kerning now balances the complete word, including O–I–D. */
+.glow-steroids-word .glow-metal-type { font-kerning:normal; letter-spacing:-.045em; }
 /* Allow the leaning S its overhang without moving the text or syringe. */
 .glow-statement-steroids { padding-inline-start:.1em; margin-inline-start:-.1em; }
+
+/* One continuous silver surface; the scroll-linked finish travels across the word. */
+.glow-steroids-word .glow-metal-type { background-size:100% 100%,135% 100%; background-position:0 0,var(--gw-metal-shift,50%) 50%; }
+.glow-statement-business { margin-top:clamp(10px,1.3vw,18px); }
+.glow-statement-like { padding-bottom:.12em; }
+@media(max-width:599px) { .glow-statement-business { margin-top:14px; } }

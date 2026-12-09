@@ -3,7 +3,7 @@
 .main-home {
   --home-heading-size: clamp(32px, calc(24px + 2vw), 60px);
   --home-heading-secondary-size: clamp(26px, calc(20px + 1.35vw), 40px);
-  --home-hero-size: clamp(34px, calc(6px + 8vw), 104px);
+  --home-hero-size: clamp(34px, calc(6px + 7.5vw), 98px);
 }
 .main-home :is(.main-clients, .main-problem, .main-services, .main-how-we-work, .main-experience) h2,
 .main-home .why-glow-heading-lead {
@@ -17,7 +17,8 @@
 /* Keep this short editorial sentence together at its natural phrase break. */
 .main-home .why-glow-heading-lead { text-wrap:pretty; }
 .main-home .main-hero h1 { font-size: var(--home-hero-size); }
-.main-home .main-hero-description { max-width: 850px; }
+.main-home .main-hero-description { max-width: 760px; margin-top:clamp(28px,2.8vw,38px); }
+.main-home .main-hero-actions { margin-top:clamp(28px,3vw,40px); }
 
 /* Keep tablet content near the header rather than centering it in a tall poster. */
 @media (max-width: 1023px) {
@@ -45,6 +46,7 @@
   --home-heading-word-spacing: .08em;
   --home-card-title: clamp(23px, 2vw, 30px);
   --home-card-leading: 1.15;
+  --home-card-tracking: var(--home-heading-tracking);
   --home-card-copy-leading: 1.65;
   --home-card-padding: clamp(20px, 2.2vw, 32px);
   --home-card-radius: clamp(22px, 2.2vw, 30px);
@@ -135,7 +137,7 @@
 .main-home .main-problem.main-problem { padding-inline:var(--home-gutter); }
 .main-home .main-how-we-work.main-how-we-work { background:var(--home-charcoal); }
 .main-home :is(.services-story-summary,.why-glow-heading-promise) { margin-top:var(--home-space-copy); }
-.main-home :is(.main-hero-actions,.why-glow-action,.final-cta-actions) { margin-top:var(--home-space-action); }
+.main-home :is(.why-glow-action,.final-cta-actions) { margin-top:var(--home-space-action); }
 .main-home .why-glow-benefits { gap:var(--home-card-gap); }
 .main-home :is(.main-clients,.main-problem,.main-services,.main-experience) h2 em,
 .main-home .why-glow-heading-promise em { background:none; -webkit-text-fill-color:currentColor; color:#666; }
@@ -151,7 +153,7 @@
 .public-page--main-home .gv-footer-utility-links :is(a,button),
 .public-page--main-home .gv-footer-bottom :is(p,nav a) { font-size:13px; }
 .public-page--main-home .gv-footer-preview-control { font-size:12px; }
-.main-home .main-clients .client-orbits { margin-top:var(--home-content-gap); }
+.main-home .main-clients .client-orbits { margin-top:calc(var(--home-content-gap) + 12px); }
 .public-skip-link { position:fixed; z-index:99999; left:16px; top:12px; padding:12px 18px; border:2px solid #fff; border-radius:8px; background:#191919; color:#fff; font-size:15px; text-decoration:none; transform:translateY(-160%); }
 .public-skip-link:focus { transform:none; outline:2px solid #191919; outline-offset:2px; }
 #site-main { scroll-margin-top:90px; }
@@ -180,8 +182,7 @@
  .main-home :is(.main-clients,.main-problem,.main-services,.main-experience) h2 em,
  .main-home .why-glow-heading-promise em,
  .main-home .main-how-we-work.main-how-we-work h2 em { color:CanvasText; -webkit-text-fill-color:currentColor; background:none; }
-}.main-home :is(.main-hero-description,.main-problem-description),
-.main-home .final-cta-content p { margin-top:var(--home-space-copy); }
+}.main-home :is(.main-problem-description,.experience-summary,.final-cta-content p) { margin-top:var(--home-space-copy); }
 /* Reuse the hero highlight on light surfaces without changing type or geometry. */
 @supports (background-clip:text) or (-webkit-background-clip:text) {
  @media (forced-colors:none) {
@@ -195,7 +196,7 @@
  }
 }
 
-/* Canonical homepage eyebrow: Clients typography with Glow Way's restrained rule. */
+/* Canonical homepage eyebrow typography without decorative rules. */
 .main-home {
  --home-label-size:11px;
  --home-label-weight:600;
@@ -217,14 +218,8 @@
 }
 .main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow)::before,
 .main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow)::after {
- width:var(--home-label-rule);
- height:1px;
- flex:0 0 var(--home-label-rule);
- margin:0;
- padding:0;
- border:0;
- opacity:1;
- background:linear-gradient(90deg,transparent,var(--home-label-rule-color));
+ content:none;
+ display:none;
 }
 .main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow)::before { transform:none; }
 .main-home :is(.main-hero-eyebrow,.glow-statement-eyebrow,.main-clients-eyebrow,.main-problem-eyebrow,.services-story-eyebrow,.process-story-eyebrow,.why-glow-eyebrow,.experience-eyebrow)::after { transform:rotate(180deg); }
@@ -289,6 +284,4 @@
 /* Open up the reading headings without changing the custom syringe wordmark. */
 .main-home .main-hero h1,
 .main-home .main-final-cta h2 { letter-spacing:var(--home-heading-tracking); }
-@media(max-width:599px) {
-  .public-page--main-home { --home-heading-tracking:-.04em; }
-}
+

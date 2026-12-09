@@ -53,13 +53,10 @@ Use `HomeReveal` from `src/components/public/home/HomeReveal.jsx` for homepage c
 
 Keep one dominant animation per section: retain native scroll scenes for Glow Way, the provider network, client orbit, service deck and process progression. Use `disabled` on a `HomeReveal` inside an already animated desktop scene, then enable it for a static mobile layout. Home 1 uses a CSS sticky footer reveal; footer content entrances stay disabled so the layered surface remains immediately readable. Do not add entrance transforms to the same element that owns hover or scrub transforms.
 
-## Homepage versions and Home 2
+## Homepage
 
-`homepage-versions.js` records the four preview labels, URLs and public page titles. `/` remains `MainHome`; `/home-2` renders the isolated `HomeTwo` page; `/home-3` renders the original `Home.jsx`; `/home-4` renders the original `Home2.jsx`. Keep the legacy `Home2.jsx` filename and `.h2-*` shell intact because Main Home supplies its sections through that component.
-
-The new design uses `HomeTwo.jsx`, `home-two.css`, `home-two/HomeTwoNavigation.jsx` and `home-two-navigation.css`. All page styling is scoped to `.gv2-*` or `.public-page--home-two`. It reuses the existing footer, approved original-colour client assets, service routes and `AccountLink` Login handoff. The four-step process uses deliberate, keyboard-accessible tabs instead of pinned scrolling. Entrances reuse `HomeReveal`; client logos and statistics have no continuous motion. Reduced-motion preferences keep content static.
-
+`/` renders `MainHome.jsx`, which composes the retained homepage sections directly. `main-home-shell.css` preserves its wrapper presentation independently of the removed preview designs. Former preview URLs `/home-2`, `/home-3` and `/home-4` redirect to `/` in both application entries. There is no homepage version selector. Shared navigation and footer components serve the retained homepage and public pages.
 
 ## Home 1 footer reveal
 
-`home-footer-reveal.css` scopes the dark footer and opaque main-content layer to `.public-page--main-home`. The footer stays in document flow and uses `position: sticky` with a bottom inset derived from its own measured height. `useFooterReveal` uses a `ResizeObserver`, never a scroll listener. Tall footers retain header clearance, then scroll naturally so all content stays reachable. A focus handler exposes any keyboard destination covered by the main layer. Reduced-motion and forced-colour preferences restore normal footer flow. Home 2, Home 3 and Home 4 keep their existing footer presentation.
+`home-footer-reveal.css` scopes the dark footer and opaque main-content layer to `.public-page--main-home`. The footer stays in document flow and uses `position: sticky` with a bottom inset derived from its own measured height. `useFooterReveal` uses a `ResizeObserver`, never a scroll listener. Tall footers reveal from the viewport top, then scroll naturally so all content stays reachable. A focus handler exposes any keyboard destination covered by the main layer. Reduced-motion and forced-colour preferences restore normal footer flow.

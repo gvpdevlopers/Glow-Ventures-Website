@@ -29,12 +29,12 @@ export default function useClientOrbit(sectionRef, sceneRef, paused = false) {
           // Three projected arcs fill the platform, rather than outlining an empty oval.
           const u = wrap((slot - 2) * .5 + (reduce.matches ? 0 : phase) * (layer === 1 ? -.88 : 1));
           const edge = u * u;
-          const y = layer === 0 ? -.305 + .074 * edge : layer === 1 ? -.005 + .022 * edge : .31 - .074 * edge;
+          const y = layer === 0 ? -.305 + .045 * edge : layer === 1 ? -.005 + .022 * edge : .31 - .045 * edge;
           const depth = layer === 0 ? -65 : layer === 1 ? 45 : 0;
           const scale = (layer === 0 ? .94 : layer === 1 ? 1.035 : .98) * (1 - .055 * edge);
           const float = reduce.matches ? 0 : Math.sin(activeTime * .00025 + layer * .8) * 1.5;
-          const fade = Math.max(0, Math.min(1, (1.25 - Math.abs(u)) / .17));
-          card.style.transform = `translate(-50%,-50%) translate3d(${(u * width * .385).toFixed(2)}px,${(y * height + float).toFixed(2)}px,${depth}px) rotateY(${(-u * 22).toFixed(2)}deg) rotateZ(${(u * (layer === 2 ? -1.4 : 1.4)).toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+          const fade = Math.max(0, Math.min(1, (1.25 - Math.abs(u)) / .09));
+          card.style.transform = `translate(-50%,-50%) translate3d(${(u * width * .35).toFixed(2)}px,${(y * height + float).toFixed(2)}px,${depth}px) rotateY(${(-u * 22).toFixed(2)}deg) rotateZ(${(u * (layer === 2 ? -1.4 : 1.4)).toFixed(2)}deg) scale(${scale.toFixed(4)})`;
           card.style.opacity = String(reduce.matches ? 1 : fade);
           card.style.zIndex = String(layer === 1 ? 30 : layer === 2 ? 20 : 10);
         });

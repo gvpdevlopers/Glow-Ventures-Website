@@ -3,11 +3,13 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { resolveSiteUrl, getPublicMetadata, renderPublicHead, replacePublicHead, publicPages } from "./src/config/public-site.js";
 
 export default defineConfig(({ mode, command }) => {
   const publicWebsite = mode === "public";
   const dashboardWebsite = mode === "dashboard";
   const env = loadEnv(mode, fileURLToPath(new URL(".", import.meta.url)), "VITE_");
+  const siteUrl = resolveSiteUrl(env.VITE_PUBLIC_SITE_URL);
   const apiUrl = env.VITE_PUBLIC_API_URL || "/api";
   const dashboardUrl = env.VITE_DASHBOARD_URL || "/login";
   if (publicWebsite && command === "build") {
@@ -48,9 +50,29 @@ export default defineConfig(({ mode, command }) => {
           return html
             .replace('/src/main.jsx', '/src/main.public.jsx')
             .replace(/\s*<script src="https:\/\/checkout\.razorpay\.com\/v1\/checkout\.js"><\/script>/, "")
-            .replace('<title>Glow Ventures - Content Dashboard</title>', '<title>Glow Ventures | Marketing, PR, SEO, Content &amp; Development</title>')
+            .replace('<title>Glow Ventures - Content Dashboard</title>', renderPublicHead(getPublicMetadata("/", siteUrl)))
             .replace('type="image/svg+xml" href="/icon.png"', 'type="image/png" href="/icon.png"')
-            .replace('</head>', '<link rel="preload" href="/fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin />\n    <link rel="preload" href="/fonts/inter/InterVariable-Italic.woff2" as="font" type="font/woff2" crossorigin />\n    <meta name="description" content="Glow Ventures brings Marketing &amp; PR, SEO, Content and Development together around one brief. Independent thinking since 2017." />\n  </head>');
+            .replace('</head>', '<link rel="preload" href="/fonts/inter/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin />\n    <link rel="preload" href="/fonts/inter/InterVariable-Italic-latin.woff2" as="font" type="font/woff2" crossorigin />\n  </head>');
+        },
+      },
+    },
+    publicWebsite && {
+      name: "glow-public-route-metadata",
+      enforce: "post",
+      generateBundle: {
+        order: "post",
+        handler(_options, bundle) {
+          const index = bundle["index.html"];
+          if (!index || index.type !== "asset") throw new Error("Public index.html is required for route metadata.");
+          for (const path of Object.keys(publicPages).filter(path => path !== "/")) {
+            const source = replacePublicHead(String(index.source), getPublicMetadata(path, siteUrl));
+            // Support both directory-index hosting and extensionless HTML fallbacks.
+            this.emitFile({ type: "asset", fileName: `${path.slice(1)}/index.html`, source });
+            this.emitFile({ type: "asset", fileName: `${path.slice(1)}.html`, source });
+          }
+          const urls = Object.keys(publicPages).map(path => `<url><loc>${siteUrl}${path}</loc></url>`).join("\n");
+          this.emitFile({ type: "asset", fileName: "sitemap.xml", source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` });
+          this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /login\nDisallow: /dashboard\nDisallow: /dashboard-app/\nDisallow: /admin\nDisallow: /staff\n\nSitemap: ${siteUrl}/sitemap.xml\n` });
         },
       },
     },
@@ -99,7 +121,7 @@ export default defineConfig(({ mode, command }) => {
         globPatterns: [
           "**/*.{css,html,ico,jpg,jpeg,js,png,svg,webp,woff,woff2}",
         ],
-        globIgnores: ["favicon.png", "**/heroSculptureScene-*.js"],
+        globIgnores: ["favicon.png"],
         navigateFallback: "/index.html",
         navigateFallbackAllowlist: publicWebsite ? [
           /^\/$/,

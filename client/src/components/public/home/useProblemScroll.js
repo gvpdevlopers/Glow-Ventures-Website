@@ -26,15 +26,23 @@ export default function useProblemScroll(ref, structureKey = "") {
       if (media.matches || !visible || document.hidden) return;
       if (dirty) {
         const height = innerHeight;
-        const progress = element => clamp((height * .92 - element.getBoundingClientRect().top) / (height * (compact.matches ? .65 : .7)));
-        targets = { copy: progress(copy), visual: progress(visual) };
+        const progress = (element, range) => clamp((height * .92 - element.getBoundingClientRect().top) / (height * range));
+        const visualBounds = visual.getBoundingClientRect();
+        // Keep the network fully open for reading, then reset as it exits
+        // through the top. Returning from below reverses this same sequence.
+        const returnProgress = clamp(visualBounds.bottom / (height * .65));
+        targets = {
+          copy: progress(copy, compact.matches ? .65 : .7),
+          visual: Math.min(progress(visual, compact.matches ? .56 : .5), returnProgress),
+        };
         dirty = false;
       }
-      const blend = 1 - Math.exp(-Math.min(time - previous || 16, 64) / 70);
+      const delta = Math.min(time - previous || 16, 64);
       previous = time;
       if (!current) current = { ...targets };
       let unsettled = false;
       for (const key of ["copy", "visual"]) {
+        const blend = 1 - Math.exp(-delta / (key === "visual" ? 50 : 70));
         current[key] += (targets[key] - current[key]) * blend;
         if (Math.abs(targets[key] - current[key]) < .0005) current[key] = targets[key];
         else unsettled = true;
@@ -42,7 +50,8 @@ export default function useProblemScroll(ref, structureKey = "") {
       nodes.forEach(node => {
         const data = node.dataset;
         const group = data.problemReveal || "visual";
-        const amount = ease(clamp((current[group] - Number(data.start)) / (Number(data.end) - Number(data.start))));
+        const progress = clamp((current[group] - Number(data.start)) / (Number(data.end) - Number(data.start)));
+        const amount = group === "visual" ? 1 - Math.pow(1 - progress, 3) : ease(progress);
         if (node.hasAttribute("data-problem-line")) {
           node.style.strokeDashoffset = String(1 - amount);
           return;

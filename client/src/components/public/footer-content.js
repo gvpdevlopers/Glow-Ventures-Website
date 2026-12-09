@@ -11,7 +11,7 @@ export const footerNavigation = [
     ["Content", "/services?category=content"], ["Development", "/services?category=development"],
   ] },
   { title: "Company", links: [
-    ["About", "/about"], ["Work / Case Studies", "#"], ["Our Process", "/#how-it-works"], ["Careers", "#"],
+    ["About", "/about"], ["Our Process", "/#how-it-works"],
   ] },
-  { title: "Resources", links: [["Blog", "#"], ["Insights", "#"], ["FAQs", "#"]] },
+  { title: "Resources", links: [] },
 ];

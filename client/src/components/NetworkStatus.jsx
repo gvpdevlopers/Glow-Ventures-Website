@@ -4,7 +4,7 @@ import { registerSW } from "virtual:pwa-register";
 
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 
-const NetworkStatus = () => {
+const NetworkStatus = ({ deferRegistration = false }) => {
   const isOnline = useOnlineStatus();
   const wasOnline = useRef(isOnline);
 
@@ -19,21 +19,39 @@ const NetworkStatus = () => {
   useEffect(() => {
     let updateServiceWorker = () => Promise.resolve();
 
-    updateServiceWorker = registerSW({
-      immediate: true,
-      onNeedRefresh() {
-        toast("A new version of Glow Ventures is ready.", {
-          duration: 10000,
-          action: {
-            label: "Update",
-            onClick: () => {
-              void updateServiceWorker(true);
+    const register = () => {
+      updateServiceWorker = registerSW({
+        immediate: true,
+        onNeedRefresh() {
+          toast("A new version of Glow Ventures is ready.", {
+            duration: 10000,
+            action: {
+              label: "Update",
+              onClick: () => {
+                void updateServiceWorker(true);
+              },
             },
-          },
-        });
-      },
-    });
-  }, []);
+          });
+        },
+      });
+    };
+    if (!deferRegistration) { register(); return; }
+    // Public-page installation/precache starts after the critical render settles.
+    let timer = 0, idle = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        if (window.requestIdleCallback) idle = window.requestIdleCallback(register, { timeout: 3000 });
+        else register();
+      }, 5000);
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      window.clearTimeout(timer);
+      if (idle) window.cancelIdleCallback(idle);
+    };
+  }, [deferRegistration]);
 
   if (isOnline) {
     return null;

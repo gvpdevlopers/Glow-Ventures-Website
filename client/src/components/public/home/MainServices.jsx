@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Megaphone, Search, Clapperboard, Code2 } from "lucide-react";
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { m as motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { homeCapabilities } from "./homeCapabilities";
 import { HOME_MOTION } from "./homeMotion";
 import Reveal from "./HomeReveal";
@@ -30,7 +30,7 @@ function ServiceCard({ item, index, progress, reduce, compact }) {
   return <motion.div className="service-deck-position"
     style={{ "--service-index": index, "--service-accent": item.accent, x: reduce ? 0 : x, y: reduce ? 0 : y, rotate: reduce ? 0 : rotate, scale: reduce ? 1 : scale }}>
     <article id={`service-story-${item.category}`} className={`services-story-item services-card-${item.category}`} aria-labelledby={`service-label-${item.category}`}>
-      <Reveal className="services-card-reveal" disabled={!compact} y={12} amount={.12}>
+      <Reveal className="services-card-reveal" disabled={!compact} y={12} amount={.12} once={false}>
       <div className="services-card-top">
         <span className="services-card-icon"><Icon size={27} strokeWidth={1.5} aria-hidden="true"/></span>
         <span className="services-card-number" aria-hidden="true">0{index + 1}</span>
@@ -48,8 +48,12 @@ export default function MainServices() {
   const deck = useRef(null);
   const reduce = useReducedMotion();
   const { compact } = useHomeMotion();
-  const { scrollYProgress } = useScroll({ target: deck, offset: ["start 95%", "start 24%"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 32, mass: .45, restDelta: .001 });
+  const { scrollYProgress: entrance } = useScroll({ target: deck, offset: ["start 95%", "start 24%"] });
+  const { scrollYProgress: departure } = useScroll({ target: deck, offset: ["end 45%", "end -10%"] });
+  // Open on arrival, hold while reading, then gather again on departure.
+  // The same scroll path naturally unfolds the deck when returning from below.
+  const spread = useTransform([entrance, departure], ([arrival, leaving]) => Math.min(arrival, 1 - leaving));
+  const progress = useSpring(spread, { stiffness: 160, damping: 32, mass: .45, restDelta: .001 });
 
   useLayoutEffect(() => {
     const root = deck.current;
@@ -76,7 +80,7 @@ export default function MainServices() {
         <header className="services-story-intro">
           <Reveal duration={HOME_MOTION.reveal} y={12}><p className="services-story-eyebrow">WHAT WE DO</p></Reveal>
           <Reveal duration={HOME_MOTION.reveal} delay={.06} y={12}><h2 id="main-services-title">Everything that moves <span className="home-heading-highlight">your brand forward.</span></h2></Reveal>
-          <Reveal duration={HOME_MOTION.reveal} delay={.12} y={12}><p className="services-story-summary">From advertising and PR to search, content, creative and web development, we bring the right capabilities together around your business goals. These featured areas are part of our wider service offering.</p></Reveal>
+          <Reveal duration={HOME_MOTION.reveal} delay={.12} y={12}><p className="services-story-summary">Explore featured capabilities across digital marketing, PR, search, content, creative and web development — part of our wider service offering.</p></Reveal>
         </header>
         <div className="services-deck" ref={deck}>
           {disciplines.map((item, index) => <ServiceCard key={item.category} item={item} index={index} progress={progress} reduce={reduce} compact={compact}/>)}

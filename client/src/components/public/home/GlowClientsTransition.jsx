@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { m as motion, useScroll, useSpring, useTransform } from "framer-motion";
 import "../../../styles/glow-clients-transition.css";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";

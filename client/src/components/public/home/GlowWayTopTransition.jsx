@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { m as motion, useScroll, useSpring, useTransform } from "framer-motion";
 
 const query = "(prefers-reduced-motion: reduce)";
 const subscribe = callback => {

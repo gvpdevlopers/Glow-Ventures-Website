@@ -22,7 +22,7 @@ export default function MainExperience() {
       values.forEach((node, index) => { node.textContent = metrics[index].final; });
     };
     const paint = progress => {
-      const eased = 1 - (1 - progress) ** 3;
+      const eased = (1 - Math.cos(Math.PI * progress)) / 2;
       values.forEach((node, index) => {
         const metric = metrics[index], value = metric.value * eased;
         node.textContent = `${metric.prefix || ""}${metric.decimal ? value.toFixed(1) : Math.round(value).toLocaleString("en-US")}${metric.suffix}`;
@@ -34,7 +34,7 @@ export default function MainExperience() {
       if (!visible || document.hidden || done) return;
       if (last) elapsed += Math.min(time - last, 64);
       last = time;
-      const progress = Math.min(1, elapsed / 1100);
+      const progress = Math.min(1, elapsed / 1400);
       paint(progress);
       if (progress < 1) frame = requestAnimationFrame(tick);
       else finish();
@@ -44,7 +44,12 @@ export default function MainExperience() {
       if (reduce.matches) finish();
       else if (visible && !document.hidden && !done) frame = requestAnimationFrame(tick);
     };
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }, { threshold: .35 });
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) visible = false;
+      else if (entry.intersectionRatio >= .35) visible = true;
+      // Pause unfinished counts offscreen; never reset completed values.
+      sync();
+    }, { threshold: [0, .35] });
     if (reduce.matches) finish();
     else paint(0);
     observer.observe(section.querySelector(".experience-metrics"));
@@ -56,7 +61,6 @@ export default function MainExperience() {
   return <section ref={ref} className="main-experience" aria-labelledby="main-experience-title">
     <div className="experience-layout">
       <header>
-        <Reveal duration={HOME_MOTION.reveal} y={10}><p className="experience-eyebrow">SINCE 2017</p></Reveal>
         <Reveal duration={HOME_MOTION.reveal} y={14} delay={.06}><h2 id="main-experience-title">Built on experience.<br/><em>Measured by results.</em></h2></Reveal>
         <Reveal duration={HOME_MOTION.reveal} y={10} delay={.1}><p className="experience-summary">Years of strategy, campaigns, content and technology — helping brands build visibility and achieve measurable growth.</p></Reveal>
       </header>

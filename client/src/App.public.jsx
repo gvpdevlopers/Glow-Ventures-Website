@@ -1,50 +1,29 @@
-import { Link, Route, Routes, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { lazy } from "react";
 import { Toaster } from "sonner";
 import PublicLayout from "./layouts/PublicLayout";
-import { homepageVersions } from "./components/public/homepage-versions";
 import ScrollToTop from "./components/ScrollToTop";
 import NetworkStatus from "./components/NetworkStatus";
-import HomeThree from "./pages/Home";
-import HomeTwo from "./pages/HomeTwo";
 import MainHome from "./pages/MainHome";
-import HomeFour from "./pages/Home2";
-import About from "./pages/About";
-import Services from "./pages/Services";
-import Contact from "./pages/Contact";
-import PrivacyPolicy from "./pages/legal/PrivacyPolicy";
-import TermsConditions from "./pages/legal/TermsConditions";
-import RefundCancellation from "./pages/legal/RefundCancellation";
-
-const titles = {
-  ...Object.fromEntries(homepageVersions.map(({ path, title }) => [path, title])),
-  "/about": "About | Glow Ventures",
-  "/services": "Services | Glow Ventures",
-  "/contact": "Contact | Glow Ventures",
-  "/privacy": "Privacy Policy | Glow Ventures",
-  "/privacy-policy": "Privacy Policy | Glow Ventures",
-  "/terms": "Terms & Conditions | Glow Ventures",
-  "/terms-conditions": "Terms & Conditions | Glow Ventures",
-  "/refund-cancellation": "Refund & Cancellation | Glow Ventures",
-};
+const About = lazy(() => import("./pages/About"));
+const Services = lazy(() => import("./pages/Services"));
+const Contact = lazy(() => import("./pages/Contact"));
+const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
+const TermsConditions = lazy(() => import("./pages/legal/TermsConditions"));
+const RefundCancellation = lazy(() => import("./pages/legal/RefundCancellation"));
 
 export default function PublicApp() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    document.title = titles[pathname.replace(/\/$/, "") || "/"] || "Page not found | Glow Ventures";
-  }, [pathname]);
-
   return (
     <>
       <ScrollToTop />
       <Toaster position="top-right" richColors closeButton />
-      <NetworkStatus />
+      <NetworkStatus deferRegistration />
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<MainHome />} />
-          <Route path="/home-2" element={<HomeTwo />} />
-          <Route path="/home-3" element={<HomeThree />} />
-          <Route path="/home-4" element={<HomeFour />} />
+          <Route path="/home-2" element={<Navigate to="/" replace />} />
+          <Route path="/home-3" element={<Navigate to="/" replace />} />
+          <Route path="/home-4" element={<Navigate to="/" replace />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services />} />
           <Route path="/contact" element={<Contact />} />

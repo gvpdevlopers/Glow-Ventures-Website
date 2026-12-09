@@ -11,17 +11,17 @@
 .why-glow-action .gv-icon-button { --cta-height:50px; --cta-duration:550ms; min-width:152px; }
 .why-glow-benefits { display:grid; gap:0; list-style:none; padding:0; margin:0; min-width:0; }
 .main-home .main-why-glow .why-glow-benefits { gap:0; }
-.why-glow-benefit { display:grid; grid-template-columns:24px minmax(0,1fr) 28px; align-items:start; gap:clamp(16px,1.7vw,26px); padding:clamp(26px,2.8vw,38px) 0; border:0; border-top:1px solid #dededc; border-radius:0; background:transparent; box-shadow:none; transition:background-color .3s ease; }
+.why-glow-benefit { display:grid; grid-template-columns:24px minmax(0,1fr) 28px; align-items:start; gap:clamp(16px,1.7vw,26px); padding:clamp(26px,2.8vw,38px) clamp(16px,1.8vw,24px); border:0; border-top:1px solid #dededc; border-radius:0; background:transparent; box-shadow:none; transition:background-color .3s ease; }
 .why-glow-benefit:last-child { border-bottom:1px solid #dededc; }
 .why-glow-index { padding-top:5px; color:#777; font-size:13px; font-weight:500; line-height:1.5; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
 .why-glow-icon { display:grid; place-items:center; width:100%; height:32px; color:#333; transition:color .3s ease; }
 .why-glow-icon svg { width:100%; max-width:26px; height:auto; }
 .why-glow-benefit-copy { min-width:0; }
-.why-glow-benefit h3 { margin:0; font-size:var(--home-card-title,clamp(23px,2vw,30px)); font-weight:600; line-height:var(--home-card-leading,1.15); letter-spacing:-.04em; }
+.why-glow-benefit h3 { margin:0; font-size:var(--home-card-title,clamp(23px,2vw,30px)); font-weight:600; line-height:var(--home-card-leading,1.15); letter-spacing:var(--home-card-tracking,-.035em); text-wrap:pretty; }
 .main-home .main-why-glow .why-glow-benefit p { max-width:480px; margin:10px 0 0; font-size:var(--home-body,clamp(15px,1.15vw,17px)); line-height:var(--home-card-copy-leading,1.6); color:var(--home-copy,#5b5b5b); }
 @media(hover:hover) and (pointer:fine) {
  .why-glow-benefit:hover { background-color:#f7f7f5; }
- .why-glow-benefit:hover .why-glow-icon { color:var(--benefit-accent,#74857b); }
+ .why-glow-benefit:hover .why-glow-icon { color:#191919; }
 }
 @media(max-width:859px) {
  .why-glow-layout { grid-template-columns:minmax(0,1fr); gap:var(--home-content-gap,36px); }
@@ -33,7 +33,7 @@
  .why-glow-layout { gap:var(--home-content-gap,34px); }
  .why-glow-heading-promise { margin-top:22px; }
  .why-glow-action { margin-top:28px; }
- .why-glow-benefit { grid-template-columns:22px minmax(0,1fr) 24px; gap:12px; padding:24px 0; }
+ .why-glow-benefit { grid-template-columns:22px minmax(0,1fr) 24px; gap:12px; padding:24px 12px; }
  .why-glow-benefit h3 { font-size:var(--home-card-title,23px); }
  .main-home .main-why-glow .why-glow-benefit p { font-size:var(--home-body,15px); line-height:var(--home-card-copy-leading,1.65); }
 }
@@ -49,4 +49,43 @@
 /* Stick within the benefit grid, then release at the section boundary. */
 @media (min-width: 860px) {
  .why-glow-intro { position:sticky; top:calc(75px + clamp(24px,3vh,40px)); align-self:start; }
+}
+
+/* Progress belongs to the existing editorial dividers, not another card or bar. */
+.main-why-glow { --why-ease:cubic-bezier(.22,1,.36,1); --why-time:320ms; }
+.main-why-glow .why-glow-benefit { position:relative; transition:background-color var(--why-time) var(--why-ease); }
+.why-glow-benefit::before {
+  content:""; position:absolute; inset:-1px 0 auto; height:1px;
+  background:#252525; transform:scaleX(0); transform-origin:left; opacity:0;
+  transition:transform 480ms var(--why-ease),opacity var(--why-time) var(--why-ease);
+}
+.why-glow-benefit[data-active="true"] { background:#f8f8f7; }
+.why-glow-benefit[data-active="true"]::before { opacity:1; transform:scaleX(var(--why-progress, .25)); }
+.main-why-glow .why-glow-benefit h3 { color:#343434; transition:color var(--why-time) var(--why-ease); }
+.main-why-glow .why-glow-benefit[data-active="true"] h3 { color:#111; }
+.why-glow-benefit .why-glow-index { transition:color var(--why-time) var(--why-ease); }
+.why-glow-benefit[data-active="true"] .why-glow-index { color:#202020; font-weight:600; }
+.main-home .main-why-glow .why-glow-benefit p { transition:color var(--why-time) var(--why-ease); }
+.main-home .main-why-glow .why-glow-benefit[data-active="true"] p { color:#3e3e3e; }
+.why-glow-benefit[data-active="true"] .why-glow-icon { color:#111; }
+.why-glow-benefit[data-active="true"] .lucide-network :is(path,rect) { animation:why-glow-connect 480ms var(--why-ease) both; }
+.why-glow-benefit[data-active="true"] .lucide-compass { animation:why-glow-direction 480ms var(--why-ease) both; }
+.why-glow-benefit[data-active="true"] .lucide-shield-check path { animation:why-glow-connect 480ms var(--why-ease) both; }
+.why-glow-benefit[data-active="true"] .lucide-trending-up { animation:why-glow-growth 480ms var(--why-ease) both; }
+.main-why-glow .why-glow-action .gv-icon-button { --cta-duration:var(--why-time); }
+.main-why-glow .why-glow-action .gv-icon-button { transition:padding var(--why-time) var(--why-ease),background-color var(--why-time) var(--why-ease),transform var(--why-time) var(--why-ease); }
+@media(hover:hover) and (pointer:fine) { .main-why-glow .why-glow-action .gv-icon-button:hover { transform:translateY(-1px); } }
+@keyframes why-glow-connect { from { stroke-dasharray:1; stroke-dashoffset:1; opacity:.6; } to { stroke-dasharray:1; stroke-dashoffset:0; opacity:1; } }
+@keyframes why-glow-direction { from { transform:rotate(-16deg); } to { transform:rotate(0); } }
+@keyframes why-glow-growth { from { transform:translateY(4px); opacity:.65; } to { transform:translateY(0); opacity:1; } }
+@media(prefers-reduced-motion:reduce) {
+  .main-why-glow .why-glow-benefit::before,
+  .main-why-glow .why-glow-benefit :is(h3,p,.why-glow-index,.why-glow-icon),
+  .main-why-glow .why-glow-action .gv-icon-button { transition:none!important; }
+  .main-why-glow .why-glow-icon svg,.main-why-glow .why-glow-icon svg * { animation:none!important; }
+  .main-why-glow .why-glow-action .gv-icon-button:hover { transform:none; }
+}
+@media(forced-colors:active) {
+  .why-glow-benefit::before { background:Highlight; }
+  .main-why-glow .why-glow-benefit[data-active="true"] :is(h3,p,.why-glow-index,.why-glow-icon) { color:CanvasText; }
 }

@@ -1,13 +1,11 @@
 import { ButtonWithIcon } from "../ui/button-witn-icon";
 import ServiceNavigation from "./ServiceNavigation";
-import HomeTwoHeader from "./HomeTwoHeader";
-import HomeTwoNavigation from "./home-two/HomeTwoNavigation";
 import AccountLink from "./AccountLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ArrowRight, X } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import "../../styles/public-header.css";
 
 const navItems = [
@@ -19,6 +17,7 @@ const navItems = [
 
 const PublicHeader = () => {
   const { pathname } = useLocation();
+  const currentPath = pathname.replace(/\/$/, "") || "/";
   const reduceMotion = useReducedMotion();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const headerRef = useRef(null);
@@ -29,13 +28,49 @@ const PublicHeader = () => {
 
   useEffect(() => {
     const header = headerRef.current;
-    const update = () => {
-      header.dataset.scrolled = String(window.scrollY > 20);
+    let frame = 0;
+    let scrolled = window.scrollY > 88;
+    let previousY = window.scrollY, travel = 0, direction = 0;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const show = () => {
+      if (header.dataset.scrollHidden !== "false") header.dataset.scrollHidden = "false";
     };
-    update();
+    const paint = () => {
+      frame = 0;
+      const y = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - innerHeight));
+      const delta = y - previousY;
+      previousY = y;
+      const interacting = dialogRef.current?.open || header.querySelector('[aria-expanded="true"], :focus-visible') || header.matches(":hover");
+      if (motion.matches || y < 180 || interacting) {
+        show(); travel = 0; direction = 0;
+      } else if (Math.abs(delta) > .5) {
+        const nextDirection = Math.sign(delta);
+        travel = nextDirection === direction ? travel + Math.abs(delta) : Math.abs(delta);
+        direction = nextDirection;
+        if (direction < 0 && travel >= 12) show();
+        else if (direction > 0 && travel >= 64 && header.dataset.scrollHidden !== "true") header.dataset.scrollHidden = "true";
+      }
+      // Hysteresis avoids flicker around the floating-state threshold.
+      const next = window.scrollY > (scrolled ? 56 : 88);
+      if (next !== scrolled || header.dataset.scrolled !== String(next)) {
+        scrolled = next;
+        header.dataset.scrolled = String(next);
+      }
+    };
+    const update = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    show(); paint();
+    const disclosures = new MutationObserver(update);
+    disclosures.observe(header, { subtree: true, attributes: true, attributeFilter: ["aria-expanded"] });
+    header.addEventListener("focusin", update);
+    header.addEventListener("focusout", update);
+    motion.addEventListener("change", update);
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
+    return () => {
+      window.removeEventListener("scroll", update); cancelAnimationFrame(frame);
+      header.removeEventListener("focusin", update); header.removeEventListener("focusout", update);
+      motion.removeEventListener("change", update); disclosures.disconnect();
+    };
+  }, [currentPath]);
 
   // A native modal supplies focus containment and an inert page behind the menu.
   useEffect(() => {
@@ -117,7 +152,7 @@ const PublicHeader = () => {
     <dialog
       id="gv-public-menu"
       ref={dialogRef}
-      className={pathname === "/" ? "gv-navigation-dialog gv-navigation-dialog--main-home" : "gv-navigation-dialog"}
+      className={`gv-navigation-dialog${pathname === "/" ? " gv-navigation-dialog--main-home" : ""} gv-navigation-dialog--adaptive`}
       aria-labelledby="gv-menu-title"
       onClose={handleClosed}
       onCancel={(event) => { event.preventDefault(); closeMenu(); }}
@@ -148,7 +183,7 @@ const PublicHeader = () => {
         <p id="gv-menu-title" className="gv-menu-eyebrow">Explore Glow Ventures</p>
         <nav aria-label="Mobile navigation">
           {navItems.map((item, index) => item.path === "/services" ? (
-            <ServiceNavigation homeOne={pathname === "/" || pathname.replace(/\/$/, "") === "/services"} key={item.path} mobile onNavigate={closeMenu} active={pathname === "/services"} />
+            <ServiceNavigation homeOne={pathname === "/" || pathname.replace(/\/$/, "") === "/services"} key={item.path} mobile onNavigate={closeMenu} active={currentPath === "/services"} />
           ) : (
             <NavLink key={item.path} to={item.path} end={item.path === "/"} onClick={closeMenu} className="gv-mobile-link">
               <span className="gv-menu-number" aria-hidden="true">0{index + 1}</span>
@@ -166,18 +201,18 @@ const PublicHeader = () => {
 
   return (
     <>
-      <header ref={headerRef} className={`gv-header${pathname === "/" ? " gv-header--hero" : ""}`} data-scrolled="false">
+      <header ref={headerRef} className={`gv-header${pathname === "/" ? " gv-header--hero" : ""} gv-header--adaptive`} data-scrolled="false">
         <div className="gv-header-inner">
           <Link className="gv-header-brand" to="/" aria-label="Glow Ventures home">
             <img src="/Logo.png" alt="Glow Ventures" width="866" height="288" />
           </Link>
           <nav className="gv-header-nav" aria-label="Primary navigation">
             {navItems.map((item) => item.path === "/services" ? (
-              <ServiceNavigation homeOne={pathname === "/" || pathname.replace(/\/$/, "") === "/services"} key={item.path} active={pathname === "/services"} />
+              <ServiceNavigation homeOne={pathname === "/" || pathname.replace(/\/$/, "") === "/services"} key={item.path} active={currentPath === "/services"} />
             ) : (
               <NavLink key={item.path} to={item.path} end={item.path === "/"} className="gv-header-link">
                 {({ isActive }) => <>
-                  {isActive && <motion.span className="gv-nav-active" layoutId="gv-header-active" initial={false} transition={{ duration: reduceMotion ? 0 : .25, ease: [.22, 1, .36, 1] }} aria-hidden="true" />}
+                  {isActive && <span className="gv-nav-active" aria-hidden="true" />}
                   <span className="gv-nav-label"><span>{item.label}</span><span aria-hidden="true">{item.label}</span></span>
                 </>}
               </NavLink>
@@ -196,8 +231,4 @@ const PublicHeader = () => {
   );
 };
 
-export default function PublicHeaderByPage() {
-  const { pathname } = useLocation();
-  if (pathname === "/home-2") return <HomeTwoNavigation />;
-  return pathname === "/home-4" ? <HomeTwoHeader /> : <PublicHeader />;
-}
+export default PublicHeader;

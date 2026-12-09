@@ -7,11 +7,21 @@ import MainServices from "../components/public/home/MainServices";
 import MainProblem from "../components/public/home/MainProblem";
 import MainClients from "../components/public/home/MainClients";
 import MainGlowWay from "../components/public/home/MainGlowWay";
-import Home2 from "./Home2";
+import "../styles/main-home-shell.css";
 import MainHero from "../components/public/home/MainHero";
 
 import "../styles/main-home.css";
 
 export default function MainHome() {
-  return <div className="main-home"><Home2 hero={<MainHero />} introduction={<MainGlowWay />} clientShowcase={<GlowClientsTransition><MainClients /></GlowClientsTransition>} problem={<MainProblem />} serviceShowcase={<MainServices />} processShowcase={<MainHowWeWork />} whyShowcase={<MainWhyGlow />} experienceShowcase={<MainExperience />} finalCTA={<MainFinalCTA />} /></div>;
+  return <div className="main-home"><div className="main-home-content">
+    <MainHero />
+    <MainGlowWay />
+    <GlowClientsTransition><MainClients /></GlowClientsTransition>
+    <MainProblem />
+    <MainServices />
+    <MainHowWeWork />
+    <MainWhyGlow />
+    <MainExperience />
+    <MainFinalCTA />
+  </div></div>;
 }

@@ -56,10 +56,9 @@ export default function ServiceNavigation({ mobile = false, active = false, home
       <ChevronDown size={mobile ? 21 : 14} aria-hidden="true" />
     </button>
     <div id={id} className="gv-services-panel" data-open={open} inert={!open} aria-hidden={!open}>
-      <p className="gv-services-eyebrow">{homeOne ? "Featured capabilities. One connected approach." : "Four disciplines. One direction."}</p>
-      <div className="gv-services-grid">{items.map(({ key, name, description, Icon, to }) => <Link key={key} to={to || `/services?category=${key}`} onClick={close} className="gv-services-card">
-        <span className="gv-services-icon"><Icon size={19} strokeWidth={1.5} aria-hidden="true" /></span>
-        <span><strong>{name}</strong><small>{description}</small></span><ArrowRight size={16} aria-hidden="true" />
+      <div className="gv-services-grid">{items.map(({ key, name, Icon, to }) => <Link key={key} to={to || `/services?category=${key}`} onClick={close} className="gv-services-card">
+        <span className="gv-services-icon"><Icon size={18} strokeWidth={1.5} aria-hidden="true" /></span>
+        <span><strong>{name}</strong></span><ArrowRight size={16} aria-hidden="true" />
       </Link>)}</div>
       <Link to="/services" className="gv-services-all" onClick={close}>Explore all services<ArrowRight size={16} aria-hidden="true" /></Link>
     </div>

@@ -17,6 +17,25 @@ export default function useLiquidLogo({ svgRef, baseRef, patchRef, patchMoveRef,
     let frame = 0, previous = 0, matrix = null, scale = 1;
     let x = 0, y = 0, targetX = 0, targetY = 0, energy = 0, impulse = 0;
     let lastMove = 0, lastX = null, lastY = null, entered = false, enabled = media.matches;
+    // Sample the actual brand contours once, not on pointer moves or React renders.
+    // The hidden contour paths are geometry only; their strokes stay invisible.
+    let contourPoints = null;
+    const nearestContour = (point) => {
+      if (!contourPoints) {
+        contourPoints = Array.from(base.querySelectorAll(".main-hero-mark__glow:not(.main-hero-mark__glow--soft)"))
+          .flatMap(path => {
+            const length = path.getTotalLength();
+            const count = Math.max(1, Math.ceil(length / 16));
+            return Array.from({ length: count + 1 }, (_, index) => path.getPointAtLength(length * index / count));
+          });
+      }
+      let nearest = point, nearestDistance = Infinity;
+      for (const sample of contourPoints) {
+        const distance = (sample.x - point.x) ** 2 + (sample.y - point.y) ** 2;
+        if (distance < nearestDistance) { nearestDistance = distance; nearest = sample; }
+      }
+      return nearest;
+    };
     const hide = () => {
       cancelAnimationFrame(frame); frame = 0; previous = 0;
       energy = 0; impulse = 0; entered = false; lastX = lastY = null;
@@ -39,7 +58,8 @@ export default function useLiquidLogo({ svgRef, baseRef, patchRef, patchMoveRef,
         filter.setAttribute("x", -extent); filter.setAttribute("y", -extent);
         filter.setAttribute("width", extent * 2); filter.setAttribute("height", extent * 2);
       }
-      const point = new DOMPoint(targetX, targetY).matrixTransform(matrix);
+      const cursor = new DOMPoint(targetX, targetY).matrixTransform(matrix);
+      const point = nearestContour(cursor);
       if (!entered) { x = point.x; y = point.y; entered = true; }
       const follow = 1 - Math.pow(.76, dt);
       x += (point.x - x) * follow; y += (point.y - y) * follow;
@@ -53,7 +73,7 @@ export default function useLiquidLogo({ svgRef, baseRef, patchRef, patchMoveRef,
       circle.setAttribute("r", radius.toFixed(2));
       patchMove.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
       source.setAttribute("transform", `translate(${(-x).toFixed(2)} ${(-y).toFixed(2)})`);
-      displacement.setAttribute("scale", (energy * 24 * (1 + Math.sin(time * .009 - age * 5) * .12) / Math.max(scale, .1)).toFixed(2));
+      displacement.setAttribute("scale", (energy * 18 * (1 + Math.sin(time * .009 - age * 5) * .12) / Math.max(scale, .1)).toFixed(2));
       if (energy < .006 && impulse < .006) { hide(); return; }
       frame = requestAnimationFrame(tick);
     };
@@ -64,7 +84,7 @@ export default function useLiquidLogo({ svgRef, baseRef, patchRef, patchMoveRef,
       const velocity = distance / Math.max(now - lastMove, 8);
       targetX = event.clientX; targetY = event.clientY;
       lastX = targetX; lastY = targetY; lastMove = now;
-      impulse = Math.min(.85, Math.max(impulse, .35 + velocity * .35));
+      impulse = Math.min(.7, Math.max(impulse, .3 + velocity * .25));
       if (!frame) {
         base.setAttribute("mask", `url(#${inverseId})`);
         patch.style.display = "";

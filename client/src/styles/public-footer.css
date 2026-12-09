@@ -17,8 +17,8 @@
 .gv-footer-nav a::after { content:""; position:absolute; left:0; right:0; bottom:6px; height:1px; background:#777; transform:scaleX(0); transform-origin:left; transition:transform .25s; }
 .gv-footer-nav a:hover::after { transform:scaleX(1); }
 .gv-footer-contact { margin-left:-4px; padding-left:24px; border-left:1px solid #dedfe2; }
-.gv-footer-contact .gv-icon-button { --cta-height:50px; --cta-duration:550ms; font-size:13px; margin-top:30px; max-width:100%; padding-left:22px; padding-right:62px; }
-.gv-footer-contact .gv-icon-button:hover,.gv-footer-contact .gv-icon-button:focus-visible { padding-left:62px; padding-right:22px; }
+.gv-footer-contact .gv-icon-button { --cta-height:46px; --cta-duration:550ms; font-size:12px; margin-top:30px; max-width:100%; padding-left:18px; padding-right:56px; }
+.gv-footer-contact .gv-icon-button:hover,.gv-footer-contact .gv-icon-button:focus-visible { padding-left:56px; padding-right:18px; }
 .gv-footer-contact address { display:flex; flex-direction:column; gap:14px; margin-top:26px; font-style:normal; }
 .gv-footer-contact address > :is(a,span) { display:flex; align-items:flex-start; gap:12px; color:#44484d; font-size:13px; line-height:1.6; text-decoration:none; }
 .gv-footer-contact address svg { flex-shrink:0; margin-top:2px; }
@@ -27,8 +27,6 @@
 .gv-footer-utility-links { display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
 .gv-footer-utility-links :is(a,button) { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0; border:0; background:none; color:#777b81; font:inherit; font-size:10px; text-decoration:none; cursor:pointer; }
 .gv-footer-utility-links :is(a,button):hover { color:#111; }
-.gv-footer-preview-control { display:flex; align-items:center; flex-wrap:wrap; gap:10px; color:#85888d; font-size:9px; letter-spacing:.025em; }
-.gv-footer-preview-control select { min-height:36px; padding:6px 24px 6px 12px; border:1px solid #dedfe2; border-radius:999px; background:#fff; color:#555; font:inherit; font-size:10px; cursor:pointer; color-scheme:light; }
 .gv-footer-bottom { display:flex; justify-content:space-between; align-items:center; gap:24px; border-top:1px solid #d8dadd; padding:27px 0 36px; color:#666b72; }
 .gv-footer-bottom p { margin:0; font-size:11px; line-height:1.7; }
 .gv-footer-bottom nav { display:flex; flex-wrap:wrap; gap:0; }

@@ -5,7 +5,7 @@ const clamp = value => Math.max(0, Math.min(1, value));
 const smoothstep = value => value * value * (3 - 2 * value);
 const phase = (value, start, end) => smoothstep(clamp((value - start) / (end - start)));
 const motionProperties = [
-  "--gw-ring-depth", "--gw-wave-depth", "--gw-type-depth", "--gw-syringe-depth",
+  "--gw-ring-depth", "--gw-wave-depth", "--gw-type-depth", "--gw-metal-shift",
   "--gw-like-edge", "--gw-stero-edge", "--gw-ds-edge", "--gw-white-opacity",
   "--gw-business-tone", "--gw-ring-scale", "--gw-ring-turn", "--gw-ring-light-angle",
   "--gw-reflection-y", "--gw-reflection-opacity",
@@ -13,9 +13,7 @@ const motionProperties = [
 const timeline = {
   eyebrow: [0, .2, 12],
   like: [.08, .34, 20],
-  stero: [.25, .56, 30],
-  syringe: [.38, .65, 8],
-  ds: [.34, .65, 30],
+  stero: [.2, .56, 24],
   "business-0": [.5, .73, 18],
   "business-1": [.55, .78, 18],
   "business-2": [.6, .83, 18],
@@ -56,21 +54,20 @@ export default function useGlowWayScroll(sectionRef) {
         const kind = node.dataset.gwReveal;
         let [start, end, distance] = timeline[kind];
         if (compact.matches) {
-          if (["stero", "ds", "syringe"].includes(kind)) { start = .22; end = .6; }
+          if (kind === "stero") { start = .22; end = .6; }
           if (kind.startsWith("business-")) { start = .48; end = .8; }
           distance = Math.min(distance, 8);
         }
         const amount = smoothstep(clamp((progress - start) / (end - start)));
-        const scale = kind === "syringe" && !compact.matches ? .94 + amount * .06 : 1;
         node.style.opacity = String(amount);
-        node.style.transform = `translate3d(0,${((1 - amount) * distance).toFixed(3)}px,0) scaleY(${scale.toFixed(4)})`;
+        node.style.transform = `translate3d(0,${((1 - amount) * distance).toFixed(3)}px,0)`;
       });
       // A single left-to-right front reveals the existing silver finish beneath white.
-      // The I remains metallic; DS picks up the front after STERO and the syringe.
+      // One text run preserves optical kerning and a continuous material across all eight letters.
       const front = -.12 + phase(finish, .16, .93) * 1.24;
       const edge = (offset, width) => `${Math.max(-16, Math.min(116, (front - offset) / width * 100)).toFixed(3)}%`;
       section.style.setProperty("--gw-like-edge", `${(-16 + phase(finish, .08, .53) * 132).toFixed(3)}%`);
-      section.style.setProperty("--gw-stero-edge", edge(0, .68));
+      section.style.setProperty("--gw-stero-edge", edge(0, 1));
       section.style.setProperty("--gw-ds-edge", edge(.75, .25));
       section.style.setProperty("--gw-white-opacity", (1 - phase(finish, .15, .82)).toFixed(4));
       const business = phase(finish, compact.matches ? .24 : .32, compact.matches ? .68 : .84);
@@ -84,7 +81,7 @@ export default function useGlowWayScroll(sectionRef) {
       section.style.setProperty("--gw-ring-depth", `${depth.toFixed(3)}px`);
       section.style.setProperty("--gw-wave-depth", `${(-depth * .35).toFixed(3)}px`);
       section.style.setProperty("--gw-type-depth", `${(-depth * .18).toFixed(3)}px`);
-      section.style.setProperty("--gw-syringe-depth", `${(-depth * .08).toFixed(3)}px`);
+      section.style.setProperty("--gw-metal-shift", `${(70 - phase(finish, .12, .92) * 55).toFixed(3)}%`);
     };
     const tick = time => {
       frame = 0;
