@@ -11,8 +11,8 @@ const contacts = [
   },
   {
     label: "Phone",
-    value: "+91 9316876023",
-    href: "tel:+919316876023",
+    value: "+91 94995 55444",
+    href: "tel:+919499555444",
     icon: Phone,
   },
 ];

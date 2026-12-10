@@ -19,13 +19,13 @@ export default function MainExperience() {
     let frame = 0, elapsed = 0, last = 0, visible = false, done = false;
     const finish = () => {
       cancelAnimationFrame(frame); frame = 0; done = true;
-      values.forEach((node, index) => { node.textContent = metrics[index].final; });
+      values.forEach((node, index) => { node.textContent = metrics[index].final.slice(metrics[index].prefix?.length || 0); });
     };
     const paint = progress => {
       const eased = (1 - Math.cos(Math.PI * progress)) / 2;
       values.forEach((node, index) => {
         const metric = metrics[index], value = metric.value * eased;
-        node.textContent = `${metric.prefix || ""}${metric.decimal ? value.toFixed(1) : Math.round(value).toLocaleString("en-US")}${metric.suffix}`;
+        node.textContent = `${metric.decimal ? value.toFixed(1) : Math.round(value).toLocaleString("en-US")}${metric.suffix}`;
       });
     };
     const tick = time => {
@@ -67,7 +67,7 @@ export default function MainExperience() {
       <dl className="experience-metrics">
         {metrics.map((metric, index) => <Reveal className="experience-metric" key={metric.label} delay={index * HOME_MOTION.stagger} y={12} amount={.15}>
           <dt>{metric.label}</dt>
-          <dd><span className="experience-sr-only">{metric.final}</span><span className="experience-number" aria-hidden="true"><span className="experience-number-reserve">{metric.final}</span><span data-experience-value>{metric.final}</span></span></dd>
+          <dd><span className="experience-sr-only">{metric.final}</span><span className="experience-value" aria-hidden="true">{metric.prefix && <span className="experience-prefix">{metric.prefix}</span>}<span className="experience-number"><span className="experience-number-reserve">{metric.final.slice(metric.prefix?.length || 0)}</span><span data-experience-value>{metric.final.slice(metric.prefix?.length || 0)}</span></span></span></dd>
         </Reveal>)}
       </dl>
     </div>

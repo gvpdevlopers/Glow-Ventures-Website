@@ -9,10 +9,10 @@ import useHomeMotion from "./useHomeMotion";
 import "../../../styles/main-services.css";
 
 const disciplines = [
-  { title: "Marketing & PR", statement: "Get in front of the right people.", description: "Meta and Google advertising, plus social media management, to help your brand reach the right audience.", category: "pr", Icon: Megaphone, accent: "#748578" },
-  { title: "SEO", statement: "Be the answer when they search.", description: "Keyword research, technical fixes and content that earn you a place in the results, and help you keep it.", category: "seo", Icon: Search, accent: "#748395" },
-  { title: "Content", statement: "Make something worth watching.", description: "Strategy, scripts, video and creative built to be watched, not scrolled past.", category: "content", Icon: Clapperboard, accent: "#95816f" },
-  { title: "Development", statement: "A website that does its job.", description: "Business sites and online stores on Shopify, WordPress and custom technologies. Fast, clear and built to turn visitors into customers.", category: "development", Icon: Code2, accent: "#897b90" },
+  { title: "Marketing & PR", statement: "Get in front of the right people.", description: "Advertising across Meta, Google and native channels, supported by social media management, PR and influencer outreach.", category: "pr", Icon: Megaphone, accent: "#748578" },
+  { title: "SEO", statement: "Be the answer when they search.", description: "Keyword research, technical SEO and useful content that help customers find your business.", category: "seo", Icon: Search, accent: "#748395" },
+  { title: "Content", statement: "Make something worth watching.", description: "From ideas and scripts to video production and campaign creative, we turn your message into content people want to watch.", category: "content", Icon: Clapperboard, accent: "#95816f" },
+  { title: "Development", statement: "A website that does its job.", description: "Business websites and online stores built for clear navigation, usability and enquiries.", category: "development", Icon: Code2, accent: "#897b90" },
 ].map(item => {
   const capability = homeCapabilities.find(area => area.key === item.category);
   return { ...item, title: capability.name, to: capability.to };
@@ -80,7 +80,7 @@ export default function MainServices() {
         <header className="services-story-intro">
           <Reveal duration={HOME_MOTION.reveal} y={12}><p className="services-story-eyebrow">WHAT WE DO</p></Reveal>
           <Reveal duration={HOME_MOTION.reveal} delay={.06} y={12}><h2 id="main-services-title">Everything that moves <span className="home-heading-highlight">your brand forward.</span></h2></Reveal>
-          <Reveal duration={HOME_MOTION.reveal} delay={.12} y={12}><p className="services-story-summary">Explore featured capabilities across digital marketing, PR, search, content, creative and web development — part of our wider service offering.</p></Reveal>
+          <Reveal duration={HOME_MOTION.reveal} delay={.12} y={12}><p className="services-story-summary">Featured capabilities across marketing, PR, search, content, creative and web development. Explore our services for the full offering.</p></Reveal>
         </header>
         <div className="services-deck" ref={deck}>
           {disciplines.map((item, index) => <ServiceCard key={item.category} item={item} index={index} progress={progress} reduce={reduce} compact={compact}/>)}

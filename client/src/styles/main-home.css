@@ -44,14 +44,18 @@
   --home-heading-leading: 1.12;
   --home-heading-tracking: -.035em;
   --home-heading-word-spacing: .08em;
-  --home-card-title: clamp(23px, 2vw, 30px);
-  --home-card-leading: 1.15;
+  --home-card-title: clamp(24px, 2vw, 30px);
+  --home-card-leading: 1.2;
   --home-card-tracking: var(--home-heading-tracking);
   --home-card-copy-leading: 1.65;
   --home-card-padding: clamp(20px, 2.2vw, 32px);
   --home-card-radius: clamp(22px, 2.2vw, 30px);
   --home-card-shadow: 0 12px 22px -18px #2224;
-  --home-body: clamp(15px, calc(14px + .2vw), 17px);
+  --home-body: clamp(16px, calc(15px + .15vw), 17px);
+  --home-body-leading: 1.75;
+  --home-lead-leading: 1.7;
+  --home-copy-tracking: 0;
+  --home-item-copy-gap: 12px;
   --home-lead: clamp(16px, calc(15px + .25vw), 20px);
   --home-gutter: clamp(22px, 5vw, 80px);
   --home-content-width: 1280px;
@@ -62,28 +66,24 @@
   --home-reveal-time: 780ms;
   --home-interaction-time: 550ms;
 }
-.main-home :is(.main-problem, .main-how-we-work, .main-experience) { background-color: var(--home-surface); }
-.main-home :is(.main-services, .main-why-glow) { background-color: var(--home-white); }
+.main-home :is(.main-problem, .main-why-glow) { background-color: var(--home-surface); }
+.main-home :is(.main-services, .main-experience) { background-color: var(--home-white); }
 .main-home .main-clients { background: var(--home-white); }
-.main-home :is(.glow-statement, .main-final-cta) { background-color: var(--home-charcoal); }
-.public-page--main-home .gv-footer { background-color: var(--home-white); }
+.main-home .glow-statement { background-color: var(--home-charcoal); }
 
 /* One outer alignment; text columns keep their individual reading widths. */
 .main-home :is(.main-hero, .glow-statement, .main-clients, .main-problem, .main-why-glow, .main-experience, .services-story-stage, .process-story-stage, .final-cta-grid) { padding-inline: var(--home-gutter); }
 .main-home :is(.glow-statement-content, .main-problem-layout, .services-story-layout, .process-story-layout, .why-glow-layout, .experience-layout, .client-orbits) { max-width: var(--home-content-width); }
 .main-home :is(.main-clients, .main-problem, .main-why-glow, .main-experience) { padding-block: var(--home-section-space); }
 .main-home .main-clients header { max-width:var(--home-content-width); margin-inline:auto; padding-inline:0; }
-.public-page--main-home :is(.gv-header-inner, .gv-footer-inner) { max-width: calc(var(--home-content-width) + var(--home-gutter) * 2); padding-inline: var(--home-gutter); }
-.public-page--main-home .gv-footer-inner { padding-top: var(--home-section-space); }
+.public-page--main-home .gv-header-inner { max-width: calc(var(--home-content-width) + var(--home-gutter) * 2); padding-inline: var(--home-gutter); }
 
 /* Consistent paragraph roles: standard copy and a slightly larger lead. */
-.main-home :is(.main-problem-description p, .services-story-summary, .services-story-description, .why-glow-benefit p, .glow-statement-description) { font-size: var(--home-body); line-height: 1.75; color: var(--home-copy); }
-.main-home :is(.main-hero-description, .process-chapter-copy p, .final-cta-content p) { font-size: var(--home-lead); line-height: 1.7; }
+.main-home :is(.main-problem-description p, .services-story-summary, .services-story-description, .why-glow-benefit p, .glow-statement-description) { font-size: var(--home-body); line-height: var(--home-body-leading); letter-spacing:var(--home-copy-tracking); color: var(--home-copy); }
+.main-home :is(.main-hero-description, .process-chapter-copy p, .final-cta-content p) { font-size: var(--home-lead); line-height: var(--home-lead-leading); letter-spacing:var(--home-copy-tracking); }
 .main-home :is(.main-hero-description, .process-chapter-copy p) { color: var(--home-copy); }
 .main-home .glow-statement-description { color: var(--home-copy-on-dark); }
 .main-home .final-cta-content p { color: var(--home-copy-on-dark); }
-.main-home .services-story-summary { max-width: 310px; }
-.public-page--main-home .gv-footer-brand p { font-size: 15px; line-height: 1.75; color: var(--home-copy); }
 
 /* A single neutral italic emphasis for editorial section headings. */
 .main-home :is(.main-clients, .main-problem, .main-services, .main-how-we-work, .main-experience, .main-why-glow) h2 em { color: #666; font-style: italic; font-weight: 600; }
@@ -102,14 +102,9 @@
 .main-home .services-story-label > span { font-size: 11px; color: #666; }
 .main-home .services-story-link { font-size: 14px; }
 .main-home .experience-metric dt { font-size: 13px; color: #626262; letter-spacing: .01em; }
-.main-home :is(.process-rail-label > span, .process-story-counter > span) { color: var(--home-muted-on-dark); }
-.public-page--main-home .gv-footer h2.gv-footer-label { font-size: 11px; letter-spacing: .22em; }
-.public-page--main-home .gv-footer-utility-links :is(a, button) { font-size: 12px; color: #626262; }
-.public-page--main-home .gv-footer-preview-control { font-size: 11px; color: #626262; }
-.public-page--main-home .gv-footer-preview-control select { font-size: 12px; }
-.public-page--main-home .gv-footer-bottom :is(p, nav a) { font-size: 12px; }
+.main-home :is(.process-rail-label > span, .process-story-counter > span) { color: var(--home-copy); }
 
-.public-page--main-home :is(.main-home, .gv-footer) .gv-icon-button {
+.public-page--main-home .main-home .gv-icon-button {
   --cta-height: 50px; --cta-duration: var(--home-interaction-time); font-size: 14px;
 }
 .public-page--main-home .gv-header .gv-icon-button { --cta-duration: var(--home-interaction-time); }
@@ -118,7 +113,7 @@
 .main-home .services-story-nav { margin-bottom: 28px; }
 
 @media (max-width: 767px) {
-  .public-page--main-home :is(.main-home, .gv-footer) .gv-icon-button { font-size: 13px; }
+  .public-page--main-home .main-home .gv-icon-button { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .main-home :is(.client-reveal, .client-glass, .client-logo, .problem-card-surface, .why-glow-benefit h3, .why-glow-index) { transition: none; }
@@ -135,7 +130,7 @@
  --home-card-gap: clamp(16px,2vw,24px);
 }
 .main-home .main-problem.main-problem { padding-inline:var(--home-gutter); }
-.main-home .main-how-we-work.main-how-we-work { background:var(--home-charcoal); }
+.main-home .main-how-we-work.main-how-we-work { background:var(--home-white); }
 .main-home :is(.services-story-summary,.why-glow-heading-promise) { margin-top:var(--home-space-copy); }
 .main-home :is(.why-glow-action,.final-cta-actions) { margin-top:var(--home-space-action); }
 .main-home .why-glow-benefits { gap:var(--home-card-gap); }
@@ -143,16 +138,13 @@
 .main-home .why-glow-heading-promise em { background:none; -webkit-text-fill-color:currentColor; color:#666; }
 .main-home :is(.main-services,.main-experience) h2 em { font-style:normal; color:inherit; }
 .main-home .why-glow-heading-promise em { font-style:normal; }
-.main-home .main-how-we-work.main-how-we-work h2 em { background:none; -webkit-text-fill-color:currentColor; color:#aaa; font-style:normal; }
+.main-home .main-how-we-work.main-how-we-work h2 em { background:none; -webkit-text-fill-color:currentColor; color:#666; font-style:normal; }
 .main-home .problem-card-surface { animation:none!important; }
 .main-home .glow-energy span { animation-duration:28s; }
 .main-home .glow-statement-wave { opacity:.3; }
 .main-home .main-hero-mark__glow { animation-duration:24s; }
 .main-home .main-final-cta .kinetic-grid__canvas { opacity:.7; }
 .hero-description-compact { display:none; }
-.public-page--main-home .gv-footer-utility-links :is(a,button),
-.public-page--main-home .gv-footer-bottom :is(p,nav a) { font-size:13px; }
-.public-page--main-home .gv-footer-preview-control { font-size:12px; }
 .main-home .main-clients .client-orbits { margin-top:calc(var(--home-content-gap) + 12px); }
 .public-skip-link { position:fixed; z-index:99999; left:16px; top:12px; padding:12px 18px; border:2px solid #fff; border-radius:8px; background:#191919; color:#fff; font-size:15px; text-decoration:none; transform:translateY(-160%); }
 .public-skip-link:focus { transform:none; outline:2px solid #191919; outline-offset:2px; }
@@ -186,7 +178,7 @@
 /* Reuse the hero highlight on light surfaces without changing type or geometry. */
 @supports (background-clip:text) or (-webkit-background-clip:text) {
  @media (forced-colors:none) {
-  .main-home :is(.main-clients,.main-problem,.main-services,.main-experience,.main-why-glow) h2 em {
+  .main-home :is(.main-clients,.main-problem,.main-services,.main-experience,.main-why-glow,.main-how-we-work) h2 em {
    background:var(--gv-heading-gradient);
    background-clip:text;
    -webkit-background-clip:text;
@@ -247,7 +239,7 @@
    -webkit-text-fill-color:inherit;
   }
   .main-home .main-how-we-work.main-how-we-work h2 em {
-   background:linear-gradient(105deg,#f2f2f2 8%,#bbb 48%,#888 100%);
+   background:var(--gv-heading-gradient,linear-gradient(105deg,#111 8%,#444 48%,#888 100%));
    background-clip:text;
    -webkit-background-clip:text;
    color:transparent;
@@ -268,20 +260,17 @@
 }
 .main-home .glow-statement-business em { word-spacing:var(--home-heading-word-spacing); }
 /* Keep content reachable immediately when focus precedes its entrance. */
-.main-home .home-reveal:focus-within,
-.public-page--main-home .gv-footer .home-reveal:focus-within { opacity:1!important; transform:none!important; }
+.main-home .home-reveal:focus-within { opacity:1!important; transform:none!important; }
 @media(prefers-reduced-motion:reduce) {
- .main-home .home-reveal,
- .public-page--main-home .gv-footer .home-reveal { opacity:1!important; transform:none!important; transition:none!important; }
+ .main-home .home-reveal { opacity:1!important; transform:none!important; transition:none!important; }
 }
 
 /* Keep focused controls clear of the fixed navigation during reveal or hash jumps. */
-.main-home :is(a,button),
-.public-page--main-home .gv-footer :is(a,button,select) { scroll-margin-top:100px; scroll-margin-bottom:24px; }
+.main-home :is(a,button) { scroll-margin-top:100px; scroll-margin-bottom:24px; }
 @media(prefers-reduced-motion:reduce) {
  .main-home :is(.main-hero-eyebrow,.main-hero h1 > span,.main-hero h1 > em,.main-hero-description,.main-hero-actions) { opacity:1!important; transform:none!important; }
 }
-/* Open up the reading headings without changing the custom syringe wordmark. */
+/* Shared reading-heading tracking; preserve the custom metallic wordmark. */
 .main-home .main-hero h1,
 .main-home .main-final-cta h2 { letter-spacing:var(--home-heading-tracking); }
 

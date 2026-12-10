@@ -7,10 +7,10 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import "../../../styles/main-how-we-work.css";
 
 const steps = [
-  { label: "Discover", title: "First, understand what moves your business.", description: "We review your business, audience and competition to identify the opportunities worth pursuing." },
-  { label: "Strategize", title: "Build a plan with a clear direction.", description: "We set the priorities, channels and capabilities needed to reach your goals." },
-  { label: "Execute", title: "Turn the strategy into real work.", description: "Campaigns, content and development move from the brief into delivery." },
-  { label: "Improve", title: "Keep learning. Keep moving forward.", description: "We review performance and refine what happens next." },
+  { label: "Discover", title: "First, understand what moves your business.", description: "Understand your audience, competition and the opportunities worth pursuing." },
+  { label: "Strategize", title: "Build a plan with a clear direction.", description: "Agree on priorities, channels and measurable objectives." },
+  { label: "Execute", title: "Turn the strategy into real work.", description: "Bring campaigns, content and development into delivery." },
+  { label: "Improve", title: "Keep learning. Keep moving forward.", description: "Review performance, learn and refine the next steps." },
 ];
 
 export default function MainHowWeWork() {

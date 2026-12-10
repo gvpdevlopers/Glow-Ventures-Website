@@ -1,0 +1,43 @@
+/* About team. Sample identities stay clearly labelled until approved profiles exist. */
+.gat-section { background:#f4f4f3; color:#191919; padding:clamp(56px,6.4vw,96px) clamp(24px,5vw,80px); }
+.gat-inner { width:100%; max-width:1280px; margin-inline:auto; }
+.gat-heading { display:grid; grid-template-columns:1fr 1fr; align-items:end; gap:clamp(32px,8vw,120px); margin-bottom:42px; }
+.gat-eyebrow { margin:0 0 26px; color:#555; font-size:11px; line-height:1.6; font-weight:600; letter-spacing:.16em; text-transform:uppercase; }
+.public-page .gab-about .gat-heading h2 { margin:0; color:#191919; font-size:clamp(36px,4.2vw,62px); line-height:1.08; font-weight:600; letter-spacing:-.04em; }
+.gat-heading h2 em { color:#777; font-weight:inherit; }
+.gat-heading > p { max-width:470px; margin:0 0 3px; color:#666; font-size:16px; line-height:1.85; }
+.gat-profiles-label { display:flex; align-items:center; justify-content:space-between; gap:20px; padding-bottom:16px; border-bottom:1px solid #d7d7d1; }
+.gat-profiles-label > span { color:#777; font-size:10px; line-height:1.6; font-weight:500; letter-spacing:.1em; text-transform:uppercase; }
+.gat-profiles-label p { margin:0; color:#888; font-size:11px; line-height:1.6; }
+.gat-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; margin-top:22px; }
+.gat-profile { min-width:0; }
+.gat-portrait { position:relative; isolation:isolate; aspect-ratio:1; overflow:hidden; background:var(--gat-portrait-tone,#e5e5df); }
+.gat-portrait::after { position:absolute; inset:14px; content:""; pointer-events:none; border:1px solid #ffffff70; transition:inset 450ms cubic-bezier(.22,1,.36,1),border-color 300ms ease; }
+.gat-portrait img { width:100%; height:100%; display:block; object-fit:cover; transition:transform 650ms cubic-bezier(.22,1,.36,1); }
+.gat-monogram { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:.015em; color:#77776e; font-size:clamp(80px,10vw,152px); font-weight:500; line-height:1; letter-spacing:-.07em; }
+.gat-monogram > span { transform:translateY(-.08em); transition:transform 650ms cubic-bezier(.22,1,.36,1),color 350ms ease; }
+.gat-monogram em { color:#a1a197; font-style:italic; font-weight:400; transform:translateY(.12em); transition:transform 650ms cubic-bezier(.22,1,.36,1),color 350ms ease; }
+.gat-sample { position:absolute; z-index:1; left:26px; top:25px; color:#63635c; font-size:9px; line-height:1.6; letter-spacing:.12em; text-transform:uppercase; }
+.gat-portrait-caption { position:absolute; left:26px; right:26px; bottom:24px; display:flex; align-items:center; justify-content:space-between; gap:16px; color:#6f6f65; font-size:9px; font-weight:500; line-height:1.6; letter-spacing:.1em; text-transform:uppercase; }
+.gat-portrait-caption > :first-child { font-size:11px; letter-spacing:0; font-variant-numeric:tabular-nums; }
+.gat-person-meta { padding:22px 0 18px; border-bottom:1px solid #d7d7d0; }
+.gat-person-meta h3 { margin:0; color:#222; font-size:27px; font-weight:500; line-height:1.2; letter-spacing:-.035em; }
+.gat-person-meta p { margin:9px 0 0; color:#777; font-size:12px; line-height:1.75; }
+.gat-description { max-width:370px; margin:16px 0 0; color:#666; font-size:14px; line-height:1.85; }
+.gat-closing { display:flex; align-items:flex-end; justify-content:space-between; gap:40px; margin-top:42px; padding-top:28px; border-top:1px solid #d7d7d0; }
+.gat-closing p { margin:0; color:#333; font-size:clamp(22px,2.3vw,32px); line-height:1.3; letter-spacing:-.03em; }
+.gat-closing em { color:#777; }
+.gat-closing > span { max-width:310px; color:#777; font-size:12px; line-height:1.85; }
+@media(hover:hover) and (pointer:fine) {
+ .gat-profile:hover .gat-monogram > span { transform:translateY(-.04em); color:#55554c; }
+ .gat-profile:hover .gat-monogram em { transform:translateY(.06em); color:#88887e; }
+ .gat-profile:hover .gat-portrait::after { inset:20px; border-color:#ffffffb0; }
+ .gat-profile:hover img { transform:scale(1.035); }
+}
+@media(max-width:1000px) { .gat-grid { gap:20px; }.gat-person-meta h3 { font-size:24px; }.gat-sample { top:20px; left:20px; font-size:8px; }.gat-portrait-caption { left:20px; right:20px; bottom:20px; font-size:8px; gap:8px; }.gat-monogram { font-size:12vw; }.gat-person-meta p { font-size:11px; }.gat-description { font-size:13px; } }
+@media(max-width:850px) { .gat-heading { grid-template-columns:1fr; gap:24px; margin-bottom:32px; }.gat-heading > p { max-width:610px; } }
+@media(min-width:701px) and (max-width:850px) { .gat-portrait-caption { align-items:flex-start; flex-direction:column; gap:4px; }.gat-monogram { transform:translateY(-8px); } }
+@media(max-width:700px) { .gat-grid { grid-template-columns:1fr; gap:36px; margin-top:20px; }.gat-profile { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1fr); column-gap:24px; grid-template-rows:auto 1fr; align-items:start; }.gat-portrait { grid-column:1; grid-row:1/3; aspect-ratio:4/5; }.gat-person-meta { grid-column:2; padding:12px 0 16px; }.gat-description { grid-column:2; margin-top:14px; font-size:14px; }.gat-monogram { font-size:clamp(62px,15vw,120px); }.gat-portrait-caption { display:none; }.gat-sample { font-size:7px; top:18px; left:18px; }.gat-profiles-label { align-items:flex-start; flex-direction:column; gap:6px; }.gat-closing { align-items:flex-start; flex-direction:column; gap:20px; }.gat-heading > p { font-size:15px; } }
+@media(max-width:450px) { .gat-profile { display:block; }.gat-portrait { aspect-ratio:1.12; }.gat-monogram { font-size:clamp(108px,33vw,150px); }.gat-portrait-caption { display:flex; font-size:9px; }.gat-sample { top:24px; left:24px; font-size:9px; }.gat-portrait-caption { left:24px; right:24px; bottom:23px; }.gat-person-meta { padding-top:20px; }.gat-person-meta h3 { font-size:27px; }.gat-person-meta p { font-size:12px; }.gat-description { margin-top:14px; }.gat-grid { gap:34px; }.gat-eyebrow { font-size:10px; margin-bottom:24px; } }
+@media(prefers-reduced-motion:reduce) { .gat-monogram > span,.gat-monogram em,.gat-portrait::after,.gat-portrait img { transition:none; }.gat-profile:hover .gat-monogram > span { transform:translateY(-.08em); }.gat-profile:hover .gat-monogram em { transform:translateY(.12em); }.gat-profile:hover img { transform:none; } }
+@media(forced-colors:active) { .gat-portrait { border:1px solid CanvasText; }.gat-portrait::after { display:none; }.gat-section :is(h2,h3,p,em,span) { color:CanvasText; }.gat-person-meta,.gat-closing,.gat-profiles-label { border-color:CanvasText; } }

@@ -41,7 +41,7 @@ export function getPublicMetadata(pathname = "/", siteUrl = DEFAULT_SITE_URL) {
     schema: page ? {
       "@context": "https://schema.org",
       "@graph": [
-        { "@type": "Organization", "@id": organizationId, name: "Glow Ventures", url: `${origin}/`, logo: `${origin}/Logo.png`, foundingDate: "2017", email: "team@glowventures.org", telephone: "+919316876023", address: { "@type": "PostalAddress", addressLocality: "Palanpur", addressRegion: "Gujarat", addressCountry: "IN" }, sameAs: ["https://www.linkedin.com/company/glow-ventures/posts/", "https://www.instagram.com/glowventures/"] },
+        { "@type": "Organization", "@id": organizationId, name: "Glow Ventures", url: `${origin}/`, logo: `${origin}/Logo.png`, foundingDate: "2017", email: "team@glowventures.org", telephone: "+919499555444", address: { "@type": "PostalAddress", addressLocality: "Palanpur", addressRegion: "Gujarat", addressCountry: "IN" }, sameAs: ["https://www.linkedin.com/company/glow-ventures/posts/", "https://www.instagram.com/glowventures/"] },
         { "@type": "WebSite", "@id": websiteId, url: `${origin}/`, name: "Glow Ventures", publisher: { "@id": organizationId }, inLanguage: "en" },
         { "@type": "WebPage", "@id": `${canonical}#webpage`, url: canonical, name: page.title, description: page.description, isPartOf: { "@id": websiteId }, about: { "@id": organizationId }, inLanguage: "en" },
       ],

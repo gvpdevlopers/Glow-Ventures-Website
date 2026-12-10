@@ -9,9 +9,9 @@ export default function ProcessStepVisual({ step }) {
       <defs>
         <linearGradient id={`${id}-metal`} x1="30" y1="15" x2="120" y2="108" gradientUnits="userSpaceOnUse"><stop stopColor="#f4f4f4"/><stop offset=".38" stopColor="#b5b5b5"/><stop offset=".68" stopColor="#676767"/><stop offset="1" stopColor="#c8c8c8"/></linearGradient>
         <linearGradient id={`${id}-dark`} x1="30" y1="20" x2="130" y2="108" gradientUnits="userSpaceOnUse"><stop stopColor="#737373"/><stop offset=".55" stopColor="#363636"/><stop offset="1" stopColor="#242424"/></linearGradient>
-        <linearGradient id={`${id}-glass`} x1="35" y1="16" x2="95" y2="80" gradientUnits="userSpaceOnUse"><stop stopColor="#f4f4f4" stopOpacity=".34"/><stop offset=".6" stopColor="#c2c2c2" stopOpacity=".08"/><stop offset="1" stopColor="#e4e4e4" stopOpacity=".2"/></linearGradient>
+        <linearGradient id={`${id}-glass`} x1="35" y1="16" x2="95" y2="80" gradientUnits="userSpaceOnUse"><stop stopColor="#a0a0a0" stopOpacity=".28"/><stop offset=".6" stopColor="#737373" stopOpacity=".12"/><stop offset="1" stopColor="#a0a0a0" stopOpacity=".2"/></linearGradient>
       </defs>
-      <ellipse cx="82" cy="113" rx="52" ry="7" fill="#080808" opacity=".35"/>
+      <ellipse cx="82" cy="113" rx="52" ry="7" fill="#080808" opacity=".12"/>
       {step === 0 && <g transform="translate(12 5) scale(1.04)">
         {/* Magnifying glass geometry reused from the original ServicesLayerStack. */}
         <path d="M78 68L111 94Q118 98 122 90L120 86 87 60" fill={dark} stroke="#8b8b8b"/>
@@ -46,7 +46,7 @@ export default function ProcessStepVisual({ step }) {
           <path d="M0 5L13 0 28 6 14 11Z" fill={metal}/>
           <path d={`M14 11V${height + 5}L28 ${height}V6Z`} fill="#646464"/>
         </g>)}
-        <path d="M28 62L61 39 82 44 119 13M103 13H119V29" stroke="#dedede" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M28 62L61 39 82 44 119 13M103 13H119V29" stroke="#606060" strokeWidth="2" strokeLinecap="round"/>
       </g>}
     </svg>
   </div>;

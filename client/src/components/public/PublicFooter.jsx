@@ -7,7 +7,6 @@ import HomeReveal from "./home/HomeReveal";
 import { HOME_MOTION } from "./home/homeMotion";
 import { ButtonWithIcon } from "../ui/button-witn-icon";
 import { infinityPaths, infinityViewBox } from "../../assets/glow-infinity-paths";
-import { homeCapabilities } from "./home/homeCapabilities";
 import { footerNavigation, footerSocialLinks } from "./footer-content";
 import "../../styles/public-footer.css";
 
@@ -25,21 +24,13 @@ function YouTubeIcon() {
 }
 const socials = [["LinkedIn", LinkedInIcon], ["Instagram", InstagramIcon], ["YouTube", YouTubeIcon], ["X", XIcon]];
 
-export default function PublicFooter() {
+export default function PublicFooter({ revealEnabled = false }) {
   const id = useId().replace(/:/g, "");
   const { pathname, hash } = useLocation();
-  const currentPath = pathname.replace(/\/$/, "") || "/";
-  const isMainHome = currentPath === "/";
-  const isServiceDiscovery = isMainHome || currentPath === "/services";
-  const socialLinks = isServiceDiscovery ? Object.fromEntries(Object.entries(footerSocialLinks).map(([label, url]) => [label, url === "#" ? null : url])) : footerSocialLinks;
-  const navigation = (isServiceDiscovery
-    ? footerNavigation.map(group => group.title === "Services"
-      ? { ...group, links: [...homeCapabilities.map(area => [area.name, area.to]), ["Explore all services", "/services"]] }
-      : { ...group, links: group.links.map(([label, to]) => [label, to === "#" ? null : to]) })
-    : footerNavigation
-  ).filter(group => group.links.length);
+  const socialLinks = Object.fromEntries(Object.entries(footerSocialLinks).filter(([, url]) => url && url !== "#"));
+  const navigation = footerNavigation.filter(group => group.links.length);
   const footerRef = useRef(null);
-  useFooterReveal(footerRef, isMainHome);
+  useFooterReveal(footerRef, revealEnabled);
   const reveal = { disabled: true, y: 12, amount: .1 };
   useEffect(() => {
     if (!hash) return;
@@ -60,7 +51,7 @@ export default function PublicFooter() {
   // Bring only an obscured keyboard destination into the normal reading area.
   const revealFocusedLink = event => {
     const footer = footerRef.current;
-    if (!isMainHome || getComputedStyle(footer).position !== "sticky") return;
+    if (!revealEnabled || getComputedStyle(footer).position !== "sticky") return;
     const main = document.getElementById("site-main");
     const target = event.target.getBoundingClientRect();
     const mainBottom = main.getBoundingClientRect().bottom;
@@ -70,7 +61,7 @@ export default function PublicFooter() {
     window.scrollTo({ top: scrollY + mainBottom + offset - safeTop, behavior: "instant" });
   };
 
-  return <footer ref={footerRef} className={`gv-footer${isMainHome ? " gv-footer--reveal" : ""}`} onFocusCapture={revealFocusedLink}>
+  return <footer ref={footerRef} className={`gv-footer${revealEnabled ? " gv-footer--reveal" : ""}`} onFocusCapture={revealFocusedLink}>
     <svg className="gv-footer-watermark" viewBox={infinityViewBox} aria-hidden="true" focusable="false">
       <defs><linearGradient id={`footer-mark-${id}`} x1="0" y1="0" x2="1" y2=".8"><stop stopColor="#e0e1e3"/><stop offset="1" stopColor="#f2f3f4"/></linearGradient></defs>
       <path d={infinityPaths.join(" ")} fill={`url(#footer-mark-${id})`} fillRule="evenodd"/>
@@ -79,9 +70,9 @@ export default function PublicFooter() {
       <div className="gv-footer-main">
         <HomeReveal {...reveal} className="gv-footer-brand">
           <Link to="/" className="gv-footer-logo" aria-label="Glow Ventures home"><img src="/Logo.png" alt="Glow Ventures" width="200" height="54" loading="lazy"/></Link>
-          <p>{isServiceDiscovery ? "A full-service digital marketing agency combining advertising, PR, SEO, content, creative and technology." : "Marketing & PR, SEO, content and development. One team. One shared direction."}</p>
+          <p>A full-service digital marketing agency combining advertising, PR, SEO, content, creative and technology.</p>
           <div className="gv-footer-socials" role="group" aria-label="Glow Ventures social media">
-            {socials.map(([label, Icon]) => socialLinks[label] ? <a key={label} href={socialLinks[label]} target={socialLinks[label] === "#" ? undefined : "_blank"} rel="noopener noreferrer" onClick={socialLinks[label] === "#" ? event => event.preventDefault() : undefined} aria-label={label}><Icon size={19} strokeWidth={1.7}/></a> : <span key={label} className="gv-footer-social-pending" role="link" aria-label={label} aria-disabled="true"><Icon size={19} strokeWidth={1.7}/></span>)}
+            {socials.filter(([label]) => Boolean(socialLinks[label])).map(([label, Icon]) => <a key={label} href={socialLinks[label]} target="_blank" rel="noopener noreferrer" aria-label={label}><Icon size={19} strokeWidth={1.7}/></a>)}
           </div>
         </HomeReveal>
         {navigation.map(({ title, links }, index) => <HomeReveal {...reveal} as="nav" delay={(index + 1) * HOME_MOTION.stagger} className={`gv-footer-nav gv-footer-nav-${title.toLowerCase()}`} key={title} aria-label={`Footer ${title}`}>
@@ -90,16 +81,16 @@ export default function PublicFooter() {
         </HomeReveal>)}
         <HomeReveal {...reveal} delay={.24} className="gv-footer-contact">
           <h2 className="gv-footer-label">Get in touch</h2>
-          <ButtonWithIcon asChild><Link to="/contact">Request a free consultation</Link></ButtonWithIcon>
+          <ButtonWithIcon asChild><Link to="/contact">Free consultation</Link></ButtonWithIcon>
           <address>
             <a href="mailto:team@glowventures.org"><Mail size={17} aria-hidden="true"/><span>team@glowventures.org</span></a>
             <span className="gv-footer-location"><MapPin size={17} aria-hidden="true"/><span>Palanpur, Gujarat, India</span></span>
-            <a href="tel:+919316876023"><Phone size={16} aria-hidden="true"/><span>+91 9316876023</span></a>
+            <a href="tel:+919499555444"><Phone size={16} aria-hidden="true"/><span>+91 94995 55444</span></a>
           </address>
         </HomeReveal>
       </div>
       <HomeReveal {...reveal} y={8} className="gv-footer-utilities">
-        <div className="gv-footer-utility-links"><AccountLink to="/login">Client login<ArrowUpRight size={12} aria-hidden="true"/></AccountLink><Link to="/refund-cancellation">Refund &amp; cancellation</Link><button type="button" onClick={backToTop}>Back to top<ArrowUp size={13} aria-hidden="true"/></button></div>
+        <div className="gv-footer-utility-links"><AccountLink to="/login">Login<ArrowUpRight size={12} aria-hidden="true"/></AccountLink><Link to="/refund-cancellation">Refund &amp; cancellation</Link><button type="button" onClick={backToTop}>Back to top<ArrowUp size={13} aria-hidden="true"/></button></div>
       </HomeReveal>
       <HomeReveal {...reveal} y={8} className="gv-footer-bottom"><p>&copy; {new Date().getFullYear()} Glow Ventures. All rights reserved.</p><nav aria-label="Footer legal"><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms-conditions">Terms &amp; Conditions</Link><Link to="/privacy-policy#cookies">Cookie Policy</Link></nav></HomeReveal>
     </div>

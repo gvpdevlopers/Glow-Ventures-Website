@@ -1,0 +1,39 @@
+/* About hero only. Other About sections retain their existing design. */
+.gah-hero { position:relative; isolation:isolate; overflow:clip; background:#f4f4f3; color:#171717; padding:clamp(52px,6vw,86px) clamp(24px,5vw,80px) 0; }
+.gah-inner { width:100%; max-width:1280px; margin-inline:auto; }
+.gah-meta { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:clamp(42px,4.4vw,64px); }
+.gah-meta p { margin:0; font-size:11px; font-weight:600; line-height:1.5; letter-spacing:.18em; text-transform:uppercase; }
+.gah-meta > span { color:#757575; font-size:12px; line-height:1.6; }
+.gah-title-layout { position:relative; }
+.public-page .gab-about .gah-hero h1 { margin:0; color:#171717; font-size:clamp(46px,6.2vw,92px); font-weight:600; line-height:1.08; letter-spacing:-.045em; }
+.gah-hero h1 > span,.gah-hero h1 > em { display:block; width:fit-content; max-width:100%; }
+.gah-hero h1 > em { padding-right:.1em; font-style:italic; font-weight:inherit; color:#666; }
+@supports(background-clip:text) {
+ .gah-hero h1 > em { color:transparent; background:linear-gradient(105deg,#171717 8%,#444 48%,#888 100%); background-size:115% 100%; background-position:0 0; background-clip:text; -webkit-background-clip:text; transition:background-position 800ms ease; }
+ @media(hover:hover) and (pointer:fine) { .gah-hero h1:hover > em { background-position:100% 0; } }
+}
+.gah-brand-note { position:absolute; right:0; top:5px; display:grid; justify-items:center; gap:18px; width:clamp(88px,10vw,132px); }
+.gah-brand-note svg { display:block; width:100%; height:auto; fill:#b8b8b4; }
+.gah-brand-note > span { color:#6e6e6b; font-size:10px; line-height:1.5; letter-spacing:.15em; text-transform:uppercase; }
+.gah-detail { display:grid; grid-template-columns:1fr 1fr; gap:clamp(32px,6vw,100px); margin-top:clamp(36px,4vw,58px); padding-top:28px; border-top:1px solid #d9d9d5; }
+.gah-belief { max-width:420px; margin:0; font-size:clamp(22px,2vw,28px); font-weight:500; line-height:1.4; letter-spacing:-.025em; text-wrap:balance; }
+.gah-copy > p { max-width:560px; margin:0 0 24px; color:#626262; font-size:16px; line-height:1.8; text-wrap:pretty; }
+.gah-hero .gv-icon-button { --cta-height:50px; font-size:14px; }
+.gah-footer { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:28px 0 24px; margin-top:clamp(34px,4vw,56px); border-top:1px solid #d9d9d5; }
+.gah-footer a { display:inline-flex; align-items:center; gap:24px; min-height:28px; color:#333; font-size:12px; text-decoration:none; }
+.gah-footer a svg { transition:transform 250ms ease; }
+.gah-footer a:hover svg { transform:translateY(3px); }
+.gah-footer p { display:flex; flex-wrap:wrap; gap:14px; margin:0; color:#777; font-size:11px; line-height:1.6; }
+.gah-footer p span { color:#b5b5b0; }
+.gah-hero a:focus-visible { outline:2px solid #333; outline-offset:6px; }
+@media(max-width:1100px) { .gah-brand-note { width:90px; top:-8px; } .public-page .gab-about .gah-hero h1 { font-size:clamp(42px,6.3vw,72px); } }
+@media(max-width:850px) { .gah-brand-note { display:none; } .gah-detail { grid-template-columns:.85fr 1.15fr; gap:32px; } .gah-copy > p { font-size:15px; } .gah-desktop-break { display:none; } }
+@media(max-width:599px) {
+ .gah-hero { padding-top:40px; } .gah-meta { margin-bottom:36px; } .gah-meta > span { display:none; }
+ .public-page .gab-about .gah-hero h1 { font-size:clamp(31px,8.5vw,50px); line-height:1.14; letter-spacing:-.04em; }
+ .gah-detail { grid-template-columns:1fr; gap:20px; margin-top:30px; padding-top:24px; } .gah-belief { max-width:300px; font-size:23px; } .gah-copy > p { margin-bottom:22px; }
+ .gah-hero .gv-icon-button { font-size:13px; --cta-height:48px; }
+ .gah-footer { flex-direction:column; align-items:flex-start; gap:16px; margin-top:34px; padding:20px 0 24px; } .gah-footer p { font-size:10px; }
+}
+@media(prefers-reduced-motion:reduce) { .gah-hero h1 > em,.gah-footer a svg { transition:none; } }
+@media(forced-colors:active) { .gah-hero h1 > em { background:none; color:CanvasText; } .gah-brand-note svg { fill:CanvasText; } }

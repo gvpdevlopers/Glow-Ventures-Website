@@ -1,0 +1,84 @@
+/* Scoped homepage refinement. Selected Work deliberately retains its own styles. */
+.main-home .glow-statement { min-height:0; padding-block:clamp(54px,5vw,76px); }
+.main-home .glow-statement-content { padding-top:0; }
+.main-home .glow-brand-signature { font-size:12px; }
+.main-home .glow-statement-business em { color:#d0d0d0; }
+.main-home .glow-energy { opacity:.65; }
+.main-home .problem-visual { aspect-ratio:600/660; }
+.main-home .problem-brand { top:43.9394%; }
+.main-home .problem-bubble-hint { bottom:0; }
+.problem-motion-toggle { display:inline-flex; justify-content:center; align-items:center; min-height:32px; padding:4px 10px; margin-top:3px; border:0; border-radius:4px; background:transparent; color:#555; font:500 12px/1.5 Inter, sans-serif; cursor:pointer; }
+.problem-motion-toggle:hover { background:#00000006; color:#111; }
+.problem-motion-toggle:focus-visible { outline:2px solid #222; outline-offset:3px; }
+.problem-visual[data-motion-paused="true"] .problem-bubble-float { animation-play-state:paused!important; }
+.problem-visual[data-motion-paused="true"] :is(.problem-brand,.problem-bubble) { opacity:1!important; scale:1!important; }
+@media(min-width:600px) { .problem-visual[data-motion-paused="true"] .problem-bubble { transform:translate(-50%,-50%)!important; } }
+.main-home .why-glow-heading-lead { color:#111; }
+.main-home .why-glow-heading-promise { max-width:540px; color:#555; }
+.main-home .why-glow-benefit::before { display:none; }
+.main-home .why-glow-benefit h3 { color:#222; }
+.main-home .why-glow-benefit .why-glow-icon svg * { animation:none; }
+.main-home .why-glow-benefit:hover h3 { color:#111; }
+.main-home .main-how-we-work.main-how-we-work[data-enhanced="true"] { --process-runway:clamp(360px,50svh,560px); }
+.main-home .main-final-cta .final-cta-grid--quiet { background-image:linear-gradient(#11111104 1px,transparent 1px),linear-gradient(90deg,#11111104 1px,transparent 1px); background-size:48px 48px; }
+.main-home :is(.process-chapter-label,.process-rail-label > span,.experience-metric dt,.problem-bubble-hint small) { font-size:12px; }
+@media(max-width:767px) {
+ .main-home .main-clients { padding-block:48px; }
+ .main-home .main-problem,.main-home .main-why-glow,.main-home .main-experience { padding-block:48px; }
+ .main-home .services-story-stage,.main-home .process-story-stage { padding-block:48px; }
+ .main-home .main-how-we-work .process-story-chapter { padding-block:20px; }
+ .main-home .main-how-we-work .process-story-chapter:last-child { padding-bottom:0; }
+ .main-home .process-chapter-copy h3 { font-size:clamp(24px,5vw,30px); line-height:1.18; }
+ .main-home .process-chapter-details { gap:10px; margin-top:12px; }
+ .main-home .process-step-visual { width:60px; }
+ .main-home .why-glow-heading-promise { font-size:clamp(25px,5vw,32px); line-height:1.3; margin-top:18px; }
+ .main-home .why-glow-benefit { padding-block:20px; }
+ .main-home .main-why-glow .why-glow-benefit p { margin-top:8px; }
+ .main-home .glow-statement { padding-block:44px; }
+ .main-home .glow-brand-signature { letter-spacing:.1em; font-size:11px; }
+ .main-home .final-cta-grid { padding-block:56px; }
+}
+@media(max-width:639px) {
+ .main-home .main-services .services-story-intro { margin-bottom:28px; }
+ .main-home .main-services .services-story-summary { margin-top:18px; }
+ .main-home .main-services .services-deck .services-story-item { padding:20px; border-radius:22px; }
+ .main-home .main-services .services-card-top { margin-bottom:12px; }
+ .main-home .main-services .services-card-icon { width:40px; height:40px; border-radius:12px; }
+ .main-home .main-services .services-story-label { margin-bottom:10px; font-size:11px; letter-spacing:.08em; }
+ .main-home .main-services .services-story-promise { font-size:24px; }
+ .main-home .main-services .services-story-description { margin-block:12px 18px; line-height:1.65; }
+ .main-home .main-services .services-story-link { padding-top:10px; }
+ .main-home .main-services .services-story-link > span { width:32px; height:32px; }
+}
+@media(max-width:599px) {
+ .main-home .problem-visual { aspect-ratio:auto; }
+ .main-home .problem-brand { top:auto; }
+ .main-home .problem-motion-toggle { display:none; }
+ .main-home .problem-bubble-hint { position:relative; }
+}
+@media(prefers-reduced-motion:reduce) { .main-home .problem-motion-toggle { display:none; } }
+@media(forced-colors:active) {
+ .main-home .why-glow-heading-lead,.main-home .why-glow-heading-promise { color:CanvasText; }
+ .main-home .main-final-cta .final-cta-grid--quiet { background-image:none; }
+}
+
+@media(min-width:600px) { .main-home .problem-bubble-hint small { display:inline-block; margin-right:6px; } }
+
+@media(max-width:639px) {
+ .main-home .main-services .services-card-reveal { display:grid; grid-template-columns:40px minmax(0,1fr); column-gap:12px; align-content:start; }
+ .main-home .main-services .services-card-top { grid-column:1; grid-row:1; display:block; margin:0; }
+ .main-home .main-services .services-card-number { position:absolute; top:22px; right:20px; font-size:11px; }
+ .main-home .main-services .services-story-label { grid-column:2; grid-row:1; align-self:center; margin:0; padding-right:25px; }
+ .main-home .main-services .services-story-promise { grid-column:1/-1; margin-top:16px; }
+ .main-home .main-services .services-story-description,.main-home .main-services .services-story-link { grid-column:1/-1; }
+ .main-home .process-step-visual { display:none; }
+ .main-home .why-glow-heading-promise { font-size:24px; }
+ .main-home .why-glow-benefit { grid-template-columns:20px minmax(0,1fr); }
+ .main-home .why-glow-icon { display:none; }
+}
+@media(max-width:599px) {
+ .main-home .problem-visual { gap:16px 20px; }
+ .main-home .problem-bubble { max-width:114px; }
+ .main-home .problem-brand { width:122px; }
+}
+@media(prefers-reduced-motion:reduce) { .main-home .problem-bubble-hint small { display:none; } }

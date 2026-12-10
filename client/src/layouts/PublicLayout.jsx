@@ -10,8 +10,10 @@ import "../styles/home-footer-reveal.css";
 
 const PublicLayout = () => {
   const { pathname } = useLocation();
+  const currentPath = pathname.replace(/\/$/, "") || "/";
+  const footerRevealEnabled = currentPath === "/" || currentPath === "/about";
   return (
-    <div className={`public-page${pathname === "/" ? " public-page--main-home" : ""} min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)]`}>
+    <div className={`public-page${pathname === "/" ? " public-page--main-home" : ""}${footerRevealEnabled ? " public-page--footer-reveal" : ""} min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)]`}>
       {pathname === "/" && <a className="public-skip-link" href="#site-main">Skip to main content</a>}
       <LazyMotion features={domAnimation}>
         <PublicSEO />
@@ -25,7 +27,7 @@ const PublicLayout = () => {
           </PageTransition>
         </main>
 
-        <PublicFooter />
+        <PublicFooter revealEnabled={footerRevealEnabled} />
       </LazyMotion>
     </div>
   );

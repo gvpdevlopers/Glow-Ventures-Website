@@ -4,132 +4,190 @@ import { HOME_PARALLAX_ENABLED } from "./homeParallax";
 const clamp = value => Math.max(0, Math.min(1, value));
 const smoothstep = value => value * value * (3 - 2 * value);
 const phase = (value, start, end) => smoothstep(clamp((value - start) / (end - start)));
-const motionProperties = [
-  "--gw-ring-depth", "--gw-wave-depth", "--gw-type-depth", "--gw-metal-shift",
-  "--gw-like-edge", "--gw-stero-edge", "--gw-ds-edge", "--gw-white-opacity",
-  "--gw-business-tone", "--gw-ring-scale", "--gw-ring-turn", "--gw-ring-light-angle",
-  "--gw-reflection-y", "--gw-reflection-opacity",
-];
 const timeline = {
-  eyebrow: [0, .2, 12],
-  like: [.08, .34, 20],
-  stero: [.2, .56, 24],
-  "business-0": [.5, .73, 18],
-  "business-1": [.55, .78, 18],
-  "business-2": [.6, .83, 18],
+  like: [.02, .23, 14],
+  stero: [.16, .55, 0],
+  business: [.48, .79, 16],
+  signature: [.68, .92, 8],
 };
+const properties = [
+  "--gw-ring-depth", "--gw-wave-depth", "--gw-type-depth", "--gw-scroll-light-x",
+  "--gw-business-tone", "--gw-ring-turn", "--gw-ring-light-angle", "--gw-ring-light-opacity",
+  "--gw-pointer-x", "--gw-pointer-y", "--gw-hover-energy", "--gw-hover-light-x",
+  "--gw-hover-lift", "--gw-hover-tilt-x", "--gw-hover-tilt-y",
+];
 
-/** Reversible section-only scrub. Read once per scroll/resize; paint only until settled. */
+/** One reversible scroll story and pointer response. Paint only while settling. */
 export default function useGlowWayScroll(sectionRef) {
   useLayoutEffect(() => {
     const section = sectionRef.current;
-    if (!section) return;
+    if (!section || typeof IntersectionObserver === "undefined") return;
     const nodes = [...section.querySelectorAll("[data-gw-reveal]")];
+    const rings = [...section.querySelectorAll(".glow-energy > span")];
+    const word = section.querySelector(".glow-steroids-word");
+    const headline = section.querySelector("h2");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const compact = matchMedia("(max-width: 1023px)");
-    let visible = false, frame = 0, dirty = true, last = 0;
-    let progress = 0, target = 0, finish = 0, targetFinish = 0, depth = 0, targetDepth = 0;
+    const fine = matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)");
+    const forced = matchMedia("(forced-colors: active)");
+    const current = { progress: 0, finish: 0, depth: 0, hover: 0, light: -25, x: 0, y: 0, tiltX: 0, tiltY: 0 };
+    const target = { ...current };
+    let visible = false, frame = 0, dirty = true, last = 0, pointerEnabled = false;
+    let sectionBox, wordBox;
 
+    const clearPointer = () => {
+      target.hover = target.x = target.y = target.tiltX = target.tiltY = 0;
+      section.dataset.wordHover = "false";
+    };
     const reset = () => {
       cancelAnimationFrame(frame); frame = 0; last = 0;
-      nodes.forEach(node => { node.style.removeProperty("opacity"); node.style.removeProperty("transform"); });
-      motionProperties.forEach(property => section.style.removeProperty(property));
+      clearPointer();
+      Object.assign(current, { hover: 0, light: -25, x: 0, y: 0, tiltX: 0, tiltY: 0 });
+      target.light = -25;
+      nodes.forEach(node => ["opacity", "transform", "clip-path"].forEach(property => node.style.removeProperty(property)));
+      rings.forEach(ring => { ring.style.removeProperty("transform"); ring.style.removeProperty("opacity"); });
+      properties.forEach(property => section.style.removeProperty(property));
       section.dataset.scrollMotion = "off";
-      section.dataset.ambient = "paused";
     };
     const read = () => {
-      const bounds = section.getBoundingClientRect();
+      sectionBox = section.getBoundingClientRect();
+      wordBox = word.getBoundingClientRect();
       const viewport = innerHeight;
-      const start = compact.matches ? .8 : .9;
-      const travel = compact.matches ? .55 : .8;
-      target = clamp((viewport * start - bounds.top) / (viewport * travel));
-      // Let the finish travel through the visible section, after the entrance.
-      // No pinning or extra scroll runway: both tracks use the same section bounds.
-      targetFinish = clamp((viewport * .72 - bounds.top) / (viewport * .72 + bounds.height * .42));
-      targetDepth = compact.matches || !HOME_PARALLAX_ENABLED ? 0 : Math.max(-1, Math.min(1, (viewport * .5 - bounds.top - bounds.height * .5) / viewport)) * 18;
+      // Sequence the actual headline as it enters, not the section's empty top edge.
+      const headlineTop = headline.getBoundingClientRect().top;
+      target.progress = clamp((viewport * (compact.matches ? .85 : .86) - headlineTop) / (viewport * (compact.matches ? .6 : .65)));
+      target.finish = clamp((viewport * .72 - sectionBox.top) / (viewport * .72 + sectionBox.height * .42));
+      target.depth = compact.matches || !HOME_PARALLAX_ENABLED ? 0 : Math.max(-1, Math.min(1, (viewport * .5 - sectionBox.top - sectionBox.height * .5) / viewport)) * 12;
       dirty = false;
     };
     const paint = () => {
+      const { progress, finish, depth, hover, light, x, y, tiltX, tiltY } = current;
       nodes.forEach(node => {
         const kind = node.dataset.gwReveal;
-        let [start, end, distance] = timeline[kind];
-        if (compact.matches) {
-          if (kind === "stero") { start = .22; end = .6; }
-          if (kind.startsWith("business-")) { start = .48; end = .8; }
-          distance = Math.min(distance, 8);
+        const [start, end, distance] = timeline[kind];
+        const amount = phase(progress, start, end);
+        if (kind === "stero") {
+          // Keep a single text run and native kerning; allow the italic overhang.
+          node.style.clipPath = `inset(-12% ${(108 - amount * 116).toFixed(3)}% -14% -8%)`;
+          node.style.opacity = amount > 0 ? "1" : "0";
+        } else {
+          node.style.opacity = amount.toFixed(4);
+          node.style.transform = `translate3d(0,${((1 - amount) * Math.min(distance, compact.matches ? 6 : distance)).toFixed(3)}px,0)`;
         }
-        const amount = smoothstep(clamp((progress - start) / (end - start)));
-        node.style.opacity = String(amount);
-        node.style.transform = `translate3d(0,${((1 - amount) * distance).toFixed(3)}px,0)`;
       });
-      // A single left-to-right front reveals the existing silver finish beneath white.
-      // One text run preserves optical kerning and a continuous material across all eight letters.
-      const front = -.12 + phase(finish, .16, .93) * 1.24;
-      const edge = (offset, width) => `${Math.max(-16, Math.min(116, (front - offset) / width * 100)).toFixed(3)}%`;
-      section.style.setProperty("--gw-like-edge", `${(-16 + phase(finish, .08, .53) * 132).toFixed(3)}%`);
-      section.style.setProperty("--gw-stero-edge", edge(0, 1));
-      section.style.setProperty("--gw-ds-edge", edge(.75, .25));
-      section.style.setProperty("--gw-white-opacity", (1 - phase(finish, .15, .82)).toFixed(4));
-      const business = phase(finish, compact.matches ? .24 : .32, compact.matches ? .68 : .84);
-      section.style.setProperty("--gw-business-tone", (165 + business * 90).toFixed(2));
-      const reflection = phase(finish, .32, .9);
-      section.style.setProperty("--gw-reflection-y", `${(-30 + reflection * 310).toFixed(3)}px`);
-      section.style.setProperty("--gw-reflection-opacity", (Math.sin(reflection * Math.PI) * .28).toFixed(4));
-      section.style.setProperty("--gw-ring-scale", (.99 + finish * .02).toFixed(4));
-      section.style.setProperty("--gw-ring-turn", `${(-1 + finish * 2).toFixed(3)}deg`);
-      section.style.setProperty("--gw-ring-light-angle", `${(-50 + finish * 105).toFixed(3)}deg`);
+      // A single reflection crosses during the reveal and finishes on white.
+      section.style.setProperty("--gw-scroll-light-x", `${(-25 + phase(progress, .26, .85) * 150).toFixed(3)}%`);
+      section.style.setProperty("--gw-business-tone", (165 + phase(progress, .48, .9) * 90).toFixed(2));
+      rings.forEach((ring, index) => {
+        const expansion = phase(finish, index * .05, .82 + index * .04);
+        ring.style.transform = `scale(${(.45 + index * .19 + expansion * (.025 + index * .008)).toFixed(4)})`;
+        ring.style.opacity = (.055 + index * .012 + Math.sin(expansion * Math.PI) * .035).toFixed(4);
+      });
+      section.style.setProperty("--gw-ring-light-angle", `${(-60 + phase(finish, .12, .92) * 180).toFixed(3)}deg`);
+      section.style.setProperty("--gw-ring-light-opacity", (Math.sin(phase(finish, .15, .98) * Math.PI) * .32).toFixed(4));
+      section.style.setProperty("--gw-ring-turn", `${(-.5 + finish).toFixed(3)}deg`);
       section.style.setProperty("--gw-ring-depth", `${depth.toFixed(3)}px`);
-      section.style.setProperty("--gw-wave-depth", `${(-depth * .35).toFixed(3)}px`);
-      section.style.setProperty("--gw-type-depth", `${(-depth * .18).toFixed(3)}px`);
-      section.style.setProperty("--gw-metal-shift", `${(70 - phase(finish, .12, .92) * 55).toFixed(3)}%`);
+      section.style.setProperty("--gw-wave-depth", `${(-depth * .25).toFixed(3)}px`);
+      section.style.setProperty("--gw-type-depth", `${(-depth * .12).toFixed(3)}px`);
+      section.style.setProperty("--gw-pointer-x", `${x.toFixed(3)}px`);
+      section.style.setProperty("--gw-pointer-y", `${y.toFixed(3)}px`);
+      section.style.setProperty("--gw-hover-energy", (hover * .28).toFixed(4));
+      section.style.setProperty("--gw-hover-light-x", `${light.toFixed(3)}%`);
+      section.style.setProperty("--gw-hover-lift", `${(-hover * 2).toFixed(3)}px`);
+      section.style.setProperty("--gw-hover-tilt-x", `${tiltX.toFixed(3)}deg`);
+      section.style.setProperty("--gw-hover-tilt-y", `${tiltY.toFixed(3)}deg`);
     };
     const tick = time => {
       frame = 0;
-      if (!visible || document.hidden || reduced.matches) return;
+      if (!visible || document.hidden || reduced.matches || forced.matches) return;
       if (dirty) read();
       const delta = last ? Math.min(time - last, 64) : 16;
       last = time;
       const blend = 1 - Math.exp(-delta / 85);
-      progress += (target - progress) * blend;
-      finish += (targetFinish - finish) * blend;
-      depth += (targetDepth - depth) * blend;
-      const settled = Math.abs(target - progress) < .0002 && Math.abs(targetFinish - finish) < .0002 && Math.abs(targetDepth - depth) < .02;
-      if (settled) { progress = target; finish = targetFinish; depth = targetDepth; }
+      let settled = true;
+      for (const key of Object.keys(current)) {
+        current[key] += (target[key] - current[key]) * blend;
+        const tolerance = key === "depth" || key === "light" ? .02 : .0005;
+        if (Math.abs(target[key] - current[key]) < tolerance) current[key] = target[key];
+        else settled = false;
+      }
       paint();
       if (!settled) frame = requestAnimationFrame(tick);
       else last = 0;
     };
     const schedule = () => {
-      dirty = true;
-      if (visible && !document.hidden && !reduced.matches && !frame) frame = requestAnimationFrame(tick);
+      if (visible && !document.hidden && !reduced.matches && !forced.matches && !frame) frame = requestAnimationFrame(tick);
+    };
+    const invalidate = () => { dirty = true; schedule(); };
+    const move = event => {
+      if (event.pointerType !== "mouse" || !pointerEnabled || !sectionBox || !wordBox) return;
+      if (HOME_PARALLAX_ENABLED) {
+        target.x = (clamp((event.clientX - sectionBox.left) / sectionBox.width) - .5) * 6;
+        target.y = (clamp((event.clientY - sectionBox.top) / sectionBox.height) - .5) * 4;
+      }
+      if (word.contains(event.target)) {
+        const horizontal = clamp((event.clientX - wordBox.left) / wordBox.width);
+        const vertical = clamp((event.clientY - wordBox.top) / wordBox.height);
+        target.light = horizontal * 100;
+        target.tiltX = (.5 - vertical) * 1.2;
+        target.tiltY = (horizontal - .5) * 1.6;
+      }
+      schedule();
+    };
+    const enterWord = event => {
+      if (!pointerEnabled || event.pointerType !== "mouse") return;
+      target.hover = 1;
+      section.dataset.wordHover = "true";
+      move(event); schedule();
+    };
+    const leaveWord = () => {
+      target.hover = target.tiltX = target.tiltY = 0;
+      section.dataset.wordHover = "false";
+      schedule();
+    };
+    const leaveSection = () => { clearPointer(); schedule(); };
+    const enablePointer = enabled => {
+      if (enabled === pointerEnabled) return;
+      pointerEnabled = enabled;
+      const action = enabled ? "addEventListener" : "removeEventListener";
+      section[action]("pointermove", move, { passive: true });
+      section[action]("pointerleave", leaveSection);
+      word[action]("pointerenter", enterWord);
+      word[action]("pointerleave", leaveWord);
+      if (!enabled) clearPointer();
     };
     const sync = () => {
-      if (reduced.matches) { reset(); return; }
+      const disabled = reduced.matches || forced.matches;
+      enablePointer(fine.matches && !disabled && !document.hidden);
+      if (disabled) { reset(); return; }
       section.dataset.scrollMotion = compact.matches ? "compact" : "desktop";
-      section.dataset.ambient = visible && !document.hidden ? "running" : "paused";
       if (document.hidden) { cancelAnimationFrame(frame); frame = 0; last = 0; return; }
-      read(); progress = target; finish = targetFinish; depth = targetDepth; paint(); schedule();
+      read();
+      for (const key of ["progress", "finish", "depth"]) current[key] = target[key];
+      paint(); schedule();
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      section.dataset.ambient = visible && !reduced.matches && !document.hidden ? "running" : "paused";
-      if (visible) schedule();
+      if (visible) invalidate();
       else {
         cancelAnimationFrame(frame); frame = 0; last = 0;
-        if (!reduced.matches) { read(); progress = target; finish = targetFinish; depth = targetDepth; paint(); }
+        clearPointer();
+        if (!reduced.matches && !forced.matches) {
+          read(); Object.assign(current, target); paint();
+        }
       }
     });
-    const sizing = new ResizeObserver(schedule);
-    observer.observe(section); sizing.observe(section);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
-    reduced.addEventListener("change", sync); compact.addEventListener("change", sync);
+    const sizing = new ResizeObserver(invalidate);
+    observer.observe(section); sizing.observe(section); sizing.observe(word);
+    window.addEventListener("scroll", invalidate, { passive: true });
+    window.addEventListener("resize", invalidate, { passive: true });
+    [reduced, compact, fine, forced].forEach(query => query.addEventListener("change", sync));
     document.addEventListener("visibilitychange", sync);
     sync();
     return () => {
-      observer.disconnect(); sizing.disconnect(); reset();
-      window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule);
-      reduced.removeEventListener("change", sync); compact.removeEventListener("change", sync);
+      observer.disconnect(); sizing.disconnect(); enablePointer(false); reset();
+      window.removeEventListener("scroll", invalidate); window.removeEventListener("resize", invalidate);
+      [reduced, compact, fine, forced].forEach(query => query.removeEventListener("change", sync));
       document.removeEventListener("visibilitychange", sync);
     };
   }, [sectionRef]);

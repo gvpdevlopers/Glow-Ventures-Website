@@ -1,3 +1,5 @@
+import { homeCapabilities } from "./home/homeCapabilities";
+
 // Unlaunched destinations use the requested # placeholders until their URLs are supplied.
 export const footerSocialLinks = {
   LinkedIn: "https://www.linkedin.com/company/glow-ventures/posts/",
@@ -6,12 +8,9 @@ export const footerSocialLinks = {
   X: "#",
 };
 export const footerNavigation = [
-  { title: "Services", links: [
-    ["Marketing & PR", "/services?category=pr"], ["SEO", "/services?category=seo"],
-    ["Content", "/services?category=content"], ["Development", "/services?category=development"],
-  ] },
+  { title: "Services", links: [...homeCapabilities.map(area => [area.name, area.to]), ["Explore all services", "/services"]] },
   { title: "Company", links: [
-    ["About", "/about"], ["Our Process", "/#how-it-works"],
+    ["About", "/about"], ["Our Process", "/#how-it-works"], ["Contact", "/contact"],
   ] },
   { title: "Resources", links: [] },
 ];
