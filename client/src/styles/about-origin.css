@@ -1,31 +1,39 @@
 /* A standalone editorial chapter; scoped to the About origin section. */
 .gao-section { position:relative; overflow:clip; isolation:isolate; background:#191919; color:#f5f5f3; padding:clamp(56px,6vw,88px) clamp(24px,5vw,80px); }
 .gao-inner { width:100%; max-width:1280px; margin-inline:auto; }
-.gao-chapter { display:flex; align-items:center; justify-content:space-between; gap:24px; padding-bottom:24px; border-bottom:1px solid #ffffff24; }
+.gao-chapter { display:flex; align-items:center; justify-content:space-between; gap:24px; padding-bottom:24px; }
 .gao-chapter p { margin:0; color:#d9d9d6; font-size:11px; line-height:1.6; font-weight:600; text-transform:uppercase; letter-spacing:.17em; }
-.gao-chapter > span { color:#999; font-size:12px; line-height:1.6; }
 .gao-story { display:grid; grid-template-columns:1fr 1.12fr; align-items:start; gap:clamp(40px,7vw,104px); padding-top:clamp(40px,5vw,72px); }
 .gao-origin { position:relative; min-width:0; padding-top:10px; }
-.gao-year-label { display:block; color:#aaa; font-size:10px; line-height:1.6; letter-spacing:.17em; text-transform:uppercase; }
-.gao-year { position:relative; width:fit-content; margin:18px 0 22px -.045em; font-size:clamp(100px,13.6vw,200px); line-height:1; letter-spacing:-.055em; font-weight:500; user-select:none; }
+.gao-year { position:relative; width:fit-content; margin:18px 0 22px -.045em; font-size:clamp(100px,13.6vw,200px); line-height:1; letter-spacing:-.055em; font-weight:500; user-select:none; padding-right:.08em; white-space:nowrap; }
 .gao-year-outline { color:transparent; -webkit-text-stroke:1px #ffffff38; }
-.gao-year-fill { position:absolute; inset:0; color:#deded9; }
+.gao-year-fill { position:absolute; inset:0; padding-right:.08em; color:#deded9; }
 @supports(background-clip:text) { .gao-year-fill { color:transparent; background:linear-gradient(115deg,#f7f7f3 8%,#a1a19b 40%,#e8e8e3 61%,#fff 90%); background-size:160% 100%; background-position:0 0; background-clip:text; -webkit-background-clip:text; transition:background-position 900ms ease; } @media(hover:hover) and (pointer:fine) { .gao-origin:hover .gao-year-fill { background-position:100% 0; } } }
 .gao-origin > p { margin:0; color:#aaa; font-size:clamp(18px,1.7vw,24px); line-height:1.5; font-weight:400; letter-spacing:-.02em; }
 .gao-origin > p strong { font-weight:400; color:#eee; }
-.gao-brief-mark { display:flex; justify-content:space-between; gap:20px; max-width:400px; margin-top:38px; padding-top:16px; border-top:1px solid #ffffff24; color:#8e8e89; font-size:9px; line-height:1.6; letter-spacing:.12em; }
 .public-page .gab-about .gao-copy h2 { margin:0; color:#f6f6f3; font-size:clamp(34px,4vw,58px); line-height:1.1; font-weight:500; letter-spacing:-.04em; }
 .gao-copy h2 em { color:#b4b4ae; font-weight:inherit; }
-.gao-lead { max-width:550px; margin:30px 0 22px; color:#e5e5e0; font-size:clamp(18px,1.5vw,21px); line-height:1.6; letter-spacing:-.015em; }
-.gao-body { max-width:560px; }
+.gao-body { max-width:520px; margin-top:28px; }
 .gao-body p { margin:0; color:#b2b2ad; font-size:15px; line-height:1.85; }
 .gao-body p + p { margin-top:18px; }
-.gao-statement { margin:28px 0 0; padding-left:20px; border-left:1px solid #a4a49c; color:#e6e6e0; font-size:clamp(19px,1.8vw,25px); font-weight:400; line-height:1.45; letter-spacing:-.025em; }
-.gao-statement em { color:#b2b2ad; }
 .gao-foundation { display:grid; grid-template-columns:1fr 1.12fr; gap:clamp(40px,7vw,104px); margin-top:clamp(40px,5vw,64px); padding-top:24px; border-top:1px solid #ffffff24; }
 .gao-foundation-label { color:#9f9f98; font-size:10px; line-height:1.6; letter-spacing:.12em; text-transform:uppercase; }
 .gao-foundation ul { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px 22px; padding:0; margin:0; list-style:none; color:#d0d0ca; font-size:12px; line-height:1.7; }
 @media(max-width:850px) { .gao-story { grid-template-columns:.8fr 1.2fr; gap:32px; }.gao-year { font-size:clamp(100px,15vw,140px); }.gao-foundation { grid-template-columns:1fr; gap:18px; }.gao-foundation ul { justify-content:flex-start; gap:14px 32px; } }
-@media(max-width:599px) { .gao-chapter > span { display:none; }.gao-story { grid-template-columns:1fr; gap:38px; padding-top:32px; }.gao-origin { padding-top:0; }.gao-year { margin-top:12px; font-size:clamp(110px,32vw,170px); }.gao-origin > p { font-size:20px; }.gao-brief-mark { margin-top:24px; max-width:none; }.public-page .gab-about .gao-copy h2 { font-size:clamp(32px,8.5vw,46px); }.gao-lead { margin-top:24px; font-size:18px; }.gao-body p { font-size:14px; }.gao-statement { margin-top:24px; font-size:21px; padding-left:16px; }.gao-foundation ul { gap:12px 22px; font-size:11px; }.gao-foundation { margin-top:36px; } }
+@media(max-width:599px) { .gao-story { grid-template-columns:1fr; gap:38px; padding-top:32px; }.gao-origin { padding-top:0; }.gao-year { margin-top:12px; font-size:clamp(110px,32vw,170px); }.gao-origin > p { font-size:20px; }.public-page .gab-about .gao-copy h2 { font-size:clamp(32px,8.5vw,46px); }.gao-body p { font-size:14px; }.gao-foundation ul { gap:12px 22px; font-size:11px; }.gao-foundation { margin-top:36px; } }
 @media(prefers-reduced-motion:reduce) { .gao-year-fill { transition:none; clip-path:none!important; } }
-@media(forced-colors:active) { .gao-section { background:Canvas; color:CanvasText; }.gao-year-outline { -webkit-text-stroke:0; color:CanvasText; }.gao-year-fill { display:none; }.gao-section :is(p,strong,em,span,h2) { color:CanvasText; }.gao-chapter,.gao-foundation,.gao-brief-mark,.gao-statement { border-color:CanvasText; } }
+@media(forced-colors:active) { .gao-section { background:Canvas; color:CanvasText; }.gao-year-outline { -webkit-text-stroke:0; color:CanvasText; }.gao-year-fill { display:none; }.gao-section :is(p,strong,em,span,h2) { color:CanvasText; }.gao-chapter,.gao-foundation { border-color:CanvasText; } }
+
+#gab-founder-title { scroll-margin-top:110px; }
+
+/* Keep the origin chapter open, without a divider beneath its eyebrow. */
+.gao-chapter { border-bottom:0; }
+
+/* Align the origin columns and keep the chapter label close to the story. */
+.gao-chapter { padding-bottom:0; }
+@media(min-width:640px) {
+ .gao-story { padding-top:40px; }
+ .gao-origin { display:flex; flex-direction:column; justify-content:space-between; align-self:stretch; padding-top:0; }
+ .gao-year { margin:-.07em 0 24px -.045em; line-height:.9; }
+ .gao-origin > p { margin-top:auto; }
+}

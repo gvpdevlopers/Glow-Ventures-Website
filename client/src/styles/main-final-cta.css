@@ -26,7 +26,7 @@
 @media(forced-colors:active) { .main-final-cta h2 em { background:none; color:CanvasText; } .final-cta-actions .gv-icon-button { border:1px solid ButtonText; } }
 
 /* Quiet only Home 1’s existing canvas; interaction and other grids are unchanged. */
-.public-page--main-home .main-home .main-final-cta .kinetic-grid__canvas { filter:invert(1); opacity:.32; }
+.main-final-cta > .kinetic-grid > .kinetic-grid__canvas { filter:invert(1); opacity:.65; }
 
 /* Light CTA overrides stay local; the dark sticky footer is unchanged. */
 .public-page--main-home .main-home .main-final-cta { background-color:var(--home-surface,#f4f4f3); }

@@ -7,6 +7,7 @@ import PublicFooter from "../components/public/PublicFooter";
 import PublicSEO from "../components/public/PublicSEO";
 import PageTransition from "../components/public/PageTransition";
 import "../styles/home-footer-reveal.css";
+import "../styles/public-responsive.css";
 
 const PublicLayout = () => {
   const { pathname } = useLocation();

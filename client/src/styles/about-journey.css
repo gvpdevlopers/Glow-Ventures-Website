@@ -48,3 +48,193 @@
 @media(max-width:599px) { .gaj-eyebrow { font-size:10px; margin-bottom:24px; }.gaj-heading > p { font-size:15px; }.gaj-controls { gap:0 20px; }.gaj-step { grid-template-columns:1fr 16px; gap:6px; padding:18px 0; }.gaj-number { grid-column:1; font-size:11px; padding:0; }.gaj-step-copy { grid-column:1/-1; grid-row:2; gap:7px; }.gaj-step > svg { grid-column:2; grid-row:1; width:15px; margin:0; }.gaj-step-copy small { font-size:8px; letter-spacing:.08em; }.gaj-step-copy strong { font-size:21px; }.gaj-step-copy > span { font-size:12px; }.gaj-stage { padding:18px 16px 22px; }.gaj-stage-meta { font-size:8px; }.gaj-preview { min-height:310px; padding:24px 0; }.gaj-stage-caption h3 { font-size:20px; }.gaj-stage-caption p { font-size:13px; }.gaj-ad-creative { min-height:170px; }.gaj-website-body h4 { font-size:28px; }.gaj-website-body > p { font-size:8px; }.gaj-film { padding:18px; }.gaj-film h4 { font-size:30px; }.gaj-play { right:22px; width:40px; height:40px; }.gaj-search-result h4 { font-size:19px; }.gaj-takeaway { margin-top:30px; padding-top:24px; }.gaj-takeaway > p { font-size:14px; } }
 @media(prefers-reduced-motion:reduce) { .gaj-step,.gaj-step strong,.gaj-step > svg,.gaj-number { transition:none; } }
 @media(forced-colors:active) { .gaj-stage,.gaj-step { border-color:CanvasText; }.gaj-step[aria-pressed="true"] { outline:1px solid Highlight; outline-offset:3px; }.gaj-preview { forced-color-adjust:none; } }
+
+/* Quiet editorial selection, with a single timed sequence across the previews. */
+.gaj-step { position:relative; padding-inline:18px; transition:background-color 240ms ease,color 220ms ease; }
+.gaj-step[aria-pressed="true"],.gaj-step:focus-visible { background:#f4f4f3; }
+@media(hover:hover) and (pointer:fine) { .gaj-step:hover { background:#f4f4f3; } }
+.gaj-step-progress { position:absolute; inset:auto 0 -1px; height:2px; background:#252525; transform:scaleX(0); transform-origin:left; }
+.gaj-explorer[data-playing="true"] .gaj-step-progress { animation:gaj-progress 6.5s linear both; }
+.gaj-explorer[data-playing="false"] .gaj-step-progress { transform:scaleX(1); opacity:.35; }
+.gaj-stage { position:relative; }
+.gaj-stage-meta { padding-right:0; min-height:24px; align-items:center; }
+.gaj-playback { position:absolute; top:22px; right:clamp(20px,3vw,44px); display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:32px; padding:5px 8px; color:#555; background:transparent; border:1px solid #d5d5d0; border-radius:20px; font:inherit; font-size:10px; cursor:pointer; transition:background-color 200ms ease; }
+.gaj-playback:hover { background:#e7e7e4; }
+.gaj-playback:focus-visible { outline:2px solid #333; outline-offset:4px; }
+.gaj-stage-caption { min-height:150px; }
+.gaj-preview { height:360px; min-height:360px; overflow:hidden; }
+.gaj-ad-creative > svg { animation:gaj-ad-mark 6.5s ease-in-out both; }
+.gaj-ad-creative > span { animation:gaj-scene-reveal 800ms 180ms both; }
+.gaj-ad-creative small { animation:gaj-scene-reveal 800ms 600ms both; }
+.gaj-social-tools svg:first-child { animation:gaj-heart 6.5s ease both; }
+.gaj-search-field span { display:block; overflow:hidden; white-space:nowrap; max-width:110px; animation:gaj-type 1.5s steps(10,end) both; }
+.gaj-search-field i { animation:gaj-cursor 900ms steps(2,end) 4; }
+.gaj-search-result { animation:gaj-scene-reveal 700ms 1.5s both; }
+.gaj-search-echo { animation:gaj-scene-reveal 700ms 1.8s both; }
+.gaj-website-nav { animation:gaj-scene-reveal 650ms both; }
+.gaj-website-body > :not(svg) { animation:gaj-scene-reveal 850ms 300ms both; }
+.gaj-website-body > svg { animation:gaj-site-mark 6.5s ease-in-out both; }
+.gaj-film h4 { animation:gaj-scene-reveal 1s 200ms both; }
+.gaj-film > svg { animation:gaj-film-mark 6.5s ease-in-out both; }
+.gaj-play { animation:gaj-film-light 3s ease-in-out 2; }
+.gaj-film-timeline > span { position:relative; background:#ffffff30; overflow:hidden; }
+.gaj-film-timeline > span::after { content:""; position:absolute; inset:0; background:#fff; transform-origin:left; animation:gaj-progress 6.5s linear both; }
+.gaj-explorer[data-motion="false"] .gaj-preview *,.gaj-explorer[data-motion="false"] .gaj-preview *::after { animation:none; }
+@keyframes gaj-progress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@keyframes gaj-scene-reveal { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+@keyframes gaj-ad-mark { from { transform:rotate(-18deg) translateY(12px) scale(.95); } to { transform:rotate(-12deg) translateY(-8px) scale(1.04); } }
+@keyframes gaj-type { from { max-width:0; } to { max-width:78px; } }
+@keyframes gaj-cursor { 50% { opacity:0; } }
+@keyframes gaj-heart { 0%,45% { fill:transparent; } 52%,100% { fill:#343434; } }
+@keyframes gaj-site-mark { from { transform:rotate(-18deg) translateX(12px); } to { transform:rotate(-12deg) translateX(-6px); } }
+@keyframes gaj-film-mark { from { transform:rotate(-18deg) scale(.94); fill:#ffffff09; } to { transform:rotate(-8deg) scale(1.08); fill:#ffffff19; } }
+@keyframes gaj-film-light { 50% { border-color:#ffffffb0; background:#ffffff0c; } }
+@media(max-width:850px) { .gaj-step { padding-inline:14px; }.gaj-stage-caption { min-height:120px; } }
+@media(max-width:599px) { .gaj-step { padding-inline:10px; }.gaj-playback { top:12px; right:12px; min-height:44px; min-width:64px; }.gaj-stage-meta { font-size:7px; gap:8px; }.gaj-preview { height:330px; min-height:330px; }.gaj-stage-caption { min-height:160px; } }
+@media(prefers-reduced-motion:reduce) {
+ .gaj-explorer .gaj-preview *,.gaj-explorer .gaj-preview *::after,.gaj-step-progress { animation:none!important; }
+ .gaj-explorer .gaj-search-field span { max-width:110px; }
+ .gaj-step,.gaj-playback { transition:none; }
+}
+
+/* Real first-party work, kept distinct from the illustrative channel scenes. */
+.gaj-website--real { max-width:460px; }
+.gaj-real-website-frame { overflow:hidden; aspect-ratio:1280/800; background:#f4f4f3; }
+.gaj-real-website-frame img { display:block; width:100%; height:100%; object-fit:cover; animation:gaj-scene-reveal 850ms 150ms both; }
+.gaj-real-website-note { display:block; padding:12px 16px; border-top:1px solid #e2e2dd; color:#777; font-size:8px; line-height:1.6; letter-spacing:.12em; }
+
+.gaj-mobile-label,.gaj-mobile-context,.gaj-mobile-navigation { display:none; }
+@media(max-width:639px) {
+ .public-page .gab-about .gaj-explorer { gap:14px; }
+ .public-page .gab-about .gaj-controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:0; }
+ .public-page .gab-about .gaj-step { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:64px; padding:10px 4px; background:#fff; border:1px solid #deded8; border-radius:12px; overflow:hidden; }
+ .public-page .gab-about .gaj-step[aria-pressed="true"] { background:#202020; border-color:#202020; color:#fff; }
+ .public-page .gab-about .gaj-step-copy,.public-page .gab-about .gaj-step > svg,.public-page .gab-about .gaj-control-note { display:none; }
+ .public-page .gab-about .gaj-mobile-label { display:block; font-size:12px; font-weight:500; line-height:1.3; }
+ .public-page .gab-about .gaj-number { padding:0; color:#85857e; font-size:9px; line-height:1.3; }
+ .public-page .gab-about .gaj-step[aria-pressed="true"] .gaj-number { color:#bbb; }
+ .public-page .gab-about .gaj-step-progress { background:#aaa; height:2px; bottom:0; }
+ .public-page .gab-about .gaj-stage { padding:18px 16px 22px; border-radius:18px; touch-action:pan-y; }
+ .public-page .gab-about .gaj-stage-meta { min-height:14px; font-size:7px; letter-spacing:.08em; gap:12px; }
+ .public-page .gab-about .gaj-mobile-context { display:block; margin:14px 0 0; color:#393939; font-size:14px; font-weight:500; line-height:1.5; }
+ .public-page .gab-about .gaj-preview { height:270px; min-height:270px; padding-block:18px; }
+ .public-page .gab-about .gaj-stage-caption { padding-top:18px; min-height:150px; }
+ .public-page .gab-about .gaj-stage-caption h3 { font-size:21px; line-height:1.25; margin-bottom:10px; }
+ .public-page .gab-about .gaj-stage-caption p { font-size:13px; line-height:1.7; }
+ .public-page .gab-about .gaj-mobile-navigation { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+ .gaj-mobile-navigation button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 8px; border:0; border-radius:8px; background:transparent; color:#333; font:inherit; font-size:12px; cursor:pointer; }
+ .gaj-mobile-navigation button:focus-visible { outline:2px solid #333; outline-offset:1px; }
+ .gaj-mobile-navigation > span { color:#777; font-size:11px; font-variant-numeric:tabular-nums; }
+ .public-page .gab-about .gaj-takeaway { margin-top:24px; padding-top:24px; gap:14px; }
+ .public-page .gab-about .gaj-takeaway > p { font-size:13px; line-height:1.7; }
+}
+@media(forced-colors:active) { .gaj-step[aria-pressed="true"] .gaj-mobile-label { color:Highlight; } }
+
+@media(max-width:359px) { .public-page .gab-about .gaj-stage-caption { min-height:170px; } }
+
+/* Keep the search scene inside its mobile frame, below the context line. */
+@media(max-width:639px) {
+ .public-page .gab-about .gaj-preview--search { align-items:flex-start; }
+ .public-page .gab-about .gaj-search-art { padding:0; flex:none; }
+ .public-page .gab-about .gaj-search-field { padding:10px 14px; min-height:42px; }
+ .public-page .gab-about .gaj-search-result { padding:14px 8px 0; line-height:1.4; }
+ .public-page .gab-about .gaj-search-result h4 { font-size:17px; line-height:1.25; margin:8px 0; }
+ .public-page .gab-about .gaj-search-result p { font-size:11px; line-height:1.6; }
+ .public-page .gab-about .gaj-search-result > div { margin-top:14px; gap:12px; font-size:9px; }
+ .public-page .gab-about .gaj-search-echo { margin:14px 8px 0; gap:6px; }
+ .public-page .gab-about .gaj-search-echo i { height:3px; }
+}
+
+/* Fit the touchpoint tabs, scene and navigation into a practical phone viewport. */
+@media(max-width:639px) {
+ .public-page .gab-about .gaj-explorer { gap:10px; }
+ .public-page .gab-about .gaj-step { min-height:56px; padding-block:8px; }
+ .public-page .gab-about .gaj-stage { padding:14px 14px 16px; }
+ .public-page .gab-about .gaj-mobile-context { margin-top:10px; font-size:13px; }
+ .public-page .gab-about .gaj-preview { height:220px; min-height:220px; padding-block:10px; }
+ .public-page .gab-about .gaj-social { max-width:216px; }
+ .public-page .gab-about .gaj-profile { padding:8px 12px; }
+ .public-page .gab-about .gaj-ad-creative { min-height:108px; padding:14px; }
+ .public-page .gab-about .gaj-ad-creative > span { font-size:24px; }
+ .public-page .gab-about .gaj-ad-creative small { margin-top:10px; font-size:7px; }
+ .public-page .gab-about .gaj-social-tools { padding:8px 12px 6px; }
+ .public-page .gab-about .gaj-social-tools svg { width:15px; height:15px; }
+ .public-page .gab-about .gaj-social > p { padding:0 12px 10px; font-size:7px; }
+ .public-page .gab-about .gaj-stage-caption { padding-top:14px; min-height:145px; }
+ .public-page .gab-about .gaj-stage-caption h3 { font-size:19px; line-height:1.25; margin-bottom:8px; }
+ .public-page .gab-about .gaj-stage-caption p { font-size:12px; line-height:1.65; }
+ .public-page .gab-about .gaj-film { min-height:200px; padding:16px; }
+ .public-page .gab-about .gaj-film h4 { margin:24px 0 28px; font-size:27px; }
+ .public-page .gab-about .gaj-play { top:85px; right:18px; width:36px; height:36px; }
+ .public-page .gab-about .gaj-search-field { min-height:36px; padding:7px 12px; }
+ .public-page .gab-about .gaj-search-result { padding-top:10px; }
+ .public-page .gab-about .gaj-search-result h4 { font-size:16px; margin:6px 0; }
+ .public-page .gab-about .gaj-search-result p { font-size:10px; }
+ .public-page .gab-about .gaj-search-result > div { margin-top:10px; }
+ .public-page .gab-about .gaj-search-echo { margin-top:10px; gap:4px; }
+ .public-page .gab-about .gaj-website--real { max-width:250px; }
+ .public-page .gab-about .gaj-real-website-note { padding:8px 12px; font-size:7px; }
+}
+@media(max-width:359px) { .public-page .gab-about .gaj-stage-caption { min-height:165px; } }
+
+/* Photographic creative concepts add texture while the frame stays compact. */
+.gaj-stage-meta { justify-content:flex-end; }
+.gaj-photo-creative { color:#fff; background:#39372f; }
+.gaj-photo-creative > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 55%; z-index:-2; }
+.gaj-photo-creative::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,#161b16dc,transparent 100%); z-index:-1; }
+.gaj-photo-creative em,.gaj-photo-creative small { color:#eee; }
+.gaj-search-discover { display:flex; gap:14px; align-items:center; padding:12px; margin-top:16px; border:1px solid #dededb; border-radius:12px; background:#fff; }
+.gaj-search-discover img { width:58px; height:58px; object-fit:cover; border-radius:7px; }
+.gaj-search-discover > div { display:grid; gap:5px; }
+.gaj-search-discover small { color:#777; font-size:7px; letter-spacing:.12em; }
+.gaj-search-discover strong { font-size:13px; font-weight:500; }
+.gaj-search-discover span { color:#777; font-size:10px; }
+.gaj-film--photo { display:flex; flex-direction:column; justify-content:space-between; min-height:280px; }
+.gaj-film-photo { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; object-position:50% 55%; animation:gaj-photo-drift 6.5s ease-out both; }
+.gaj-film--photo::before { position:absolute; inset:0; z-index:-1; content:""; background:linear-gradient(90deg,#171c17d9,#171c1720); }
+.gaj-film--photo h4 { max-width:85%; margin:30px 0; }
+.gaj-film--photo .gaj-film-label > span:last-child { color:#eee; }
+@keyframes gaj-photo-drift { from { transform:scale(1.06); } to { transform:scale(1); } }
+@media(max-width:639px) {
+ .public-page .gab-about .gaj-search-discover { margin-top:10px; padding:7px; gap:9px; }
+ .public-page .gab-about .gaj-search-discover img { width:34px; height:34px; }
+ .public-page .gab-about .gaj-search-discover strong { font-size:10px; }
+ .public-page .gab-about .gaj-search-discover span { display:none; }
+ .public-page .gab-about .gaj-search-result > div { display:none; }
+ .public-page .gab-about .gaj-film--photo { min-height:200px; }
+ .public-page .gab-about .gaj-film--photo h4 { font-size:25px; margin:20px 0; }
+ .public-page .gab-about .gaj-stage-caption { min-height:145px; }
+}
+@media(prefers-reduced-motion:reduce) { .gaj-film-photo { animation:none; } }
+
+@media(min-width:640px) { .gaj-search-art { padding-block:10px; } }
+
+/* The same campaign imagery continues into a product website concept. */
+.gaj-product-site { max-width:440px; }
+.gaj-product-landing { display:grid; grid-template-columns:1fr 1fr; height:230px; min-height:230px; background:#f1eee7; color:#282b24; overflow:hidden; }
+.gaj-product-copy { padding:24px 18px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; }
+.gaj-product-copy > span:first-child { font-size:7px; letter-spacing:.14em; }
+.gaj-product-copy h4 { font-size:29px; line-height:1.05; letter-spacing:-.04em; font-weight:500; margin:18px 0 12px; }
+.gaj-product-copy p { font-size:9px; line-height:1.6; margin:0 0 18px; color:#666; }
+.gaj-product-cta { display:flex; align-items:center; gap:8px; padding-bottom:5px; border-bottom:1px solid #777; font-size:8px; }
+.gaj-product-landing > img { width:100%; height:100%; min-height:0; object-fit:cover; object-position:50% 55%; }
+@media(max-width:639px) {
+ .public-page .gab-about .gaj-product-site { max-width:280px; }
+ .gaj-product-landing { min-height:140px; height:140px; }
+ .gaj-product-copy { padding:12px 10px; }
+ .gaj-product-copy > span:first-child { font-size:5px; }
+ .gaj-product-copy h4 { font-size:20px; margin:10px 0 8px; }
+ .gaj-product-copy p { font-size:6px; margin-bottom:10px; }
+ .gaj-product-cta { font-size:6px; gap:4px; }
+}
+
+/* Balance the desktop preview with the four touchpoint rows. */
+@media(min-width:851px) {
+ .public-page .gab-about .gaj-stage { padding-bottom:22px; }
+ .public-page .gab-about .gaj-stage-caption { min-height:100px; padding-top:18px; }
+}
+
+/* Alternate the About chapters: dark origin, grey journey, white principles. */
+.gaj-section { background:#f4f4f3; }
+.gaj-stage { background:#fff; }
+@media(min-width:640px) { .gaj-step[aria-pressed="true"] { background:#fff; } }

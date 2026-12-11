@@ -23,8 +23,7 @@ export default function MainProblem({ services = providers }) {
         <p className="main-problem-eyebrow" data-problem-reveal="copy" data-start="0" data-end=".22">THE USUAL SETUP</p>
         <h2 id="main-problem-title" data-problem-reveal="copy" data-start=".04" data-end=".34">When marketing works in silos, <em>your brand feels disconnected.</em></h2>
         <div className="main-problem-description">
-          <p data-problem-reveal="copy" data-start=".15" data-end=".43">Ads, content, search and web teams can pull in different directions.</p>
-          <p data-problem-reveal="copy" data-start=".23" data-end=".51">The result: inconsistent messages and missed opportunities.</p>
+          <p data-problem-reveal="copy" data-start=".15" data-end=".43">When ads, content, search and web teams pull in different directions, messages become inconsistent and opportunities get missed.</p>
           <p className="problem-conclusion" data-problem-reveal="copy" data-start=".31" data-end=".59">Your brand needs a clear direction across every channel.</p>
         </div>
       </div>

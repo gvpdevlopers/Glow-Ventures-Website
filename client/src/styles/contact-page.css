@@ -1,0 +1,101 @@
+/* Contact-only layout; the existing dashboard submission service is retained. */
+.gvc-page { background:#fff; color:#191919; }
+.gvc-hero { background:#f4f4f3; padding:64px 24px 60px; min-height:55svh; display:grid; place-items:center; text-align:center; }
+.gvc-eyebrow { font-size:11px; font-weight:600; letter-spacing:.17em; text-transform:uppercase; margin:0 0 24px; line-height:1.6; }
+.public-page .gvc-hero h1 { font-size:clamp(44px,calc(6px + 7.5vw),98px); line-height:1.04; letter-spacing:-.064em; font-weight:600; margin:0; }
+.gvc-hero h1 em { display:inline-block; padding-right:.1em; color:#777; font-weight:inherit; background:linear-gradient(105deg,#171717,#888); background-clip:text; -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.gvc-hero-copy { max-width:52ch; margin:26px auto 0; font-size:17px; line-height:1.7; color:#626262; }
+.gvc-hero-actions { display:flex; justify-content:center; align-items:center; gap:24px; flex-wrap:wrap; margin-top:28px; }
+.gvc-call { font-size:13px; color:#555; text-underline-offset:5px; }
+.gvc-contact { padding:clamp(48px,6vw,88px) clamp(22px,5vw,80px); }
+.gvc-contact-inner { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:clamp(40px,7vw,100px); max-width:1280px; margin:auto; align-items:start; }
+.public-page .gvc-info h2 { font-size:clamp(32px,3.5vw,48px); font-weight:600; line-height:1.12; letter-spacing:-.04em; margin:0; }
+.gvc-info h2 em { font-weight:inherit; color:#777; }
+.gvc-details { margin-top:32px; border-top:1px solid #dededb; }
+.gvc-details > :is(a,div) { display:flex; align-items:center; gap:14px; padding:20px 0; border-bottom:1px solid #dededb; color:#333; text-decoration:none; }
+.gvc-details span { flex:1; min-width:0; }
+.gvc-details small { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.12em; color:#777; margin-bottom:5px; }
+.gvc-details strong { font-size:15px; font-weight:500; overflow-wrap:anywhere; }
+.gvc-details a:hover { color:#000; }
+.gvc-note { font-size:13px; line-height:1.8; color:#666; max-width:35ch; margin-top:24px; }
+.gvc-form { min-width:0; scroll-margin-top:100px; }
+.public-page .gvc-form h2 { font-size:clamp(25px,2.5vw,34px); line-height:1.2; letter-spacing:-.035em; }
+.gvc-form :is(input,textarea),.gvc-form .custom-select-trigger { border-radius:10px; }
+.gvc-form input { height:48px; }
+.gvc-form .public-button--primary { background:#191919; color:white; box-shadow:none; border-radius:999px; min-height:46px; }
+.gvc-form a { text-underline-offset:3px; }
+.gvc-form p a { text-decoration:underline; color:#555; }
+.gvc-page :is(a,button):focus-visible { outline:2px solid #191919; outline-offset:4px; }
+@media(max-width:767px) {
+ .gvc-contact-inner { grid-template-columns:1fr; gap:36px; }
+ .gvc-form { border-top:1px solid #dededb; padding-top:32px; }
+ .gvc-hero { min-height:0; padding:48px 22px 44px; }
+ .public-page .gvc-hero h1 { font-size:clamp(34px,8.2vw,54px); letter-spacing:-.04em; line-height:1.12; }
+ .gvc-hero-copy { font-size:14px; max-width:35ch; margin-top:22px; }
+ .gvc-hero-actions { flex-direction:column; gap:16px; margin-top:24px; }
+ .gvc-hero .gv-icon-button { --cta-height:44px; font-size:12px; }
+ .gvc-eyebrow { font-size:10px; margin-bottom:18px; }
+ .gvc-details { margin-top:24px; }
+ .gvc-details > :is(a,div) { padding:16px 0; }
+ .gvc-note { max-width:none; margin-top:18px; }
+ .gvc-form :is(input,textarea) { font-size:16px; }
+}
+@media(prefers-reduced-motion:reduce) { .gvc-page * { scroll-behavior:auto!important; } }
+@media(forced-colors:active) { .gvc-hero h1 em { background:none; -webkit-text-fill-color:CanvasText; } }
+
+/* Continue the contact hero surface through the shared header. */
+.public-page:has(.gvc-page) { background:#f4f4f3; }
+.public-page:has(.gvc-page) .gv-header[data-scrolled="false"] { background:#f4f4f3; }
+.gvc-hero { position:relative; isolation:isolate; overflow:clip; }
+.gvc-hero-content { position:relative; z-index:1; }
+.gvc-watermark { position:absolute; z-index:0; width:min(94vw,1320px); height:90%; left:52%; top:46%; translate:-50% -50%; pointer-events:none; color:#000; }
+.gvc-watermark svg { display:block; width:100%; height:100%; opacity:.028; }
+.gvc-hero .gvc-call { --secondary-background:#f7f7f5; --secondary-background-hover:#ededeb; --secondary-color:#191919; --secondary-border:#969693; --secondary-border-hover:#666; font-size:14px; }
+@media(max-width:767px) {
+ .gvc-watermark { width:110%; height:80%; left:50%; top:43%; }
+ .gvc-hero .gvc-call { font-size:12px; }
+}
+@media(forced-colors:active) { .gvc-watermark { display:none; } }
+
+/* Use the same contained SVG treatment as About, with room inside this shorter hero. */
+.gvc-watermark { width:min(88vw,1160px); height:calc(100% - 48px); left:50%; top:50%; aspect-ratio:auto; }
+.gvc-watermark svg { width:100%; height:100%; }
+@media(max-width:767px) { .gvc-watermark { width:94%; height:calc(100% - 40px); top:50%; } }
+
+/* Keep direct contact details in view while the longer enquiry form scrolls. */
+@media(min-width:768px) and (min-height:740px) {
+ .gvc-info { position:sticky; top:100px; align-self:start; }
+}
+
+/* Directional feedback for contact links and the submit action. */
+.gvc-details > a > svg:last-child,
+.gvc-form .public-button__icon svg { transition:transform 280ms cubic-bezier(.22,1,.36,1); }
+@media(hover:hover) and (pointer:fine) {
+ .gvc-details > a:hover > svg:last-child,
+ .gvc-form .public-button:not(:disabled):hover .public-button__icon svg { transform:translate(3px,-3px); }
+}
+.gvc-details > a:focus-visible > svg:last-child,
+.gvc-form .public-button:not(:disabled):focus-visible .public-button__icon svg { transform:translate(3px,-3px); }
+@media(prefers-reduced-motion:reduce) {
+ .gvc-details > a > svg:last-child,
+ .gvc-form .public-button__icon svg { transition:none; transform:none!important; }
+}
+
+/* Reuse the homepage's local cursor-driven liquid logo effect. */
+.gvc-watermark > .main-hero-mark { position:static; width:100%; height:100%; transform:none; overflow:visible; pointer-events:none; }
+.gvc-watermark .main-hero-mark__fill { fill:currentColor; opacity:1; }
+.gvc-watermark .main-hero-mark__glow { display:none; }
+
+/* Compact the enquiry rhythm without shrinking interactive targets. */
+.gvc-form .gvc-enquiry-form { margin-top:20px; }
+.gvc-enquiry-form > .grid { gap:16px 20px; }
+.gvc-enquiry-form > .mt-5 { margin-top:16px; }
+.gvc-enquiry-form :is(input,textarea),.gvc-enquiry-form .custom-select { margin-top:6px; }
+.gvc-enquiry-form textarea { min-height:110px; padding-block:10px; }
+.gvc-enquiry-form > .mt-7 { margin-top:20px; }
+.gvc-enquiry-form > p.mt-4 { margin-top:12px; }
+@media(max-width:767px) {
+ .gvc-enquiry-form > .grid { gap:14px; }
+ .gvc-enquiry-form > .mt-5 { margin-top:14px; }
+ .gvc-enquiry-form textarea { min-height:100px; }
+}

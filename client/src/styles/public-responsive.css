@@ -1,0 +1,215 @@
+/* Public Home/About responsive direction: compact touch layouts, bounded widescreen type. */
+@media(max-width:959px) {
+ .gv-header.gv-header--adaptive .gv-header-actions > .gv-icon-button { display:none; }
+ .gv-header.gv-header--adaptive .gv-header-inner { padding-inline:clamp(20px,4vw,32px); }
+ .gv-header.gv-header--adaptive .gv-menu-trigger { min-width:44px; min-height:44px; }
+ .gv-navigation-dialog.gv-navigation-dialog--adaptive { inset:0; margin:0; width:100%; max-width:none; height:100vh; height:100dvh; max-height:none; padding:0; border:0; border-radius:0; background:#f4f4f3; overflow-y:auto; }
+ .gv-navigation-dialog.gv-navigation-dialog--adaptive[open] { display:flex; flex-direction:column; animation:gv-full-menu 420ms cubic-bezier(.22,1,.36,1) both; }
+ .gv-navigation-dialog--adaptive .gv-menu-top { flex:none; min-height:75px; padding:16px clamp(22px,5vw,48px); border-bottom:1px solid #deded8; }
+ .gv-navigation-dialog--adaptive .gv-menu-content { display:flex; flex:1; flex-direction:column; padding:clamp(24px,5svh,48px) clamp(22px,5vw,48px) max(24px,env(safe-area-inset-bottom)); }
+ .gv-navigation-dialog--adaptive .gv-menu-eyebrow { margin-bottom:24px; }
+ .gv-navigation-dialog--adaptive .gv-mobile-link { font-size:clamp(30px,4.8svh,48px); min-height:clamp(64px,10svh,96px); font-weight:500; letter-spacing:-.035em; }
+ .gv-navigation-dialog--adaptive .gv-menu-content nav > * { animation:gv-full-menu-item 500ms cubic-bezier(.22,1,.36,1) both; }
+ .gv-navigation-dialog--adaptive .gv-menu-content nav > :nth-child(2) { animation-delay:50ms; }
+ .gv-navigation-dialog--adaptive .gv-menu-content nav > :nth-child(3) { animation-delay:100ms; }
+ .gv-navigation-dialog--adaptive .gv-menu-content nav > :nth-child(4) { animation-delay:150ms; }
+ .gv-navigation-dialog--adaptive .gv-menu-bottom { margin-top:auto; padding-top:24px; border-top:0; }
+ .gv-navigation-dialog--adaptive .gv-menu-bottom .gv-icon-button { width:100%; max-width:380px; --cta-height:48px; font-size:14px; }
+ .gv-navigation-dialog--adaptive .gv-services-mobile .gv-services-panel { padding:8px 0 16px 32px; }
+ .gv-navigation-dialog--adaptive .gv-services-card strong { font-size:13px; }
+}
+@keyframes gv-full-menu { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:none; } }
+@keyframes gv-full-menu-item { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+@media(max-width:639px) {
+ .public-page { --responsive-gutter:clamp(20px,5.6vw,32px); }
+ .public-page .main-home { --home-gutter:var(--responsive-gutter); --home-heading-size:clamp(29px,7.8vw,42px); --home-card-title:25px; --home-body:15px; --home-heading-tracking:-.035em; }
+ .public-page .main-home .main-hero { padding-inline:var(--responsive-gutter); padding-top:110px; padding-bottom:48px; min-height:0; }
+ .public-page .main-home .main-hero h1 { font-size:clamp(28px,8.2vw,44px); line-height:1.12; letter-spacing:-.04em; }
+ .public-page .main-home .main-hero-description { max-width:35ch; font-size:14px; line-height:1.75; margin-top:24px; }
+ .public-page .main-home .main-hero-actions { flex-direction:column; gap:12px; margin-top:26px; }
+ .public-page .main-home .main-hero-actions .gv-icon-button { width:fit-content; max-width:100%; }
+ .public-page :is(.main-home,.gab-about) .gv-icon-button { --cta-height:44px; min-height:44px; min-width:0; width:fit-content; max-width:100%; padding:0 58px 0 18px; font-size:12px; }
+ .public-page :is(.main-home,.gab-about) .gv-icon-button:is(:hover,:focus-visible) { padding-left:58px; padding-right:18px; }
+ .public-page :is(.main-home,.gab-about) .gv-icon-button__circle { width:36px; height:36px; }
+ .public-page .main-home .main-clients h2 { font-size:clamp(28px,7.3vw,38px); line-height:1.13; max-width:350px; margin-inline:auto; }
+ .public-page .main-home .main-clients.main-clients { padding-block:36px; }
+ .public-page .main-home .client-mobile-card { width:clamp(96px,27vw,142px); aspect-ratio:1.9; }
+ .public-page .main-home .client-mobile-group { gap:12px; padding-right:12px; }
+ .public-page .main-home .client-mobile-row + .client-mobile-row { margin-top:10px; }
+ .public-page .main-home .client-mobile-window { padding-bottom:10px; }
+ .public-page .main-home .client-glass { border-radius:12px; box-shadow:0 8px 14px -10px #0003; }
+ .public-page .main-home .client-mobile-card .client-logo { max-width:78%; max-height:56%; }
+ .public-page .main-home .client-motion-toggle { font-size:11px; padding:6px 12px; }
+ .public-page .main-home .problem-visual { max-width:330px; gap:12px; padding:0; margin-top:4px; }
+ .public-page .main-home .problem-brand { width:100px; margin-bottom:0; }
+ .public-page .main-home .problem-bubble { max-width:92px; }
+ .public-page .main-home .problem-bubble strong { font-size:11px; }
+ .public-page .main-home .problem-brand-surface > span { font-size:19px; }
+ .public-page .main-home .problem-bubble-surface > svg { width:21px; height:21px; }
+ .public-page .main-home .main-services .services-deck .service-deck-position { transform:none!important; scale:1!important; display:flex; }
+ .public-page .main-home .main-services .services-deck .services-story-item { width:100%; margin:0; border-radius:22px; padding:22px; box-shadow:none; }
+ .public-page .main-home .services-story-label { font-size:10px; letter-spacing:.1em; margin-bottom:12px; }
+ .public-page .main-home .services-story-promise { font-size:26px; line-height:1.16; }
+ .public-page .main-home .main-services .services-story-description { font-size:14px; line-height:1.7; margin:14px 0 24px; }
+ .public-page .main-home .services-card-icon { width:36px; height:36px; border-radius:10px; }
+ .public-page .main-home .services-card-icon svg { width:22px; }
+ .public-page .main-home .services-story-link { font-size:12px; }
+ .public-page .main-home .selected-work-header h2 { font-size:clamp(29px,7.8vw,40px); }
+ .public-page .main-home .selected-project-copy h3 { font-size:25px; line-height:1.15; }
+ .public-page .main-home .selected-project-description { font-size:14px; line-height:1.7; }
+ .public-page .main-home .why-glow-heading-lead { font-size:clamp(30px,7.8vw,40px); }
+ .public-page .main-home .why-glow-heading-promise { font-size:23px; line-height:1.35; }
+ .public-page .main-home .why-glow-benefit h3 { font-size:23px; }
+ .public-page .main-home .glow-statement-business { font-size:6.1vw; }
+ .public-page .main-home .glow-brand-signature { font-size:9px; letter-spacing:.09em; }
+ .public-page .gab-about :is(.gah-hero,.gaj-section,.gao-section,.gap-section,.gaf-section) { padding-inline:var(--responsive-gutter); }
+ .public-page .gab-about :is(.gaj-section,.gao-section,.gap-section,.gaf-section) { padding-block:48px; }
+ .public-page .gab-about .gah-hero { min-height:0; padding-top:12px; }
+ .public-page .gab-about .gah-content { padding-block:28px 36px; }
+ .public-page .gab-about .gah-eyebrow { font-size:10px; margin-bottom:24px; }
+ .public-page .gab-about .gah-hero h1 { font-size:clamp(28px,8vw,43px); line-height:1.13; letter-spacing:-.04em; }
+ .public-page .gab-about .gah-copy { max-width:35ch; margin-top:24px; }
+ .public-page .gab-about .gah-copy p { font-size:14px; line-height:1.75; margin-bottom:24px; }
+ .public-page .gab-about .gah-footer { padding-block:16px; }
+ .public-page .gab-about .gah-footer a { font-size:11px; min-height:36px; }
+ .public-page .gab-about :is(.gaj-heading h2,.gao-copy h2,.gap-intro h2,.gaf-heading h2) { font-size:clamp(30px,8.2vw,42px); line-height:1.1; letter-spacing:-.035em; }
+ .public-page .gab-about :is(.gaj-heading > p,.gap-description,.gaf-heading > p) { font-size:14px; line-height:1.75; }
+ .public-page .gab-about .gaj-heading { gap:20px; margin-bottom:26px; }
+ .public-page .gab-about .gaj-controls { gap:0 12px; }
+ .public-page .gab-about .gaj-step { padding:14px 10px; }
+ .public-page .gab-about .gaj-step-copy strong { font-size:19px; }
+ .public-page .gab-about .gaj-step-copy small { font-size:8px; letter-spacing:.04em; }
+ .public-page .gab-about .gaj-step-copy > span { font-size:11px; line-height:1.5; }
+ .public-page .gab-about .gaj-stage { padding:18px 14px 22px; }
+ .public-page .gab-about .gaj-preview { min-height:285px; height:285px; padding-block:20px; }
+ .public-page .gab-about .gaj-stage-caption { min-height:145px; padding-top:18px; }
+ .public-page .gab-about .gaj-stage-caption h3 { font-size:20px; line-height:1.3; }
+ .public-page .gab-about .gaj-stage-caption p { font-size:13px; line-height:1.7; }
+ .public-page .gab-about .gaj-social { max-width:240px; }
+ .public-page .gab-about .gaj-ad-creative { min-height:140px; padding:18px; }
+ .public-page .gab-about .gaj-ad-creative > span { font-size:27px; }
+ .public-page .gab-about .gaj-takeaway h3 { font-size:24px; }
+ .public-page .gab-about .gao-story { grid-template-columns:1fr; gap:32px; padding-top:28px; }
+ .public-page .gab-about .gao-origin { display:flex; flex-direction:column; align-items:flex-start; gap:16px; padding-top:0; padding-bottom:24px; border-bottom:1px solid #ffffff24; }
+ .public-page .gab-about .gao-year { flex:none; margin:0 0 0 -.045em; font-size:clamp(112px,34vw,180px); line-height:.95; }
+ .public-page .gab-about .gao-origin > p { max-width:100%; font-size:17px; line-height:1.5; letter-spacing:-.015em; }
+ .public-page .gab-about .gao-body { margin-top:22px; }
+ .public-page .gab-about .gao-body p { font-size:14px; line-height:1.8; }
+ .public-page .gab-about .gao-foundation { gap:12px; margin-top:28px; }
+ .public-page .gab-about .gao-foundation ul { gap:8px 16px; font-size:10px; }
+ .public-page .gab-about .gap-inner { gap:28px; }
+ .public-page .gab-about .gap-description { margin-top:20px; }
+ .public-page .gab-about .gap-rule { padding:22px 10px; gap:12px; }
+ .public-page .gab-about .gap-rule-name h3 { font-size:23px; }
+ .public-page .gab-about .gap-rule-copy > p { font-size:14px; line-height:1.7; }
+ .public-page .gab-about .gaf-grid { border:0; }
+ .public-page .gab-about .gaf-card-slot { border:0!important; }
+ .public-page .gab-about .gaf-card { background:#f4f4f3; border:1px solid #deded8; border-radius:22px; padding:24px; }
+ .public-page .gab-about .gaf-card h3 { font-size:48px; margin:30px 0 20px; }
+ .public-page .gab-about .gaf-card-description { font-size:14px; line-height:1.75; }
+ .public-page :is(.main-home,.gab-about) .main-final-cta h2 { font-size:clamp(30px,8.2vw,44px); line-height:1.12; letter-spacing:-.035em; }
+ .public-page :is(.main-home,.gab-about) .final-cta-content p { max-width:36ch; font-size:14px; line-height:1.75; }
+ .public-page :is(.main-home,.gab-about) .final-cta-actions { margin-top:26px; }
+}
+@media(min-width:640px) {
+ .gaf-grid > .mobile-deck-viewport > .mobile-deck-slide + .mobile-deck-slide > .gaf-card-slot { border-left:1px solid #dcdcd7; }
+}
+@media(min-width:640px) and (max-width:850px) {
+ .gaf-grid > .mobile-deck-viewport > .mobile-deck-slide + .mobile-deck-slide > .gaf-card-slot { border-left:0; border-top:1px solid #dcdcd7; }
+}
+@media(min-width:1920px) {
+ .public-page .main-home .main-hero h1 { font-size:112px; }
+ .public-page .gab-about .gah-hero h1 { font-size:104px; }
+ .public-page .main-home .main-hero-content { max-width:1440px; margin-inline:auto; }
+ .public-page .main-home .main-hero { min-height:min(900px,90svh); }
+ .public-page .gab-about .gah-hero { min-height:min(900px,calc(100svh - 75px)); }
+ .public-page .main-home .glow-statement-content { max-width:1440px; }
+ .public-page .main-home .glow-statement-steroids { font-size:260px; }
+}
+@media(max-height:540px) and (max-width:959px) {
+ .gv-navigation-dialog--adaptive .gv-menu-content { padding-block:16px; }
+ .gv-navigation-dialog--adaptive .gv-mobile-link { min-height:56px; font-size:30px; }
+ .gv-navigation-dialog--adaptive .gv-menu-bottom { padding-top:16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .gv-navigation-dialog--adaptive[open],.gv-navigation-dialog--adaptive .gv-menu-content nav > * { animation:none!important; }
+}
+
+@media(max-width:639px) {
+ .public-page :is(.main-home,.gab-about) :is(.main-hero-actions,.gah-copy,.why-glow-action,.final-cta-actions) .gv-icon-button { --cta-height:44px; height:44px; min-height:44px; padding:0 58px 0 18px; font-size:12px; }
+ .public-page :is(.main-home,.gab-about) :is(.main-hero-actions,.gah-copy,.why-glow-action,.final-cta-actions) .gv-icon-button:is(:hover,:focus-visible) { padding-left:58px; padding-right:18px; }
+}
+
+@media(min-width:640px) and (max-width:959px) {
+ .public-page .gab-about .gah-hero { min-height:min(720px,calc(100svh - 75px)); padding-top:28px; }
+ .public-page .gab-about .gah-copy { max-width:540px; }
+ .public-page .gab-about .gah-content { padding-bottom:40px; }
+}
+
+/* A complete first viewport, with an intentional invitation to continue. */
+.public-page .main-home .main-hero { display:flex; flex-direction:column; min-height:100vh; min-height:100svh; padding-bottom:0; }
+.public-page .main-home .main-hero-content { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding-block:24px 40px; }
+.public-page .main-home .main-hero h1 { width:100%; }
+.main-hero-scroll { position:relative; z-index:1; flex:none; width:100%; max-width:1280px; margin-inline:auto; border-top:1px solid #d9d9d5; padding:20px 0 24px; text-align:center; }
+.main-hero-scroll a { display:inline-flex; align-items:center; gap:24px; min-height:32px; color:#555; font-size:12px; text-decoration:none; }
+.main-hero-scroll svg { transition:transform 250ms ease; }
+.main-hero-scroll a:hover svg { transform:translateY(3px); }
+.main-hero-scroll a:focus-visible { outline:2px solid #333; outline-offset:6px; }
+#main-clients-title { scroll-margin-top:110px; }
+@media(max-width:639px) {
+ .public-page .main-home .main-hero-content { padding-block:16px 32px; }
+ .main-hero-scroll { padding-block:16px; }
+ .main-hero-scroll a { min-height:36px; font-size:11px; }
+}
+@media(prefers-reduced-motion:reduce) { .main-hero-scroll svg { transition:none; } }
+
+/* A lighter phone header, with the same 44px menu target and stable layout slot. */
+@media(max-width:639px) {
+ .gv-header.gv-header--adaptive { height:64px; }
+ .gv-header.gv-header--adaptive.gv-header--hero { margin-bottom:-64px; }
+ .gv-header.gv-header--adaptive .gv-header-inner { height:64px; }
+ .gv-header.gv-header--adaptive[data-scrolled="true"] .gv-header-inner { height:58px; }
+ .gv-navigation-dialog--adaptive .gv-menu-top { min-height:64px; padding-block:10px; }
+}
+
+/* Compact principles on phones without hiding their explanations. */
+@media(max-width:639px) {
+ .public-page .gab-about .gap-section { padding-block:36px; }
+ .public-page .gab-about .gap-inner { gap:24px; }
+ .public-page .gab-about .gap-intro { display:block; }
+ .public-page .gab-about .gap-eyebrow { margin-bottom:16px; }
+ .public-page .gab-about .gap-intro h2 br { display:none; }
+ .public-page .gab-about .gap-intro h2 em::before { content:" "; }
+ .public-page .gab-about .gap-description { margin-top:14px; max-width:38ch; font-size:13px; line-height:1.65; }
+ .public-page .gab-about .gap-rule { grid-template-columns:18px minmax(0,1fr); padding:17px 0; gap:10px; }
+ .public-page .gab-about .gap-rule-name { flex-direction:row; align-items:baseline; gap:8px; }
+ .public-page .gab-about .gap-rule-name > span { display:none; }
+ .public-page .gab-about .gap-rule-name h3 { font-size:20px; line-height:1.25; }
+ .public-page .gab-about .gap-number { padding-top:3px; font-size:10px; }
+ .public-page .gab-about .gap-rule-copy > p { margin-top:7px; font-size:13px; line-height:1.65; }
+}
+
+/* A compact capability constellation around the brand on phones. */
+@media(max-width:599px) {
+ .public-page .main-home .problem-visual { display:block; width:100%; max-width:350px; aspect-ratio:1; padding:0; margin:8px auto 0; }
+ .public-page .main-home .problem-brand { position:absolute; left:50%; top:50%; width:29%; max-width:100px; margin:0; transform:translate(-50%,-50%); }
+ .public-page .main-home .problem-brand-surface > span { font-size:clamp(17px,5vw,20px); }
+ .public-page .main-home .problem-bubble { position:absolute; width:24%!important; max-width:82px; transform:translate(-50%,-50%)!important; }
+ .public-page .main-home .problem-bubble strong { font-size:10px; line-height:1.2; }
+ .public-page .main-home .problem-bubble-surface > svg { width:18px; height:18px; }
+ .public-page .main-home .problem-bubble:nth-of-type(2) { left:50%!important; top:13%!important; }
+ .public-page .main-home .problem-bubble:nth-of-type(3) { left:85%!important; top:31%!important; }
+ .public-page .main-home .problem-bubble:nth-of-type(4) { left:15%!important; top:31%!important; }
+ .public-page .main-home .problem-bubble:nth-of-type(5) { left:85%!important; top:71%!important; }
+ .public-page .main-home .problem-bubble:nth-of-type(6) { left:15%!important; top:71%!important; }
+ .public-page .main-home .problem-bubble:nth-of-type(7) { left:50%!important; top:88%!important; }
+}
+
+/* Match the About introduction to the homepage hero type scale. */
+.public-page .gab-about .gah-hero h1 { font-size:clamp(34px,calc(6px + 7.5vw),98px); font-weight:600; line-height:1.04; letter-spacing:-.064em; color:#111; }
+.public-page .gab-about .gah-copy > p:not(.gah-location) { font-size:clamp(16px,calc(15px + .25vw),20px); font-weight:400; line-height:1.7; letter-spacing:0; }
+@media(max-width:639px) {
+ .public-page .gab-about .gah-hero h1 { font-size:clamp(28px,8.2vw,44px); line-height:1.12; letter-spacing:-.04em; }
+ .public-page .gab-about .gah-copy > p:not(.gah-location) { font-size:14px; line-height:1.75; }
+}
+@media(min-width:1920px) { .public-page .gab-about .gah-hero h1 { font-size:112px; } }

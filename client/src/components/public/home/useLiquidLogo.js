@@ -12,7 +12,7 @@ export default function useLiquidLogo({ svgRef, baseRef, patchRef, patchMoveRef,
     const displacement = displacementRef.current;
     const circle = circleRef.current;
 
-    const hero = svg.closest(".main-hero");
+    const hero = svg.closest(".main-hero, .gah-hero, .gvc-hero");
     const media = matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
     let frame = 0, previous = 0, matrix = null, scale = 1;
     let x = 0, y = 0, targetX = 0, targetY = 0, energy = 0, impulse = 0;

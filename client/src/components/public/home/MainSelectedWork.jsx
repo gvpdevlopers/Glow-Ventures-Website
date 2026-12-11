@@ -1,6 +1,7 @@
 import { ArrowUpRight, FileText } from "lucide-react";
 import { m as motion, useReducedMotion } from "framer-motion";
 import Reveal from "./HomeReveal";
+import MobileDeck from "../MobileDeck";
 import { Link } from "react-router-dom";
 import useSelectedWorkPointer from "./useSelectedWorkPointer";
 import { selectedWorkProjects } from "./selectedWorkProjects";
@@ -27,15 +28,15 @@ function Project({ project }) {
   return <Reveal ref={ref} as="article" className={`selected-project selected-project--${project.id}`} y={16} delay={project.id==="media" ? .08 : 0}>
     <ProjectVisual project={project}/>
     {project.featured && <span className="selected-feature-label"><i/>Project Focus</span>}
-    <div className="selected-project-copy"><p className="selected-project-category">{project.number} — {project.category}</p><h3>{project.title}</h3><p className="selected-project-description">{project.description}</p><p className="selected-project-services">{project.services}</p><p className="selected-project-asset-note">{project.assetNote}</p><ProjectAction project={project}/></div>
+    <div className="selected-project-copy"><p className="selected-project-category">{project.number} — {project.category}</p><h3>{project.title}</h3><p className="selected-project-description">{project.description}</p><p className="selected-project-asset-note">{project.assetNote}</p><ProjectAction project={project}/></div>
   </Reveal>;
 }
 
 export default function MainSelectedWork() {
   return <section className="main-selected-work" id="selected-work" aria-labelledby="selected-work-title"><div className="selected-work-inner">
-    <header className="selected-work-header"><Reveal y={12}><p className="selected-work-eyebrow">SELECTED WORK</p><h2 id="selected-work-title">Work that moves brands <em className="home-heading-highlight">forward.</em></h2></Reveal><Reveal y={10} delay={.07}><p className="selected-work-description">Property campaigns that reach relevant buyers. Websites that make the next step clear. Brand stories shaped for the right audiences. Explore how strategy, creative and technology work together.</p><p className="selected-work-demo-note">Illustrative project approaches across marketing, web development and PR.</p></Reveal></header>
-    <Project project={selectedWorkProjects[0]}/>
-    <div className="selected-work-supporting">{selectedWorkProjects.slice(1).map(project=><Project key={project.id} project={project}/>)}</div>
-    <Reveal className="selected-work-ending" y={8}><p>Have a project in mind? Let’s talk about the work that matters to you.</p><Link to="/contact">Talk about your project <span><ArrowUpRight size={18} aria-hidden="true"/></span></Link><small>Start a conversation with our team.</small></Reveal>
+    <header className="selected-work-header"><Reveal y={12}><p className="selected-work-eyebrow">SELECTED WORK</p><h2 id="selected-work-title">Ideas put <em className="home-heading-highlight">into practice.</em></h2></Reveal><Reveal y={10} delay={.07}><p className="selected-work-description">Explore illustrative approaches to property marketing and PR, alongside a preview of our own website.</p></Reveal></header>
+    <MobileDeck className="selected-work-deck" label="Selected work" desktopLayout={cards => <>{cards[0]}<div className="selected-work-supporting">{cards.slice(1)}</div></>}>
+      {selectedWorkProjects.map(project=><Project key={project.id} project={project}/>)}
+    </MobileDeck>
   </div></section>;
 }

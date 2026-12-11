@@ -1,5 +1,5 @@
 /* Scoped homepage refinement. Selected Work deliberately retains its own styles. */
-.main-home .glow-statement { min-height:0; padding-block:clamp(54px,5vw,76px); }
+.main-home .glow-statement { min-height:0; padding-block:clamp(74px,calc(5vw + 20px),96px); }
 .main-home .glow-statement-content { padding-top:0; }
 .main-home .glow-brand-signature { font-size:12px; }
 .main-home .glow-statement-business em { color:#d0d0d0; }
@@ -20,7 +20,6 @@
 .main-home .why-glow-benefit .why-glow-icon svg * { animation:none; }
 .main-home .why-glow-benefit:hover h3 { color:#111; }
 .main-home .main-how-we-work.main-how-we-work[data-enhanced="true"] { --process-runway:clamp(360px,50svh,560px); }
-.main-home .main-final-cta .final-cta-grid--quiet { background-image:linear-gradient(#11111104 1px,transparent 1px),linear-gradient(90deg,#11111104 1px,transparent 1px); background-size:48px 48px; }
 .main-home :is(.process-chapter-label,.process-rail-label > span,.experience-metric dt,.problem-bubble-hint small) { font-size:12px; }
 @media(max-width:767px) {
  .main-home .main-clients { padding-block:48px; }
@@ -34,7 +33,7 @@
  .main-home .why-glow-heading-promise { font-size:clamp(25px,5vw,32px); line-height:1.3; margin-top:18px; }
  .main-home .why-glow-benefit { padding-block:20px; }
  .main-home .main-why-glow .why-glow-benefit p { margin-top:8px; }
- .main-home .glow-statement { padding-block:44px; }
+ .main-home .glow-statement { padding-block:56px; }
  .main-home .glow-brand-signature { letter-spacing:.1em; font-size:11px; }
  .main-home .final-cta-grid { padding-block:56px; }
 }

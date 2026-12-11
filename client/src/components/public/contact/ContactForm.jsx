@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import CustomSelect from "../../CustomSelect";
 import { useRef, useState } from "react";
 
@@ -23,16 +24,14 @@ const initialForm = {
 };
 
 const serviceOptions = [
-  "Social Media Profile Management",
-  "Social Media Grid Posts",
-  "Festival Stories - Animated Graphics",
-  "Google Business Profile SEO & Reviews",
-  "Visual Content - Reels",
-  "Ads",
+  "Digital Marketing & PR",
+  "SEO & Search Visibility",
+  "Content & Creative",
+  "Web Development & Technology",
   "Other / Not sure yet",
 ];
 
-const ContactForm = () => {
+export default function ContactForm() {
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
@@ -217,6 +216,8 @@ const ContactForm = () => {
 
     if (!validateForm()) {
       setStatus("idle");
+      const firstInvalid = Object.entries(formData).find(([name, value]) => validateField(name, value));
+      if (firstInvalid) event.currentTarget.querySelector(`[id="${firstInvalid[0]}"]`)?.focus();
       return;
     }
 
@@ -388,10 +389,7 @@ const ContactForm = () => {
   };
 
   const hasValidationErrors =
-    Object.keys(errors).length > 0 &&
-    Object.keys(touched).some(
-      (field) => touched[field],
-    );
+    Object.entries(errors).some(([field, error]) => touched[field] && Boolean(error));
 
   /* ==========================================================
       RENDER
@@ -414,7 +412,7 @@ const ContactForm = () => {
           {/* ==================================================
               HEADER
           =================================================== */}
-          <div id="contact-form">
+          <div>
             <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500 sm:text-xs">
               <Send
                 size={13}
@@ -425,7 +423,7 @@ const ContactForm = () => {
               <span>Send an enquiry</span>
             </div>
 
-            <h3
+            <h2
               className="
                 mt-5
                 text-3xl
@@ -435,8 +433,8 @@ const ContactForm = () => {
                 sm:text-3xl
               "
             >
-              Tell us what you're building.
-            </h3>
+              Tell us what you have in mind.
+            </h2>
 
             <p
               className="
@@ -537,7 +535,7 @@ const ContactForm = () => {
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="mt-7"
+              className="gvc-enquiry-form mt-7"
             >
               {/* =================================================
                   BASIC DETAILS
@@ -895,7 +893,7 @@ const ContactForm = () => {
                 "
               >
                 By submitting this form, you agree to be
-                contacted regarding your enquiry.
+                contacted regarding your enquiry. Read our <Link to="/privacy-policy">Privacy Policy</Link>.
               </p>
             </form>
           )}
@@ -903,6 +901,4 @@ const ContactForm = () => {
       </div>
     </Reveal>
   );
-};
-
-export default ContactForm;
+}

@@ -5,6 +5,7 @@ import { m as motion, useReducedMotion, useScroll, useSpring, useTransform } fro
 import { homeCapabilities } from "./homeCapabilities";
 import { HOME_MOTION } from "./homeMotion";
 import Reveal from "./HomeReveal";
+import MobileDeck from "../MobileDeck";
 import useHomeMotion from "./useHomeMotion";
 import "../../../styles/main-services.css";
 
@@ -58,7 +59,7 @@ export default function MainServices() {
   useLayoutEffect(() => {
     const root = deck.current;
     if (!root) return;
-    const cards = [...root.children];
+    const cards = [...root.querySelectorAll(".service-deck-position")];
     // Measure the grid's untransformed boxes so zoom and wrapping never alter
     // the intended centre of the deck. No React renders during scrolling.
     const measure = () => cards.forEach((card, index) => {
@@ -82,9 +83,9 @@ export default function MainServices() {
           <Reveal duration={HOME_MOTION.reveal} delay={.06} y={12}><h2 id="main-services-title">Everything that moves <span className="home-heading-highlight">your brand forward.</span></h2></Reveal>
           <Reveal duration={HOME_MOTION.reveal} delay={.12} y={12}><p className="services-story-summary">Featured capabilities across marketing, PR, search, content, creative and web development. Explore our services for the full offering.</p></Reveal>
         </header>
-        <div className="services-deck" ref={deck}>
+        <MobileDeck className="services-deck" ref={deck} label="Featured services">
           {disciplines.map((item, index) => <ServiceCard key={item.category} item={item} index={index} progress={progress} reduce={reduce} compact={compact}/>)}
-        </div>
+        </MobileDeck>
       </div>
     </div>
   </section>;

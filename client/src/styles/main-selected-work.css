@@ -126,3 +126,42 @@
  .selected-project:hover .selected-editorial-sheet { transform:rotate(-12deg); }
  .selected-project:hover .selected-project-action svg { transform:none; }
 }
+
+/* Keep the desktop feature/supporting composition; one compact stack on phones. */
+.selected-work-deck { display:contents; }
+@media(max-width:639px) {
+ .public-page .main-home .selected-work-deck { grid-column:1/-1; }
+ .public-page .main-home .selected-work-deck .selected-project { display:flex; flex-direction:column; min-height:0; width:100%; height:100%; border-radius:22px; }
+ .public-page .main-home .selected-work-deck .selected-project-image { position:relative; inset:auto; flex:none; height:170px; min-height:170px; max-height:170px; padding:0; }
+ .public-page .main-home .selected-work-deck .selected-project--property .selected-project-image img { object-position:70% 45%; }
+ .public-page .main-home .selected-work-deck .selected-project--property::after { height:170px; bottom:auto; background:linear-gradient(0deg,#23282780,transparent 70%); }
+ .public-page .main-home .selected-work-deck .selected-feature-label { top:14px; left:16px; font-size:10px; }
+ .public-page .main-home .selected-work-deck .selected-project-copy { display:flex; flex:1; flex-direction:column; width:100%; padding:20px; }
+ .public-page .main-home .selected-work-deck .selected-project-category { font-size:9px; margin-bottom:10px; }
+ .public-page .main-home .selected-work-deck .selected-project-copy h3 { font-size:24px; line-height:1.18; }
+ .public-page .main-home .selected-work-deck .selected-project-description { font-size:13px; line-height:1.7; margin:12px 0 16px; }
+ .public-page .main-home .selected-work-deck .selected-project-services { font-size:10px; line-height:1.7; margin-top:auto; }
+ .public-page .main-home .selected-work-deck .selected-project-asset-note { font-size:10px; }
+ .public-page .main-home .selected-work-deck .selected-project-action { font-size:12px; min-height:54px; }
+ .public-page .main-home .selected-work-deck .selected-project-action > span { width:34px; height:34px; }
+ .public-page .main-home .selected-work-deck .selected-project-image--website { padding:18px 24px 0; }
+ .public-page .main-home .selected-work-deck .selected-project-image--website img { width:100%; height:170px; max-width:100%; object-position:50% 0; transform:rotate(-4deg); }
+ .public-page .main-home .selected-work-deck .selected-media-placeholder { min-height:170px; max-height:170px; padding:16px 18%; }
+ .public-page .main-home .selected-work-deck .selected-editorial-sheet { min-height:230px; padding:18px; }
+ .public-page .main-home .selected-work-deck .selected-editorial-sheet > strong { font-size:23px; }
+}
+
+/* Short project previews; detailed stories belong on dedicated project pages. */
+@media(max-width:639px) {
+ .public-page .main-home .selected-work-deck .selected-project-image { height:140px; min-height:140px; max-height:140px; }
+ .public-page .main-home .selected-work-deck .selected-project--property::after { height:140px; }
+ .public-page .main-home .selected-work-deck .selected-project-copy { padding:16px; }
+ .public-page .main-home .selected-work-deck .selected-project-category { margin-bottom:8px; }
+ .public-page .main-home .selected-work-deck .selected-project-copy h3 { font-size:22px; line-height:1.2; }
+ .public-page .main-home .selected-work-deck .selected-project-description { margin:10px 0 12px; line-height:1.6; }
+ .public-page .main-home .selected-work-deck .selected-project-asset-note { margin:0 0 8px; padding-top:10px; border-top:1px solid #00000018; }
+ .public-page .main-home .selected-work-deck .selected-project--property .selected-project-asset-note { border-color:#ffffff30; }
+ .public-page .main-home .selected-work-deck .selected-project-action { margin-top:auto; min-height:44px; padding-block:0; }
+ .public-page .main-home .selected-work-deck .selected-media-placeholder { min-height:140px; max-height:140px; }
+ .public-page .main-home .selected-work-deck .selected-project-image--website img { height:140px; }
+}

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import HeroPreloader from "./HeroPreloader";
 import { HOME_MOTION } from "./homeMotion";
 import { Link } from "react-router-dom";
+import { ArrowDown } from "lucide-react";
 import { m as motion } from "framer-motion";
 import { ButtonWithIcon } from "../../ui/button-witn-icon";
 import InfinityLogo from "./InfinityLogo";
@@ -22,13 +23,14 @@ export default function MainHero() {
     <InfinityLogo />
     <div className="main-hero-content">
       <motion.p className="main-hero-eyebrow" {...reveal(.02)}>SINCE 2017</motion.p>
-      <h1 id="main-hero-title"><motion.span {...reveal(.08, 14)}>We make brands</motion.span>{" "}<motion.em {...reveal(.15, 14)}>impossible to overlook.</motion.em></h1>
+      <h1 id="main-hero-title"><motion.span {...reveal(.08, 14)}>Good ideas.</motion.span>{" "}<motion.em {...reveal(.15, 14)}>Made to move.</motion.em></h1>
       {/* Reveal the supporting copy after the headline as the introduction resolves. */}
-      <motion.p className="main-hero-description" {...reveal(.22, 10)}>We’re a full-service digital marketing agency covering advertising, PR, SEO, content, creative and web development.</motion.p>
+      <motion.p className="main-hero-description" {...reveal(.22, 10)}>Strategy, campaigns and digital experiences that take your business from first impression to next step.</motion.p>
       <motion.div className="main-hero-actions" {...reveal(.34)}>
         <ButtonWithIcon asChild><Link to="/contact">Request a free consultation</Link></ButtonWithIcon>
         <ButtonWithIcon asChild className="gv-icon-button--secondary main-hero-secondary"><Link to="/services">Explore what we do</Link></ButtonWithIcon>
       </motion.div>
     </div>
+    <motion.div className="main-hero-scroll" {...reveal(.4, 6)}><a href="#main-clients-title"><span>Discover Glow Ventures</span><ArrowDown size={16} aria-hidden="true" /></a></motion.div>
   </section>;
 }

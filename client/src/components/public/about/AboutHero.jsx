@@ -1,8 +1,8 @@
+import InfinityLogo from "../home/InfinityLogo";
 import { Link } from "react-router-dom";
 import { m as motion, useReducedMotion } from "framer-motion";
 import { ArrowDown } from "lucide-react";
 import { ButtonWithIcon } from "../../ui/button-witn-icon";
-import { infinityPaths, infinityViewBox } from "../../../assets/glow-infinity-paths";
 import "../../../styles/about-intro-hero.css";
 
 export default function AboutHero() {
@@ -13,19 +13,18 @@ export default function AboutHero() {
     transition: { duration: reduced ? 0 : .65, delay: reduced ? 0 : delay, ease: [.22, 1, .36, 1] },
   });
   return <section className="gah-hero" aria-labelledby="gab-title">
+    <motion.div className="gah-watermark" aria-hidden="true" initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 1.1, ease: [.22, 1, .36, 1] }}><InfinityLogo /></motion.div>
     <div className="gah-inner">
-      <motion.div className="gah-meta" {...entrance(0)}><p>About Glow Ventures</p><span>Independent thinking. Connected delivery.</span></motion.div>
-      <div className="gah-title-layout">
-        <h1 id="gab-title"><motion.span {...entrance(.06)}>Different disciplines.</motion.span><motion.em {...entrance(.14)}>One shared direction.</motion.em></h1>
-        <motion.div className="gah-brand-note" {...entrance(.22)} aria-label="Glow Ventures, since 2017">
-          <svg viewBox={infinityViewBox} aria-hidden="true"><path d={infinityPaths.join(" ")} fillRule="evenodd" /></svg><span>Since 2017</span>
+      <div className="gah-content">
+        <motion.p className="gah-eyebrow" {...entrance(0)}>About Glow Ventures</motion.p>
+        <h1 id="gab-title"><motion.span {...entrance(.06)}>Different minds.</motion.span><motion.em {...entrance(.14)}>Shared ambition.</motion.em></h1>
+        <motion.div className="gah-copy" {...entrance(.22)}>
+          <p>A team of marketers, creatives and developers who ask good questions, challenge assumptions and care about the work they put into the world.</p>
+          <p className="gah-location">Palanpur, Gujarat · Since 2017</p>
+          <ButtonWithIcon asChild><Link to="/contact">Let's talk</Link></ButtonWithIcon>
         </motion.div>
       </div>
-      <motion.div className="gah-detail" {...entrance(.25)}>
-        <p className="gah-belief">One team, from the first idea<br className="gah-desktop-break" /> to the final experience.</p>
-        <div className="gah-copy"><p>We’re Glow Ventures, a full-service digital marketing agency bringing advertising, PR, SEO, content, creative and web development together. We work from a shared brief, so every part of your brand moves towards the same goals.</p><ButtonWithIcon asChild><Link to="/contact">Request a free consultation</Link></ButtonWithIcon></div>
-      </motion.div>
-      <motion.div className="gah-footer" {...entrance(.34)}><a href="#gab-journey-title"><span>Get to know our approach</span><ArrowDown size={16} aria-hidden="true" /></a><p>Strategy <span aria-hidden="true">/</span> Creativity <span aria-hidden="true">/</span> Technology</p></motion.div>
+      <motion.div className="gah-footer" {...entrance(.3)}><a href="#gab-founder-title"><span>Discover our approach</span><ArrowDown size={16} aria-hidden="true" /></a></motion.div>
     </div>
   </section>;
 }

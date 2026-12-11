@@ -1,8 +1,7 @@
 import { HOME_MOTION } from "./homeMotion";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import Reveal from "./HomeReveal";
-import { Pause, Play } from "lucide-react";
 import useClientOrbit from "./useClientOrbit";
 import "../../../styles/main-clients.css";
 
@@ -17,11 +16,10 @@ const clients = groups.flat();
 
 export default function MainClients() {
   const ref = useRef(null);
-  const [logoMotionPaused, setLogoMotionPaused] = useState(false);
   const reduce = useReducedMotion();
   const sceneRef = useRef(null);
-  useClientOrbit(ref, sceneRef, logoMotionPaused);
-  return <section ref={ref} className="main-clients" data-logo-motion={logoMotionPaused ? "paused" : "running"} aria-labelledby="main-clients-title">
+  useClientOrbit(ref, sceneRef);
+  return <section ref={ref} className="main-clients" aria-labelledby="main-clients-title">
     <header>
       <Reveal delay={HOME_MOTION.stagger} y={14}><h2 id="main-clients-title">Brands we’ve <em>worked with</em></h2></Reveal>
     </header>
@@ -48,15 +46,7 @@ export default function MainClients() {
           </div>)}
         </div>
       </div>
-      <button
-        type="button"
-        className="client-motion-toggle"
-        aria-pressed={logoMotionPaused}
-        onClick={() => setLogoMotionPaused(current => !current)}
-      >
-        {logoMotionPaused ? <Play size={15} aria-hidden="true"/> : <Pause size={15} aria-hidden="true"/>}
-        {logoMotionPaused ? "Play logo motion" : "Pause logo motion"}
-      </button>
+
     </Reveal>
   </section>;
 }

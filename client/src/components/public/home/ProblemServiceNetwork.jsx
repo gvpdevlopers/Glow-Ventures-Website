@@ -11,7 +11,7 @@ const silhouettes = [
   ["53% 47% 42% 58% / 59% 54% 46% 41%", -9, 1.02, 1.01],
 ];
 // Static/reduced-motion arrangement, followed by each capability's fragmented origin.
-const positions = [[210,100,64,160,90],[475,160,62,495,115],[85,285,62,75,245],[515,365,58,515,425],[150,470,60,110,520],[390,535,64,450,530]];
+const positions = [[300,80,58,105,80],[482,185,58,495,110],[118,185,58,75,300],[482,395,58,520,365],[118,395,58,125,550],[300,500,58,465,555]];
 
 export default function ProblemServiceNetwork({ services }) {
   const ref = useRef(null);

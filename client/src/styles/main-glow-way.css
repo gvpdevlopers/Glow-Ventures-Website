@@ -93,3 +93,10 @@
 @media(prefers-reduced-motion:reduce) {
  .main-home .glow-statement .glow-energy,.glow-statement .glow-brand-signature { transition:none; }
 }
+
+/* Match About's 2017 entry: an outline filled from the baseline upward. */
+.glow-metal-entry { position:relative; }
+.glow-metal-fill { position:absolute; inset:0; display:block; }
+.glow-statement .glow-metal-type.glow-metal-outline { background:none; color:transparent; -webkit-text-fill-color:transparent; -webkit-text-stroke:1px #ffffff38; }
+@media(prefers-reduced-motion:reduce) { .glow-metal-fill { clip-path:none!important; }.glow-metal-outline { visibility:hidden; } }
+@media(forced-colors:active) { .glow-metal-fill { clip-path:none!important; }.glow-metal-outline { visibility:hidden; } }

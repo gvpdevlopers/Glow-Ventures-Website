@@ -130,7 +130,7 @@ const PublicHeader = () => {
     }
     const animation = dialog.animate(
       [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-8px)" }],
-      { duration: 150, easing: "ease-in", fill: "forwards" },
+      { duration: 220, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" },
     );
     exitAnimation.current = animation;
     animation.finished.then(() => {
@@ -183,7 +183,7 @@ const PublicHeader = () => {
         <p id="gv-menu-title" className="gv-menu-eyebrow">Explore Glow Ventures</p>
         <nav aria-label="Mobile navigation">
           {navItems.map((item, index) => item.path === "/services" ? (
-            <ServiceNavigation homeOne={pathname === "/" || pathname.replace(/\/$/, "") === "/services"} key={item.path} mobile onNavigate={closeMenu} active={currentPath === "/services"} />
+            <ServiceNavigation homeOne key={item.path} mobile onNavigate={closeMenu} active={currentPath === "/services"} />
           ) : (
             <NavLink key={item.path} to={item.path} end={item.path === "/"} onClick={closeMenu} className="gv-mobile-link">
               <span className="gv-menu-number" aria-hidden="true">0{index + 1}</span>
@@ -208,7 +208,7 @@ const PublicHeader = () => {
           </Link>
           <nav className="gv-header-nav" aria-label="Primary navigation">
             {navItems.map((item) => item.path === "/services" ? (
-              <ServiceNavigation homeOne={pathname === "/" || pathname.replace(/\/$/, "") === "/services"} key={item.path} active={currentPath === "/services"} />
+              <ServiceNavigation homeOne key={item.path} active={currentPath === "/services"} />
             ) : (
               <NavLink key={item.path} to={item.path} end={item.path === "/"} className="gv-header-link">
                 {({ isActive }) => <>

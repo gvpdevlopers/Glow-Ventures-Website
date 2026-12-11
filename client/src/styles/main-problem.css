@@ -94,3 +94,17 @@
 .problem-bubble-hint small { display:block; font-size:10px; color:#777; line-height:1.5; }
 @media(max-width:599px) { .problem-bubble-hint { display:block; position:relative; bottom:auto; grid-column:1/-1; padding-top:8px; } .problem-bubble-hint small { display:none; } .problem-story-caption { margin:0; font-size:11px; } }
 @media(prefers-reduced-motion:reduce) { .problem-bubble-hint { display:block; } .problem-bubble-hint small { display:none; } }
+
+/* Leave room for italic overhang at each wrapped gradient fragment. */
+.public-page .main-home .main-problem h2 em { padding-inline:.08em; margin-inline:-.08em; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+
+/* The desktop scroll story moves scattered disciplines into a balanced system. */
+@media(min-width:600px) {
+ .public-page .main-home .problem-visual { aspect-ratio:600/660; }
+ .public-page .main-home .problem-brand { top:43.939%; }
+ .public-page .main-home .problem-bubble-surface { rotate:calc(var(--shape-turn,0deg) * (1 - var(--problem-coordination,1))); }
+ .public-page .main-home .problem-brand-surface { box-shadow:inset 1px 2px 3px #ffffffb0,inset -2px -3px 5px #ffffff40,6px 20px 26px -15px #0007; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .public-page .main-home .problem-bubble-surface { rotate:0deg; }
+}

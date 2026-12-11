@@ -3,8 +3,16 @@ import { createPortal } from "react-dom";
 import { infinityPaths, infinityViewBox } from "../../../assets/glow-infinity-paths";
 import "../../../styles/hero-preloader.css";
 
+const INTRO_SESSION_KEY = "glow-intro-completed";
+let introCompleted = false;
+function hasSeenIntro() {
+  if (introCompleted) return true;
+  try { return sessionStorage.getItem(INTRO_SESSION_KEY) === "true"; }
+  catch { return false; }
+}
+
 export default function HeroPreloader({ onReady }) {
-  const [visible, setVisible] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches && !window.location.hash && window.scrollY < 40);
+  const [visible, setVisible] = useState(() => !hasSeenIntro() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && !window.location.hash && window.scrollY < 40);
   const rootRef = useRef(null);
   const id = useId().replaceAll(":", "");
 
@@ -44,6 +52,8 @@ export default function HeroPreloader({ onReady }) {
     const finish = () => {
       if (finished) return;
       finished = true;
+      introCompleted = true;
+      try { sessionStorage.setItem(INTRO_SESSION_KEY, "true"); } catch { /* Storage can be unavailable in private or restricted contexts. */ }
       mark.style.visibility = "hidden";
       if (targetMark) targetMark.style.visibility = previousMarkVisibility;
       onReady();

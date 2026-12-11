@@ -1,0 +1,22 @@
+.mobile-deck-viewport,.mobile-deck-slide { display:contents; }
+.mobile-deck-controls { display:none; }
+@media(max-width:639px) {
+ .mobile-deck[data-mobile-deck="true"] { display:block!important; padding-block:0!important; }
+ .mobile-deck[data-mobile-deck="true"] .mobile-deck-viewport { display:grid; position:relative; isolation:isolate; touch-action:pan-y; margin:0 8px 26px; }
+ .mobile-deck[data-mobile-deck="true"] .mobile-deck-slide { display:flex; grid-area:1/1; min-width:0; border-radius:22px; background:#f0f0ed; border:1px solid #deded8; transform-origin:50% 100%; transform:translateY(calc(var(--deck-rank)*9px)) scale(calc(1 - var(--deck-rank)*.035)); z-index:calc(10 - var(--deck-rank)); transition:transform 420ms cubic-bezier(.22,1,.36,1),opacity 300ms ease; }
+ .mobile-deck[data-mobile-deck="true"] .mobile-deck-slide[data-active="false"] { pointer-events:none; }
+ .mobile-deck[data-mobile-deck="true"] .mobile-deck-slide[data-active="false"] > * { visibility:hidden; }
+ .mobile-deck[data-mobile-deck="true"] .mobile-deck-slide[data-active="true"] { background:transparent; border-color:transparent; }
+ .mobile-deck[data-mobile-deck="true"] .mobile-deck-slide > * { width:100%; min-width:0; }
+ .mobile-deck-controls { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+ .mobile-deck-count { color:#292929; font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+ .mobile-deck-count > span { color:#888; }
+ .mobile-deck-dots,.mobile-deck-arrows { display:flex; align-items:center; gap:0; }
+ .mobile-deck-controls button { display:grid; place-items:center; width:44px; height:44px; padding:0; background:transparent; color:#333; border:0; cursor:pointer; border-radius:50%; }
+ .mobile-deck-dots button { width:24px; }
+ .mobile-deck-dots i { width:5px; height:5px; border-radius:50%; background:#c7c7c1; transition:background-color 200ms ease; }
+ .mobile-deck-dots [aria-current="true"] i { background:#222; }
+ .mobile-deck-controls button:focus-visible { outline:2px solid #222; outline-offset:0; }
+ .mobile-deck-controls button:hover { background:#00000006; }
+}
+@media(prefers-reduced-motion:reduce) { .mobile-deck-slide,.mobile-deck-dots i { transition:none!important; } }

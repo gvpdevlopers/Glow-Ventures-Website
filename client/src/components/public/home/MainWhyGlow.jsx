@@ -6,7 +6,7 @@ import "../../../styles/main-why-glow.css";
 
 const benefits = [
   ["Everything connected", "Fewer handoffs. Clearer communication. Marketing, content, search and development working towards the same priorities.", Network],
-  ["Strategy before execution", "Clear priorities and measurable objectives before the work begins.", Compass],
+  ["Focused decisions", "Recommendations shaped around your priorities, so time and budget go towards the work that matters.", Compass],
   ["Clear accountability", "One team takes responsibility for the work, from brief to delivery.", ShieldCheck],
   ["Built for growth", "Support that adapts as your priorities and opportunities change.", TrendingUp],
 ];

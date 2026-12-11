@@ -18,7 +18,8 @@ export default function useProblemBubbles(ref) {
     const measure=()=>{
       const box=root.getBoundingClientRect();
       entryTarget=Math.min(clamp((innerHeight*.94-box.top)/(innerHeight*.52)),clamp(box.bottom/(innerHeight*.3)));
-      settleTarget=drag?settle:smooth(clamp((innerHeight*.55-box.top)/Math.min(innerHeight*.65,box.height*.8)));
+      // Keep the fragmented state visible on entry; align only as the scene approaches the centre.
+      settleTarget=drag?settle:smooth(clamp((innerHeight*.72-box.top)/Math.min(innerHeight*.48,box.height*.65)));
       dirty=false;
     };
     const schedule=()=>{if(!frame&&visible&&!document.hidden&&!staticScene())frame=requestAnimationFrame(draw);};
@@ -34,8 +35,9 @@ export default function useProblemBubbles(ref) {
       root.style.setProperty("--liquid-light-x",`${lightX.toFixed(3)}px`);root.style.setProperty("--liquid-light-y",`${lightY.toFixed(3)}px`);
       if(Math.abs(lx-lightX)+Math.abs(ly-lightY)>.02)moving=true;
       root.style.setProperty("--problem-coordination",settle.toFixed(4));
+      root.dataset.coordinated=String(settle>.9);
       const anchor=smooth(clamp(entry/.36));
-      brand.style.opacity=String(anchor);brand.style.scale=String(.96+.04*anchor);
+      brand.style.opacity=String(anchor);brand.style.scale=String((.90+.10*settle)*anchor);
       const points=nodes.map(n=>{
         const phase=smooth(clamp((entry-.1-n.i*.035)/.57));
         let tx=0,ty=0;
