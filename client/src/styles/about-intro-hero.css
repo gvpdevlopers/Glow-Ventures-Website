@@ -60,3 +60,12 @@
 @media(max-width:639px) {
  .public-page .gab-about .gah-content { padding-block:22px 28px; }
 }
+
+/* Match the contained watermark dimensions used by the Contact hero. */
+.gah-watermark { width:min(88vw,1160px); height:calc(100% - 48px); left:50%; top:50%; right:auto; bottom:auto; }
+@media(max-width:767px) { .gah-watermark { width:94%; height:calc(100% - 40px); left:50%; top:50%; } }
+
+/* Use identical intrinsic logo dimensions across About and Contact. */
+.gah-watermark { width:min(88vw,860px); height:auto; aspect-ratio:1901/1061; left:50%; top:50%; }
+.gah-watermark > .main-hero-mark { width:100%; height:100%; }
+@media(max-width:767px) { .gah-watermark { width:94%; height:auto; } }

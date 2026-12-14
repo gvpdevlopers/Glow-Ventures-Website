@@ -1,29 +1,15 @@
-import { Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
+import BrandIntroHero from "../BrandIntroHero";
+import { ButtonWithIcon } from "../../ui/button-witn-icon";
 
-import PublicHero from "../PublicHero";
-import PublicButton from "../PublicButton";
-
-const ServicesHero = () => {
-  return (
-    <PublicHero
-      eyebrow="Our Services"
-      eyebrowIcon={Sparkles}
-      title="Ideas deserve"
-      highlight="forward motion."
-      description="Explore our published services and discuss how digital marketing, PR, search, content, creative and web development can support your business."
-      actions={
-        <>
-          <PublicButton to="/login" variant="primary">
-            Start an Order
-          </PublicButton>
-
-          <PublicButton to="/contact" variant="secondary">
-            Talk to Us
-          </PublicButton>
-        </>
-      }
-    />
-  );
-};
-
-export default ServicesHero;
+export default function ServicesHero() {
+  return <BrandIntroHero
+    id="services-hero-title"
+    className="gvs-hero"
+    eyebrow="Our services"
+    title="The right expertise."
+    highlight="For your next move."
+    description="Explore marketing, PR, search, content and digital services shaped around what your business needs next."
+    actions={<ButtonWithIcon asChild><Link to="/contact">Request a free consultation</Link></ButtonWithIcon>}
+  />;
+}

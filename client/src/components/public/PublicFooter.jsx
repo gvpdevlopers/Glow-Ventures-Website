@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUp, ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import AccountLink from "./AccountLink";
 import useFooterReveal from "./useFooterReveal";
 import HomeReveal from "./home/HomeReveal";
 import { HOME_MOTION } from "./home/homeMotion";
-import { ButtonWithIcon } from "../ui/button-witn-icon";
 import { infinityPaths, infinityViewBox } from "../../assets/glow-infinity-paths";
 import { footerNavigation, footerSocialLinks } from "./footer-content";
 import "../../styles/public-footer.css";
@@ -45,7 +44,6 @@ export default function PublicFooter({ revealEnabled = false }) {
     });
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
   }, [pathname, hash]);
-  const backToTop = () => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
 
   // Native focus scrolling cannot see an opaque sibling covering a sticky footer.
   // Bring only an obscured keyboard destination into the normal reading area.
@@ -77,11 +75,10 @@ export default function PublicFooter({ revealEnabled = false }) {
         </HomeReveal>
         {navigation.map(({ title, links }, index) => <HomeReveal {...reveal} as="nav" delay={(index + 1) * HOME_MOTION.stagger} className={`gv-footer-nav gv-footer-nav-${title.toLowerCase()}`} key={title} aria-label={`Footer ${title}`}>
           <h2 className="gv-footer-label">{title}</h2>
-          <ul>{links.map(([label, to]) => <li key={label}>{to ? <Link to={to} onClick={to === "#" ? event => event.preventDefault() : undefined}>{label}</Link> : <span aria-disabled="true" title="Page not yet available">{label}</span>}</li>)}</ul>
+          <ul>{links.map(([label, to]) => <li key={label}>{to ? <Link to={to} onClick={to === "#" ? event => event.preventDefault() : undefined}>{label}</Link> : <span aria-disabled="true" title="Page not yet available">{label}</span>}</li>)}{title === "Company" && <li><AccountLink to="/login">Login <ArrowUpRight size={12} aria-hidden="true"/></AccountLink></li>}</ul>
         </HomeReveal>)}
         <HomeReveal {...reveal} delay={.24} className="gv-footer-contact">
           <h2 className="gv-footer-label">Get in touch</h2>
-          <ButtonWithIcon asChild><Link to="/contact">Free consultation</Link></ButtonWithIcon>
           <address>
             <a href="mailto:team@glowventures.org"><Mail size={17} aria-hidden="true"/><span>team@glowventures.org</span></a>
             <span className="gv-footer-location"><MapPin size={17} aria-hidden="true"/><span>Palanpur, Gujarat, India</span></span>
@@ -89,10 +86,7 @@ export default function PublicFooter({ revealEnabled = false }) {
           </address>
         </HomeReveal>
       </div>
-      <HomeReveal {...reveal} y={8} className="gv-footer-utilities">
-        <div className="gv-footer-utility-links"><AccountLink to="/login">Login<ArrowUpRight size={12} aria-hidden="true"/></AccountLink><Link to="/refund-cancellation">Refund &amp; cancellation</Link><button type="button" onClick={backToTop}>Back to top<ArrowUp size={13} aria-hidden="true"/></button></div>
-      </HomeReveal>
-      <HomeReveal {...reveal} y={8} className="gv-footer-bottom"><p>&copy; {new Date().getFullYear()} Glow Ventures. All rights reserved.</p><nav aria-label="Footer legal"><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms-conditions">Terms &amp; Conditions</Link><Link to="/privacy-policy#cookies">Cookie Policy</Link></nav></HomeReveal>
+      <HomeReveal {...reveal} y={8} className="gv-footer-bottom"><p>&copy; {new Date().getFullYear()} Glow Ventures. All rights reserved.</p><nav aria-label="Footer legal"><Link to="/refund-cancellation">Refund &amp; cancellation</Link><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms-conditions">Terms &amp; Conditions</Link><Link to="/privacy-policy#cookies">Cookie Policy</Link></nav></HomeReveal>
     </div>
   </footer>;
 }

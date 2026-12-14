@@ -390,3 +390,11 @@
 .gv-navigation-dialog--adaptive .gv-services-icon { width:20px; height:24px; background:transparent; }
 @media(hover:none) { .gv-header--adaptive .gv-services-card > svg { opacity:.6; transform:none; } }
 @media(prefers-reduced-motion:reduce) { .gv-services-card,.gv-services-card > svg { transition:none!important; } }
+
+/* Softer navigation feedback without delaying clicks or focus. */
+@media(prefers-reduced-motion:no-preference) {
+ .gv-header--adaptive .gv-header-link { transition:color 380ms ease,background-color 380ms ease; }
+ .gv-header--adaptive .gv-services-trigger > svg { transition:transform 380ms cubic-bezier(.4,0,.2,1); }
+ .gv-header--adaptive .gv-services-card { transition:background-color 380ms ease,color 380ms ease; }
+ .gv-header--adaptive .gv-services-card > svg { transition:opacity 320ms ease,transform 380ms cubic-bezier(.4,0,.2,1); }
+}

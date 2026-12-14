@@ -1,41 +1,17 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 
 import ScrollToTop from "./components/ScrollToTop";
 
 // Authentication
-import Login from "./pages/Login";
 
 // Public Layout
 import PublicLayout from "./layouts/PublicLayout";
-import MainHome from "./pages/MainHome";
-import Services from "./pages/Services";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import PrivacyPolicy from "./pages/legal/PrivacyPolicy";
-import TermsConditions from "./pages/legal/TermsConditions";
-import RefundCancellation from "./pages/legal/RefundCancellation";
 
 // Client Pages
-import Dashboard from "./pages/Dashboard";
-import NewOrder from "./pages/NewOrder";
-import OrderHistory from "./pages/OrderHistory";
-import OrderDetails from "./pages/OrderDetails";
 
 // Admin Pages
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminOrders from "./pages/admin/AdminOrders";
-import AdminOrderDetails from "./pages/admin/AdminOrderDetails";
-import AdminUsers from "./pages/admin/AdminUsers";
-import AdminUserDetails from "./pages/admin/AdminUserDetails";
-import AdminCreateUser from "./pages/admin/AdminCreateUser";
-import CodManagement from "./pages/admin/CodManagement";
-import AdminServices from "./pages/admin/AdminServices";
-import AdminCreateService from "./pages/admin/AdminCreateService";
-import AdminEditService from "./pages/admin/AdminEditService";
-import AdminContactSubmissions from "./pages/admin/AdminContactSubmissions";
-import AdminCoupons from "./pages/admin/AdminCoupons";
-import AdminPackages from "./pages/admin/AdminPackages";
 import NetworkStatus from "./components/NetworkStatus";
 import OnlineOnlyRoute from "./components/OnlineOnlyRoute";
 
@@ -45,9 +21,37 @@ import AdminRoute from "./components/AdminRoute";
 import OrderStaffRoute from "./components/OrderStaffRoute";
 
 // Layouts
-import DashboardLayout from "./layouts/DashboardLayout";
-import AdminLayout from "./layouts/AdminLayout";
-import EmployeeDashboard from "./pages/EmployeeDashboard";
+
+
+const Login = lazy(() => import("./pages/Login"));
+const MainHome = lazy(() => import("./pages/MainHome"));
+const Services = lazy(() => import("./pages/Services"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
+const TermsConditions = lazy(() => import("./pages/legal/TermsConditions"));
+const RefundCancellation = lazy(() => import("./pages/legal/RefundCancellation"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const NewOrder = lazy(() => import("./pages/NewOrder"));
+const OrderHistory = lazy(() => import("./pages/OrderHistory"));
+const OrderDetails = lazy(() => import("./pages/OrderDetails"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminOrderDetails = lazy(() => import("./pages/admin/AdminOrderDetails"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminUserDetails = lazy(() => import("./pages/admin/AdminUserDetails"));
+const AdminCreateUser = lazy(() => import("./pages/admin/AdminCreateUser"));
+const CodManagement = lazy(() => import("./pages/admin/CodManagement"));
+const AdminServices = lazy(() => import("./pages/admin/AdminServices"));
+const AdminCreateService = lazy(() => import("./pages/admin/AdminCreateService"));
+const AdminEditService = lazy(() => import("./pages/admin/AdminEditService"));
+const AdminContactSubmissions = lazy(() => import("./pages/admin/AdminContactSubmissions"));
+const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons"));
+const AdminPackages = lazy(() => import("./pages/admin/AdminPackages"));
+const DashboardLayout = lazy(() => import("./layouts/DashboardLayout"));
+const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
+const EmployeeDashboard = lazy(() => import("./pages/EmployeeDashboard"));
+const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 
 const App = () => {
   return (
@@ -56,6 +60,7 @@ const App = () => {
       <Toaster position="top-right" richColors closeButton />
       <NetworkStatus />
 
+      <Suspense fallback={<main className="route-loading" role="status">Loading page{String.fromCharCode(8230)}</main>}>
       <Routes>
         {/* =====================================================
             PUBLIC WEBSITE
@@ -68,6 +73,7 @@ const App = () => {
           <Route path="/home-4" element={<Navigate to="/" replace />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services />} />
+          <Route path="/services/:serviceSlug" element={<ServiceDetail />} />
           <Route path="/contact" element={<Contact />} />
 
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
@@ -144,6 +150,7 @@ const App = () => {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </>
   );
 };

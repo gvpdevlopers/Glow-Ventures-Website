@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import HeroPreloader from "./HeroPreloader";
 import { HOME_MOTION } from "./homeMotion";
 import { Link } from "react-router-dom";
-import { ArrowDown } from "lucide-react";
 import { m as motion } from "framer-motion";
 import { ButtonWithIcon } from "../../ui/button-witn-icon";
 import InfinityLogo from "./InfinityLogo";
@@ -31,6 +30,5 @@ export default function MainHero() {
         <ButtonWithIcon asChild className="gv-icon-button--secondary main-hero-secondary"><Link to="/services">Explore what we do</Link></ButtonWithIcon>
       </motion.div>
     </div>
-    <motion.div className="main-hero-scroll" {...reveal(.4, 6)}><a href="#main-clients-title"><span>Discover Glow Ventures</span><ArrowDown size={16} aria-hidden="true" /></a></motion.div>
   </section>;
 }

@@ -183,7 +183,7 @@ const PublicHeader = () => {
         <p id="gv-menu-title" className="gv-menu-eyebrow">Explore Glow Ventures</p>
         <nav aria-label="Mobile navigation">
           {navItems.map((item, index) => item.path === "/services" ? (
-            <ServiceNavigation homeOne key={item.path} mobile onNavigate={closeMenu} active={currentPath === "/services"} />
+            <ServiceNavigation homeOne key={item.path} mobile onNavigate={closeMenu} active={currentPath === "/services" || currentPath.startsWith("/services/")} />
           ) : (
             <NavLink key={item.path} to={item.path} end={item.path === "/"} onClick={closeMenu} className="gv-mobile-link">
               <span className="gv-menu-number" aria-hidden="true">0{index + 1}</span>
@@ -208,7 +208,7 @@ const PublicHeader = () => {
           </Link>
           <nav className="gv-header-nav" aria-label="Primary navigation">
             {navItems.map((item) => item.path === "/services" ? (
-              <ServiceNavigation homeOne key={item.path} active={currentPath === "/services"} />
+              <ServiceNavigation homeOne key={item.path} active={currentPath === "/services" || currentPath.startsWith("/services/")} />
             ) : (
               <NavLink key={item.path} to={item.path} end={item.path === "/"} className="gv-header-link">
                 {({ isActive }) => <>

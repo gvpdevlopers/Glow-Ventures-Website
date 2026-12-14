@@ -4,13 +4,15 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 
 import serviceService from "../services/serviceService";
+import ServicesTogether from "../components/public/services/ServicesTogether";
+import ServiceAreas from "../components/public/services/ServiceAreas";
 import ServicesHero from "../components/public/services/ServicesHero";
 import { catalogueGroups, getCatalogueGroup, resolveCatalogueCategory } from "../components/public/services/serviceCatalogue";
 import ServicesCTA from "../components/public/services/ServicesCTA";
 import Section from "../components/public/Section";
 import Reveal from "../components/public/Reveal";
 import Stagger, { StaggerItem } from "../components/public/Stagger";
-import HeadingCursor from "../components/public/HeadingCursor";
+import ServicesFAQ from "../components/public/services/ServicesFAQ";
 import {
   formatStartingPrice,
   getServiceStartingPrice,
@@ -63,6 +65,11 @@ const Services = () => {
   const [allServices, setServices] = useState([]);
   const [searchParams] = useSearchParams();
   const requestedCategory = searchParams.get("category");
+  useEffect(() => {
+    if (window.location.hash !== "#service-catalogue") return;
+    const frame=requestAnimationFrame(()=>document.getElementById("service-catalogue")?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",block:"start"}));
+    return ()=>cancelAnimationFrame(frame);
+  }, [requestedCategory]);
   const category = resolveCatalogueCategory(requestedCategory);
   const categoryNames = Object.fromEntries(catalogueGroups.map(group => [group.key, group.name]));
   const services = useMemo(() => allServices.filter(service => !category || getCatalogueGroup(service) === category), [allServices, category]);
@@ -112,11 +119,11 @@ const Services = () => {
       }
     };
 
-    loadServices();
+    if (requestedCategory) loadServices();
     return () => {
       mounted = false;
     };
-  }, [reloadKey]);
+  }, [reloadKey, requestedCategory]);
 
   useEffect(() => {
     if (loading || !window.location.hash) return;
@@ -130,6 +137,9 @@ const Services = () => {
   return (
     <>
       <ServicesHero />
+      <ServiceAreas />
+      <ServicesTogether />
+      {requestedCategory && <>
       {!loading && !error && <nav aria-label="Filter services by capability" className="mx-auto flex max-w-6xl flex-wrap gap-3 px-6 pt-8">
         {[{ key: null, name: "All services", count: allServices.length }, ...availableGroups].map(group => <Link
           key={group.key || "all"} to={group.key ? `/services?category=${group.key}` : "/services"}
@@ -142,25 +152,8 @@ const Services = () => {
         {requestedCategory && !category ? "That category is unavailable. Showing all services." : `Showing ${services.length} ${categoryNames[category] || "available"} service${services.length === 1 ? "" : "s"}.`}
       </p>}
 
-      <Section className="bg-white !pt-16 !pb-10 sm:!pt-24 sm:!pb-14 lg:!pt-32">
-        <Reveal className="mx-auto max-w-4xl text-center">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-zinc-500 sm:text-xs">
-            Good work, built around your goals
-          </p>
-          <HeadingCursor
-            as="h2"
-            className="mt-5 text-4xl font-medium leading-[1] tracking-[-0.065em] text-zinc-950 sm:text-6xl lg:text-7xl"
-          >
-            One ambition.
-            <br />
-            <span className="text-zinc-400">Many ways to move it forward.</span>
-          </HeadingCursor>
-          <p className="mx-auto mt-7 max-w-2xl text-sm leading-7 text-zinc-600 sm:text-base sm:leading-8">
-            Browse our published services, review what each includes and
-            explore the available options. If your project needs a different
-            combination, talk to our team about the scope.
-          </p>
-        </Reveal>
+      <Section id="service-catalogue" className="bg-white !pt-16 !pb-10 sm:!pt-24 sm:!pb-14 lg:!pt-32">
+        <Reveal className="mx-auto max-w-4xl text-center"><h2 className="text-3xl font-semibold tracking-tight text-zinc-950">Available services</h2><p className="mt-4 text-sm leading-7 text-zinc-600">Browse published services and options, or contact us to discuss a different scope.</p></Reveal>
 
         {loading && (
           <div
@@ -283,71 +276,9 @@ const Services = () => {
         )}
       </Section>
 
-      <Section className="overflow-hidden bg-zinc-950 text-white">
-        <div className="mx-auto max-w-6xl">
-          <Reveal className="max-w-3xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-zinc-400 sm:text-xs">
-              A clear path from idea to impact
-            </p>
-            <HeadingCursor
-              as="h2"
-              className="mt-5 text-4xl font-medium leading-[1] tracking-[-0.065em] text-white sm:text-6xl lg:text-7xl"
-            >
-              The work moves
-              <br />
-              <span className="text-zinc-500">with a plan.</span>
-            </HeadingCursor>
-          </Reveal>
+      </>}
 
-          <Stagger className="mt-12 border-t border-white/20 sm:mt-16">
-            {[
-              {
-                number: "01",
-                title: "Agree the plan",
-                description:
-                  "Start with your ambition, understand the opportunity, and agree on a clear direction for the work.",
-              },
-              {
-                number: "02",
-                title: "Spark Progress",
-                description:
-                  "Agree on responsibilities, deliverables and priorities before the work begins.",
-              },
-              {
-                number: "03",
-                title: "Drive Growth",
-                description:
-                  "Put the plan into action, learn from the work, and keep moving toward meaningful outcomes.",
-              },
-            ].map((step) => (
-              <StaggerItem key={step.number}>
-                <div className="public-process-row grid gap-3 border-b border-white/20 py-7 sm:grid-cols-[64px_minmax(0,0.9fr)_minmax(220px,0.65fr)] sm:items-center sm:gap-6 sm:py-9">
-                  <span className="public-process-row__number text-[10px] font-semibold tracking-[0.18em] text-zinc-500 sm:text-xs">
-                    {step.number}
-                  </span>
-                  <h3 className="public-process-row__title text-2xl font-medium tracking-[-0.05em] text-white sm:text-3xl lg:text-4xl">
-                    {step.title}
-                  </h3>
-                  <p className="public-process-row__description max-w-md text-sm leading-6 text-zinc-400">
-                    {step.description}
-                  </p>
-                </div>
-              </StaggerItem>
-            ))}
-          </Stagger>
-        </div>
-      </Section>
-
-      <Section className="bg-[#f7f7f5] !py-12 sm:!py-16 lg:!py-20">
-        <Reveal className="mx-auto flex min-h-12 items-center justify-center sm:min-h-16 lg:min-h-20">
-          <HeadingCursor
-            as="h2"
-            className="text-center text-[clamp(1.75rem,6vw,4.5rem)] font-medium leading-[0.95] tracking-[-0.07em] text-zinc-950"
-          >
-            LET&apos;S MAKE IT MOVE.
-          </HeadingCursor>
-        </Reveal>
-      </Section>
+      <ServicesFAQ />
 
       <ServicesCTA />
     </>

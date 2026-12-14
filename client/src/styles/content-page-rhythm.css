@@ -1,0 +1,40 @@
+/* Content detail uses the same type roles and spacing values as Home. */
+.gsd-page--content {
+ --content-heading:clamp(32px,calc(24px + 2vw),60px);
+ --content-body:clamp(16px,calc(15px + .15vw),17px);
+ --content-lead:clamp(16px,calc(15px + .25vw),20px);
+ --content-gutter:clamp(22px,5vw,80px);
+ --content-section-space:clamp(64px,6.5vw,104px);
+ --content-heading-gap:clamp(24px,2vw,32px);
+ --content-column-gap:clamp(32px,4vw,64px);
+}
+.public-page .gsd-page--content :is(.gcn-section,.gcc-section,.gcp-section,.gcf-section) { padding:var(--content-section-space) var(--content-gutter); }
+.public-page .gsd-page--content :is(.gcn-inner,.gcc-heading,.gcp-heading,.gcf-inner) { gap:var(--content-column-gap); }
+.public-page .gsd-page--content :is(.gcn-inner,.gcf-inner) { grid-template-columns:1fr 1fr; }
+.public-page .gsd-page--content :is(.gcn-intro,.gcc-heading,.gcp-heading,.gcf-heading) h2 { font-size:var(--content-heading); line-height:1.12; letter-spacing:-.035em; font-weight:600; text-wrap:balance; }
+.public-page .gsd-page--content :is(.gcn-intro,.gcc-heading,.gcf-heading) h2 em { color:#777; }
+.public-page .gsd-page--content .gcp-heading h2 em { color:#b0b0a7; }
+.public-page .gsd-page--content .gsd-eyebrow { font-size:11px; font-weight:600; line-height:1.6; letter-spacing:.18em; margin:0 0 var(--content-heading-gap); }
+.public-page .gsd-page--content :is(.gcn-description,.gcc-heading > p,.gcp-heading > p,.gcf-heading > p:last-child) { font-size:var(--content-body); line-height:1.75; letter-spacing:0; max-width:45ch; }
+.public-page .gsd-page--content :is(.gcn-needs p,.gcc-detail > p,.gcp-steps li > p,.gcf-item > p) { font-size:var(--content-body); line-height:1.75; letter-spacing:0; }
+.public-page .gsd-page--content :is(.gcn-needs h3,.gcc-item h3,.gcp-steps h3) { font-size:clamp(24px,2vw,30px); line-height:1.2; letter-spacing:-.035em; font-weight:500; }
+.public-page .gsd-page--content .gcf-item h3 { font-size:clamp(20px,1.6vw,24px); line-height:1.35; letter-spacing:-.025em; }
+.public-page .gsd-page--content :is(.gcc-subtitle,.gcc-detail li) { font-size:14px; line-height:1.65; }
+.public-page .gsd-page--content :is(.gcc-heading,.gcp-heading) { margin-bottom:clamp(32px,4vw,56px); }
+.public-page .gsd-page--content .gcc-item summary { grid-template-columns:24px minmax(0,1.2fr) minmax(0,.8fr) 20px; gap:24px; padding-block:28px; }
+.public-page .gsd-page--content .gcc-detail { grid-template-columns:1.2fr .8fr; gap:var(--content-column-gap); padding-left:60px; }
+.public-page .gsd-page--content .services-final-cta { --home-section-space:var(--content-section-space); --home-gutter:var(--content-gutter); }
+@media(max-width:767px) {
+ .gsd-page--content { --content-column-gap:32px; }
+ .public-page .gsd-page--content :is(.gcn-inner,.gcc-heading,.gcp-heading,.gcf-inner) { grid-template-columns:1fr; }
+ .public-page .gsd-page--content .gsd-eyebrow { letter-spacing:.14em; }
+ .public-page .gsd-page--content .gcc-item summary { grid-template-columns:20px minmax(0,1fr) 18px; gap:12px; padding-block:22px; }
+ .public-page .gsd-page--content .gcc-detail { grid-template-columns:1fr; padding-left:32px; gap:16px; }
+ .public-page .gsd-page--content .gcc-subtitle { font-size:13px; }
+}
+@media(max-width:639px) {
+ .gsd-page--content { --content-heading:clamp(29px,7.8vw,42px); --content-body:15px; --content-gutter:clamp(20px,5.6vw,32px); }
+ .public-page .gsd-page--content :is(.gcn-needs h3,.gcc-item h3,.gcp-steps h3) { font-size:25px; }
+ .public-page .gsd-page--content .gcf-item h3 { font-size:20px; }
+ .public-page .gsd-page--content .gcc-detail li { font-size:14px; }
+}

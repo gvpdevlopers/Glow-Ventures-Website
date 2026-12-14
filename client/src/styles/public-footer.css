@@ -75,7 +75,7 @@
 .public-page .gv-footer-inner { max-width:calc(1280px + clamp(22px,5vw,80px) * 2); padding-inline:clamp(22px,5vw,80px); padding-top:clamp(64px,6.5vw,104px); }
 .public-page .gv-footer-main { grid-template-columns:1.65fr 1.15fr .7fr 2.35fr; }
 .public-page .gv-footer .gv-footer-logo img { filter:invert(1); }
-.public-page .gv-footer .gv-footer-watermark { opacity:.028; }
+.public-page .gv-footer .gv-footer-watermark { opacity:.065; }
 .public-page .gv-footer .gv-footer-brand p { color:#bdbdbd; font-size:15px; line-height:1.75; }
 .public-page .gv-footer h2.gv-footer-label { color:#eee; font-size:11px; letter-spacing:.22em; }
 .public-page .gv-footer .gv-footer-nav li > :is(a,span) { color:#c5c5c5; }
@@ -158,4 +158,18 @@
  .public-page .gv-footer .gv-footer-contact .gv-icon-button__circle svg { width:15px; height:15px; }
  .public-page .gv-footer .gv-footer-contact .gv-icon-button:is(:hover,:focus-visible) { padding-left:44px; padding-right:14px; }
  .public-page .gv-footer .gv-footer-contact .gv-icon-button:is(:hover,:focus-visible) .gv-icon-button__circle { left:4px; }
+}
+
+/* Shared footer: account in Company, policies together below the main columns. */
+.public-page .gv-footer .gv-footer-bottom { margin-top:44px; }
+.gv-footer-nav-company li a { display:inline-flex; align-items:center; gap:6px; }
+.public-page .gv-footer .gv-footer-bottom nav { row-gap:12px; justify-content:flex-end; }
+.public-page .gv-footer .gv-footer-bottom nav a { padding-inline:14px; }
+.public-page .gv-footer .gv-footer-bottom nav a:first-child { padding-left:0; }
+.public-page .gv-footer .gv-footer-bottom nav a:last-child { padding-right:0; }
+@media(max-width:850px) { .public-page .gv-footer .gv-footer-bottom nav { justify-content:flex-start; } }
+@media(max-width:639px) {
+ .public-page .gv-footer .gv-footer-bottom { margin-top:24px; }
+ .public-page .gv-footer .gv-footer-bottom nav { gap:0 14px; }
+ .public-page .gv-footer .gv-footer-bottom nav a { padding:0; }
 }

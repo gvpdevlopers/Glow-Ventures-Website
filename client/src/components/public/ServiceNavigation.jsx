@@ -31,7 +31,8 @@ export default function ServiceNavigation({ mobile = false, active = false, home
       document.removeEventListener("keydown", escape);
     };
   }, [open, mobile]);
-  const close = () => { setOpen(false); onNavigate?.(); };
+  const close = () => { clearTimeout(timer.current); setOpen(false); onNavigate?.(); };
+  const Trigger = mobile ? "button" : Link;
   return <div ref={root} className={mobile ? "gv-services-mobile" : "gv-services-nav"}
     onPointerEnter={(event) => { if (!mobile && event.pointerType === "mouse") { clearTimeout(timer.current); setOpen(true); } }}
     onPointerLeave={() => { if (!mobile) timer.current = setTimeout(() => { if (!root.current?.contains(document.activeElement)) setOpen(false); }, 160); }}
@@ -48,13 +49,13 @@ export default function ServiceNavigation({ mobile = false, active = false, home
         });
       }
     }}>
-    <button ref={trigger} type="button" className={mobile ? "gv-mobile-link gv-services-trigger" : "gv-header-link gv-services-trigger"}
+    <Trigger ref={trigger} {...(mobile ? { type: "button" } : { to: "/services" })} className={mobile ? "gv-mobile-link gv-services-trigger" : "gv-header-link gv-services-trigger"}
       aria-expanded={open} aria-controls={id} aria-current={active ? "page" : undefined}
-      onClick={() => { clearTimeout(timer.current); setOpen(!open); }}>
+      onClick={() => { if (mobile) { clearTimeout(timer.current); setOpen(!open); } else close(); }}>
       {mobile && <span className="gv-menu-number" aria-hidden="true">02</span>}
       <span className="gv-nav-label"><span>Services</span><span aria-hidden="true">Services</span></span>
       <ChevronDown size={mobile ? 21 : 14} aria-hidden="true" />
-    </button>
+    </Trigger>
     <div id={id} className="gv-services-panel" data-open={open} inert={!open} aria-hidden={!open}>
       <div className="gv-services-grid">{items.map(({ key, name, Icon, to }) => <Link key={key} to={to || `/services?category=${key}`} onClick={close} className="gv-services-card">
         <span className="gv-services-icon"><Icon size={18} strokeWidth={1.5} aria-hidden="true" /></span>
