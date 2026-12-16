@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import CustomSelect from "../../CustomSelect";
 import { useRef, useState } from "react";
 
@@ -13,6 +13,7 @@ import Reveal from "../Reveal";
 import PublicButton from "../PublicButton";
 import contactSubmissionService from "../../../services/contactSubmissionService";
 import { useOnlineStatus } from "../../../hooks/useOnlineStatus";
+import useHydrated from "../useHydrated";
 
 const initialForm = {
   name: "",
@@ -31,8 +32,27 @@ const serviceOptions = [
   "Other / Not sure yet",
 ];
 
+// A ?service= link (from a service page or the catalogue) preselects the closest option.
+function initialFromQuery(requested) {
+  if (!requested) return initialForm;
+  if (serviceOptions.includes(requested)) return { ...initialForm, service: requested };
+  return { ...initialForm, service: "Other / Not sure yet", message: `I am interested in: ${requested.slice(0, 120)}
+
+` };
+}
+
 export default function ContactForm() {
-  const [formData, setFormData] = useState(initialForm);
+  const [searchParams] = useSearchParams();
+  const requestedService = searchParams.get("service");
+  // The prerendered page has no query string. While hydrating, start from the same empty form the
+  // server rendered, then apply ?service= once hydration is done; a normal client render applies it at once.
+  const hydrated = useHydrated();
+  const [formData, setFormData] = useState(() => hydrated ? initialFromQuery(requestedService) : initialForm);
+  const [queryApplied, setQueryApplied] = useState(hydrated);
+  if (hydrated && !queryApplied) {
+    setQueryApplied(true);
+    if (requestedService) setFormData(initialFromQuery(requestedService));
+  }
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [status, setStatus] = useState("idle");
@@ -208,7 +228,7 @@ export default function ContactForm() {
 
     if (!isOnline) {
       setSubmissionError(
-        "You're offline. Please reconnect to the internet before sending your enquiry.",
+        "You’re offline. Please reconnect to the internet before sending your enquiry.",
       );
       setStatus("idle");
       return;
@@ -232,7 +252,7 @@ export default function ContactForm() {
       console.error("Submit contact enquiry error:", error);
       setSubmissionError(
         error.response?.data?.message ||
-          "We couldn't submit your enquiry. Please try again.",
+          "We couldn’t submit your enquiry. Please try again.",
       );
       setStatus("idle");
     } finally {
@@ -420,7 +440,7 @@ export default function ContactForm() {
                 aria-hidden="true"
               />
 
-              <span>Send an enquiry</span>
+              <span>Or write to us</span>
             </div>
 
             <h2
@@ -433,7 +453,7 @@ export default function ContactForm() {
                 sm:text-3xl
               "
             >
-              Tell us what you have in mind.
+              A few details is all we need.
             </h2>
 
             <p
@@ -687,7 +707,7 @@ export default function ContactForm() {
                       className="
                         ml-1
                         font-normal
-                        text-zinc-400
+                        text-zinc-500
                       "
                     >
                       Optional
@@ -791,7 +811,7 @@ export default function ContactForm() {
                 )}
 
                 <div className="mt-2 flex justify-end">
-                  <span className="text-[10px] font-medium text-zinc-400">
+                  <span className="text-[10px] font-medium text-zinc-500">
                     {formData.message.length} characters
                   </span>
                 </div>
@@ -889,7 +909,7 @@ export default function ContactForm() {
                   mt-4
                   text-[11px]
                   leading-5
-                  text-zinc-400
+                  text-zinc-500
                 "
               >
                 By submitting this form, you agree to be

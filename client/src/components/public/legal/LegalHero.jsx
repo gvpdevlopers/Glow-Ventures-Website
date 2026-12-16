@@ -1,35 +1,16 @@
-import { FileText } from "lucide-react";
+import BrandIntroHero from "../BrandIntroHero";
+import { ButtonWithIcon } from "../../ui/button-witn-icon";
+import "../../../styles/legal-pages.css";
 
-import PublicHero from "../PublicHero";
-
-const LegalHero = ({
-  eyebrow,
-  title,
-  description,
-  lastUpdated = "September 2026",
-  policyType = "Website & Client Platform",
-}) => (
-  <PublicHero
-    className="border-b border-zinc-100 bg-[var(--color-surface-soft)]"
-    eyebrow={eyebrow}
-    eyebrowIcon={FileText}
-    title={title}
-    highlight="Glow Ventures."
-    description={description}
-    meta={
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-zinc-500 sm:text-sm">
-        <span>
-          <span className="text-zinc-400">Last updated</span>{" "}
-          <span className="font-semibold text-zinc-700">{lastUpdated}</span>
-        </span>
-        <span className="hidden h-1 w-1 rounded-full bg-zinc-300 sm:block" />
-        <span>
-          <span className="text-zinc-400">Applies to</span>{" "}
-          <span className="font-semibold text-zinc-700">{policyType}</span>
-        </span>
-      </div>
-    }
-  />
-);
-
-export default LegalHero;
+const names = {
+ "Privacy Policy": ["Privacy", "Policy."],
+ "Terms & Conditions": ["Terms &", "Conditions."],
+ "Refund & Cancellation": ["Refund &", "Cancellation."],
+ "Cookie Policy": ["Cookie", "Policy."],
+};
+export default function LegalHero({ eyebrow, description, lastUpdated = "September 2026", policyType = "Website & Client Platform" }) {
+ const [title, highlight] = names[eyebrow] || [eyebrow, "Glow Ventures."];
+ return <BrandIntroHero id="legal-page-title" className="legal-hero" eyebrow="Glow Ventures / Policies" title={title} highlight={highlight} description={description}
+ detail={`Last updated ${lastUpdated} | ${policyType}`}
+ actions={<ButtonWithIcon asChild><a href="#policy-content">Read the policy</a></ButtonWithIcon>} />;
+}

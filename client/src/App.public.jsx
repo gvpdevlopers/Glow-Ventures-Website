@@ -2,12 +2,16 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { lazy } from "react";
 import { Toaster } from "sonner";
 import PublicLayout from "./layouts/PublicLayout";
-import ScrollToTop from "./components/ScrollToTop";
+import ScrollToTop from "./components/public/PublicScrollToTop";
 import NetworkStatus from "./components/NetworkStatus";
-import MainHome from "./pages/MainHome";
+const MainHome = lazy(() => import("./pages/MainHome"));
+const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const About = lazy(() => import("./pages/About"));
+const Work = lazy(() => import("./pages/Work"));
+const WorkDetail = lazy(() => import("./pages/WorkDetail"));
 const Services = lazy(() => import("./pages/Services"));
 const Contact = lazy(() => import("./pages/Contact"));
+const CookiePolicy = lazy(() => import("./pages/legal/CookiePolicy"));
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
 const TermsConditions = lazy(() => import("./pages/legal/TermsConditions"));
 const RefundCancellation = lazy(() => import("./pages/legal/RefundCancellation"));
@@ -26,7 +30,11 @@ export default function PublicApp() {
           <Route path="/home-4" element={<Navigate to="/" replace />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services />} />
+          <Route path="/services/:serviceSlug" element={<ServiceDetail />} />
+          <Route path="/work" element={<Work />} />
+          <Route path="/work/:slug" element={<WorkDetail />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/cookie-policy" element={<CookiePolicy />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms-conditions" element={<TermsConditions />} />

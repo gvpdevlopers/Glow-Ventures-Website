@@ -14,15 +14,16 @@ export default function AboutOrigin() {
   });
   return <section className="gao-section" aria-labelledby="gab-founder-title">
     <div className="gao-inner">
-      <motion.div className="gao-chapter" {...reveal(0)}><p>Why we started</p></motion.div>
+      <motion.div className="gao-chapter" {...reveal(0)}><p>So, how did it begin?</p></motion.div>
       <div className="gao-story">
         <motion.div className="gao-origin" {...reveal(.04)} aria-hidden="true">
           <div className="gao-year" ref={yearRef}><span className="gao-year-outline">2017</span><motion.span className="gao-year-fill" initial={reduced ? false : { clipPath: "inset(100% 0 0 0)" }} animate={{ clipPath: reduced || yearVisible ? "inset(0% 0 0 0)" : "inset(100% 0 0 0)" }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : .12, ease: [.22, 1, .36, 1] }}>2017</motion.span></div>
-          <p>A clear purpose.<br /><strong>Bring the work together.</strong></p>
+          <p>Founded in Palanpur. Now in Ahmedabad too.<br /><strong>One team for the whole brief.</strong></p>
         </motion.div>
         <div className="gao-copy">
-          <motion.h2 id="gab-founder-title" {...reveal(.08)}>Better thinking.<br /><em>Better work together.</em></motion.h2>
-          <motion.div className="gao-body" {...reveal(.14)}><p>Glow Ventures started in 2017 after seeing businesses invest in marketing without a clear connection between their goals and the work being delivered. The aim was simple: understand the business first, recommend what matters and stay involved as the work develops.</p></motion.div>
+          <motion.h2 id="gab-founder-title" {...reveal(.08)}>Started to fix a simple problem. <em>Marketing that didn’t connect.</em></motion.h2>
+          <motion.div className="gao-body" {...reveal(.14)}><p>Karan Chelani started Glow Ventures in 2017 after watching businesses pay several suppliers for ads, content and websites that never quite added up. The idea was simple: understand the business first, plan every channel from one brief, and stay involved as the work develops.</p><p>That is still how we work today, from Ahmedabad and Palanpur, for local businesses, national brands and clients worldwide.</p></motion.div>
+          <motion.div className="gao-founder" {...reveal(.2)}><span className="gao-founder__mark" aria-hidden="true">KC</span><span><strong>Karan Chelani</strong><span>Founder, Glow Ventures</span></span></motion.div>
         </div>
       </div>
     </div>

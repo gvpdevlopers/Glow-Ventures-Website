@@ -1,7 +1,6 @@
 import { HOME_MOTION } from "./homeMotion";
 import { useEffect, useRef } from "react";
 import Reveal from "./HomeReveal";
-import "../../../styles/main-experience.css";
 
 const metrics = [
   { value: 4, prefix: "$", suffix: "M+", label: "Client revenue", final: "$4M+" },
@@ -58,16 +57,19 @@ export default function MainExperience() {
     return () => { cancelAnimationFrame(frame); observer.disconnect(); reduce.removeEventListener("change", sync); document.removeEventListener("visibilitychange", sync); };
   }, []);
 
-  return <section ref={ref} className="main-experience" aria-labelledby="main-experience-title">
-    <div className="experience-layout">
-      <header>
-        <Reveal duration={HOME_MOTION.reveal} y={14} delay={.06}><h2 id="main-experience-title">Built on experience.<br/><em>Measured by results.</em></h2></Reveal>
-        <Reveal duration={HOME_MOTION.reveal} y={10} delay={.1}><p className="experience-summary">Years of strategy, campaigns, content and technology — helping brands build visibility and achieve measurable growth.</p></Reveal>
+  return <section ref={ref} className="gv-section gv-section--stone gh-stats" aria-labelledby="main-experience-title">
+    <div className="gv-wrap">
+      <header className="gv-section-head">
+        <Reveal y={14}>
+          <p className="gv-eyebrow">The numbers so far</p>
+          <h2 id="main-experience-title" className="gv-h2">The work adds up. <span className="gv-soft">Year after year.</span></h2>
+        </Reveal>
+        <Reveal y={12} delay={.08}><p className="gv-lead">Since 2017, for local businesses, national brands and clients around the world.</p></Reveal>
       </header>
-      <dl className="experience-metrics">
-        {metrics.map((metric, index) => <Reveal className="experience-metric" key={metric.label} delay={index * HOME_MOTION.stagger} y={12} amount={.15}>
+      <dl className="experience-metrics gh-stats__grid">
+        {metrics.map((metric, index) => <Reveal className="gh-stat" key={metric.label} delay={index * HOME_MOTION.stagger} y={16} amount={.15}>
           <dt>{metric.label}</dt>
-          <dd><span className="experience-sr-only">{metric.final}</span><span className="experience-value" aria-hidden="true">{metric.prefix && <span className="experience-prefix">{metric.prefix}</span>}<span className="experience-number"><span className="experience-number-reserve">{metric.final.slice(metric.prefix?.length || 0)}</span><span data-experience-value>{metric.final.slice(metric.prefix?.length || 0)}</span></span></span></dd>
+          <dd><span className="gv-sr-only">{metric.final}</span><span className="gh-stat__value" aria-hidden="true">{metric.prefix && <span>{metric.prefix}</span>}<span className="gh-stat__number"><span className="gh-stat__reserve">{metric.final.slice(metric.prefix?.length || 0)}</span><span data-experience-value>{metric.final.slice(metric.prefix?.length || 0)}</span></span></span></dd>
         </Reveal>)}
       </dl>
     </div>

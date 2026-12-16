@@ -22,7 +22,7 @@ const TermsConditions = () => {
       <LegalLayout>
 
         {/* =================================================
-            01 — ACCEPTANCE OF TERMS
+            01 - ACCEPTANCE OF TERMS
         ================================================== */}
         <LegalSection
           number="01"
@@ -42,7 +42,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            02 — CLIENT ACCOUNTS
+            02 - CLIENT ACCOUNTS
         ================================================== */}
         <LegalSection
           number="02"
@@ -62,7 +62,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            03 — SERVICES AND ORDERS
+            03 - SERVICES AND ORDERS
         ================================================== */}
         <LegalSection
           number="03"
@@ -82,7 +82,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            04 — PRICING AND PAYMENT
+            04 - PRICING AND PAYMENT
         ================================================== */}
         <LegalSection
           number="04"
@@ -103,7 +103,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            05 — CLIENT-PROVIDED INFORMATION
+            05 - CLIENT-PROVIDED INFORMATION
         ================================================== */}
         <LegalSection
           number="05"
@@ -122,7 +122,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            06 — ACCEPTABLE USE
+            06 - ACCEPTABLE USE
         ================================================== */}
         <LegalSection
           number="06"
@@ -136,12 +136,12 @@ const TermsConditions = () => {
           <p>
             Users must not attempt to interfere with platform
             security, gain unauthorized access, introduce malicious
-            code, or misuse another user's account or information.
+            code, or misuse another user’s account or information.
           </p>
         </LegalSection>
 
         {/* =================================================
-            07 — INTELLECTUAL PROPERTY
+            07 - INTELLECTUAL PROPERTY
         ================================================== */}
         <LegalSection
           number="07"
@@ -162,7 +162,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            08 — THIRD-PARTY SERVICES
+            08 - THIRD-PARTY SERVICES
         ================================================== */}
         <LegalSection
           number="08"
@@ -181,7 +181,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            09 — SERVICE AVAILABILITY
+            09 - SERVICE AVAILABILITY
         ================================================== */}
         <LegalSection
           number="09"
@@ -196,7 +196,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            10 — LIMITATION OF RESPONSIBILITY
+            10 - LIMITATION OF RESPONSIBILITY
         ================================================== */}
         <LegalSection
           number="10"
@@ -217,7 +217,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            11 — CHANGES TO THESE TERMS
+            11 - CHANGES TO THESE TERMS
         ================================================== */}
         <LegalSection
           number="11"
@@ -231,7 +231,7 @@ const TermsConditions = () => {
         </LegalSection>
 
         {/* =================================================
-            12 — CONTACT
+            12 - CONTACT
         ================================================== */}
         <LegalSection
           number="12"

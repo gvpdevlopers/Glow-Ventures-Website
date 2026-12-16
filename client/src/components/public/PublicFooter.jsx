@@ -60,14 +60,15 @@ export default function PublicFooter({ revealEnabled = false }) {
   };
 
   return <footer ref={footerRef} className={`gv-footer${revealEnabled ? " gv-footer--reveal" : ""}`} onFocusCapture={revealFocusedLink}>
-    <svg className="gv-footer-watermark" viewBox={infinityViewBox} aria-hidden="true" focusable="false">
-      <defs><linearGradient id={`footer-mark-${id}`} x1="0" y1="0" x2="1" y2=".8"><stop stopColor="#e0e1e3"/><stop offset="1" stopColor="#f2f3f4"/></linearGradient></defs>
+    {/* The brand mark sits behind the footer, half off the right edge, as a quiet solid logo. */}
+    <svg className="gv-footer-mark" viewBox={infinityViewBox} aria-hidden="true" focusable="false">
+      <defs><linearGradient id={`footer-mark-${id}`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff" stopOpacity=".1"/><stop offset="1" stopColor="#fff" stopOpacity=".025"/></linearGradient></defs>
       <path d={infinityPaths.join(" ")} fill={`url(#footer-mark-${id})`} fillRule="evenodd"/>
     </svg>
     <div className="gv-footer-inner">
       <div className="gv-footer-main">
         <HomeReveal {...reveal} className="gv-footer-brand">
-          <Link to="/" className="gv-footer-logo" aria-label="Glow Ventures home"><img src="/Logo.png" alt="Glow Ventures" width="200" height="54" loading="lazy"/></Link>
+          <Link to="/" className="gv-footer-logo" aria-label="Glow Ventures home"><img src="/Logo.webp" alt="Glow Ventures" width="200" height="54" loading="lazy"/></Link>
           <p>A full-service digital marketing agency combining advertising, PR, SEO, content, creative and technology.</p>
           <div className="gv-footer-socials" role="group" aria-label="Glow Ventures social media">
             {socials.filter(([label]) => Boolean(socialLinks[label])).map(([label, Icon]) => <a key={label} href={socialLinks[label]} target="_blank" rel="noopener noreferrer" aria-label={label}><Icon size={19} strokeWidth={1.7}/></a>)}
@@ -75,18 +76,18 @@ export default function PublicFooter({ revealEnabled = false }) {
         </HomeReveal>
         {navigation.map(({ title, links }, index) => <HomeReveal {...reveal} as="nav" delay={(index + 1) * HOME_MOTION.stagger} className={`gv-footer-nav gv-footer-nav-${title.toLowerCase()}`} key={title} aria-label={`Footer ${title}`}>
           <h2 className="gv-footer-label">{title}</h2>
-          <ul>{links.map(([label, to]) => <li key={label}>{to ? <Link to={to} onClick={to === "#" ? event => event.preventDefault() : undefined}>{label}</Link> : <span aria-disabled="true" title="Page not yet available">{label}</span>}</li>)}{title === "Company" && <li><AccountLink to="/login">Login <ArrowUpRight size={12} aria-hidden="true"/></AccountLink></li>}</ul>
+          <ul>{links.map(([label, to]) => <li key={label}>{to ? <Link to={to} onClick={to === "#" ? event => event.preventDefault() : undefined}>{label}</Link> : <span aria-disabled="true" title="Page not yet available">{label}</span>}</li>)}{title === "Company" && <li><AccountLink to="/login">Client login <ArrowUpRight size={12} aria-hidden="true"/></AccountLink></li>}</ul>
         </HomeReveal>)}
         <HomeReveal {...reveal} delay={.24} className="gv-footer-contact">
           <h2 className="gv-footer-label">Get in touch</h2>
           <address>
             <a href="mailto:team@glowventures.org"><Mail size={17} aria-hidden="true"/><span>team@glowventures.org</span></a>
-            <span className="gv-footer-location"><MapPin size={17} aria-hidden="true"/><span>Palanpur, Gujarat, India</span></span>
+            <span className="gv-footer-location"><MapPin size={17} aria-hidden="true"/><span>Ahmedabad & Palanpur, Gujarat</span></span>
             <a href="tel:+919499555444"><Phone size={16} aria-hidden="true"/><span>+91 94995 55444</span></a>
           </address>
         </HomeReveal>
       </div>
-      <HomeReveal {...reveal} y={8} className="gv-footer-bottom"><p>&copy; {new Date().getFullYear()} Glow Ventures. All rights reserved.</p><nav aria-label="Footer legal"><Link to="/refund-cancellation">Refund &amp; cancellation</Link><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms-conditions">Terms &amp; Conditions</Link><Link to="/privacy-policy#cookies">Cookie Policy</Link></nav></HomeReveal>
+      <HomeReveal {...reveal} y={8} className="gv-footer-bottom"><p>&copy; {new Date().getFullYear()} Glow Ventures. Ahmedabad & Palanpur, Gujarat. Since 2017.</p><nav aria-label="Footer legal"><Link to="/refund-cancellation">Refund &amp; cancellation</Link><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms-conditions">Terms &amp; Conditions</Link><Link to="/cookie-policy">Cookie Policy</Link></nav></HomeReveal>
     </div>
   </footer>;
 }

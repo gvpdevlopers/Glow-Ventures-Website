@@ -1,0 +1,53 @@
+/* Policy pages share the brand hero, with an editorial reading layout. */
+.legal-hero .gvi-description { max-width:680px; }
+.legal-hero .gvi-detail { height:auto; min-height:18px; }
+.legal-body { background:#fff; padding:80px max(22px,5vw); color:#191919; scroll-margin-top:95px; }
+.legal-document { display:grid; grid-template-columns:minmax(220px,300px) minmax(0,760px); gap:clamp(48px,7vw,112px); max-width:1200px; margin:auto; align-items:start; }
+.legal-index { position:sticky; top:110px; }
+.legal-label { margin:0 0 22px; font-size:10px; font-weight:600; line-height:1.6; letter-spacing:.17em; text-transform:uppercase; color:#626262; }
+.legal-index ol { list-style:none; margin:0; padding:0; }
+.legal-index li a { display:flex; align-items:baseline; gap:16px; padding:9px 0; font-size:13px; line-height:1.5; color:#626262; transition:color .25s; }
+.legal-index li a span { font-size:10px; color:#767676; font-variant-numeric:tabular-nums; }
+.legal-index li a:hover { color:#111; }
+.legal-help { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #dededb; margin-top:26px; padding-top:20px; font-size:13px; }
+.legal-section { display:grid; grid-template-columns:26px minmax(0,1fr); gap:20px; padding:38px 0; border-top:1px solid #dededb; scroll-margin-top:110px; }
+.legal-section:first-child { padding-top:0; border:0; }
+.legal-section-number { padding-top:9px; font-size:10px; color:#767676; font-variant-numeric:tabular-nums; }
+.legal-section h2 { margin:0 0 20px; font-size:clamp(23px,2.1vw,32px); font-weight:500; line-height:1.2; letter-spacing:-.045em; text-wrap:pretty; }
+.legal-prose { font-size:16px; line-height:1.85; color:#626262; overflow-wrap:anywhere; }
+.legal-prose p { margin:0 0 16px; }
+.legal-prose p:last-child { margin-bottom:0; }
+.legal-prose ul,.legal-prose ol { padding-left:22px; margin:16px 0; }
+.legal-prose ul { list-style:disc; }
+.legal-prose ol { list-style:decimal; }
+.legal-prose li { padding-left:5px; margin:7px 0; }
+.legal-prose a { text-decoration:underline; text-underline-offset:4px; color:#191919; }
+.legal-related { max-width:1200px; margin:64px auto 0; padding-top:32px; border-top:1px solid #dededb; }
+.legal-related > div { display:flex; flex-wrap:wrap; gap:12px 36px; }
+.legal-related a { display:inline-flex; align-items:center; gap:12px; padding:8px 0; font-size:13px; color:#626262; }
+.legal-related a[aria-current] { color:#111; text-decoration:underline; text-underline-offset:6px; }
+.legal-body a:focus-visible { outline:2px solid #191919; outline-offset:5px; }
+@media(max-width:900px) {
+ .legal-body { padding-top:48px; padding-bottom:56px; }
+ .legal-document { grid-template-columns:1fr; gap:40px; }
+ .legal-index { position:static; }
+ .legal-index ol { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; }
+ .legal-help { max-width:300px; }
+}
+@media(max-width:480px) {
+ .legal-index ol { grid-template-columns:1fr; }
+ .legal-index li a { padding:7px 0; }
+ .legal-section { gap:12px; grid-template-columns:22px minmax(0,1fr); padding-block:28px; }
+ .legal-prose { font-size:15px; line-height:1.8; }
+ .legal-related > div { flex-direction:column; gap:8px; }
+ .legal-hero .gvi-detail { max-width:30ch; margin-inline:auto; }
+}
+
+/* Keep the short policy titles on one line without changing other heroes. */
+.public-page .gvi-hero.legal-hero h1 { display:flex; justify-content:center; align-items:baseline; gap:.2em; font-size:clamp(30px,6.8vw,92px); }
+.public-page .gvi-hero.legal-hero h1 > :is(span,em) { margin-inline:0; white-space:nowrap; }
+.legal-index li a[aria-current="location"] { color:#111; font-weight:600; }
+.legal-index li a[aria-current="location"] span { color:#111; }
+@media(max-width:767px) {
+ .public-page .gvi-hero.legal-hero h1 { font-size:clamp(23px,5.8vw,46px); letter-spacing:-.05em; }
+}

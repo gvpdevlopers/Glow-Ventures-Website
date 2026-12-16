@@ -12,14 +12,14 @@ export default function MainGlowWay() {
   useGlowWayScroll(sectionRef);
   return <section ref={sectionRef} className="glow-statement" aria-labelledby="glow-statement-title">
     <GlowWayTopTransition target={sectionRef} />
-    <div className="glow-energy" aria-hidden="true">{[0,1,2,3].map(index => <span key={index} style={{ "--ring-index": index }} />)}</div>
     <div className="glow-statement-content">
-      <h2 id="glow-statement-title" aria-label="LIKE STEROIDS FOR YOUR BUSINESS.">
+      <h2 id="glow-statement-title">
+        <span className="gv-sr-only">Like steroids for your business.</span>
         <span className="glow-statement-mask glow-statement-like" aria-hidden="true"><span className="glow-metal-like" data-gw-reveal="like">LIKE</span></span>
         <span className="glow-statement-mask glow-statement-steroids" aria-hidden="true"><span className="glow-steroids-word" ref={wordRef}><span className="glow-metal-group glow-metal-entry"><span className="glow-metal-type glow-metal-outline">STEROIDS</span><motion.span className="glow-metal-fill" initial={reduced ? false : { clipPath: "inset(100% -8% 0% -8%)" }} animate={{ clipPath: reduced || wordVisible ? "inset(-12% -8% -14% -8%)" : "inset(100% -8% 0% -8%)" }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : .12, ease: [.22, 1, .36, 1] }}><span className="glow-metal-type">STEROIDS</span></motion.span></span></span></span>
         <span className="glow-statement-mask glow-statement-business" aria-hidden="true"><em data-gw-reveal="business">FOR YOUR BUSINESS.</em></span>
       </h2>
-      <p className="glow-brand-signature" data-gw-reveal="signature">STRATEGY. CREATIVITY. TECHNOLOGY. GROWTH.</p>
+      <p className="glow-brand-signature gh-glow-line" data-gw-reveal="signature">Strategy, creativity and technology working as one team, so growth stops being guesswork.</p>
     </div>
   </section>;
 }

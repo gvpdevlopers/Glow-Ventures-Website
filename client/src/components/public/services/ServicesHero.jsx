@@ -6,10 +6,11 @@ export default function ServicesHero() {
   return <BrandIntroHero
     id="services-hero-title"
     className="gvs-hero"
-    eyebrow="Our services"
-    title="The right expertise."
-    highlight="For your next move."
-    description="Explore marketing, PR, search, content and digital services shaped around what your business needs next."
+    eyebrow="What we do"
+    title="Pick a starting point."
+    highlight="We’ll connect the rest."
+    description="Strategy, ads, PR, influencers, content, branding, SEO and websites. Start with one, or let one team bring them together."
+    detail="Free first consultation"
     actions={<ButtonWithIcon asChild><Link to="/contact">Request a free consultation</Link></ButtonWithIcon>}
   />;
 }

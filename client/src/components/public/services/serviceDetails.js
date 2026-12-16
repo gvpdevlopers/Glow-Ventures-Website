@@ -17,7 +17,7 @@ export const serviceDetails = [
   description:"Search work that helps customers discover your business, understand your offer and find useful answers.",
   fit:"For businesses that want to improve how their website or local presence appears when relevant customers search.",
   scope:[
-   { title:"Technical & on-page SEO", description:"Review the website's structure, content and technical foundations to identify issues and prioritise useful improvements." },
+   { title:"Technical & on-page SEO", description:"Review the website’s structure, content and technical foundations to identify issues and prioritise useful improvements." },
    { title:"Local search visibility", description:"Support for location-based discovery, including business profile information and relevant local content, where appropriate." },
    { title:"Keyword & content strategy", description:"Understand search intent and plan content around the questions, products and services that matter to your audience." },
   ],
@@ -47,7 +47,7 @@ export const serviceDetails = [
    { title:"Online stores", description:"Plan the product browsing and purchase experience around your catalogue, content and operational requirements." },
    { title:"Responsive development", description:"Build and check layouts across screen sizes, with attention to navigation, form usability and practical performance considerations." },
   ],
-  prepare:["The website's purpose and required functionality", "Existing content, brand assets and website access", "Any integrations, operational constraints and timing"],
+  prepare:["The website’s purpose and required functionality", "Existing content, brand assets and website access", "Any integrations, operational constraints and timing"],
   boundary:"The proposal defines pages, functionality, content responsibilities and launch support. Hosting, maintenance, paid tools and integrations are discussed separately where relevant.",
   questions:[{question:"Can you improve an existing website?",answer:"Share the site and what is not working for your visitors or team. We can assess whether targeted improvements or a rebuild is the more suitable option."},{question:"Is ongoing maintenance included?",answer:"Maintenance and post-launch support depend on the agreed scope. We clarify responsibilities, access and any continuing support before the project begins."}],
  },

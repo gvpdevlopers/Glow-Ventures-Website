@@ -22,7 +22,7 @@ const PrivacyPolicy = () => {
       <LegalLayout>
 
         {/* =================================================
-            01 — INTRODUCTION
+            01 - INTRODUCTION
         ================================================== */}
         <LegalSection
           number="01"
@@ -44,7 +44,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            02 — INFORMATION WE COLLECT
+            02 - INFORMATION WE COLLECT
         ================================================== */}
         <LegalSection
           number="02"
@@ -66,7 +66,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            03 — HOW WE USE INFORMATION
+            03 - HOW WE USE INFORMATION
         ================================================== */}
         <LegalSection
           number="03"
@@ -87,7 +87,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            04 — PAYMENTS
+            04 - PAYMENTS
         ================================================== */}
         <LegalSection
           number="04"
@@ -109,7 +109,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            05 — COOKIES
+            05 - COOKIES
         ================================================== */}
         <LegalSection
           number="05"
@@ -129,7 +129,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            06 — DATA SECURITY
+            06 - DATA SECURITY
         ================================================== */}
         <LegalSection
           number="06"
@@ -149,7 +149,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            07 — DATA RETENTION
+            07 - DATA RETENTION
         ================================================== */}
         <LegalSection
           number="07"
@@ -164,7 +164,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            08 — THIRD-PARTY SERVICES
+            08 - THIRD-PARTY SERVICES
         ================================================== */}
         <LegalSection
           number="08"
@@ -183,7 +183,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            09 — USER RESPONSIBILITIES
+            09 - USER RESPONSIBILITIES
         ================================================== */}
         <LegalSection
           number="09"
@@ -198,7 +198,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            10 — POLICY UPDATES
+            10 - POLICY UPDATES
         ================================================== */}
         <LegalSection
           number="10"
@@ -217,7 +217,7 @@ const PrivacyPolicy = () => {
         </LegalSection>
 
         {/* =================================================
-            11 — CONTACT
+            11 - CONTACT
         ================================================== */}
         <LegalSection
           number="11"

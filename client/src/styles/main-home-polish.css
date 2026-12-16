@@ -7,9 +7,6 @@
 .main-home .problem-visual { aspect-ratio:600/660; }
 .main-home .problem-brand { top:43.9394%; }
 .main-home .problem-bubble-hint { bottom:0; }
-.problem-motion-toggle { display:inline-flex; justify-content:center; align-items:center; min-height:32px; padding:4px 10px; margin-top:3px; border:0; border-radius:4px; background:transparent; color:#555; font:500 12px/1.5 Inter, sans-serif; cursor:pointer; }
-.problem-motion-toggle:hover { background:#00000006; color:#111; }
-.problem-motion-toggle:focus-visible { outline:2px solid #222; outline-offset:3px; }
 .problem-visual[data-motion-paused="true"] .problem-bubble-float { animation-play-state:paused!important; }
 .problem-visual[data-motion-paused="true"] :is(.problem-brand,.problem-bubble) { opacity:1!important; scale:1!important; }
 @media(min-width:600px) { .problem-visual[data-motion-paused="true"] .problem-bubble { transform:translate(-50%,-50%)!important; } }
@@ -19,7 +16,7 @@
 .main-home .why-glow-benefit h3 { color:#222; }
 .main-home .why-glow-benefit .why-glow-icon svg * { animation:none; }
 .main-home .why-glow-benefit:hover h3 { color:#111; }
-.main-home .main-how-we-work.main-how-we-work[data-enhanced="true"] { --process-runway:clamp(360px,50svh,560px); }
+.main-home .main-how-we-work.main-how-we-work[data-enhanced="true"] { --process-runway:clamp(220px,30svh,340px); }
 .main-home :is(.process-chapter-label,.process-rail-label > span,.experience-metric dt,.problem-bubble-hint small) { font-size:12px; }
 @media(max-width:767px) {
  .main-home .main-clients { padding-block:48px; }
@@ -81,3 +78,42 @@
  .main-home .problem-brand { width:122px; }
 }
 @media(prefers-reduced-motion:reduce) { .main-home .problem-bubble-hint small { display:none; } }
+
+/* Launch refinement: meaningful geometry, quiet surfaces and stable reading. */
+.main-home .client-glass { border:0; background:transparent; box-shadow:none; border-radius:0; }
+.main-home .client-glass img { width:75%; height:65%; }
+.main-home .client-logo[data-client="10"],.main-home .client-logo[data-client="12"] { width:88%; height:84%; }
+.main-home .client-logo[data-client="15"] { width:65%; }
+.main-home .client-glass:hover { box-shadow:none; transform:none; }
+.main-home .main-problem .problem-liquid-skin { background:#fff; border:1px solid #deded8; box-shadow:0 5px 12px -10px #0005; border-radius:50%; transform:none; }
+.main-home .main-problem .problem-liquid-skin::before,.main-home .main-problem .problem-liquid-skin::after,.main-home .main-problem .problem-brand-gloss,.main-home .main-problem .problem-brand-surface::before { display:none; }
+.main-home .main-problem .problem-brand-surface { background:#191919; border-radius:50%; box-shadow:0 8px 18px -15px #0008; }
+.main-home .problem-bubble-float { animation:none; }
+.main-home .main-services .services-story-item { border-radius:16px; box-shadow:none; }
+.main-home .main-services .service-deck-position:hover .services-story-item { box-shadow:0 8px 20px -16px #0006; }
+.main-home .main-services .services-deck { padding-bottom:16px; }
+.main-home .main-problem h2 em,.main-home .main-experience h2 em { background:none!important; -webkit-text-fill-color:currentColor!important; color:#666; font-style:normal; }
+.main-home .why-glow-heading-promise { font-size:clamp(26px,2.5vw,38px); }
+.main-home .process-chapter-number { -webkit-text-stroke-color:#999; }
+@media(min-width:1024px) { .main-home .main-how-we-work[data-enhanced="true"] .process-chapter-number { font-size:clamp(100px,12vw,170px); } }
+@media(max-width:639px) {
+ .main-home .main-problem,.main-home .main-why-glow,.main-home .main-experience { padding-block:40px; }
+ .main-home .main-problem-layout { gap:24px; }
+ .main-home .main-hero-description { min-height:0; }
+ .main-home .main-hero-actions { margin-top:28px; }
+}
+
+.main-home .process-stage-output { border-left:1px solid #d5d5cf; padding-left:20px; max-width:28ch; }
+.main-home .process-stage-output > span { display:block; text-transform:uppercase; font-size:10px; letter-spacing:.1em; color:#626262; margin-bottom:8px; }
+@media(max-width:767px) { .main-home .process-stage-output { border-left:0; padding-left:0; font-size:13px; } }
+
+@media(max-width:639px) {
+}
+
+
+/* Restore the brand motion while retaining the restrained logo presentation. */
+.main-home .client-mobile-track { width:max-content; }
+.main-home .client-mobile-group { display:flex; flex-wrap:nowrap; justify-content:flex-start; }
+@media(max-width:1023px) and (prefers-reduced-motion:reduce) {
+ .main-home .client-mobile-row,.main-home .client-mobile-track,.main-home .client-mobile-group { display:contents; }
+}

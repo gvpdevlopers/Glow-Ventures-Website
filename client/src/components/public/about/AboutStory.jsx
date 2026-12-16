@@ -28,7 +28,7 @@ const AboutStory = () => (
         <p className="mt-5 text-sm leading-7 text-zinc-600 sm:text-base sm:leading-8">
           Since 2017, our methods have been tested across hundreds of
           businesses. We connect strategy, stories, and execution so the work
-          can move together—not as disconnected pieces.
+          can move together - not as disconnected pieces.
         </p>
         <p className="mt-5 border-l-2 border-zinc-300 pl-4 text-sm leading-6 text-zinc-500">
           A connected approach, shaped by the goals of each business we work

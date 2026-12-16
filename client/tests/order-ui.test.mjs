@@ -178,7 +178,9 @@ test("draft labels normalize generated titles while preserving custom names and 
 
 test("contact form reuses the accessible service select without changing submission validation", async () => {
   const ContactForm = (await server.ssrLoadModule("/src/components/public/contact/ContactForm.jsx")).default;
-  const html = render(ContactForm, {});
+  // The form reads ?service= from the URL, so it renders inside a router.
+  const { MemoryRouter } = await import("react-router-dom");
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(ContactForm)));
   assert.equal((html.match(/role="combobox"/g) || []).length, 1);
   assert.match(html, /id="service"/);
   assert.match(html, /aria-label="Service"/);

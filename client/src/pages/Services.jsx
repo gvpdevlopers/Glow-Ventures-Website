@@ -1,4 +1,3 @@
-import AccountLink from "../components/public/AccountLink";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
@@ -7,6 +6,7 @@ import serviceService from "../services/serviceService";
 import ServicesTogether from "../components/public/services/ServicesTogether";
 import ServiceAreas from "../components/public/services/ServiceAreas";
 import ServicesHero from "../components/public/services/ServicesHero";
+import CapabilityTicker from "../components/public/motion/CapabilityTicker";
 import { catalogueGroups, getCatalogueGroup, resolveCatalogueCategory } from "../components/public/services/serviceCatalogue";
 import ServicesCTA from "../components/public/services/ServicesCTA";
 import Section from "../components/public/Section";
@@ -17,6 +17,7 @@ import {
   formatStartingPrice,
   getServiceStartingPrice,
 } from "../components/public/services/servicePricing";
+import useHydrated from "../components/public/useHydrated";
 
 const getServiceId = (service, index) =>
   String(service?._id || service?.id || service?.slug || `service-${index + 1}`);
@@ -64,7 +65,9 @@ const ServiceOptions = ({ options }) => {
 const Services = () => {
   const [allServices, setServices] = useState([]);
   const [searchParams] = useSearchParams();
-  const requestedCategory = searchParams.get("category");
+  // The prerendered page has no query string: read ?category= only once hydration is done.
+  const hydrated = useHydrated();
+  const requestedCategory = hydrated ? searchParams.get("category") : null;
   useEffect(() => {
     if (window.location.hash !== "#service-catalogue") return;
     const frame=requestAnimationFrame(()=>document.getElementById("service-catalogue")?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",block:"start"}));
@@ -110,7 +113,7 @@ const Services = () => {
       } catch (requestError) {
         console.error("Failed to load public services:", requestError);
         if (mounted) {
-          setError("We couldn't load the services right now. Please try again.");
+          setError("We couldn’t load the services right now. Please try again.");
         }
       } finally {
         if (mounted) {
@@ -138,13 +141,14 @@ const Services = () => {
     <>
       <ServicesHero />
       <ServiceAreas />
+      <section className="gx-ticker-band" aria-label="Capabilities"><CapabilityTicker /></section>
       <ServicesTogether />
       {requestedCategory && <>
       {!loading && !error && <nav aria-label="Filter services by capability" className="mx-auto flex max-w-6xl flex-wrap gap-3 px-6 pt-8">
         {[{ key: null, name: "All services", count: allServices.length }, ...availableGroups].map(group => <Link
           key={group.key || "all"} to={group.key ? `/services?category=${group.key}` : "/services"}
           aria-current={category === group.key ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors hover:border-zinc-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-700 ${category === group.key ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 text-zinc-700"}`}>
+          className="gv-chip">
           {group.name}<span className="text-xs opacity-70">{group.count}</span>
         </Link>)}
       </nav>}
@@ -241,17 +245,17 @@ const Services = () => {
                               ? `Starting from ${formatStartingPrice(startingPrice)}`
                               : "Custom pricing"}
                           </p>
-                          {service.isActive === false ? <Link to="/contact" className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold underline underline-offset-4">Discuss this service</Link> : <AccountLink
-                            to="/login"
+                          {service.isActive === false ? <Link to="/contact" className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold underline underline-offset-4">Discuss this service</Link> : <Link
+                            to={`/contact?service=${encodeURIComponent(service.name)}#contact-form`}
                             className="group mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-zinc-800 transition-colors duration-300 hover:text-zinc-500"
                           >
-                            Configure service
+                            Enquire about this service
                             <ArrowUpRight
                               size={15}
                               className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                               aria-hidden="true"
                             />
-                          </AccountLink>}
+                          </Link>}
                         </div>
                       </div>
                       <div className="sm:ml-[76px] lg:ml-[104px]">

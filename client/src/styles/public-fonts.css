@@ -19,14 +19,15 @@
 .public-page { --gv-heading-gradient: linear-gradient(105deg,#111 8%,#444 48%,#888 100%); }
 
 /* Exact-glyph Latin subsets are preferred; original faces retain other scripts.
-   Both subsets retain the variable axes, kerning and OpenType layout features. */
+   Both subsets retain variable weights, kerning and OpenType layout features;
+   a stable optical size reduces transfer while keeping the same font family. */
 @font-face {
   font-family: "Glow Inter";
   src: url("/fonts/inter/InterVariable-latin.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  unicode-range: U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2122,U+2190-21FF,U+2212,U+FEFF,U+FFFD;
+  unicode-range: U+0020-00FF,U+2000-206F,U+20AC,U+20B9,U+2122,U+2190-2193,U+2197,U+2212,U+FEFF,U+FFFD;
 }
 @font-face {
   font-family: "Glow Inter";
@@ -34,5 +35,5 @@
   font-style: italic;
   font-weight: 100 900;
   font-display: swap;
-  unicode-range: U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2122,U+2190-21FF,U+2212,U+FEFF,U+FFFD;
+  unicode-range: U+0020-00FF,U+2000-206F,U+20AC,U+20B9,U+2122,U+2190-2193,U+2197,U+2212,U+FEFF,U+FFFD;
 }

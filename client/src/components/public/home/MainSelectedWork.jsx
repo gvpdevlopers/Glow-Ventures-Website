@@ -1,42 +1,29 @@
-import { ArrowUpRight, FileText } from "lucide-react";
-import { m as motion, useReducedMotion } from "framer-motion";
 import Reveal from "./HomeReveal";
-import MobileDeck from "../MobileDeck";
-import { Link } from "react-router-dom";
-import useSelectedWorkPointer from "./useSelectedWorkPointer";
-import { selectedWorkProjects } from "./selectedWorkProjects";
-import "../../../styles/main-selected-work.css";
-
-function ProjectAction({ project }) {
-  if(!project.url) return null;
-  const content=<>{project.action}<span><ArrowUpRight size={20} aria-hidden="true"/></span></>;
-  return project.url.startsWith("/") ? <Link className="selected-project-action" to={project.url}>{content}</Link> : <a className="selected-project-action" href={project.url}>{content}</a>;
-}
-
-function ProjectVisual({ project }) {
-  const reduce = useReducedMotion();
-  return <motion.div className={`selected-project-image selected-project-image--${project.id}`}
-    initial={reduce ? false : { opacity:.4, clipPath:"inset(0 0 5% 0)" }}
-    whileInView={{opacity:1,clipPath:"inset(0 0 0% 0)"}}
-    viewport={{once:true,amount:.12}} transition={{duration:reduce ? 0 : .65,ease:[.22,1,.36,1]}}>
-    {project.image ? <img src={project.image} width={project.featured ? 1536 : 1280} height={project.featured ? 1024 : 800} alt={project.alt} loading="lazy" decoding="async"/> : <div className="selected-media-placeholder" role="img" aria-label="Editorial concept showing a brand storytelling direction."><div className="selected-editorial-sheet"><span className="selected-sheet-kicker">MEDIA / EDITORIAL</span><FileText strokeWidth={1} aria-hidden="true"/><strong>Your next<br/><em>brand story.</em></strong><div className="selected-sheet-rules" aria-hidden="true"><i/><i/><i/></div><span className="selected-sheet-footer">EDITORIAL CONCEPT</span></div></div>}
-  </motion.div>;
-}
-
-function Project({ project }) {
-  const ref=useSelectedWorkPointer();
-  return <Reveal ref={ref} as="article" className={`selected-project selected-project--${project.id}`} y={16} delay={project.id==="media" ? .08 : 0}>
-    <ProjectVisual project={project}/>
-    {project.featured && <span className="selected-feature-label"><i/>Project Focus</span>}
-    <div className="selected-project-copy"><p className="selected-project-category">{project.number} — {project.category}</p><h3>{project.title}</h3><p className="selected-project-description">{project.description}</p><p className="selected-project-asset-note">{project.assetNote}</p><ProjectAction project={project}/></div>
-  </Reveal>;
-}
+import ArrowLink from "../ArrowLink";
+import CaseCard from "../work/CaseCard";
+import { featuredCaseStudies } from "../../../data/caseStudies";
 
 export default function MainSelectedWork() {
-  return <section className="main-selected-work" id="selected-work" aria-labelledby="selected-work-title"><div className="selected-work-inner">
-    <header className="selected-work-header"><Reveal y={12}><p className="selected-work-eyebrow">SELECTED WORK</p><h2 id="selected-work-title">Ideas put <em className="home-heading-highlight">into practice.</em></h2></Reveal><Reveal y={10} delay={.07}><p className="selected-work-description">Explore illustrative approaches to property marketing and PR, alongside a preview of our own website.</p></Reveal></header>
-    <MobileDeck className="selected-work-deck" label="Selected work" desktopLayout={cards => <>{cards[0]}<div className="selected-work-supporting">{cards.slice(1)}</div></>}>
-      {selectedWorkProjects.map(project=><Project key={project.id} project={project}/>)}
-    </MobileDeck>
-  </div></section>;
+  if (featuredCaseStudies.length < 3) return null;
+  const [feature, ...rest] = featuredCaseStudies;
+  return <section className="gv-section gh-work" id="selected-work" aria-labelledby="selected-work-title">
+    <div className="gv-wrap">
+      <header className="gv-section-head">
+        <Reveal y={14}>
+          <p className="gv-eyebrow">Curious how it comes together?</p>
+          <h2 id="selected-work-title" className="gv-h2">Ideas, taken all the way <span className="gv-soft">to launch.</span></h2>
+        </Reveal>
+        <Reveal y={12} delay={.08} className="gv-section-head__aside">
+          <p className="gv-lead">A few recent projects, from launch campaigns to online stores.</p>
+          <ArrowLink to="/work">All work</ArrowLink>
+        </Reveal>
+      </header>
+      <div className="gh-work__grid">
+        <Reveal y={20} amount={.15}><CaseCard study={feature} size="feature" /></Reveal>
+        <div className="gh-work__stack">
+          {rest.map((study, index) => <Reveal key={study.slug} y={20} delay={.08 + index * .08} amount={.15}><CaseCard study={study} size="compact" /></Reveal>)}
+        </div>
+      </div>
+    </div>
+  </section>;
 }

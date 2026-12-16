@@ -5,8 +5,10 @@ import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { resolveSiteUrl, getPublicMetadata, renderPublicHead, replacePublicHead, publicPages } from "./src/config/public-site.js";
 
-export default defineConfig(({ mode, command }) => {
+export default defineConfig(({ mode, command, isSsrBuild }) => {
   const publicWebsite = mode === "public";
+  // The SSR build of src/entry-server.public.jsx only feeds scripts/prerender-public.mjs.
+  const publicHtmlBuild = publicWebsite && !isSsrBuild;
   const dashboardWebsite = mode === "dashboard";
   const env = loadEnv(mode, fileURLToPath(new URL(".", import.meta.url)), "VITE_");
   const siteUrl = resolveSiteUrl(env.VITE_PUBLIC_SITE_URL);
@@ -25,7 +27,8 @@ export default defineConfig(({ mode, command }) => {
   define: dashboardWebsite ? {
     "import.meta.env.VITE_API_URL": JSON.stringify(env.VITE_DASHBOARD_API_URL || "/api"),
   } : {},
-  build: publicWebsite ? { outDir: "dist-public" } : dashboardWebsite ? { outDir: "dist-dashboard" } : {},
+  // The manifest tells scripts/prerender-public.mjs which CSS each prerendered route needs.
+  build: publicWebsite ? { outDir: "dist-public", manifest: publicHtmlBuild } : dashboardWebsite ? { outDir: "dist-dashboard" } : {},
   resolve: {
     alias: [{ find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) }, ...(publicWebsite ? [
       { find: /^(?:\.\.\/)+services\/serviceService$/, replacement: fileURLToPath(new URL("./src/services/publicWebsiteServices.js", import.meta.url)) },
@@ -33,7 +36,7 @@ export default defineConfig(({ mode, command }) => {
     ] : [])],
   },
   plugins: [
-    publicWebsite && {
+    publicHtmlBuild && {
       name: "glow-public-entry",
       generateBundle(_options, bundle) {
         const forbidden = /\/src\/(?:context\/|pages\/admin\/|pages\/(?:Login|Dashboard|EmployeeDashboard|NewOrder|OrderHistory|OrderDetails)\.jsx|layouts\/(?:AdminLayout|DashboardLayout)\.jsx|services\/(?:api|authService|paymentService|orderService|adminUserService|adminOrderService)\.js)/;
@@ -56,7 +59,7 @@ export default defineConfig(({ mode, command }) => {
         },
       },
     },
-    publicWebsite && {
+    publicHtmlBuild && {
       name: "glow-public-route-metadata",
       enforce: "post",
       generateBundle: {
@@ -64,6 +67,9 @@ export default defineConfig(({ mode, command }) => {
         handler(_options, bundle) {
           const index = bundle["index.html"];
           if (!index || index.type !== "asset") throw new Error("Public index.html is required for route metadata.");
+          // An empty shell for the service worker navigation fallback: route pages are prerendered,
+          // and serving one route's markup for another would flash the wrong page.
+          this.emitFile({ type: "asset", fileName: "app-shell.html", source: String(index.source) });
           for (const path of Object.keys(publicPages).filter(path => path !== "/")) {
             const source = replacePublicHead(String(index.source), getPublicMetadata(path, siteUrl));
             // Support both directory-index hosting and extensionless HTML fallbacks.
@@ -81,7 +87,7 @@ export default defineConfig(({ mode, command }) => {
     VitePWA({
       // The public root worker owns marketing routes only. Avoid a competing
       // worker when the combined dashboard artifact is hosted on the same origin.
-      disable: dashboardWebsite,
+      disable: dashboardWebsite || Boolean(isSsrBuild),
       registerType: "prompt",
       injectRegister: null,
       manifest: {
@@ -119,16 +125,28 @@ export default defineConfig(({ mode, command }) => {
         clientsClaim: true,
         skipWaiting: false,
         globPatterns: [
-          "**/*.{css,html,ico,jpg,jpeg,js,png,svg,webp,woff,woff2}",
+          publicWebsite ? "**/*.{css,ico,jpg,jpeg,js,png,svg,webp,woff,woff2}" : "**/*.{css,html,ico,jpg,jpeg,js,png,svg,webp,woff,woff2}",
+          // Prerendered route HTML is changed after the bundle is written, so only the shell is precached.
+          ...(publicWebsite ? ["app-shell.html"] : []),
         ],
-        globIgnores: ["favicon.png"],
-        navigateFallback: "/index.html",
+        // Precache the app shell only. Photos, logos and full-script fonts are cached on first use.
+        globIgnores: [
+          "favicon.png", "small_logo*.png", "Logo.png", "social-preview.png",
+          "hero/**", "work/**", "clients/**",
+          "fonts/inter/InterVariable.woff2", "fonts/inter/InterVariable-Italic.woff2",
+        ],
+        runtimeCaching: [{
+          urlPattern: ({ request, sameOrigin }) => sameOrigin && request.destination === "image",
+          handler: "CacheFirst",
+          options: { cacheName: "gv-images", expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 } },
+        }],
+        navigateFallback: publicWebsite ? "/app-shell.html" : "/index.html",
         navigateFallbackAllowlist: publicWebsite ? [
           /^\/$/,
-          /^\/(?:services|about|contact|home-2|home-3|home-4|privacy|terms|privacy-policy|terms-conditions|refund-cancellation)\/?$/,
+          /^\/(?:services(?:\/[^/]+)?|work(?:\/[^/]+)?|about|contact|home-2|home-3|home-4|privacy|terms|cookie-policy|privacy-policy|terms-conditions|refund-cancellation)\/?$/,
         ] : [
           /^\/$/,
-          /^\/(?:services|about|contact|home-2|home-3|home-4|privacy|terms|privacy-policy|terms-conditions)\/?$/,
+          /^\/(?:services|work(?:\/[^/]+)?|about|contact|home-2|home-3|home-4|privacy|terms|cookie-policy|privacy-policy|terms-conditions)\/?$/,
           /^\/(?:login|dashboard|admin|staff)(?:\/|$)/,
         ],
         navigateFallbackDenylist: publicWebsite ? [/^\/(?:api|login|dashboard|admin|staff)(?:\/|$)/] : [/^\/api(?:\/|$)/],

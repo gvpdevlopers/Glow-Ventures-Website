@@ -22,7 +22,7 @@ const RefundCancellation = () => {
       <LegalLayout>
 
         {/* =================================================
-            01 — OVERVIEW
+            01 - OVERVIEW
         ================================================== */}
         <LegalSection
           number="01"
@@ -38,7 +38,7 @@ const RefundCancellation = () => {
         </LegalSection>
 
         {/* =================================================
-            02 — CANCELLATION REQUESTS
+            02 - CANCELLATION REQUESTS
         ================================================== */}
         <LegalSection
           number="02"
@@ -63,7 +63,7 @@ const RefundCancellation = () => {
         </LegalSection>
 
         {/* =================================================
-            03 — REFUND ELIGIBILITY
+            03 - REFUND ELIGIBILITY
         ================================================== */}
         <LegalSection
           number="03"
@@ -83,7 +83,7 @@ const RefundCancellation = () => {
         </LegalSection>
 
         {/* =================================================
-            04 — ONLINE PAYMENTS
+            04 - ONLINE PAYMENTS
         ================================================== */}
         <LegalSection
           number="04"
@@ -97,13 +97,13 @@ const RefundCancellation = () => {
 
           <p>
             The time taken for a refund to appear may depend on the
-            payment provider and the client's bank or financial
+            payment provider and the client’s bank or financial
             institution.
           </p>
         </LegalSection>
 
         {/* =================================================
-            05 — COD ORDERS
+            05 - COD ORDERS
         ================================================== */}
         <LegalSection
           number="05"
@@ -122,7 +122,7 @@ const RefundCancellation = () => {
         </LegalSection>
 
         {/* =================================================
-            06 — NON-REFUNDABLE WORK
+            06 - NON-REFUNDABLE WORK
         ================================================== */}
         <LegalSection
           number="06"
@@ -138,7 +138,7 @@ const RefundCancellation = () => {
         </LegalSection>
 
         {/* =================================================
-            07 — DUPLICATE OR INCORRECT PAYMENTS
+            07 - DUPLICATE OR INCORRECT PAYMENTS
         ================================================== */}
         <LegalSection
           number="07"
@@ -154,7 +154,7 @@ const RefundCancellation = () => {
         </LegalSection>
 
         {/* =================================================
-            08 — REFUND OR CANCELLATION REQUEST
+            08 - REFUND OR CANCELLATION REQUEST
         ================================================== */}
         <LegalSection
           number="08"
@@ -162,7 +162,7 @@ const RefundCancellation = () => {
         >
           <p>
             Requests should include the relevant order ID, the
-            client's registered contact information, and a brief
+            client’s registered contact information, and a brief
             explanation of the request.
           </p>
 
@@ -173,7 +173,7 @@ const RefundCancellation = () => {
         </LegalSection>
 
         {/* =================================================
-            09 — POLICY UPDATES
+            09 - POLICY UPDATES
         ================================================== */}
         <LegalSection
           number="09"
@@ -191,7 +191,7 @@ const RefundCancellation = () => {
         </LegalSection>
 
         {/* =================================================
-            10 — CONTACT
+            10 - CONTACT
         ================================================== */}
         <LegalSection
           number="10"

@@ -7,7 +7,7 @@ const areas = [
   { key: "marketing", name: "Digital Marketing & PR", description: "Campaigns, social media and outreach that put your business in front of the right people.", scope: "Advertising / Social media / PR" },
   { key: "seo", name: "SEO & Search Visibility", description: "Help people find your business when they search for what you offer.", scope: "Technical SEO / Local search / Content strategy" },
   { key: "content", name: "Content & Creative", description: "Ideas, words and visuals that give your message a recognisable voice.", scope: "Copywriting / Design / Video" },
-  { key: "development", name: "Web & Technology", description: "Useful websites and digital experiences built around what your customers need to do.", scope: "Websites / Online stores / Development" },
+  { key: "development", name: "Web Development & Technology", description: "Useful websites and digital experiences built around what your customers need to do.", scope: "Websites / Online stores / Development" },
 ];
 
 export default function ServiceAreas() {
@@ -16,10 +16,10 @@ export default function ServiceAreas() {
       <div className="gsa-inner">
         <header className="gsa-heading">
           <div>
-            <p className="gsa-eyebrow">Our capabilities</p>
-            <h2 id="gsa-title">Expertise to match<br /><em>the challenge.</em></h2>
+            <p className="gsa-eyebrow">Where would you like to start?</p>
+            <h2 id="gsa-title">Start with what matters<br /><em>most right now.</em></h2>
           </div>
-          <p>Explore what you need. We'll shape the right scope around your business.</p>
+          <p>Each area opens up into the services inside it. We’ll shape the scope around your business.</p>
         </header>
         <div className="gsa-areas">
           {areas.map((area, index) => (

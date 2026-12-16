@@ -1,29 +1,27 @@
-import MainSelectedWork from "../components/public/home/MainSelectedWork";
-import MainFinalCTA from "../components/public/home/MainFinalCTA";
-import MainExperience from "../components/public/home/MainExperience";
-import MainWhyGlow from "../components/public/home/MainWhyGlow";
-import MainHowWeWork from "../components/public/home/MainHowWeWork";
-import MainServices from "../components/public/home/MainServices";
-import MainProblem from "../components/public/home/MainProblem";
-import MainClients from "../components/public/home/MainClients";
-import MainGlowWay from "../components/public/home/MainGlowWay";
-import "../styles/main-home-shell.css";
 import MainHero from "../components/public/home/MainHero";
-
+import MainStatement from "../components/public/home/MainStatement";
+import MainServices from "../components/public/home/MainServices";
+import MainSelectedWork from "../components/public/home/MainSelectedWork";
+import MainExperience from "../components/public/home/MainExperience";
+import MainGlowWay from "../components/public/home/MainGlowWay";
+import MainHowWeWork from "../components/public/home/MainHowWeWork";
+import MainWhyGlow from "../components/public/home/MainWhyGlow";
+import MainFinalCTA from "../components/public/home/MainFinalCTA";
+import "../styles/main-home-shell.css";
 import "../styles/main-home.css";
 import "../styles/main-home-polish.css";
+import "../styles/home-premium.css";
 
 export default function MainHome() {
   return <div className="main-home"><div className="main-home-content">
     <MainHero />
-    <MainClients />
-    <MainProblem />
+    <MainStatement />
     <MainServices />
     <MainSelectedWork />
+    <MainExperience />
     <MainGlowWay />
     <MainHowWeWork />
     <MainWhyGlow />
-    <MainExperience />
     <MainFinalCTA />
   </div></div>;
 }

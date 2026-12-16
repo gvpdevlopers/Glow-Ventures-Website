@@ -1,6 +1,5 @@
 .gv-footer { position:relative; isolation:isolate; overflow:clip; background:#fcfcfc; color:#171717; border-top:1px solid #e6e6e6; }
 .gv-footer-inner { position:relative; max-width:1920px; margin-inline:auto; padding:clamp(88px,8vw,150px) 5vw 0; }
-.gv-footer-watermark { position:absolute; z-index:-1; width:min(900px,50vw); height:auto; right:-300px; top:35px; opacity:.5; pointer-events:none; }
 .gv-footer-main { display:grid; grid-template-columns:1.65fr .85fr 1fr .75fr 1.6fr; gap:clamp(20px,2.2vw,42px); align-items:start; }
 .gv-footer-logo { display:inline-flex; align-items:center; min-height:48px; }
 .gv-footer-logo img { display:block; width:200px; max-width:100%; height:auto; object-fit:contain; }
@@ -43,7 +42,6 @@
   .gv-footer-contact { grid-column:3; padding-left:0; border:0; margin:0; }
   .gv-footer-contact .gv-icon-button { font-size:11px; }
   .gv-footer-brand p { max-width:270px; font-size:13px; }
-  .gv-footer-watermark { top:26%; right:-210px; width:680px; }
 }
 @media(max-width:767px) {
   .gv-footer-inner { padding:60px 24px 0; }
@@ -60,7 +58,6 @@
   .gv-footer-contact { grid-column:1 / -1; }
   .gv-footer-contact .gv-icon-button { font-size:12px; margin-top:22px; }
   .gv-footer-contact address { margin-top:24px; gap:15px; }
-  .gv-footer-watermark { width:620px; right:-370px; top:48%; opacity:.42; }
   .gv-footer-utilities { flex-direction:column; align-items:flex-start; margin-top:36px; gap:18px; }
   .gv-footer-utility-links { gap:16px; }
   .gv-footer-bottom { flex-direction:column; align-items:flex-start; gap:20px; padding-block:25px 30px; }
@@ -68,14 +65,13 @@
   .gv-footer-bottom nav a { padding-inline:12px; }
 }
 @media(prefers-reduced-motion:reduce) { .gv-footer *, .gv-footer *::after { transition:none!important; } }
-@media(forced-colors:active) { .gv-footer-watermark { display:none; } .gv-footer-socials > :is(a,span),.gv-footer-bottom { border-color:CanvasText; } }
+@media(forced-colors:active) { .gv-footer-mark { display:none; } .gv-footer-socials > :is(a,span),.gv-footer-bottom { border-color:CanvasText; } }
 
 /* One shared dark footer across every public route. Matches the retained homepage. */
 .public-page .gv-footer { background:#141414; color:#f2f2ef; --footer-video-cutout:#141414; border-top-color:#353535; }
 .public-page .gv-footer-inner { max-width:calc(1280px + clamp(22px,5vw,80px) * 2); padding-inline:clamp(22px,5vw,80px); padding-top:clamp(64px,6.5vw,104px); }
 .public-page .gv-footer-main { grid-template-columns:1.65fr 1.15fr .7fr 2.35fr; }
 .public-page .gv-footer .gv-footer-logo img { filter:invert(1); }
-.public-page .gv-footer .gv-footer-watermark { opacity:.065; }
 .public-page .gv-footer .gv-footer-brand p { color:#bdbdbd; font-size:15px; line-height:1.75; }
 .public-page .gv-footer h2.gv-footer-label { color:#eee; font-size:11px; letter-spacing:.22em; }
 .public-page .gv-footer .gv-footer-nav li > :is(a,span) { color:#c5c5c5; }
@@ -173,3 +169,7 @@
  .public-page .gv-footer .gv-footer-bottom nav { gap:0 14px; }
  .public-page .gv-footer .gv-footer-bottom nav a { padding:0; }
 }
+
+/* Brand mark: the solid infinity logo behind the footer, half off the right edge (where the old dotted mark sat). */
+.gv-footer-mark { position:absolute; z-index:-1; width:min(600px,40vw); height:auto; right:-240px; top:60px; pointer-events:none; }
+@media(max-width:1023px) { .gv-footer-mark { width:520px; right:-300px; top:auto; bottom:40px; } }

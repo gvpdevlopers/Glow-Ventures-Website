@@ -12,7 +12,7 @@ const questions = [
 
 export default function ContentFAQ() {
   return <section className="gcf-section" aria-labelledby="gcf-title"><div className="gcf-inner">
-    <header className="gcf-heading"><p className="gsd-eyebrow">Good to know</p><h2 id="gcf-title">Before we<br /><em>get creating.</em></h2><p>A few practical details about the brief, the process and what you receive.</p></header>
+    <header className="gcf-heading"><p className="gsd-eyebrow">Still have questions?</p><h2 id="gcf-title">Before we<br /><em>get creating.</em></h2><p>A few practical details about the brief, the process and what you receive.</p></header>
     <div className="gcf-list">{questions.map(({question,answer},index) => <details className="gcf-item" name="content-faq" key={question}>
       <summary><span aria-hidden="true">0{index + 1}</span><h3>{question}</h3><Plus size={18} strokeWidth={1.5} aria-hidden="true"/></summary><p>{answer}</p>
     </details>)}</div>

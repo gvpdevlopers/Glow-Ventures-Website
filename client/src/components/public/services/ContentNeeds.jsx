@@ -12,7 +12,7 @@ export default function ContentNeeds() {
     <section className="gcn-section" aria-labelledby="gcn-title">
       <div className="gcn-inner">
         <div className="gcn-intro">
-          <p className="gsd-eyebrow">What we help with</p>
+          <p className="gsd-eyebrow">Sound familiar?</p>
           <h2 id="gcn-title">More to say.<br /><em>A clearer way to say it.</em></h2>
           <p className="gcn-description">You know your business. We help turn what matters about it into content your audience can understand and recognise.</p>
           <div className="gcn-type-study" aria-hidden="true">

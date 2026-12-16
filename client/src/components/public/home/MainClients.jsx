@@ -1,6 +1,6 @@
-import { HOME_MOTION } from "./homeMotion";
 import { useRef } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useInView } from "framer-motion";
+import { HOME_MOTION } from "./homeMotion";
 import Reveal from "./HomeReveal";
 import useClientOrbit from "./useClientOrbit";
 import "../../../styles/main-clients.css";
@@ -16,37 +16,31 @@ const clients = groups.flat();
 
 export default function MainClients() {
   const ref = useRef(null);
-  const reduce = useReducedMotion();
+  const visible = useInView(ref, { once:true, amount:.03 });
   const sceneRef = useRef(null);
   useClientOrbit(ref, sceneRef);
-  return <section ref={ref} className="main-clients" aria-labelledby="main-clients-title">
+  return <section ref={ref} className="main-clients" data-orbit-revealed="true" aria-labelledby="main-clients-title">
     <header>
       <Reveal delay={HOME_MOTION.stagger} y={14}><h2 id="main-clients-title">Brands we’ve <em>worked with</em></h2></Reveal>
     </header>
     <Reveal className="client-orbits" y={12} amount={.08}>
-      <div ref={sceneRef} className="client-orbit-scene" tabIndex={0} role="region" aria-label={reduce ? "Our 15 client brands" : "Client logo orbit. Use left and right arrow keys to browse. Movement pauses on keyboard focus."}>
+      <div ref={sceneRef} className="client-orbit-scene" tabIndex={0} role="region" aria-label="Client brands. Use left and right arrow keys to browse.">
         <ul className="client-orbit" aria-label="Our 15 clients">
           {clients.map(([asset, name], index) => <li key={asset} className="client-position" data-orbit-layer={Math.floor(index / 5)} style={{ "--reveal-delay": `${index * 35}ms` }}>
             <div className="client-reveal"><figure className="client-glass">
-              <img className="client-logo" data-client={asset} src={`/clients/${colourFiles[asset]}`} alt={name} width="400" height="180" loading="lazy" decoding="async" />
+              <img className="client-logo" data-client={asset} src={visible ? `/clients/${colourFiles[asset]}` : undefined} alt={name} width="400" height="180" loading="lazy" decoding="async" />
             </figure></div>
           </li>)}
         </ul>
       </div>
-      <div className="client-mobile-rows">
-        <div className="client-mobile-window">
-          {groups.map((group, row) => <div className="client-mobile-row" key={row}>
-            <div className="client-mobile-track" style={{ "--row-delay": `${row * 100}ms` }}>
-              {[false, true].map(copy => <ul className={`client-mobile-group${copy ? " client-mobile-copy" : ""}`} key={String(copy)} aria-hidden={copy || undefined} aria-label={copy ? undefined : `Client brands, row ${row + 1}`}>
-                {group.map(([asset, name]) => <li className="client-mobile-card" key={asset}>
-                  <figure className="client-glass"><img className="client-logo" data-client={asset} src={`/clients/${colourFiles[asset]}`} alt={copy ? "" : name} width="400" height="180" loading="lazy" decoding="async" /></figure>
-                </li>)}
-              </ul>)}
-            </div>
-          </div>)}
-        </div>
-      </div>
 
+      <div className="client-mobile-rows"><div className="client-mobile-window">
+        {groups.map((group,row) => <div className="client-mobile-row" key={row}><div className="client-mobile-track">
+          {[false,true].map(copy => <ul className={`client-mobile-group${copy ? " client-mobile-copy" : ""}`} key={String(copy)} aria-hidden={copy || undefined}>
+            {group.map(([asset,name]) => <li className="client-mobile-card" key={asset}><figure className="client-glass"><img className="client-logo" data-client={asset} src={visible ? `/clients/${colourFiles[asset]}` : undefined} alt={copy ? "" : name} width="400" height="180" loading="lazy" decoding="async"/></figure></li>)}
+          </ul>)}
+        </div></div>)}
+      </div></div>
     </Reveal>
   </section>;
 }

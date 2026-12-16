@@ -505,7 +505,7 @@ const ContactHeroVisual = () => {
         "
       >
         <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-        We're here to help
+        We’re here to help
       </motion.div>
 
       {/* Decorative dots */}

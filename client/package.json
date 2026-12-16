@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "dev:public": "vite --mode public",
-    "build:public": "vite build --configLoader native --mode public",
+    "build:public": "vite build --configLoader native --mode public && vite build --configLoader native --mode public --ssr src/entry-server.public.jsx --outDir dist-ssr-public && node scripts/prerender-public.mjs",
     "preview:public": "vite preview --mode public",
     "build:dashboard": "vite build --configLoader native --mode dashboard",
     "preview:dashboard": "vite preview --mode dashboard",

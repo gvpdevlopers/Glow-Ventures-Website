@@ -10,7 +10,7 @@ export const footerSocialLinks = {
 export const footerNavigation = [
   { title: "Services", links: [...homeCapabilities.map(area => [area.name, area.to]), ["Explore all services", "/services"]] },
   { title: "Company", links: [
-    ["About", "/about"], ["Our Process", "/#how-it-works"], ["Contact", "/contact"],
+    ["About", "/about"], ["Work", "/work"], ["Our process", "/#how-it-works"], ["Contact", "/contact"],
   ] },
   { title: "Resources", links: [] },
 ];

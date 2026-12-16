@@ -80,6 +80,7 @@ button:disabled {
     pointer-events: none;
     will-change: transform, opacity;
     mix-blend-mode: difference;
+    transition: opacity 160ms ease-out, width 180ms ease-out, height 180ms ease-out;
   }
 
   .heading-cursor__surface {

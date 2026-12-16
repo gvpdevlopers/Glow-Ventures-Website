@@ -9,6 +9,8 @@ export function resolveSiteUrl(value = DEFAULT_SITE_URL) {
   return url.origin;
 }
 
+import { caseStudies } from "../data/caseStudies.js";
+
 export const publicPages = {
   "/": {
     title: "Glow Ventures | Full-Service Digital Marketing Agency",
@@ -20,7 +22,10 @@ export const publicPages = {
   "/services/seo-search-visibility": { title:"SEO & Search Visibility | Glow Ventures", description:"Technical SEO, local search visibility and content strategy that help relevant customers discover your business." },
   "/services/content-creative": { title:"Content & Creative | Glow Ventures", description:"Campaign concepts, copy, design and video content shaped around a clear message and audience." },
   "/services/web-development-technology": { title:"Web Development & Technology | Glow Ventures", description:"Business websites, online stores and responsive development with clear scope and a practical enquiry journey." },
+  "/work": { title: "Work | Glow Ventures", description: "Campaigns, content, PR and websites planned from one brief. See how Glow Ventures approaches launches, brand films, online stores and search." },
+  ...Object.fromEntries(caseStudies.map(study => [`/work/${study.slug}`, { title: `${study.title.replace(/\.$/, "")} | Glow Ventures`, description: study.summary }])),
   "/contact": { title: "Contact | Glow Ventures", description: "Discuss your brand, business priorities and next steps with Glow Ventures. Request a free consultation." },
+  "/cookie-policy": { title: "Cookie Policy | Glow Ventures", description: "Information about cookies and similar technologies used by Glow Ventures." },
   "/privacy-policy": { title: "Privacy Policy | Glow Ventures", description: "Read how Glow Ventures collects, uses and protects your information." },
   "/terms-conditions": { title: "Terms & Conditions | Glow Ventures", description: "Read the terms and conditions for using Glow Ventures services and website." },
   "/refund-cancellation": { title: "Refund & Cancellation | Glow Ventures", description: "Read the Glow Ventures refund and cancellation policy." },
@@ -45,7 +50,7 @@ export function getPublicMetadata(pathname = "/", siteUrl = DEFAULT_SITE_URL) {
     schema: page ? {
       "@context": "https://schema.org",
       "@graph": [
-        { "@type": "Organization", "@id": organizationId, name: "Glow Ventures", url: `${origin}/`, logo: `${origin}/Logo.png`, foundingDate: "2017", email: "team@glowventures.org", telephone: "+919499555444", address: { "@type": "PostalAddress", addressLocality: "Palanpur", addressRegion: "Gujarat", addressCountry: "IN" }, sameAs: ["https://www.linkedin.com/company/glow-ventures/posts/", "https://www.instagram.com/glowventures/"] },
+        { "@type": "Organization", "@id": organizationId, name: "Glow Ventures", url: `${origin}/`, logo: `${origin}/Logo.png`, foundingDate: "2017", email: "team@glowventures.org", telephone: "+919499555444", address: [{ "@type": "PostalAddress", addressLocality: "Ahmedabad", addressRegion: "Gujarat", addressCountry: "IN" }, { "@type": "PostalAddress", addressLocality: "Palanpur", addressRegion: "Gujarat", addressCountry: "IN" }], sameAs: ["https://www.linkedin.com/company/glow-ventures/posts/", "https://www.instagram.com/glowventures/"] },
         { "@type": "WebSite", "@id": websiteId, url: `${origin}/`, name: "Glow Ventures", publisher: { "@id": organizationId }, inLanguage: "en" },
         { "@type": "WebPage", "@id": `${canonical}#webpage`, url: canonical, name: page.title, description: page.description, isPartOf: { "@id": websiteId }, about: { "@id": organizationId }, inLanguage: "en" },
       ],
@@ -67,12 +72,12 @@ export function publicMetaTags(meta) {
     ["property", "og:image:type", "image/png"],
     ["property", "og:image:width", "1200"],
     ["property", "og:image:height", "630"],
-    ["property", "og:image:alt", "Glow Ventures — We make brands impossible to overlook."],
+    ["property", "og:image:alt", "Glow Ventures - Good ideas. Made to move."],
     ["name", "twitter:card", "summary_large_image"],
     ["name", "twitter:title", meta.title],
     ["name", "twitter:description", meta.description],
     ["name", "twitter:image", meta.image],
-    ["name", "twitter:image:alt", "Glow Ventures — We make brands impossible to overlook."],
+    ["name", "twitter:image:alt", "Glow Ventures - Good ideas. Made to move."],
   ];
 }
 

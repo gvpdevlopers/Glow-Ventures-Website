@@ -5,7 +5,7 @@
 .gsd-back { margin-bottom:32px; }
 .gsd-scope-heading { display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:end; }
 .gsd-eyebrow { font-size:10px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; margin:0 0 22px; }
-.public-page .gsd-page h2 { font-size:clamp(30px,3.4vw,48px); line-height:1.12; font-weight:600; letter-spacing:-.04em; margin:0; }
+.public-page .gsd-page h2:not(.main-final-cta h2) { font-size:clamp(30px,3.4vw,48px); line-height:1.12; font-weight:600; letter-spacing:-.04em; margin:0; }
 .gsd-page h2 em { color:#777; font-weight:inherit; }
 .gsd-scope-heading > p,.gsd-prepare-grid > div > p:last-child { font-size:15px; line-height:1.8; color:#666; max-width:48ch; margin:20px 0 0; }
 .gsd-deliverables { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:40px; border-block:1px solid #d8d8d2; }

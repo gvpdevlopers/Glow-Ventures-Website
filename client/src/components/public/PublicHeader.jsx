@@ -6,11 +6,13 @@ import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ArrowRight, X } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
+import useHydrated from "./useHydrated";
 import "../../styles/public-header.css";
 
 const navItems = [
   { label: "Home", path: "/" },
   { label: "Services", path: "/services" },
+  { label: "Work", path: "/work" },
   { label: "About", path: "/about" },
   { label: "Contact", path: "/contact" },
 ];
@@ -20,6 +22,7 @@ const PublicHeader = () => {
   const currentPath = pathname.replace(/\/$/, "") || "/";
   const reduceMotion = useReducedMotion();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const hydrated = useHydrated();
   const headerRef = useRef(null);
   const dialogRef = useRef(null);
   const triggerRef = useRef(null);
@@ -175,12 +178,12 @@ const PublicHeader = () => {
     >
       <div className="gv-menu-top">
         <Link to="/" className="gv-header-brand" aria-label="Glow Ventures home" onClick={closeMenu}>
-          <img src="/Logo.png" alt="Glow Ventures" width="866" height="288" />
+          <img src="/Logo.webp" alt="Glow Ventures" width="866" height="288" />
         </Link>
         <button ref={closeRef} type="button" className="gv-menu-close" onClick={closeMenu} aria-label="Close menu"><X size={19} strokeWidth={1.6} aria-hidden="true" /></button>
       </div>
       <div className="gv-menu-content">
-        <p id="gv-menu-title" className="gv-menu-eyebrow">Explore Glow Ventures</p>
+        <h2 id="gv-menu-title" className="gv-sr-only">Site menu</h2>
         <nav aria-label="Mobile navigation">
           {navItems.map((item, index) => item.path === "/services" ? (
             <ServiceNavigation homeOne key={item.path} mobile onNavigate={closeMenu} active={currentPath === "/services" || currentPath.startsWith("/services/")} />
@@ -193,7 +196,8 @@ const PublicHeader = () => {
           ))}
         </nav>
         <div className="gv-menu-bottom">
-          <ButtonWithIcon asChild fullWidth><AccountLink to="/login" onClick={closeMenu}>Login</AccountLink></ButtonWithIcon>
+          <ButtonWithIcon asChild fullWidth><Link to="/contact" onClick={closeMenu}>Let&apos;s talk</Link></ButtonWithIcon>
+          <AccountLink to="/login" onClick={closeMenu} className="gv-menu-login">Client login</AccountLink>
         </div>
       </div>
     </dialog>
@@ -204,7 +208,7 @@ const PublicHeader = () => {
       <header ref={headerRef} className={`gv-header${pathname === "/" ? " gv-header--hero" : ""} gv-header--adaptive`} data-scrolled="false">
         <div className="gv-header-inner">
           <Link className="gv-header-brand" to="/" aria-label="Glow Ventures home">
-            <img src="/Logo.png" alt="Glow Ventures" width="866" height="288" />
+            <img src="/Logo.webp" alt="Glow Ventures" width="866" height="288" />
           </Link>
           <nav className="gv-header-nav" aria-label="Primary navigation">
             {navItems.map((item) => item.path === "/services" ? (
@@ -219,14 +223,14 @@ const PublicHeader = () => {
             ))}
           </nav>
           <div className="gv-header-actions">
-            <ButtonWithIcon asChild><AccountLink to="/login">Login</AccountLink></ButtonWithIcon>
+            <ButtonWithIcon asChild><Link to="/contact">Let’s talk</Link></ButtonWithIcon>
             <button ref={triggerRef} type="button" className="gv-menu-trigger" aria-label="Open menu" aria-expanded={isMenuOpen} aria-controls="gv-public-menu" onClick={openMenu}>
               <span>Menu</span><span className="gv-menu-lines" aria-hidden="true"><i /><i /></span>
             </button>
           </div>
         </div>
       </header>
-      {createPortal(mobileMenu, document.body)}
+      {hydrated && createPortal(mobileMenu, document.body)}
     </>
   );
 };

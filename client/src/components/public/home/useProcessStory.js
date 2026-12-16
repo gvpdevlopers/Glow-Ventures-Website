@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const storyQuery = "(min-width: 768px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)";
+const storyQuery = "(min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)";
 const headerHeight = 75;
 const clamp = value => Math.max(0, Math.min(1, value));
 

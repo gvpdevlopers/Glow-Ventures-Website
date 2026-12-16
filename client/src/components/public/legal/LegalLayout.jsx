@@ -1,187 +1,53 @@
-import { Link } from "react-router-dom";
+import { Children, isValidElement, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
 
-import {
-  ArrowLeft,
-  ArrowUpRight,
-} from "lucide-react";
-
-const LegalLayout = ({ children }) => {
-  return (
-    <div className="bg-white">
-      <div
-        className="
-          mx-auto
-          w-full
-          max-w-[1080px]
-          px-4
-          py-8
-          sm:px-6
-          sm:py-10
-          lg:px-8
-          lg:py-12
-        "
-      >
-        {/* =====================================================
-            BACK LINK
-        ====================================================== */}
-        <Link
-          to="/"
-          className="
-            group
-            mb-6
-            inline-flex
-            items-center
-            gap-2
-            text-xs
-            font-semibold
-            text-zinc-500
-            transition-all
-            duration-300
-            hover:-translate-x-0.5
-            hover:text-zinc-950
-            sm:mb-7
-            sm:text-sm
-          "
-        >
-          <ArrowLeft
-            size={14}
-            strokeWidth={1.8}
-            className="
-              transition-transform
-              duration-300
-              group-hover:-translate-x-0.5
-            "
-            aria-hidden="true"
-          />
-
-          <span>Back to Glow Ventures</span>
-        </Link>
-
-        {/* =====================================================
-            LEGAL ARTICLE
-        ====================================================== */}
-        <article
-          className="
-            relative
-            overflow-hidden
-            rounded-[24px]
-            border
-            border-zinc-200/90
-            bg-white
-            p-5
-            shadow-[0_8px_30px_rgba(24,24,27,0.035)]
-            sm:rounded-[28px]
-            sm:p-7
-            lg:p-10
-            xl:p-12
-          "
-        >
-          {/* subtle top glow */}
-          <div
-            aria-hidden="true"
-            className="
-              pointer-events-none
-              absolute
-              -right-32
-              -top-32
-              h-64
-              w-64
-              rounded-full
-              bg-zinc-100/70
-              blur-3xl
-            "
-          />
-
-          <div className="relative">
-            {children}
-          </div>
-        </article>
-
-        {/* =====================================================
-            CONTACT FOOTER
-        ====================================================== */}
-        <div
-          className="
-            mt-7
-            flex
-            flex-col
-            gap-4
-            border-t
-            border-zinc-200
-            pt-6
-            sm:mt-8
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-            sm:gap-6
-          "
-        >
-          <p
-            className="
-              max-w-xl
-              text-xs
-              leading-5
-              text-zinc-400
-            "
-          >
-            Questions about these policies can be directed to
-            Glow Ventures through the contact page.
-          </p>
-
-          <Link
-            to="/contact"
-            className="
-              group
-              inline-flex
-              shrink-0
-              items-center
-              gap-2
-              text-sm
-              font-semibold
-              text-zinc-900
-              transition-colors
-              duration-300
-              hover:text-zinc-500
-            "
-          >
-            <span>Contact us</span>
-
-            <span
-              className="
-                flex
-                h-7
-                w-7
-                items-center
-                justify-center
-                rounded-full
-                border
-                border-zinc-200
-                bg-white
-                text-zinc-400
-                transition-all
-                duration-300
-                group-hover:border-zinc-900
-                group-hover:bg-zinc-900
-                group-hover:text-white
-              "
-            >
-              <ArrowUpRight
-                size={13}
-                strokeWidth={1.9}
-                className="
-                  transition-transform
-                  duration-300
-                  group-hover:-translate-y-0.5
-                  group-hover:translate-x-0.5
-                "
-                aria-hidden="true"
-              />
-            </span>
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default LegalLayout;
+const policies = [["/privacy-policy", "Privacy Policy"], ["/terms-conditions", "Terms & Conditions"], ["/refund-cancellation", "Refund & Cancellation"], ["/cookie-policy", "Cookie Policy"]];
+export default function LegalLayout({ children }) {
+ const { pathname } = useLocation();
+ const [activeId, setActiveId] = useState("");
+ useEffect(() => {
+  const headings = [...document.querySelectorAll(".legal-article .legal-section")];
+  let frame = 0;
+  const update = () => {
+   frame = 0;
+   if (!headings.length) return;
+   const threshold = Math.min(180, window.innerHeight * .25);
+   let active = headings[0];
+   for (const section of headings) {
+    if (section.getBoundingClientRect().top <= threshold) active = section;
+    else break;
+   }
+   // A short final section may never reach the reading line.
+   const last = headings.at(-1);
+   if (last.getBoundingClientRect().bottom <= innerHeight && last.getBoundingClientRect().top < innerHeight * .65) active = last;
+   setActiveId(previous => previous === active.id ? previous : active.id);
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+  update();
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  return () => {
+   cancelAnimationFrame(frame);
+   window.removeEventListener("scroll", schedule);
+   window.removeEventListener("resize", schedule);
+  };
+ }, [pathname]);
+ const scrollToSection = event => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const target = document.getElementById(event.currentTarget.hash.slice(1));
+  if (!target) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({ block: "start", behavior: reduced ? "instant" : "smooth" });
+ };
+ const sections = Children.toArray(children).filter(isValidElement);
+ return <div className="legal-body" id="policy-content">
+  <div className="legal-document">
+   <aside className="legal-index"><nav aria-label="Policy contents"><p className="legal-label">On this page</p><ol>{sections.map(({ props }) => <li key={props.number}><a onClick={scrollToSection} aria-current={activeId === (props.title === "Cookies and Similar Technologies" ? "cookies" : `policy-${props.number}`) ? "location" : undefined} href={`#${props.title === "Cookies and Similar Technologies" ? "cookies" : `policy-${props.number}`}`}><span>{props.number}</span>{props.title}</a></li>)}</ol></nav><Link className="legal-help" to="/contact">Questions? Get in touch <ArrowUpRight size={16} aria-hidden="true" /></Link></aside>
+   <article className="legal-article" aria-labelledby="legal-page-title">{children}</article>
+  </div>
+  <nav className="legal-related" aria-label="Other policies"><p className="legal-label">Our policies</p><div>{policies.map(([to,label]) => <Link key={to} to={to} aria-current={pathname === to ? "page" : undefined}>{label}<ArrowUpRight size={16} aria-hidden="true" /></Link>)}</div></nav>
+ </div>;
+}

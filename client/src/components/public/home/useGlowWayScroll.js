@@ -32,7 +32,7 @@ export default function useGlowWayScroll(sectionRef) {
     const forced = matchMedia("(forced-colors: active)");
     const current = { progress: 0, finish: 0, depth: 0, hover: 0, light: -25, x: 0, y: 0, tiltX: 0, tiltY: 0 };
     const target = { ...current };
-    let visible = false, frame = 0, dirty = true, last = 0, pointerEnabled = false;
+    let visible = false, primed = false, frame = 0, dirty = true, last = 0, pointerEnabled = false;
     let sectionBox, wordBox;
 
     const clearPointer = () => {
@@ -65,7 +65,8 @@ export default function useGlowWayScroll(sectionRef) {
       nodes.forEach(node => {
         const kind = node.dataset.gwReveal;
         const [start, end, distance] = timeline[kind];
-        const amount = phase(progress, start, end);
+        // Phones see the section for less scroll, so finish the reveal sooner there.
+        const amount = phase(compact.matches ? Math.min(1, progress * 1.4) : progress, start, end);
         if (kind === "stero") {
           // Keep a single text run and native kerning; allow the italic overhang.
           node.style.clipPath = `inset(-12% ${(108 - amount * 116).toFixed(3)}% -14% -8%)`;
@@ -159,24 +160,33 @@ export default function useGlowWayScroll(sectionRef) {
     const sync = () => {
       const disabled = reduced.matches || forced.matches;
       enablePointer(fine.matches && !disabled && !document.hidden);
-      if (disabled) { reset(); return; }
+      if (disabled) { primed = false; reset(); return; }
       section.dataset.scrollMotion = compact.matches ? "compact" : "desktop";
       if (document.hidden) { cancelAnimationFrame(frame); frame = 0; last = 0; return; }
+      // Measuring forces a full layout. The section starts below the fold, so wait until it nears the
+      // viewport (see the observer) instead of measuring during hydration.
+      if (!visible) return;
+      prime(); schedule();
+    };
+    const prime = () => {
+      primed = true;
       read();
       for (const key of ["progress", "finish", "depth"]) current[key] = target[key];
-      paint(); schedule();
+      paint();
     };
+    // "Visible" starts half a viewport early, so the first measure and paint land before it shows.
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      if (visible && !primed && !reduced.matches && !forced.matches) prime();
       if (visible) invalidate();
       else {
         cancelAnimationFrame(frame); frame = 0; last = 0;
         clearPointer();
-        if (!reduced.matches && !forced.matches) {
+        if (primed && !reduced.matches && !forced.matches) {
           read(); Object.assign(current, target); paint();
         }
       }
-    });
+    }, { rootMargin: "50% 0px" });
     const sizing = new ResizeObserver(invalidate);
     observer.observe(section); sizing.observe(section); sizing.observe(word);
     window.addEventListener("scroll", invalidate, { passive: true });
