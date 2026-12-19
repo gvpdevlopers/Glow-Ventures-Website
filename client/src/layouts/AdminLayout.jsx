@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   Boxes,
   History,
+  Wallet,
 } from "lucide-react";
 import { useAuth } from "../context/authSessionContext";
 import { canOpenContent, hasModule, isHubOwner } from "../utils/hubAccess";
@@ -54,7 +55,8 @@ const AdminLayout = () => {
   // Module pages carry no title of their own, so the header names the module and page.
   const rankingPage = inRanking && [...rankingPages].sort((a, b) => b.path.length - a.path.length)
     .find((page) => pathname === page.path || pathname.startsWith(`${page.path}/`));
-  const headerTitle = inRanking ? `Ranking${rankingPage ? ` · ${rankingPage.title}` : ""}` : "Glow Hub";
+  const inCashbook = pathname === "/m/cashbook";
+  const headerTitle = inRanking ? `Ranking${rankingPage ? ` · ${rankingPage.title}` : ""}` : inCashbook ? "Cash Book" : "Glow Hub";
   const rankingItems = rankingPages.filter((page) => hasModule(user, "ranking", page.level || "view"));
   const isAdmin = user?.role === "admin";
 
@@ -252,6 +254,13 @@ const AdminLayout = () => {
             </div>
           </>}
 
+          {hasModule(user, "cashbook") && <>
+            <p className="mb-3 px-3 text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400">Cash Book</p>
+            <div className="mb-6 space-y-1">
+              <AdminSidebarItem icon={Wallet} label="Cash Book" to="/m/cashbook" onClick={closeSidebar} />
+            </div>
+          </>}
+
           {showContent && <>
           <p
             className="
@@ -435,6 +444,8 @@ const AdminLayout = () => {
             <p className="mt-1 text-xs text-zinc-500">
               {inRanking
                 ? "Google and YouTube positions for India and the USA"
+                : inCashbook
+                ? "Office cash given, spent and left"
                 : isEmployee
                 ? "Your Glow Ventures tools in one place"
                 : "Manage people, modules and Content in one place"}

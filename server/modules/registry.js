@@ -31,7 +31,16 @@ const MODULES = Object.freeze([
     dbEnv: "MONGODB_URI_RANKING",
     paths: { staff: "/m/ranking", admin: "/m/ranking" },
   },
-  { key: "cashbook", name: "Cash Book", description: "Office cash entries and balances.", status: "planned", phase: 2, dbEnv: "MONGODB_URI_CASHBOOK" },
+  {
+    key: "cashbook",
+    name: "Cash Book",
+    description: "Office cash given, spent and left, with team chat.",
+    status: "active",
+    phase: 2,
+    // Uses the core database (collections cashbook_*) until MONGODB_URI_CASHBOOK is set.
+    dbEnv: "MONGODB_URI_CASHBOOK",
+    paths: { staff: "/m/cashbook", admin: "/m/cashbook" },
+  },
   { key: "relay", name: "Relay Desk", description: "SMM order issue requests and follow-ups.", status: "planned", phase: 3, dbEnv: "MONGODB_URI_RELAY" },
   { key: "ctr", name: "CTR Monitor", description: "Reddit, Quora, Instagram and BHW CTR checks.", status: "planned", phase: 4, dbEnv: "MONGODB_URI_CTR" },
   { key: "tasks", name: "Team Tasks", description: "Team task management.", status: "planned", phase: 5, dbEnv: "MONGODB_URI_TASKS" },

@@ -30,6 +30,7 @@ const HubHome = lazy(() => import("./pages/hub/HubHome"));
 const AdminModules = lazy(() => import("./pages/hub/AdminModules"));
 const AdminActivity = lazy(() => import("./pages/hub/AdminActivity"));
 const RankingModule = lazy(() => import("./modules/ranking/RankingModule"));
+const CashbookModule = lazy(() => import("./modules/cashbook/CashbookModule"));
 const MainHome = lazy(() => import("./pages/MainHome"));
 const Services = lazy(() => import("./pages/Services"));
 const About = lazy(() => import("./pages/About"));
@@ -126,6 +127,7 @@ const App = () => {
           >
             <Route path="/hub" element={<HubHome />} />
             <Route path="/m/ranking/*" element={<RankingModule />} />
+            <Route path="/m/cashbook" element={<CashbookModule />} />
           </Route>
 
           {/* EMPLOYEE ORDER OPERATIONS */}

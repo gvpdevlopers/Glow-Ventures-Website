@@ -1,0 +1,153 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const express = require("express");
+const requireModule = require("../middleware/requireModule");
+const { getModule } = require("../modules/registry");
+const { createCashbookRouter } = require("../modules/cashbook");
+const { createMemoryStore } = require("../modules/cashbook/store");
+const { planWrite } = require("../modules/cashbook/rules");
+
+const person = (id, name, level, extra = {}) => ({ _id: id, name, role: "employee", modules: level ? [{ key: "cashbook", level }] : [], ...extra });
+const boss = person("b1", "Rajesh Mehta", "manage", { username: "rajesh" });
+const asha = person("a1", "Asha Rao", "edit", { username: "asha" });
+const vikram = person("v1", "Vikram Shah", "edit");
+const viewer = person("w1", "Meera Iyer", "view");
+const contentOnly = person("c1", "Content Only", null, { modules: [{ key: "content", level: "edit" }] });
+const people = [boss, asha, vikram, viewer, contentOnly];
+
+// Builds the chain server.js mounts, with a fake signed-in person instead of `protect`.
+const buildApp = async (user, store = createMemoryStore()) => {
+  const app = express();
+  app.use("/api/m/cashbook", (req, res, next) => { req.user = user; next(); }, requireModule("cashbook"),
+    createCashbookRouter({ store, listPeople: async () => people }));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}/api/m/cashbook`;
+  const get = (path) => fetch(base + path);
+  const write = (body) => fetch(`${base}/write`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  return { base, get, write, store, close: () => new Promise((resolve) => { server.closeAllConnections?.(); server.close(resolve); }) };
+};
+
+const me = (user) => ({ username: user._id, name: user.name, role: user.modules[0]?.level === "manage" ? "admin" : "staff" });
+
+test("Cash Book is an active module with its own database setting", () => {
+  const cashbook = getModule("cashbook");
+  assert.equal(cashbook.status, "active");
+  assert.equal(cashbook.dbEnv, "MONGODB_URI_CASHBOOK");
+  assert.equal(cashbook.paths.staff, "/m/cashbook");
+});
+
+test("team members' new entries are theirs; only the Boss erases", () => {
+  const plan = planWrite(me(asha), { c: "txns", op: "add", data: { type: "out", amount: 120, holder: "Someone Else", createdBy: "x", deleted: true, status: "rejected" } });
+  assert.equal(plan.c, "txns");
+  assert.equal(plan.doc.holder, "Asha Rao");
+  assert.equal(plan.doc.createdBy, "a1");
+  assert.equal(plan.doc.deleted, undefined);
+  assert.equal(plan.doc.status, undefined);
+  assert.throws(() => planWrite(me(asha), { c: "txns", op: "delete", id: "t1" }), /Only the Boss can erase/);
+  assert.deepEqual(planWrite(me(boss), { c: "txns", op: "delete", id: "t1" }), { c: "txns", id: "t1", remove: true });
+});
+
+test("team members change only their own entries and cannot restore or reassign", () => {
+  const mine = { type: "out", amount: 50, holder: "Asha Rao", createdBy: "a1" };
+  const updated = planWrite(me(asha), { c: "txns", op: "update", id: "t1", data: { amount: 60, holder: "Vikram Shah", createdBy: "v1" } }, mine);
+  assert.equal(updated.doc.amount, 60);
+  assert.equal(updated.doc.holder, "Asha Rao");
+  assert.equal(updated.doc.createdBy, "a1");
+  assert.throws(() => planWrite(me(vikram), { c: "txns", op: "update", id: "t1", data: { amount: 1 } }, mine), /only change your own/);
+  assert.throws(() => planWrite(me(asha), { c: "txns", op: "update", id: "t1", data: { deleted: false } }, { ...mine, deleted: true }), /restore/);
+  assert.throws(() => planWrite(me(asha), { c: "txns", op: "update", id: "t1", data: { amount: 1 } }, null), /no longer exists/);
+});
+
+test("people, passwords and the Boss are managed in Glow Hub; titles stay here", () => {
+  const current = { username: "a1", role: "staff", title: "" };
+  for (const op of ["add", "set", "delete"]) {
+    assert.throws(() => planWrite(me(boss), { c: "accounts", op, id: "a1", data: { username: "a1", password: "secret1" } }, current), /Glow Hub/);
+  }
+  assert.throws(() => planWrite(me(boss), { c: "accounts", op: "update", id: "a1", data: { password: "secret12" } }, current), /Glow Hub/);
+  assert.throws(() => planWrite(me(boss), { c: "accounts", op: "update", id: "a1", data: { role: "admin" } }, current), /manage level/);
+  assert.throws(() => planWrite(me(asha), { c: "accounts", op: "update", id: "a1", data: { title: "HR" } }, current), /Only the Boss/);
+  assert.deepEqual(planWrite(me(boss), { c: "accounts", op: "update", id: "a1", data: { role: "staff", title: "Project Manager" } }, current),
+    { c: "profiles", id: "a1", doc: { title: "Project Manager" } });
+});
+
+test("chat: messages carry the sender; only the sender or the Boss deletes", () => {
+  const plan = planWrite(me(asha), { c: "chat", op: "add", data: { text: "  Cash sent  ", from: "b1" } });
+  assert.equal(plan.doc.from, "a1");
+  assert.equal(plan.doc.text, "Cash sent");
+  assert.throws(() => planWrite(me(asha), { c: "chat", op: "add", data: { text: " " } }), /Empty/);
+  assert.throws(() => planWrite(me(vikram), { c: "chat", op: "delete", id: "m1" }, plan.doc), /your own/);
+  assert.equal(planWrite(me(boss), { c: "chat", op: "delete", id: "m1" }, plan.doc).remove, true);
+  assert.throws(() => planWrite(me(asha), { c: "chat", op: "update", id: "m1", data: { text: "x" } }, plan.doc), /can't be edited/);
+});
+
+test("bad collections, actions and ids are refused", () => {
+  assert.throws(() => planWrite(me(boss), { c: "sessions", op: "add" }), /Unknown collection/);
+  assert.throws(() => planWrite(me(boss), { c: "txns", op: "drop" }), /Unknown action/);
+  assert.throws(() => planWrite(me(boss), { c: "txns", op: "update", id: "../x" }), /Bad id/);
+});
+
+test("people without Cash Book are refused; view reads but cannot write", async () => {
+  const outsider = await buildApp(contentOnly);
+  try {
+    assert.equal((await outsider.get("/me")).status, 403);
+  } finally { await outsider.close(); }
+
+  const reader = await buildApp(viewer);
+  try {
+    const body = await (await reader.get("/me")).json();
+    assert.equal(body.account.readOnly, true);
+    assert.equal(body.account.role, "staff");
+    const refused = await reader.write({ c: "txns", op: "add", data: { type: "out", amount: 5 } });
+    assert.equal(refused.status, 403);
+  } finally { await reader.close(); }
+});
+
+test("the Boss is whoever has manage; accounts never include secrets or people without access", async () => {
+  const app = await buildApp(boss);
+  try {
+    assert.deepEqual((await (await app.get("/me")).json()).account, {
+      username: "b1", login: "rajesh", name: "Rajesh Mehta", role: "admin", title: "", readOnly: false, hash: "-", salt: "-",
+    });
+    // The stream sends every collection on connect.
+    const controller = new AbortController();
+    const stream = await fetch(`${app.base}/stream`, { signal: controller.signal });
+    assert.equal(stream.headers.get("content-type"), "text/event-stream");
+    const reader = stream.body.getReader();
+    let text = "";
+    while ((text.match(/^data: /gm) || []).length < 3) text += new TextDecoder().decode((await reader.read()).value);
+    controller.abort();
+    const messages = text.split("\n\n").filter((chunk) => chunk.startsWith("data: ")).map((chunk) => JSON.parse(chunk.slice(6)));
+    const accounts = messages.find((message) => message.c === "accounts").docs;
+    assert.deepEqual(Object.keys(accounts).sort(), ["a1", "b1", "v1", "w1"]);
+    assert.equal(accounts.a1.login, "asha");
+    assert.ok(Object.values(accounts).every((account) => account.hash === "-" && !("password" in account)));
+  } finally { await app.close(); }
+});
+
+test("entries are saved through the API and a team member cannot edit someone else's", async () => {
+  const store = createMemoryStore();
+  const bossApp = await buildApp(boss, store);
+  const ashaApp = await buildApp(asha, store);
+  const vikramApp = await buildApp(vikram, store);
+  try {
+    const added = await ashaApp.write({ c: "txns", op: "add", data: { type: "out", amount: 300, category: "Stationery", date: "2026-12-19" } });
+    assert.equal(added.status, 200);
+    const { id } = await added.json();
+    assert.equal(store.data.txns[id].holder, "Asha Rao");
+    assert.equal(store.data.txns[id].createdBy, "a1");
+
+    const other = await vikramApp.write({ c: "txns", op: "update", id, data: { amount: 1 } });
+    assert.equal(other.status, 403);
+    assert.match((await other.json()).error, /only change your own/);
+
+    const title = await bossApp.write({ c: "accounts", op: "update", id: "a1", data: { role: "staff", title: "HR" } });
+    assert.equal(title.status, 200);
+    assert.deepEqual(store.data.profiles.a1, { title: "HR" });
+
+    const notJson = await fetch(`${bossApp.base}/write`, { method: "POST", headers: { "content-type": "text/plain" }, body: "{}" });
+    assert.equal(notJson.status, 415);
+  } finally {
+    await Promise.all([bossApp.close(), ashaApp.close(), vikramApp.close()]);
+  }
+});

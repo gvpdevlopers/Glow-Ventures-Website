@@ -57,6 +57,21 @@ void (async () => {
 app.use("/api/m/ranking", protect, requireModule("ranking"), (req, res, next) =>
   rankingRouter ? rankingRouter(req, res, next) : res.status(503).json({ error: "Ranking is starting. Try again shortly." }));
 
+// Cash Book module (Phase 2). Uses MONGODB_URI_CASHBOOK when set, otherwise the
+// core database (its collections are named cashbook_*). People come from hub accounts.
+{
+  const { createCashbookRouter } = require("./modules/cashbook");
+  const { createMongoStore } = require("./modules/cashbook/store");
+  const { getModuleConnection } = require("./db/connections");
+  const User = require("./models/User");
+  const cashbookRouter = createCashbookRouter({
+    store: createMongoStore(() => getModuleConnection("cashbook")),
+    listPeople: () => User.find({ role: { $in: ["admin", "employee"] }, isActive: true })
+      .select("_id name username email role isOwner modules").lean(),
+  });
+  app.use("/api/m/cashbook", protect, requireModule("cashbook"), cashbookRouter);
+}
+
 // Signature verification must receive the exact bytes sent by Razorpay.
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json" }),
   require("./controllers/paymentController").razorpayWebhook);
