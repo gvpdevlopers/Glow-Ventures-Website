@@ -30,9 +30,9 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
     "import.meta.env.VITE_API_URL": JSON.stringify(env.VITE_DASHBOARD_API_URL || "/api"),
   } : {},
   // The manifest tells scripts/prerender-public.mjs which CSS each prerendered route needs.
-  // The hub build also emits module screens that run in a frame (Relay Desk).
+  // The hub build also emits module screens that run in a frame (Relay Desk, CTR Monitor).
   build: publicWebsite ? { outDir: "dist-public", manifest: publicHtmlBuild } : dashboardWebsite ? { outDir: "dist-dashboard" } : {
-    rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), relay: fileURLToPath(new URL("./hub-apps/relay.html", import.meta.url)) } },
+    rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), relay: fileURLToPath(new URL("./hub-apps/relay.html", import.meta.url)), ctr: fileURLToPath(new URL("./hub-apps/ctr.html", import.meta.url)) } },
   },
   resolve: {
     alias: [{ find: /^@relay\//, replacement: fileURLToPath(new URL("./src/modules/relay/", import.meta.url)) }, { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) }, ...(publicWebsite ? [

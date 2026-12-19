@@ -1,0 +1,89 @@
+// src/App.jsx
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { BHW_ENABLED, REDDIT_CTR_ENABLED } from "./config/platforms";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import EmployeeDashboard from "./pages/employee/EmployeeDashboard";
+import MyAccounts from "./pages/employee/MyAccounts";
+import AddAccounts from "./pages/employee/AddAccounts";
+import InstagramAccounts from "./pages/employee/InstagramAccounts";
+import RedditAccounts from "./pages/employee/RedditAccounts";
+import QuoraAccounts from "./pages/employee/QuoraAccounts";
+import BhwAccounts from "./pages/employee/BhwAccounts";
+import DailyTasks from "./pages/employee/DailyTasks";
+import Keywords from "./pages/employee/Keywords";
+import AdminAddAccounts from "./pages/admin/AdminAddAccounts";
+import AdminInstagramAccounts from "./pages/admin/AdminInstagramAccounts";
+import AdminRedditAccounts from "./pages/admin/AdminRedditAccounts";
+import AdminQuoraAccounts from "./pages/admin/AdminQuoraAccounts";
+import AdminBhwAccounts from "./pages/admin/AdminBhwAccounts";
+import AdminDailyTasks from "./pages/admin/AdminDailyTasks";
+import AdminKeywords from "./pages/admin/AdminKeywords";
+import InstagramCTR from "./pages/admin/InstagramCTR";
+import RedditCTR from "./pages/admin/RedditCTR";
+import QuoraCTR from "./pages/admin/QuoraCTR";
+import QuoraArchive from "./pages/QuoraArchive";
+import BhwCTR from "./pages/admin/BhwCTR";
+
+// Glow Hub has the sidebar, header and sign-in; this frame shows one screen.
+// Managers get the admin screens, everyone else the employee ones.
+const homeFor = (user) => (user?.role === "admin" ? "/admin" : "/employee");
+
+function Home() {
+  const { user } = useAuth();
+  return <Navigate to={homeFor(user)} replace />;
+}
+
+function Area({ role }) {
+  const { user } = useAuth();
+  if (user.role !== role) return <Navigate to={homeFor(user)} replace />;
+  return <div className="app-shell ctr-frame"><div className="app-main"><main className="app-content"><Outlet /></main></div></div>;
+}
+
+function App() {
+  return (
+    <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Home />} />
+
+          <Route
+            path="/admin/*"
+            element={<Area role="admin" />}
+          >
+            <Route index element={<AdminDashboard />} />
+            <Route path="add-accounts" element={<AdminAddAccounts />} />
+            <Route path="instagram-ctr" element={<InstagramCTR />} />
+            <Route path="reddit-ctr" element={REDDIT_CTR_ENABLED ? <RedditCTR /> : <Navigate to="/admin" replace />} />
+            <Route path="quora-ctr" element={<QuoraCTR />} />
+            <Route path="bhw-ctr" element={BHW_ENABLED ? <BhwCTR /> : <Navigate to="/admin" replace />} />
+            <Route path="instagram" element={<AdminInstagramAccounts />} />
+            <Route path="reddit" element={<AdminRedditAccounts />} />
+            <Route path="quora" element={<AdminQuoraAccounts />} />
+            <Route path="quora-archive" element={<QuoraArchive />} />
+            <Route path="bhw" element={BHW_ENABLED ? <AdminBhwAccounts /> : <Navigate to="/admin" replace />} />
+            <Route path="tasks" element={<AdminDailyTasks />} />
+            <Route path="keywords" element={<AdminKeywords />} />
+          </Route>
+
+          <Route
+            path="/employee/*"
+            element={<Area role="employee" />}
+          >
+            <Route index element={<EmployeeDashboard />} />
+            <Route path="accounts" element={<MyAccounts />} />
+            <Route path="add-accounts" element={<AddAccounts />} />
+            <Route path="instagram" element={<InstagramAccounts />} />
+            <Route path="reddit" element={<RedditAccounts />} />
+            <Route path="quora" element={<QuoraAccounts />} />
+            <Route path="quora-archive" element={<QuoraArchive />} />
+            <Route path="bhw" element={BHW_ENABLED ? <BhwAccounts /> : <Navigate to="/employee" replace />} />
+            <Route path="tasks" element={<DailyTasks />} />
+            <Route path="keywords" element={<Keywords />} />
+          </Route>
+          <Route path="*" element={<Home />} />
+        </Routes>
+    </AuthProvider>
+  );
+}
+
+export default App;

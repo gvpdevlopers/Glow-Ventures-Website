@@ -8,20 +8,25 @@
     "test": "node --test --experimental-test-isolation=none tests/*.test.js",
     "dev": "nodemon server.js",
     "worker:ranking": "node workers/ranking.mjs",
+    "worker:ctr": "node workers/ctr.js",
     "test:ranking": "node --test modules/ranking/tests/rankings.test.js modules/ranking/tests/searchConsoleScheduler.test.js modules/ranking/tests/workbookArchive.test.js modules/ranking/tests/youtubePagination.test.js modules/ranking/tests/youtubeScheduler.test.js",
-    "test:ranking:db": "node scripts/run-ranking-integration.js"
+    "test:ranking:db": "node scripts/run-ranking-integration.js",
+    "test:ctr": "node --test modules/ctr/tests/*.test.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "apify-client": "2.21.0",
+    "axios": "1.22.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "exceljs": "4.4.0",
     "express": "^5.2.1",
     "googleapis": "191.0.0",
+    "json2csv": "6.0.0-alpha.2",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.9.3",
     "multer": "2.5.0",
@@ -31,5 +36,8 @@
   },
   "devDependencies": {
     "jszip": "3.10.1"
+  },
+  "overrides": {
+    "basic-ftp": "6.2.6"
   }
 }

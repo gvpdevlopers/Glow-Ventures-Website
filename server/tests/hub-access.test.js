@@ -45,7 +45,7 @@ test("admins always have Content at manage, plus only the modules ticked for the
   assert.deepEqual(effectiveModules({ role: "admin", modules: [] }), [{ key: "content", level: "manage" }]);
   assert.deepEqual(effectiveModules({ role: "admin", modules: [{ key: "content", level: "view" }] }), [{ key: "content", level: "manage" }]);
   // A planned module stored by mistake grants nothing until it is active.
-  assert.deepEqual(effectiveModules({ role: "admin", modules: [{ key: "ctr", level: "manage" }] }), [{ key: "content", level: "manage" }]);
+  assert.deepEqual(effectiveModules({ role: "admin", modules: [{ key: "tasks", level: "manage" }] }), [{ key: "content", level: "manage" }]);
 });
 
 test("staff made before Glow Hub keep Content edit; an explicit empty list removes it", () => {
@@ -76,7 +76,7 @@ test("module lists from admin screens are validated", () => {
   for (const [input, role, pattern] of [
     ["content", "employee", /must be a list/],
     [[{ key: "nope", level: "edit" }], "employee", /Unknown module/],
-    [[{ key: "ctr", level: "edit" }], "employee", /not available yet/],
+    [[{ key: "tasks", level: "edit" }], "employee", /not available yet/],
     [[{ key: "content", level: "owner" }], "employee", /view, edit or manage/],
     [[{ key: "content", level: "edit" }, { key: "content", level: "view" }], "employee", /listed twice/],
     [[{ key: "content", level: "edit" }], "client", /service access/],
@@ -163,7 +163,7 @@ test("only owners change an admin's modules; staff modules save and are logged",
   assert.deepEqual(logs[0].details.before, [{ key: "content", level: "edit" }]);
 
   res = response();
-  await controller.updateUserModules({ params: { id: userId }, body: { modules: [{ key: "ctr", level: "view" }] }, user: { role: "admin" } }, res);
+  await controller.updateUserModules({ params: { id: userId }, body: { modules: [{ key: "tasks", level: "view" }] }, user: { role: "admin" } }, res);
   assert.equal(res.statusCode, 400);
 });
 

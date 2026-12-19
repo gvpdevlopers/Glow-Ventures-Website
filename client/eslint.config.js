@@ -19,10 +19,11 @@ export default defineConfig([
     },
   },
   {
-    // Ranking was moved in from its own app (Glow Hub Phase 1) and runs as it
-    // did there. These React Compiler advisories are relaxed for it only, so the
-    // move changes no behaviour; tidy them when those screens are next edited.
-    files: ['src/modules/ranking/**/*.{js,jsx}'],
+    // Ranking (Glow Hub Phase 1) and CTR Monitor's screens (Phase 4) were moved
+    // in from their own apps and run as they did there. These React Compiler
+    // advisories are relaxed for them only, so the move changes no behaviour;
+    // tidy them when those screens are next edited.
+    files: ['src/modules/ranking/**/*.{js,jsx}', 'src/modules/ctr/app/**/*.{js,jsx}'],
     rules: {
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/purity': 'off',

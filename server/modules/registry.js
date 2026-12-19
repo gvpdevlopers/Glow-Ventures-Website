@@ -51,7 +51,16 @@ const MODULES = Object.freeze([
     dbEnv: "MONGODB_URI_RELAY",
     paths: { staff: "/m/relay", admin: "/m/relay" },
   },
-  { key: "ctr", name: "CTR Monitor", description: "Reddit, Quora, Instagram and BHW CTR checks.", status: "planned", phase: 4, dbEnv: "MONGODB_URI_CTR" },
+  {
+    key: "ctr",
+    name: "CTR Monitor",
+    description: "Reddit, Quora, Instagram and BHW CTR checks.",
+    status: "active",
+    phase: 4,
+    // Needs its own database and CTR_ENCRYPTION_KEY: without them the module stays offline.
+    dbEnv: "MONGODB_URI_CTR",
+    paths: { staff: "/m/ctr", admin: "/m/ctr" },
+  },
   { key: "tasks", name: "Team Tasks", description: "Team task management.", status: "planned", phase: 5, dbEnv: "MONGODB_URI_TASKS" },
   { key: "email", name: "Email", description: "Email dashboard.", status: "planned", phase: 5, dbEnv: "MONGODB_URI_EMAIL" },
 ].map((module) => Object.freeze(module)));

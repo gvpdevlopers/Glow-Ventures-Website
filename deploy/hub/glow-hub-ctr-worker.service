@@ -1,0 +1,17 @@
+[Unit]
+Description=Glow Hub CTR Monitor worker (Reddit, Quora, Instagram checks 23:00 IST)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=glowhub
+Group=glowhub
+WorkingDirectory=/opt/glow-hub/server
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node workers/ctr.js
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

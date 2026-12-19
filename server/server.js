@@ -92,6 +92,23 @@ app.use("/api/m/relay", protect, requireModule("relay"), (req, res, next) =>
   app.use("/api/m/cashbook", protect, requireModule("cashbook"), cashbookRouter);
 }
 
+// CTR Monitor module (Phase 4). Needs its own database (MONGODB_URI_CTR) and
+// CTR_ENCRYPTION_KEY for platform passwords; without either it stays offline.
+// Its scheduled checks run in workers/ctr.js, not in the API.
+{
+  const ctr = require("./modules/ctr");
+  const User = require("./models/User");
+  const { moduleLevel } = require("./utils/moduleAccess");
+  const ctrRouter = ctr.createCtrRouter({
+    listPeople: () => User.find({ role: { $in: ["admin", "employee"] }, isActive: true })
+      .select("_id name username email role isOwner modules").lean(),
+    levelOf: (user) => moduleLevel(user, "ctr"),
+  });
+  if (ownsDatabase("ctr")) void ctr.connectCtr(moduleUri("ctr"));
+  else console.warn("CTR Monitor: MONGODB_URI_CTR is not set; the module stays offline.");
+  app.use("/api/m/ctr", protect, requireModule("ctr"), ctrRouter);
+}
+
 // Signature verification must receive the exact bytes sent by Razorpay.
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json" }),
   require("./controllers/paymentController").razorpayWebhook);
