@@ -63,7 +63,7 @@ The old app's `PORT`, `HOST` and `CLIENT_ORIGIN` are not used.
 
 - Server `npm test`: 179 tests, 178 pass, 1 skipped (pre-existing). This includes 4 new Ranking access tests.
 - `npm run test:ranking`: Ranking's unit tests pass.
-- `npm run test:ranking:db`: Ranking's 11 database tests need a throwaway MongoDB on `127.0.0.1:27029`. 9 pass. `automation` and `overviewLeaders` fail the same way in the original Ranking repo, so they predate the move, probably from the "track up to rank 100" change.
+- `npm run test:ranking:db`: Ranking's 11 database tests need a throwaway MongoDB on `127.0.0.1:27029`. All 11 pass. Two of them (`automation` and `overviewLeaders`) failed in the original Ranking repo too: they still assumed the old rank depth. They were updated on 19 Dec 2026; the app code did not change.
 - Client: lint clean, 58 unit tests pass, `build` and `build:public` pass.
 - In a browser against a local database: owner, View-only and Content-only staff were checked. Overview, Tracker, Keywords, Analytics, Automation, a keyword write and mobile all work.
 

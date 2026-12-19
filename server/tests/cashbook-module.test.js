@@ -151,3 +151,36 @@ test("entries are saved through the API and a team member cannot edit someone el
     await Promise.all([bossApp.close(), ashaApp.close(), vikramApp.close()]);
   }
 });
+
+test("live updates go only to people who still have Cash Book access", async () => {
+  let current = [boss, asha];
+  const app = express();
+  const users = { b1: boss, a1: asha };
+  app.use("/api/m/cashbook", (req, res, next) => { req.user = users[req.get("x-user")]; next(); }, requireModule("cashbook"),
+    createCashbookRouter({ store: createMemoryStore(), listPeople: async () => current }));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}/api/m/cashbook`;
+  const open = async (id) => {
+    const stream = await fetch(`${base}/stream`, { headers: { "x-user": id } });
+    const reader = stream.body.getReader();
+    let text = "";
+    let ended = false;
+    const pump = (async () => { for (;;) { const { value, done } = await reader.read(); if (done) { ended = true; return; } text += new TextDecoder().decode(value); } })();
+    return { count: () => (text.match(/^data: /gm) || []).length, ended: () => ended, pump, cancel: () => reader.cancel().catch(() => {}) };
+  };
+  const until = async (check) => { for (let i = 0; i < 100 && !check(); i++) await new Promise((r) => setTimeout(r, 20)); };
+  try {
+    const bossStream = await open("b1");
+    const ashaStream = await open("a1");
+    await until(() => bossStream.count() >= 3 && ashaStream.count() >= 3);
+    current = [boss]; // Asha's Cash Book access is removed while her stream is open
+    const write = await fetch(`${base}/write`, { method: "POST", headers: { "content-type": "application/json", "x-user": "b1" }, body: JSON.stringify({ c: "txns", op: "add", data: { type: "in", amount: 10 } }) });
+    assert.equal(write.status, 200);
+    await until(() => bossStream.count() >= 4 && ashaStream.ended());
+    assert.equal(bossStream.count(), 4);
+    assert.equal(ashaStream.ended(), true);
+    assert.equal(ashaStream.count(), 3);
+    await bossStream.cancel();
+  } finally { server.closeAllConnections?.(); await new Promise((resolve) => server.close(resolve)); }
+});

@@ -65,7 +65,7 @@ Passwords can't be copied. Matched people keep their hub password, and new peopl
 
 ## Known limits
 
-- People at view level still see the action buttons inside a request. The server refuses the change and the screen shows the error. Only the "New request" button is hidden for them.
+- People at view level see requests without the controls that change them: no "New request", no status, note or check controls, no snapshot refresh, and the assignee is shown as text. The server also refuses those changes.
 - The screens keep their own light/dark switch inside the frame.
 
 ## Checks

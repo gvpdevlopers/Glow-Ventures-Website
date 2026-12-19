@@ -94,7 +94,7 @@ Passwords for signing in can't be copied. Matched people keep their hub password
 
 ## Known limits
 
-- People at view level still see "Mark done", status menus and edit fields. The server refuses the change, and the screen shows its own error.
+- People at view level see the lists without the controls that change them: no Mark done or Undo, no Edit, Delete or Capture baseline, no bulk actions or Export, and the status menus are locked. The server also refuses those changes.
 - Links inside the frame, such as the overview's platform arrows, change the screen without moving the hub sidebar's highlight.
 - The CTR screens' React code keeps some patterns the hub's lint rules flag. Those rules are relaxed for `src/modules/ctr/app/` only, as for Ranking, so the move changes no behaviour.
 - The keyword CSV button calls a route the old backend never had, so it fails as it did before.

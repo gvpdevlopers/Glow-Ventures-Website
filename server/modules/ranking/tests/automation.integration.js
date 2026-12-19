@@ -17,7 +17,8 @@ const request=async(path,method='GET',body)=>{const r=await fetch(base+path,{met
 const wait=async jobs=>{for(let i=0;i<400;i++){const a=await TrackingJob.find({_id:{$in:jobs.map(j=>j._id)}}).lean();if(a.length===jobs.length&&a.every(j=>['completed','partial','failed'].includes(j.status))){await new Promise(r=>setTimeout(r,100));return a}await new Promise(r=>setTimeout(r,30))}throw Error('Timed out')}
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),date=new Date(`${today}T00:00:00Z`);date.setUTCDate(date.getUTCDate()-3);const day=date.toISOString().slice(0,10)
 const client={sites:{get:async()=>({data:{}})},searchanalytics:{query:async({requestBody:b})=>({data:{rows:b.dimensions.length===1?[{keys:[day]}]:[{keys:[day,'alpha','ind'],clicks:1,impressions:5,ctr:.2,position:4}]}})}}
-const fetcher=async()=>({ok:true,status:200,json:async()=>({items:Array.from({length:15},(_,i)=>({id:{videoId:i===11?'AAAAAAAAAAA':`other${String(i).padStart(6,'0')}`}}))})})
+// Like YouTube, the fake returns at most maxResults items per page.
+const fetcher=async(url)=>({ok:true,status:200,json:async()=>({items:Array.from({length:Math.min(15,Number(new URL(url).searchParams.get('maxResults'))||15)},(_,i)=>({id:{videoId:i===11?'AAAAAAAAAAA':`other${String(i).padStart(6,'0')}`}}))})})
 try{
  const [a,b]=await Keyword.create([{keyword:'alpha',normalizedKeyword:'alpha'},{keyword:'beta',normalizedKeyword:'beta'}]);await TrackedVideo.create([{keywordId:a._id,platform:'youtube_india',videoId:'AAAAAAAAAAA'},{keywordId:b._id,platform:'youtube_india',videoId:'BBBBBBBBBBB'}]);await SearchConsoleSettings.create({property:'sc-domain:example.com',india:true,usa:true})
  assert.equal(nextRun('google_india','weekly',new Date('2026-12-04T08:00:00Z')).toISOString(),'2026-12-07T03:45:00.000Z')

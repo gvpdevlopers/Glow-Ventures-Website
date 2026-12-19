@@ -67,10 +67,23 @@ function createCashbookRouter({ store, listPeople }) {
     client.res.write(`data: ${JSON.stringify(message)}\n\n`);
   };
 
+  // Everyone with Cash Book access sees every entry, as in the old app. Before
+  // each update, streams of people who have since lost access are closed.
   const broadcast = async (c) => {
     if (!clients.size) return;
-    const message = { type: "col", c, docs: await collection(c) };
-    for (const client of clients) send(client, message);
+    const [message, people] = await Promise.all([
+      collection(c).then((docs) => ({ type: "col", c, docs })),
+      listPeople(),
+    ]);
+    const allowed = new Set(people.filter((person) => moduleLevel(person, "cashbook")).map((person) => String(person._id)));
+    for (const client of clients) {
+      if (!allowed.has(client.user)) {
+        clients.delete(client);
+        client.res.end();
+        continue;
+      }
+      send(client, message);
+    }
   };
 
   const me = async (req) => {

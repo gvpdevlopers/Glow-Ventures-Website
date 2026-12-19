@@ -164,10 +164,6 @@
 @media (hover: hover) and (pointer: fine) { .gh-cta .gh-cta__button:not(:disabled):hover { background: #fff; } }
 .gh-cta .gh-cta__button:focus-visible { outline-color: #fff; }
 .gh-cta__aside { display: grid; align-content: end; gap: 24px; }
-.gh-cta__aside-title { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
-.gh-cta__list { display: grid; gap: 14px; margin: 0; padding: 0 0 24px; list-style: none; border-bottom: 1px solid #ffffff24; }
-.gh-cta__list li { display: flex; gap: 12px; align-items: flex-start; color: var(--gv-on-night); font-size: 16px; line-height: 1.5; }
-.gh-cta__list svg { flex: none; width: 20px; height: 20px; margin-top: 2px; padding: 3px; border-radius: 50%; background: #ffffff1a; }
 .gh-cta__contact { display: grid; gap: 6px; }
 .gh-cta__contact a { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; width: fit-content; color: var(--gv-on-night); font-size: 16px; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 85% / 0 1px no-repeat; transition: background-size var(--gv-dur-ui) var(--gv-ease-out); }
 .gh-cta__contact a:hover { background-size: 100% 1px; }

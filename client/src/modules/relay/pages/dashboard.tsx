@@ -389,7 +389,7 @@ function Home({ user }: { user: AppUser }) {
         onOpenChange={setOpenNew}
         onCreated={(id) => setActiveId(id)}
       />
-      <RequestDetail request={active} now={now} onClose={() => setActiveId(null)} />
+      <RequestDetail request={active} now={now} onClose={() => setActiveId(null)} readOnly={user.role === "viewer"} />
     </div>
   );
 }

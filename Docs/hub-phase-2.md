@@ -64,7 +64,7 @@ Entries keep the person's name as text, as in the old app. When a hub name diffe
 
 ## Known limits
 
-- The live stream sends all entries to everyone signed in to Cash Book. The screen shows team members only their own entries plus client payments, as the old app did. Hiding other people's entries on the server would change the cash box totals team members see, so this was left as it was.
+- The live stream sends all entries to everyone with Cash Book access (decided by the owner, 19 Dec 2026). The screen shows team members only their own entries plus client payments, as the old app did. When someone loses Cash Book access, their open stream is closed at the next update.
 - Live updates assume one API process. With several, people see others' changes after their next reconnect, which happens within 10 minutes.
 
 ## Checks

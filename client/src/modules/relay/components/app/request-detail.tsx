@@ -49,10 +49,13 @@ export function RequestDetail({
   request,
   now,
   onClose,
+  readOnly = false,
 }: {
   request: SupportRequest | null;
   now: number;
   onClose: () => void;
+  // View-only people read the request; the controls that change it are hidden.
+  readOnly?: boolean;
 }) {
   const role = useDesk((s) => s.role);
   const setStatus = useDesk((s) => s.setStatus);
@@ -281,12 +284,14 @@ export function RequestDetail({
 
             <section className="space-y-2">
               <Label htmlFor="request-assignee">Assigned employee</Label>
+              {readOnly ? <p id="request-assignee" className="text-sm text-fg">{request.assignedTo?.name || "Unassigned"}</p> : <>
               <Select value={request.assignedTo?.id ?? ""} disabled={assignmentBusy || Boolean(employeeError)} onValueChange={async (id) => { setAssignmentBusy(true); try { await assign(request.id, id); toast.success("Assignment updated."); } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to reassign request."); } finally { setAssignmentBusy(false); } }}>
                 <SelectTrigger id="request-assignee"><SelectValue placeholder="Unassigned" /></SelectTrigger><SelectContent>
                   {request.assignedTo && !employees.some(employee => employee.id === request.assignedTo?.id) && <SelectItem value={request.assignedTo.id}>{request.assignedTo.name} (unavailable)</SelectItem>}
                   {employees.map(employee => <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>)}
                 </SelectContent>
               </Select>
+              </>}
               {employeeError && <p role="alert" className="text-sm text-danger">{employeeError}</p>}
               <p className="text-xs text-muted">Created by {request.createdBy?.name || "Unknown"}</p>
             </section>
@@ -337,14 +342,14 @@ export function RequestDetail({
                   </div>
                 )}
 
-                <Button
+                {!readOnly && <Button
                   variant="ghost"
                   disabled={refreshBusy}
                   onClick={() => { setRefreshBusy(true); void refreshOrder(request.id).then(() => toast.success("Snapshot refreshed")).catch((error) => toast.error(error.message)).finally(() => setRefreshBusy(false)); }}
                 >
                   <RefreshCw />
                   Refresh
-                </Button>
+                </Button>}
               </div>
 
               <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
@@ -590,7 +595,7 @@ export function RequestDetail({
             </section>
           </div>
 
-          <footer className="space-y-3 border-t border-border bg-surface-2/40 p-4 pb-6">
+          {!readOnly && <footer className="space-y-3 border-t border-border bg-surface-2/40 p-4 pb-6">
             <p className="text-xs text-subtle">
               Acting as{" "}
               {role === "senior"
@@ -804,7 +809,7 @@ export function RequestDetail({
                 Set status
               </Button>
             </div>
-          </footer>
+          </footer>}
         </div>
       </SheetContent>
     </Sheet>
