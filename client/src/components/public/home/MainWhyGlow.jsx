@@ -2,8 +2,8 @@ import Reveal from "./HomeReveal";
 import ArrowLink from "../ArrowLink";
 
 const reasons = [
-  { title: "One team, one brief", text: "Brief us once. Ads, PR, content, search and web are planned together, so nothing pulls in a different direction." },
-  { title: "Gujarat roots, global clients", text: "Trusted by names like Tata Motors, Myntra and Prime Video, and by clients across India and abroad." },
+  { title: "One team, one brief", text: "Brief us once. No juggling separate agencies or repeating yourself." },
+  { title: "Gujarat roots, global clients", text: "Trusted by names like Tata Motors, Myntra and Prime Video." },
   { title: "Production in-house", text: "Scripts, shoots and edits by the people who planned them. No hand-offs, nothing lost in translation." },
   { title: "Straight answers", text: "If something won’t help, we’ll say so. Clear plans, honest reviews." },
 ];
@@ -18,7 +18,7 @@ export default function MainWhyGlow() {
         </Reveal>
         <Reveal y={12} delay={.08} className="gh-why__founder">
           <span className="gh-why__monogram" aria-hidden="true">KC</span>
-          <p><strong>Founded in 2017 by Karan Chelani</strong>Today we work from Ahmedabad and Palanpur with clients across India and around the world.</p>
+          <p><strong>Founded in 2017 by Karan Chelani</strong>Today the team works from Ahmedabad and Palanpur.</p>
         </Reveal>
         <Reveal y={10} delay={.12}><ArrowLink to="/about">Our story</ArrowLink></Reveal>
       </header>

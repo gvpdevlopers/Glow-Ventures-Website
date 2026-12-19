@@ -140,8 +140,6 @@
 .main-home .why-glow-heading-promise em { font-style:normal; }
 .main-home .main-how-we-work.main-how-we-work h2 em { background:none; -webkit-text-fill-color:currentColor; color:#666; font-style:normal; }
 .main-home .problem-card-surface { animation:none!important; }
-.main-home .glow-energy span { animation-duration:28s; }
-.main-home .glow-statement-wave { opacity:.3; }
 .main-home .main-hero-mark__glow { animation-duration:24s; }
 .main-home .main-final-cta .kinetic-grid__canvas { opacity:.7; }
 .hero-description-compact { display:none; }

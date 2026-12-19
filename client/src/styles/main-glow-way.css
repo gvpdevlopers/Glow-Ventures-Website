@@ -1,102 +1,52 @@
 .glow-statement { position:relative; isolation:isolate; display:flex; align-items:center; overflow:clip; min-height:min(960px,100svh); padding:clamp(80px,8vw,128px) clamp(24px,5vw,80px); background:#101010; color:#fff; }
 .glow-statement-content { position:relative; z-index:1; width:100%; max-width:1280px; margin-inline:auto; --gw-signature-gap:clamp(24px,2.5vw,36px); }
 .glow-statement h2 { margin:0; font-weight:700; letter-spacing:-.065em; user-select:text; }
-.glow-statement-mask { display:block; overflow:hidden; padding-bottom:.09em; margin-bottom:-.04em; }
-.glow-statement-mask > span,.glow-statement-mask > em { display:block; width:fit-content; }
+.glow-statement h2 > span:not(.gv-sr-only) { display:block; width:fit-content; }
 .glow-statement-like { font-size:clamp(48px,6vw,92px); line-height:.95; font-style:italic; font-weight:750; padding-bottom:.12em; }
-.glow-metal-like { color:#fff; }
-.glow-statement-steroids { padding-top:.24em; margin-top:-.24em; font-size:clamp(90px,17vw,260px); line-height:1; font-weight:750; letter-spacing:-.065em; padding-inline-start:.1em; margin-inline-start:-.1em; }
-.glow-statement-mask > .glow-steroids-word { display:flex; align-items:center; white-space:nowrap; width:fit-content; font-style:italic; padding-right:.12em; perspective:1400px; }
-.glow-metal-group { flex:none; }
-.glow-metal-type { display:block; flex-shrink:0; padding-inline:.04em .16em; margin-inline:-.04em -.16em; color:#fff; font-style:italic; font-kerning:normal; letter-spacing:-.045em; transform:skewX(-10deg); transform-origin:50% 50%; }
+.glow-statement-steroids { font-size:clamp(90px,17vw,260px); line-height:1; font-weight:750; letter-spacing:-.065em; white-space:nowrap; padding-right:.12em; }
+.glow-metal-type { display:block; padding-inline:.04em .16em; margin-inline:-.04em -.16em; color:#fff; font-style:italic; font-kerning:normal; letter-spacing:-.045em; transform:skewX(-10deg); transform-origin:50% 50%; }
 .glow-statement-business { margin-top:clamp(10px,1.3vw,18px); font-size:clamp(34px,4.8vw,74px); line-height:1.07; letter-spacing:-.06em; }
 .glow-statement-business em { padding-right:.13em; color:#a5a5a5; font-style:italic; font-weight:650; word-spacing:.12em; }
 .glow-brand-signature { max-width:100%; margin:var(--gw-signature-gap) 0 0; color:#aaa; font-size:11px; font-weight:500; line-height:1.8; letter-spacing:.18em; text-transform:uppercase; text-wrap:balance; }
-/* Counterbalance the caption on tall desktops so the original headline stays centered. */
-@media(min-width:1024px) and (min-height:760px) {
- .glow-statement-content { padding-top:calc(var(--gw-signature-gap) + 19.8px); }
-}
 
-/* The original four ring strokes, now driven by scroll rather than an idle loop. */
-.glow-energy { position:absolute; z-index:0; pointer-events:none; width:60%; aspect-ratio:1; left:35%; top:-6%; opacity:1; mask-image:linear-gradient(transparent,#000 30%,#000 65%,transparent); }
-.glow-energy span { position:absolute; inset:8%; border:1px solid #777; border-radius:50%; box-shadow:inset 0 1px 2px #ffffff08; animation:none; opacity:.08; transform:scale(calc(.45 + var(--ring-index) * .19)); }
-.glow-energy span:nth-child(3)::after { content:""; position:absolute; inset:-1px; padding:1px; border-radius:inherit; background:conic-gradient(from var(--gw-ring-light-angle,-60deg),transparent 0deg 260deg,#ffffffb3 300deg,transparent 340deg); -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite:xor; mask-composite:exclude; opacity:var(--gw-ring-light-opacity,0); }
-.glow-statement-wave { position:absolute; z-index:0; right:-10%; bottom:-7%; width:64%; height:34%; pointer-events:none; opacity:.48; mask-image:linear-gradient(145deg,transparent 12%,#000 75%); -webkit-mask-image:linear-gradient(145deg,transparent 12%,#000 75%); }
-
-/* Default and final finish is white. Reflections exist only during input. */
-@supports (background-clip:text) or (-webkit-background-clip:text) {
- @media(prefers-reduced-motion:no-preference) and (forced-colors:none) {
-  .glow-statement[data-scroll-motion] .glow-metal-type {
-   background-image:
-    linear-gradient(110deg,transparent calc(var(--gw-scroll-light-x,-25%) - 16%),#88888838 calc(var(--gw-scroll-light-x,-25%) - 7%),#ffffffa6 var(--gw-scroll-light-x,-25%),transparent calc(var(--gw-scroll-light-x,-25%) + 15%)),
-    linear-gradient(110deg,transparent calc(var(--gw-hover-light-x,-25%) - 19%),rgb(110 110 110 / var(--gw-hover-energy,0)) calc(var(--gw-hover-light-x,-25%) - 7%),#ffffffb3 var(--gw-hover-light-x,-25%),transparent calc(var(--gw-hover-light-x,-25%) + 17%)),
-    linear-gradient(115deg,#fff 12%,#c9c9c9 34%,#f9f9f9 49%,#d9d9d9 69%,#fff 88%);
-   background-clip:text; -webkit-background-clip:text; color:transparent;
-  }
- }
-}
-@media(prefers-reduced-motion:no-preference) and (forced-colors:none) {
- .glow-statement[data-scroll-motion] .glow-statement-business em { color:rgb(var(--gw-business-tone,165) var(--gw-business-tone,165) var(--gw-business-tone,165)); }
- .glow-statement[data-scroll-motion="desktop"] h2 { translate:0 var(--gw-type-depth,0px); }
- .glow-statement[data-scroll-motion="desktop"] .glow-energy { transform:translate3d(var(--gw-pointer-x,0px),calc(var(--gw-ring-depth,0px) + var(--gw-pointer-y,0px)),0) rotate(var(--gw-ring-turn,0deg)); }
- .glow-statement[data-scroll-motion="desktop"] .glow-statement-wave { transform:translate3d(0,var(--gw-wave-depth,0px),0); }
-}
-@media(min-width:1024px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
- .glow-statement[data-scroll-motion="desktop"] .glow-metal-type { transform:translateY(var(--gw-hover-lift,0px)) rotateX(var(--gw-hover-tilt-x,0deg)) rotateY(var(--gw-hover-tilt-y,0deg)) skewX(-10deg); }
-}
-
-/* Retain the existing attached hero edge and its independent scroll wrapper. */
+/* The curved edge where the light section above meets this dark one. */
 .glow-top-curve { position:absolute; z-index:1; pointer-events:none; inset:-1px 0 auto; height:clamp(28px,2.8vw,42px); overflow:hidden; }
-.glow-top-surface { position:absolute; top:0; left:-20%; width:140%; height:100%; background:var(--home-surface,#f4f4f3); border-radius:0 0 50% 50% / 0 0 100% 100%; transform-origin:50% 0; }
-.glow-top-surface--static { transform:scaleY(.7); }
+.glow-top-surface { position:absolute; top:0; left:-20%; width:140%; height:100%; background:var(--home-surface,#f4f4f3); border-radius:0 0 50% 50% / 0 0 100% 100%; transform:scaleY(.7); transform-origin:50% 0; }
+
+/* Entrance: plays once when the section first comes into view (data-anim set by MainGlowWay). */
+.glow-statement { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+@media(prefers-reduced-motion:no-preference) {
+ .glow-statement[data-anim] :is(.glow-statement-like,.glow-statement-business,.glow-brand-signature) { transition:opacity 700ms cubic-bezier(.22,1,.36,1),transform 900ms cubic-bezier(.22,1,.36,1); }
+ .glow-statement[data-anim] .glow-statement-steroids { transition:clip-path 1100ms cubic-bezier(.65,0,.35,1) 150ms; }
+ .glow-statement[data-anim] .glow-statement-business { transition-delay:650ms; }
+ .glow-statement[data-anim] .glow-brand-signature { transition-delay:800ms; }
+ .glow-statement[data-anim="ready"] :is(.glow-statement-like,.glow-statement-business,.glow-brand-signature) { opacity:0; transform:translate3d(0,20px,0); }
+ .glow-statement[data-anim="ready"] .glow-statement-steroids { clip-path:inset(-20% 100% -20% -6%); }
+ .glow-statement[data-anim="shown"] .glow-statement-steroids { clip-path:inset(-20% -6% -20% -6%); }
+}
+
+/* Hover: a light sweeps across STEROIDS and the last line brightens. Mouse only. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+ .glow-metal-type { background:linear-gradient(110deg,#fff 42%,#8c8c8c 50%,#fff 58%) 100% 0 / 260% 100% no-repeat; -webkit-background-clip:text; background-clip:text; color:transparent; transition:translate 500ms cubic-bezier(.22,1,.36,1); }
+ .glow-statement-steroids:hover .glow-metal-type { background-position:0 0; translate:0 -4px; transition:background-position 1000ms cubic-bezier(.4,0,.2,1),translate 500ms cubic-bezier(.22,1,.36,1); }
+ .glow-statement-business em { transition:color 400ms ease; }
+ .main-home .glow-statement h2:hover .glow-statement-business em { color:#fff; }
+}
 
 @media(min-width:1600px) { .glow-statement-content { max-width:1440px; } }
 @media(max-width:1023px) {
  .main-home .glow-statement { min-height:0; padding-block:var(--home-section-space,64px); align-items:center; }
  .glow-statement-steroids { font-size:15vw; }
- .glow-statement-business { font-size:clamp(34px,4.8vw,74px); }
- .glow-energy { width:85%; left:24%; top:10%; opacity:.85; }
- .glow-statement-wave { width:72%; height:30%; }
 }
 @media(max-width:767px) { .glow-top-curve { height:clamp(16px,4.5vw,24px); } }
 @media(max-width:599px) {
  .glow-statement-like { font-size:42px; }
- .glow-statement-steroids { font-size:16.1vw; letter-spacing:-.065em; margin-top:8px; }
+ .glow-statement-steroids { font-size:16.1vw; margin-top:8px; }
  .glow-statement-business { font-size:6.5vw; line-height:1.18; letter-spacing:-.055em; margin-top:14px; }
  .glow-brand-signature { font-size:10px; letter-spacing:.14em; }
- .glow-energy { width:120%; left:8%; top:14%; opacity:.75; }
- .glow-energy span:nth-child(even) { display:none; }
- .glow-statement-wave { width:90%; height:26%; right:-18%; bottom:-4%; opacity:.4; }
-}
-@media(prefers-reduced-motion:reduce) {
- .glow-statement [data-gw-reveal] { opacity:1!important; transform:none!important; clip-path:none!important; }
- .glow-top-surface { transform:scaleY(.7)!important; }
- .glow-energy span { animation:none!important; }
 }
 @media(forced-colors:active) {
  .main-home .glow-statement { background:Canvas; color:CanvasText; }
- .glow-statement [data-gw-reveal] { opacity:1!important; transform:none!important; clip-path:none!important; }
- .glow-statement .glow-metal-type,.glow-statement .glow-metal-like,.glow-statement .glow-statement-business em,.glow-brand-signature { background:none; color:CanvasText; -webkit-text-fill-color:currentColor; }
- .glow-energy,.glow-statement-wave,.glow-top-curve { display:none; }
+ .glow-statement .glow-metal-type,.glow-statement .glow-statement-business em,.glow-brand-signature { color:CanvasText; }
+ .glow-top-curve { display:none; }
 }
-
-/* A restrained reflected light responds to the word, never an idle animation. */
-.main-home .glow-statement .glow-energy { transition:opacity 400ms ease; }
-@media(min-width:1024px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
- .main-home .glow-statement[data-word-hover="true"] .glow-energy { opacity:.95; }
- .glow-statement[data-word-hover="true"] .glow-brand-signature { color:#d2d2d2; }
-}
-.glow-statement .glow-brand-signature { transition:color 300ms ease; }
-@media(prefers-reduced-motion:no-preference) and (forced-colors:none) {
- .main-home .glow-statement[data-scroll-motion] .glow-statement-business em { color:rgb(var(--gw-business-tone,208) var(--gw-business-tone,208) var(--gw-business-tone,208)); }
-}
-@media(prefers-reduced-motion:reduce) {
- .main-home .glow-statement .glow-energy,.glow-statement .glow-brand-signature { transition:none; }
-}
-
-/* Match About's 2017 entry: an outline filled from the baseline upward. */
-.glow-metal-entry { position:relative; }
-.glow-metal-fill { position:absolute; inset:0; display:block; }
-.glow-statement .glow-metal-type.glow-metal-outline { background:none; color:transparent; -webkit-text-fill-color:transparent; -webkit-text-stroke:1px #ffffff38; }
-@media(prefers-reduced-motion:reduce) { .glow-metal-fill { clip-path:none!important; }.glow-metal-outline { visibility:hidden; } }
-@media(forced-colors:active) { .glow-metal-fill { clip-path:none!important; }.glow-metal-outline { visibility:hidden; } }

@@ -228,6 +228,12 @@
 .gao-copy h2 em { color: #b4b4ae !important; }
 /* CTA headings are passed as two spans: treat each as a line. */
 .gh-cta__title > span { display: block; }
+/* On wider screens each span stays on one line, so every CTA heading is exactly two lines.
+   The heading may run across into the contact column, which sits lower in the panel. */
+@media (min-width: 900px) {
+  .gh-cta__title { position: relative; z-index: 1; width: max-content; max-width: none; }
+  .gh-cta__title > span { white-space: nowrap; }
+}
 
 /* About rhythm: dark origin → white logos + stats → stone journey. */
 .gab-about .gab-clients { padding-block: clamp(56px, 7vw, 96px) 0; background: #fff; }
@@ -275,4 +281,14 @@
   .gh-quotes__list--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gh-quotes__list--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gh-quotes__list--3 .gw-quote blockquote p { font-size: clamp(20px, 1.7vw, 26px); }
+}
+
+/* Accordions (FAQs, formats, "Good to know"): the answer slides open and closed instead of snapping.
+   Uses ::details-content; browsers without it keep the instant open, which still works. */
+.public-page details { interpolate-size: allow-keywords; }
+.public-page details::details-content { block-size: 0; overflow: hidden; opacity: 0; transition: block-size 420ms cubic-bezier(.22, 1, .36, 1), opacity 320ms ease, content-visibility 420ms allow-discrete; }
+.public-page details[open]::details-content { block-size: auto; opacity: 1; }
+.public-page details summary svg { transition: transform 320ms cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .public-page details::details-content, .public-page details summary svg { transition: none; }
 }

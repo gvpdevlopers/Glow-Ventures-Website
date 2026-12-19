@@ -1,12 +1,11 @@
 import { useEffect } from "react";
 
-// One observer for the whole site: section headings rise out of a soft blur, eyebrows slide in,
-// photos open from a cropped frame. Add `data-reveal` to opt any other element in.
+// One observer for the whole site: headings, eyebrows and leads fade up once as they arrive.
+// Add `data-reveal` to opt any other element in.
 const SELECTOR = [
   "main h2:not(.gv-sr-only):not(#glow-statement-title)",
   "main .gv-eyebrow",
   "main .gv-lead",
-  "main .gv-photo",
   "main [data-reveal]",
 ].join(",");
 
@@ -30,8 +29,8 @@ export default function useScrollReveal(routeKey) {
       for (const element of document.querySelectorAll(SELECTOR)) {
         if (seen.has(element)) continue;
         seen.add(element);
-        // Heroes run their own entrance, and anything above the fold on load should not blink.
-        if (element.closest(".gv-page-hero, .gh-hero")) continue;
+        // Heroes run their own entrance, and homepage blocks already fade in as a group.
+        if (element.closest(".gv-page-hero, .gh-hero, .home-reveal")) continue;
         element.classList.add("gx-r");
         observer.observe(element);
       }
@@ -39,7 +38,6 @@ export default function useScrollReveal(routeKey) {
     scan();
     const main = document.getElementById("site-main");
     // Only rescan when real elements arrive (lazy sections, route content), at most once a frame.
-    // Text-only changes such as the counting stats are ignored.
     let frame = 0;
     const mutations = new MutationObserver(records => {
       if (frame || !records.some(record => [...record.addedNodes].some(node => node.nodeType === 1))) return;

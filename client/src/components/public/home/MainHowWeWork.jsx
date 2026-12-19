@@ -33,7 +33,6 @@ export default function MainHowWeWork() {
     <div className="gv-wrap gh-chapter__layout">
       <div className="gh-chapter__aside">
         <Reveal y={14}>
-          <p className="gv-eyebrow">Our process</p>
           <h2 id="main-how-we-work-title" className="gv-h2">A plan first. <span className="gv-soft gv-soft--line">Then the work.</span></h2>
         </Reveal>
         <Reveal y={12} delay={.08}><p className="gv-lead">The same four steps for a single campaign or a year-long partnership. You always know what’s next.</p></Reveal>

@@ -12,13 +12,11 @@ import "../styles/public-accessibility.css";
 import "../styles/public-premium.css";
 import "../styles/motion-premium.css";
 import useScrollReveal from "../components/public/motion/useScrollReveal";
-import usePointerFx from "../components/public/motion/usePointerFx";
 
 const PublicLayout = () => {
   const { pathname } = useLocation();
   const currentPath = pathname.replace(/\/$/, "") || "/";
   useScrollReveal(pathname);
-  usePointerFx();
   const footerRevealEnabled = ["/", "/about", "/services", "/work"].includes(currentPath) || currentPath.startsWith("/services/") || currentPath.startsWith("/work/");
   return (
     <div className={`public-page${pathname === "/" ? " public-page--main-home" : ""}${footerRevealEnabled ? " public-page--footer-reveal" : ""} min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)]`}>

@@ -7,7 +7,6 @@
 .gst-description { margin:0 0 4px; color:#606060; font-size:15px; line-height:1.75; max-width:43ch; }
 .gst-goals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
 .gst-goals button { position:relative; min-width:0; min-height:148px; padding:24px 28px; border:0; border-right:1px solid #d9d9d5; background:transparent; text-align:left; color:#666; font:inherit; cursor:pointer; transition:color 350ms ease,background-color 350ms ease; }
-.gst-goals button:first-child { padding-left:0; }
 .gst-goals button:last-child { border-right:0; }
 .gst-goals button[aria-pressed="true"] { color:#191919; }
 .gst-goal-top { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; font-size:9px; letter-spacing:.12em; color:#747474; }
@@ -21,7 +20,7 @@
 .gst-brief { align-self:center; min-width:0; }
 .gst-board-label { font-size:9px; letter-spacing:.13em; color:#b7b7b0; text-transform:uppercase; }
 .public-page .gst-brief .gst-statement { margin:22px 0 0; max-width:26ch; font-size:clamp(24px,2.5vw,35px); line-height:1.35; letter-spacing:-.03em; font-weight:500; color:#f4f4f0; animation:gst-enter 400ms ease both; }
-.gst-contributions { list-style:none; margin:0; padding:0 0 0 32px; border-left:1px solid #ffffff26; display:grid; grid-template-rows:repeat(3,1fr); }
+.gst-contributions { list-style:none; margin:0; padding:0 0 0 32px; border-left:1px solid #ffffff26; display:grid; align-content:center; }
 .gst-contributions li { display:flex; align-items:start; gap:16px; padding:18px 0; border-bottom:1px solid #ffffff20; min-width:0; }
 .gst-contributions li:first-child { padding-top:0; }
 .gst-contributions li:last-child { border:0; padding-bottom:0; }

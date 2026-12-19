@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowUpRight, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { whatsappUrl } from "./contactLinks";
 import AccountLink from "./AccountLink";
 import useFooterReveal from "./useFooterReveal";
 import HomeReveal from "./home/HomeReveal";
@@ -84,6 +85,7 @@ export default function PublicFooter({ revealEnabled = false }) {
             <a href="mailto:team@glowventures.org"><Mail size={17} aria-hidden="true"/><span>team@glowventures.org</span></a>
             <span className="gv-footer-location"><MapPin size={17} aria-hidden="true"/><span>Ahmedabad & Palanpur, Gujarat</span></span>
             <a href="tel:+919499555444"><Phone size={16} aria-hidden="true"/><span>+91 94995 55444</span></a>
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true"/><span>WhatsApp us</span></a>
           </address>
         </HomeReveal>
       </div>

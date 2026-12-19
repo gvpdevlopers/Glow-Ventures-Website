@@ -17,6 +17,9 @@
 /* ================= Logo marquee ================= */
 .gh-marquee { position: relative; z-index: 1; width: 100%; max-width: var(--gv-max); }
 .gh-marquee__label { margin: 0 0 18px; color: var(--gv-muted); font-size: 13px; text-align: center; }
+@media (hover: hover) and (pointer: fine) { .gh-marquee__window:hover .gh-marquee__track { animation-play-state: paused; } }
+.gh-marquee__window:is([data-paused], :focus-visible) .gh-marquee__track { animation-play-state: paused; }
+.gh-marquee__window:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 6px; border-radius: var(--gv-r-sm); }
 .gh-marquee__window { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 .gh-marquee__track { display: flex; width: max-content; animation: gh-marquee 48s linear infinite; will-change: transform; backface-visibility: hidden; }
 .gh-marquee__group { display: flex; align-items: center; gap: clamp(40px, 5vw, 72px); margin: 0; padding: 0 clamp(20px, 2.5vw, 36px); list-style: none; }
@@ -81,9 +84,6 @@
 .gh-stat dd { margin: 0; }
 .gh-stat dt { color: var(--gv-muted); font-size: 15px; }
 .gh-stat__value { display: flex; align-items: baseline; font-size: clamp(44px, 5.4vw, 84px); font-weight: 600; line-height: 1; letter-spacing: -.05em; }
-.gh-stat__number { display: inline-grid; }
-.gh-stat__number > * { grid-area: 1 / 1; }
-.gh-stat__reserve { visibility: hidden; }
 @media (max-width: 899px) {
   .gh-stats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gh-stat:nth-child(3) { border-left: 0; padding-left: 0; }
@@ -172,7 +172,6 @@
 
 /* Services: ticker bleeds edge to edge below the rows. */
 .gh-services { padding-bottom: clamp(24px, 4vw, 56px); }
-.gh-services .gx-ticker { margin-inline: calc(-1 * var(--gv-gutter)); margin-top: clamp(32px, 5vw, 72px); }
 .gh-service-row__detail { color: var(--gv-muted); }
 /* Hero eyebrow is now a single greeting. */
 .gh-hero__eyebrow { letter-spacing: .14em; }

@@ -1,9 +1,8 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { lazy } from "react";
-import { Toaster } from "sonner";
 import PublicLayout from "./layouts/PublicLayout";
 import ScrollToTop from "./components/public/PublicScrollToTop";
-import NetworkStatus from "./components/NetworkStatus";
+import DeferredSiteServices from "./components/public/DeferredSiteServices";
 const MainHome = lazy(() => import("./pages/MainHome"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const About = lazy(() => import("./pages/About"));
@@ -20,8 +19,7 @@ export default function PublicApp() {
   return (
     <>
       <ScrollToTop />
-      <Toaster position="top-right" richColors closeButton />
-      <NetworkStatus deferRegistration />
+      <DeferredSiteServices />
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<MainHome />} />

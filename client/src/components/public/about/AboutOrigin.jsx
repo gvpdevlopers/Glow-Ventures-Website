@@ -5,7 +5,7 @@ import "../../../styles/about-origin.css";
 export default function AboutOrigin() {
   const reduced = useReducedMotion();
   const yearRef = useRef(null);
-  const yearVisible = useInView(yearRef, { once: true, amount: .25 });
+  const yearVisible = useInView(yearRef, { once: true, amount: 1, margin: "0px 0px -12% 0px" });
   const reveal = delay => ({
     initial: reduced ? false : { opacity: 0, y: 14 },
     whileInView: { opacity: 1, y: 0 },
@@ -17,7 +17,7 @@ export default function AboutOrigin() {
       <motion.div className="gao-chapter" {...reveal(0)}><p>How it began</p></motion.div>
       <div className="gao-story">
         <motion.div className="gao-origin" {...reveal(.04)} aria-hidden="true">
-          <div className="gao-year" ref={yearRef}><span className="gao-year-outline">2017</span><motion.span className="gao-year-fill" initial={reduced ? false : { clipPath: "inset(100% 0 0 0)" }} animate={{ clipPath: reduced || yearVisible ? "inset(0% 0 0 0)" : "inset(100% 0 0 0)" }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : .12, ease: [.22, 1, .36, 1] }}>2017</motion.span></div>
+          <div className="gao-year" ref={yearRef}><span className="gao-year-outline">2017</span><motion.span className="gao-year-fill" initial={reduced ? false : { clipPath: "inset(100% 0 0 0)" }} animate={{ clipPath: reduced || yearVisible ? "inset(0% 0 0 0)" : "inset(100% 0 0 0)" }} transition={{ duration: reduced ? 0 : 1.6, delay: reduced ? 0 : .15, ease: [.65, 0, .35, 1] }}>2017</motion.span></div>
           <p>Founded in Palanpur. Now in Ahmedabad too.<br /><strong>One team for the whole brief.</strong></p>
         </motion.div>
         <div className="gao-copy">

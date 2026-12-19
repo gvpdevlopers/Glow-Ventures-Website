@@ -3,7 +3,6 @@ import { ArrowRight } from "lucide-react";
 import { homeCapabilities } from "./homeCapabilities";
 import Reveal from "./HomeReveal";
 import ArrowLink from "../ArrowLink";
-import CapabilityTicker from "../motion/CapabilityTicker";
 
 const areas = [
   { key: "pr", promise: "Get in front of the right people.", description: "Ads, social, PR and influencers." },
@@ -21,7 +20,7 @@ export default function MainServices() {
           <h2 id="main-services-title" className="gv-h2">Whatever your brand needs next. <span className="gv-soft gv-soft--line">Under one roof.</span></h2>
         </div>
         <div className="gv-section-head__aside">
-          <p className="gv-lead">Start with one service or bring several together. Either way, it’s one team working from one plan.</p>
+          <p className="gv-lead">Start with one service and add more when you need them.</p>
           <ArrowLink to="/services">Explore services</ArrowLink>
         </div>
       </header>
@@ -42,6 +41,5 @@ export default function MainServices() {
         </Reveal>)}
       </ol>
     </div>
-    <CapabilityTicker />
   </section>;
 }
