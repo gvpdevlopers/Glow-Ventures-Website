@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test --experimental-test-isolation=none tests/*.test.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "worker:ranking": "node workers/ranking.mjs",
+    "test:ranking": "node --test modules/ranking/tests/rankings.test.js modules/ranking/tests/searchConsoleScheduler.test.js modules/ranking/tests/workbookArchive.test.js modules/ranking/tests/youtubePagination.test.js modules/ranking/tests/youtubeScheduler.test.js",
+    "test:ranking:db": "node scripts/run-ranking-integration.js"
   },
   "keywords": [],
   "author": "",
@@ -16,9 +19,17 @@
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
+    "exceljs": "4.4.0",
     "express": "^5.2.1",
+    "googleapis": "191.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.9.3",
-    "razorpay": "^2.9.8"
+    "multer": "2.5.0",
+    "node-cron": "4.6.0",
+    "razorpay": "^2.9.8",
+    "unzipper": "0.10.14"
+  },
+  "devDependencies": {
+    "jszip": "3.10.1"
   }
 }

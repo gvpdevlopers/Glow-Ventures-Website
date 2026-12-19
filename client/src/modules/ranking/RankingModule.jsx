@@ -1,0 +1,55 @@
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from '../../context/authSessionContext'
+import { hasModule } from '../../utils/hubAccess'
+import Placeholder from './pages/Placeholder'
+import './index.css'
+import './control-states.css'
+
+const Overview = lazy(() => import('./pages/Overview'))
+const Keywords = lazy(() => import('./pages/Keywords'))
+const ImportPage = lazy(() => import('./pages/ImportPage'))
+const ManualTracking = lazy(() => import('./pages/ManualTracking'))
+const PlatformPage = lazy(() => import('./pages/PlatformPage'))
+const Analytics = lazy(() => import('./pages/Analytics'))
+const SearchConsole = lazy(() => import('./pages/SearchConsole'))
+const Automation = lazy(() => import('./pages/Automation'))
+const TrackingHistory = lazy(() => import('./pages/TrackingHistory'))
+const Comparisons = lazy(() => import('./pages/Comparisons'))
+const YouTubeHistory = lazy(() => import('./pages/YouTubeHistory'))
+const RankingTracker = lazy(() => import('./pages/RankingTracker'))
+
+const platformPaths = { 'india-google': 'google_india', 'india-youtube': 'youtube_india', 'usa-google': 'google_usa', 'usa-youtube': 'youtube_usa' }
+const screens = {
+  '': <Overview />,
+  'ranking-tracker': <RankingTracker />,
+  'tracking-history': <TrackingHistory />,
+  keywords: <Keywords />,
+  'import-export': <ImportPage />,
+  'manual-tracking': <ManualTracking />,
+  analytics: <Analytics />,
+  automation: <Automation />,
+  comparisons: <Comparisons />,
+  'search-console': <SearchConsole />,
+  ...Object.fromEntries(Object.entries(platformPaths).map(([path, platform]) => [path, <PlatformPage key={path} platform={platform} />])),
+}
+
+const loading = <div className="ranking-empty" role="status">Loading page…</div>
+
+// Everything under /m/ranking. Paths here are relative to that prefix.
+export default function RankingModule() {
+  const { user } = useAuth()
+  if (!hasModule(user, 'ranking')) return <Navigate to="/hub" replace />
+  return <div className="ranking-module">
+    <Suspense fallback={loading}>
+      <Routes>
+        {Object.entries(screens).map(([path, element]) => path
+          ? <Route key={path} path={path} element={element} />
+          : <Route key="overview" index element={element} />)}
+        <Route path="youtube-history/:platform/:keywordId/:videoId" element={<YouTubeHistory />} />
+        <Route path="*" element={<Placeholder page={{ title: 'Page not found', description: 'The page you requested does not exist.' }} />} />
+      </Routes>
+    </Suspense>
+  </div>
+}
+

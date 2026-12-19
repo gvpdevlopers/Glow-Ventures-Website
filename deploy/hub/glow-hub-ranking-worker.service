@@ -1,0 +1,17 @@
+[Unit]
+Description=Glow Hub Ranking worker (Search Console 09:15 IST, YouTube 10:00 IST)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=glowhub
+Group=glowhub
+WorkingDirectory=/opt/glow-hub/server
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node workers/ranking.mjs
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

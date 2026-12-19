@@ -21,7 +21,16 @@ const MODULES = Object.freeze([
     dbEnv: "MONGODB_URI_CORE",
     paths: { staff: "/staff", admin: "/admin" },
   },
-  { key: "ranking", name: "Ranking", description: "Keyword and YouTube ranking tracker.", status: "planned", phase: 1, dbEnv: "MONGODB_URI_RANKING" },
+  {
+    key: "ranking",
+    name: "Ranking",
+    description: "Google and YouTube keyword positions for India and the USA.",
+    status: "active",
+    phase: 1,
+    // Needs its own database: without MONGODB_URI_RANKING the module stays offline.
+    dbEnv: "MONGODB_URI_RANKING",
+    paths: { staff: "/m/ranking", admin: "/m/ranking" },
+  },
   { key: "cashbook", name: "Cash Book", description: "Office cash entries and balances.", status: "planned", phase: 2, dbEnv: "MONGODB_URI_CASHBOOK" },
   { key: "relay", name: "Relay Desk", description: "SMM order issue requests and follow-ups.", status: "planned", phase: 3, dbEnv: "MONGODB_URI_RELAY" },
   { key: "ctr", name: "CTR Monitor", description: "Reddit, Quora, Instagram and BHW CTR checks.", status: "planned", phase: 4, dbEnv: "MONGODB_URI_CTR" },

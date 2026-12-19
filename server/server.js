@@ -16,6 +16,10 @@ const couponRoutes = require("./routes/couponRoutes");
 const draftRoutes = require("./routes/draftRoutes");
 const packageRoutes = require("./routes/packageRoutes");
 const hubRoutes = require("./routes/hubRoutes");
+const protect = require("./middleware/auth");
+const requireModule = require("./middleware/requireModule");
+const { hasModuleAccess } = require("./utils/moduleAccess");
+const { moduleUri, ownsDatabase } = require("./db/connections");
 const { getClientOrigins } = require("./utils/authSession");
 const { activateDueScheduledServices } = require("./controllers/orderController");
 
@@ -37,6 +41,21 @@ app.use(
     credentials: true,
   })
 );
+
+// Ranking module (Phase 1). Mounted before the global JSON parser because it
+// accepts larger pasted grids (1 MB). The module is ES modules, so it loads
+// asynchronously; requests that arrive before it is ready get a 503.
+let rankingRouter = null;
+void (async () => {
+  const ranking = await import("./modules/ranking/index.js");
+  rankingRouter = ranking.createRankingRouter({
+    canManage: (req) => hasModuleAccess(req.user, "ranking", "manage"),
+  });
+  if (ownsDatabase("ranking")) await ranking.connectRanking(moduleUri("ranking"));
+  else console.warn("Ranking: MONGODB_URI_RANKING is not set; the module stays offline.");
+})().catch((error) => console.error("Ranking module failed to load:", error.message));
+app.use("/api/m/ranking", protect, requireModule("ranking"), (req, res, next) =>
+  rankingRouter ? rankingRouter(req, res, next) : res.status(503).json({ error: "Ranking is starting. Try again shortly." }));
 
 // Signature verification must receive the exact bytes sent by Razorpay.
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json" }),
@@ -63,6 +82,7 @@ app.use("/api/packages", packageRoutes);
 
 // Glow Hub core: people's modules, module overview and activity log.
 // Module APIs mount as: app.use("/api/m/<key>", protect, requireModule("<key>"), routes)
+// (see Ranking above).
 app.use("/api/hub", hubRoutes);
 
 const PORT = process.env.PORT || 5000;

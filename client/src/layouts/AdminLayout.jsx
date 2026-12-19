@@ -1,5 +1,5 @@
 import "../styles/dashboard.css";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useState } from "react";
 import {
   Menu,
@@ -18,7 +18,8 @@ import {
   History,
 } from "lucide-react";
 import { useAuth } from "../context/authSessionContext";
-import { canOpenContent, isHubOwner } from "../utils/hubAccess";
+import { canOpenContent, hasModule, isHubOwner } from "../utils/hubAccess";
+import { pages as rankingPages } from "../modules/ranking/utils/navigation";
 import { toast } from "sonner";
 
 const AdminLayout = () => {
@@ -48,6 +49,13 @@ const AdminLayout = () => {
   const dashboardPath = isEmployee ? "/staff" : "/admin";
   const ordersPath = isEmployee ? "/staff/orders" : "/admin/orders";
   const showContent = canOpenContent(user);
+  const { pathname } = useLocation();
+  const inRanking = pathname === "/m/ranking" || pathname.startsWith("/m/ranking/");
+  // Module pages carry no title of their own, so the header names the module and page.
+  const rankingPage = inRanking && [...rankingPages].sort((a, b) => b.path.length - a.path.length)
+    .find((page) => pathname === page.path || pathname.startsWith(`${page.path}/`));
+  const headerTitle = inRanking ? `Ranking${rankingPage ? ` · ${rankingPage.title}` : ""}` : "Glow Hub";
+  const rankingItems = rankingPages.filter((page) => hasModule(user, "ranking", page.level || "view"));
   const isAdmin = user?.role === "admin";
 
   return (
@@ -93,7 +101,7 @@ const AdminLayout = () => {
 
         {/* Mobile Title */}
         <div className="text-sm font-medium tracking-tight text-zinc-900">
-          Glow Hub
+          {headerTitle}
         </div>
 
         {/* User Menu */}
@@ -192,7 +200,7 @@ const AdminLayout = () => {
             NAVIGATION
         ================================================== */}
 
-        <nav className="flex-1 px-4 py-6">
+        <nav className="flex-1 overflow-y-auto px-4 py-6">
           <p
             className="
               mb-3 px-3
@@ -229,6 +237,20 @@ const AdminLayout = () => {
               onClick={closeSidebar}
             />}
           </div>
+
+          {rankingItems.length > 0 && <>
+            <p className="mb-3 px-3 text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400">Ranking</p>
+            <div className="mb-6 space-y-1">
+              {rankingItems.map((page) => <AdminSidebarItem
+                key={page.path}
+                icon={page.icon}
+                label={page.title}
+                to={page.path}
+                end={page.path === "/m/ranking"}
+                onClick={closeSidebar}
+              />)}
+            </div>
+          </>}
 
           {showContent && <>
           <p
@@ -407,11 +429,13 @@ const AdminLayout = () => {
           {/* Page Title */}
           <div>
             <h1 className="text-lg font-medium tracking-tight text-zinc-900">
-              Glow Hub
+              {headerTitle}
             </h1>
 
             <p className="mt-1 text-xs text-zinc-500">
-              {isEmployee
+              {inRanking
+                ? "Google and YouTube positions for India and the USA"
+                : isEmployee
                 ? "Your Glow Ventures tools in one place"
                 : "Manage people, modules and Content in one place"}
             </p>
