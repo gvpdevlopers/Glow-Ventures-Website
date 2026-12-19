@@ -1,0 +1,10 @@
+[Unit]
+Description=Glow Hub nightly database backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=glowhub
+Group=glowhub
+ExecStart=/opt/glow-hub/deploy/hub/backup-databases.sh

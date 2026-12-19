@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { AlertCircle, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authSessionContext";
+import { homePathFor } from "../utils/hubAccess";
 import { ButtonWithIcon } from "../components/ui/button-witn-icon";
 import { infinityPaths, infinityViewBox } from "../assets/glow-infinity-paths";
 import "../styles/public-fonts.css";
@@ -34,13 +35,7 @@ const Login = () => {
 
       const data = await login(identifier.trim(), password);
 
-      if (data.user.role === "admin") {
-        navigate("/admin", { replace: true });
-      } else if (data.user.role === "employee") {
-        navigate("/staff", { replace: true });
-      } else {
-        navigate("/dashboard", { replace: true });
-      }
+      navigate(homePathFor(data.user), { replace: true });
     } catch (error) {
       const message =
         error.response?.data?.message || "Unable to login. Please try again.";

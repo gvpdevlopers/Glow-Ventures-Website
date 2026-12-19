@@ -12,9 +12,13 @@ import {
   Layers3,
   MessageSquareText,
   TicketPercent,
-  PackageOpen
+  PackageOpen,
+  LayoutGrid,
+  Boxes,
+  History,
 } from "lucide-react";
 import { useAuth } from "../context/authSessionContext";
+import { canOpenContent, isHubOwner } from "../utils/hubAccess";
 import { toast } from "sonner";
 
 const AdminLayout = () => {
@@ -43,6 +47,8 @@ const AdminLayout = () => {
   const isEmployee = user?.role === "employee";
   const dashboardPath = isEmployee ? "/staff" : "/admin";
   const ordersPath = isEmployee ? "/staff/orders" : "/admin/orders";
+  const showContent = canOpenContent(user);
+  const isAdmin = user?.role === "admin";
 
   return (
     <div className="dashboard-ui min-h-screen bg-[#f7f7f8] text-zinc-900">
@@ -87,7 +93,7 @@ const AdminLayout = () => {
 
         {/* Mobile Title */}
         <div className="text-sm font-medium tracking-tight text-zinc-900">
-          {isEmployee ? "Order Operations" : "Admin Dashboard"}
+          Glow Hub
         </div>
 
         {/* User Menu */}
@@ -197,7 +203,45 @@ const AdminLayout = () => {
               text-zinc-400
             "
           >
-            {isEmployee ? "Order Operations" : "Administration"}
+            Glow Hub
+          </p>
+
+          <div className="mb-6 space-y-1">
+            <AdminSidebarItem
+              icon={LayoutGrid}
+              label="Home"
+              to="/hub"
+              end
+              onClick={closeSidebar}
+            />
+
+            {isAdmin && <AdminSidebarItem
+              icon={Boxes}
+              label="Modules"
+              to="/admin/modules"
+              onClick={closeSidebar}
+            />}
+
+            {isHubOwner(user) && <AdminSidebarItem
+              icon={History}
+              label="Activity log"
+              to="/admin/activity"
+              onClick={closeSidebar}
+            />}
+          </div>
+
+          {showContent && <>
+          <p
+            className="
+              mb-3 px-3
+              text-[10px]
+              font-medium
+              uppercase
+              tracking-[0.2em]
+              text-zinc-400
+            "
+          >
+            {isEmployee ? "Content: orders" : "Content Manager"}
           </p>
 
           <div className="space-y-1">
@@ -258,6 +302,7 @@ const AdminLayout = () => {
               onClick={closeSidebar}
             />}
           </div>
+          </>}
         </nav>
 
         {/* =================================================
@@ -362,13 +407,13 @@ const AdminLayout = () => {
           {/* Page Title */}
           <div>
             <h1 className="text-lg font-medium tracking-tight text-zinc-900">
-              {isEmployee ? "Order Operations" : "Admin Dashboard"}
+              Glow Hub
             </h1>
 
             <p className="mt-1 text-xs text-zinc-500">
               {isEmployee
-                ? "Review and process customer orders"
-                : "Manage orders, users and payments"}
+                ? "Your Glow Ventures tools in one place"
+                : "Manage people, modules and Content in one place"}
             </p>
           </div>
 

@@ -1,6 +1,8 @@
 import ServiceAccessEditor from "../../components/ServiceAccessEditor";
 import { defaultServiceAccess } from "../../utils/serviceAccess";
 import FormFeedback from "../../components/FormFeedback";
+import ModuleAccessEditor from "../../components/ModuleAccessEditor";
+import InviteLinkBox from "../../components/InviteLinkBox";
 import { useState } from "react";
 
 import {
@@ -30,6 +32,10 @@ const AdminCreateUser = () => {
   });
 
   const [serviceAccess, setServiceAccess] = useState(defaultServiceAccess);
+  // New staff start with day-to-day Content access, as before Glow Hub.
+  const [modules, setModules] = useState([{ key: "content", level: "edit" }]);
+  const [sendInvite, setSendInvite] = useState(false);
+  const [created, setCreated] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -51,9 +57,19 @@ const AdminCreateUser = () => {
       setLoading(true);
       setError("");
 
-      await adminUserService.createUser({ ...formData, ...(formData.role === "client" ? { serviceAccess } : {}) });
+      const client = formData.role === "client";
+      const response = await adminUserService.createUser({
+        ...formData,
+        ...(sendInvite ? { password: undefined, invite: true } : {}),
+        ...(client ? { serviceAccess } : { modules: modules.filter((entry) => !(formData.role === "admin" && entry.key === "content")) }),
+      });
 
       toast.success("User created successfully.");
+
+      if (response.inviteLink) {
+        setCreated({ name: response.user?.name, id: response.user?.id, link: response.inviteLink, expiresAt: response.inviteExpiresAt });
+        return;
+      }
 
       setTimeout(() => {
         navigate("/admin/users");
@@ -171,7 +187,7 @@ const AdminCreateUser = () => {
             text-zinc-500
           "
         >
-          Create a client, employee, or administrator account.
+          Create a client, staff or admin account.
         </p>
       </div>
 
@@ -179,6 +195,23 @@ const AdminCreateUser = () => {
           FORM
       ====================================================== */}
 
+      {created ? (
+        <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
+          <h2 className="text-lg font-medium text-zinc-900">{created.name || "The account"} is ready</h2>
+          <p className="mt-1 text-sm leading-6 text-zinc-500">Send them the link below so they can set a password and log in.</p>
+          <div className="mt-5"><InviteLinkBox link={created.link} expiresAt={created.expiresAt} /></div>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+            {created.id && <button type="button" onClick={() => navigate(`/admin/users/${created.id}`)}
+              className="dashboard-action dashboard-action--secondary inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900">
+              Open their profile
+            </button>}
+            <button type="button" onClick={() => navigate("/admin/users")}
+              className="dashboard-action dashboard-action--primary inline-flex items-center justify-center rounded-xl bg-zinc-900 px-5 py-3 text-sm font-medium text-white transition hover:bg-zinc-800">
+              Back to users
+            </button>
+          </div>
+        </section>
+      ) : (
       <form
         onSubmit={handleSubmit}
         aria-busy={loading}
@@ -410,9 +443,10 @@ const AdminCreateUser = () => {
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  required
+                  required={!sendInvite}
+                  disabled={sendInvite}
                   minLength={6}
-                  placeholder="Minimum 6 characters"
+                  placeholder={sendInvite ? "They will set their own" : "Minimum 6 characters"}
                   className="
                     w-full
                     rounded-xl
@@ -433,6 +467,8 @@ const AdminCreateUser = () => {
                     focus:bg-white
                     focus:ring-2
                     focus:ring-zinc-900/5
+                    disabled:cursor-not-allowed
+                    disabled:opacity-60
                   "
                 />
                 <button
@@ -479,7 +515,7 @@ const AdminCreateUser = () => {
                   },
                   {
                     value: "employee",
-                    label: "Employee",
+                    label: "Staff",
                   },
                   {
                     value: "admin",
@@ -489,11 +525,30 @@ const AdminCreateUser = () => {
               />
 
               <p className="mt-2 text-xs leading-5 text-zinc-400">
-                Employees can manage orders but cannot access administration
-                tools.
+                {formData.role === "client"
+                  ? "Clients order services and see only their own work."
+                  : formData.role === "employee"
+                    ? "Staff open only the Glow Hub modules you tick below."
+                    : "Admins manage Content and people. Only an owner can create an admin."}
               </p>
             </div>
           </div>
+
+          <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+            <input
+              type="checkbox"
+              checked={sendInvite}
+              onChange={(event) => setSendInvite(event.target.checked)}
+              disabled={loading}
+              className="mt-0.5 h-4 w-4 accent-zinc-900"
+            />
+            <span>
+              <span className="block text-sm font-medium text-zinc-900">Send an invite link instead of a password</span>
+              <span className="mt-1 block text-xs leading-5 text-zinc-500">You get a link to send them. They choose their own password. The link works once and lasts 7 days.</span>
+            </span>
+          </label>
+
+          {formData.role !== "client" && <div className="mt-6"><ModuleAccessEditor role={formData.role} value={modules} onChange={setModules} disabled={loading} /></div>}
 
           {formData.role === "client" && <div className="mt-6"><ServiceAccessEditor value={serviceAccess} onChange={setServiceAccess} disabled={loading} /></div>}
 
@@ -605,6 +660,7 @@ const AdminCreateUser = () => {
           </div>
         </div>
       </form>
+      )}
     </div>
   );
 };

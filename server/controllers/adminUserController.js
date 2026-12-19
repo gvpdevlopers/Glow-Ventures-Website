@@ -2,6 +2,21 @@ const { validateServiceAccess } = require("../utils/validateServiceAccess");
 const User = require("../models/User");
 const Order = require("../models/Order");
 const bcrypt = require("bcryptjs");
+const { effectiveModules, validateModuleAssignments } = require("../utils/moduleAccess");
+const { canManageAdmins } = require("../utils/ownerRules");
+const { logActivity } = require("../utils/activity");
+const { createInvite, inviteLink, unusablePassword } = require("../utils/invites");
+
+// Adds the modules each person can actually open (owners and admins get some
+// implicitly), so the screens show the same access the server enforces.
+const withAccess = (user) => {
+  const plain = typeof user?.toObject === "function" ? user.toObject() : { ...user };
+  delete plain.password;
+  delete plain.inviteTokenHash;
+  return { ...plain, access: effectiveModules(plain) };
+};
+
+const forbidden = (res, message) => res.status(403).json({ success: false, message });
 
 // GET /api/users/admin
 const getAdminUsers = async (req, res) => {
@@ -12,7 +27,7 @@ const getAdminUsers = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      users,
+      users: users.map(withAccess),
     });
   } catch (error) {
     console.error("Get admin users error:", error);
@@ -28,7 +43,7 @@ const getAdminUsers = async (req, res) => {
 const getAdminUserById = async (req, res) => {
   try {
     const user = await User.findById(req.params.id)
-      .select("-password");
+      .select("-password +inviteExpiresAt");
 
     if (!user) {
       return res.status(404).json({
@@ -36,10 +51,10 @@ const getAdminUserById = async (req, res) => {
         message: "User not found.",
       });
     }
-c
+
     return res.status(200).json({
       success: true,
-      user,
+      user: withAccess(user),
     });
   } catch (error) {
     console.error("Get admin user error:", error);
@@ -72,12 +87,18 @@ const updateUserStatus = async (req, res) => {
       });
     }
 
-    // Prevent accidentally deactivating an admin account
+    // Only owners change admin accounts, and never their own or the last owner's.
     if (user.role === "admin") {
-      return res.status(400).json({
-        success: false,
-        message: "Admin accounts cannot be deactivated here.",
-      });
+      if (!(await canManageAdmins(req.user))) {
+        return forbidden(res, "Only an owner can activate or deactivate admins.");
+      }
+      if (String(user._id) === String(req.user?._id)) {
+        return res.status(400).json({ success: false, message: "You cannot deactivate your own account." });
+      }
+      if (!isActive && user.isOwner === true &&
+          (await User.countDocuments({ role: "admin", isOwner: true, isActive: true })) < 2) {
+        return res.status(400).json({ success: false, message: "Keep at least one active owner." });
+      }
     }
 
     await User.updateOne({ _id: user._id }, {
@@ -85,6 +106,7 @@ const updateUserStatus = async (req, res) => {
       ...(!isActive ? { $inc: { tokenVersion: 1 } } : {}),
     });
     user.isActive = isActive;
+    await logActivity(req, { action: isActive ? "user.activated" : "user.deactivated", target: user });
 
     return res.status(200).json({
       success: true,
@@ -138,6 +160,7 @@ const deleteAdminUser = async (req, res) => {
     }
 
     await user.deleteOne();
+    await logActivity(req, { action: "user.deleted", target: user, details: { role: user.role } });
 
     return res.status(200).json({
       success: true,
@@ -176,11 +199,18 @@ const resetAdminUserPassword = async (req, res) => {
       });
     }
 
+    if (user.role === "admin" && String(user._id) !== String(req.user?._id) &&
+        !(await canManageAdmins(req.user))) {
+      return forbidden(res, "Only an owner can reset an admin's password.");
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
     await User.updateOne({ _id: user._id }, {
       $set: { password: passwordHash },
+      $unset: { inviteTokenHash: "", inviteExpiresAt: "" },
       $inc: { tokenVersion: 1 },
     });
+    await logActivity(req, { action: "user.password_reset", target: user });
 
     return res.status(200).json({
       success: true,
@@ -240,6 +270,7 @@ const createAdminUser = async (req, res) => {
       password,
       role = "client",
       allowMonthEndPayment = false,
+      invite = false,
     } = req.body;
 
     if (typeof allowMonthEndPayment !== "boolean" ||
@@ -248,11 +279,17 @@ const createAdminUser = async (req, res) => {
         message: "Pay on Month-End must be a boolean and can only be enabled for clients." });
     }
 
-    // Validate required fields
-    if (!name || !email || !username || !password) {
+    if (typeof invite !== "boolean") {
+      return res.status(400).json({ success: false, message: "invite must be a boolean." });
+    }
+
+    // Validate required fields. With an invite, the person sets their own password.
+    if (!name || !email || !username || (!invite && !password)) {
       return res.status(400).json({
         success: false,
-        message: "Name, email, username and password are required.",
+        message: invite
+          ? "Name, email and username are required."
+          : "Name, email, username and password are required.",
       });
     }
 
@@ -264,8 +301,14 @@ const createAdminUser = async (req, res) => {
       });
     }
 
+    if (role === "admin" && !(await canManageAdmins(req.user))) {
+      return forbidden(res, "Only an owner can create admins.");
+    }
+
+    const modules = validateModuleAssignments(req.body.modules === undefined ? [] : req.body.modules, role);
+
     // Validate password length
-    if (password.length < 6) {
+    if (!invite && (typeof password !== "string" || password.length < 6)) {
       return res.status(400).json({
         success: false,
         message: "Password must be at least 6 characters.",
@@ -305,8 +348,9 @@ const createAdminUser = async (req, res) => {
     }
     const serviceAccess = role === "client" ? await validateServiceAccess(req.body.serviceAccess === undefined ? { mode: "groups", groups: ["content"], serviceIds: [] } : req.body.serviceAccess) : undefined;
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    // Hash password. An invited person gets one nobody knows until they set theirs.
+    const hashedPassword = await bcrypt.hash(invite ? unusablePassword() : password, 10);
+    const pendingInvite = invite ? createInvite() : null;
 
     // Create user
     const user = await User.create({
@@ -317,12 +361,20 @@ const createAdminUser = async (req, res) => {
       role,
       allowMonthEndPayment,
       ...(serviceAccess ? { serviceAccess } : {}),
+      ...(role !== "client" ? { modules } : {}),
+      ...(pendingInvite ? { inviteTokenHash: pendingInvite.hash, inviteExpiresAt: pendingInvite.expiresAt } : {}),
       isActive: true,
+    });
+
+    await logActivity(req, {
+      action: "user.created", target: user,
+      details: { role, modules: role !== "client" ? modules : undefined, invite },
     });
 
     return res.status(201).json({
       success: true,
       message: "User created successfully.",
+      ...(pendingInvite ? { inviteLink: inviteLink(pendingInvite.token), inviteExpiresAt: pendingInvite.expiresAt } : {}),
       user: {
         id: user._id,
         name: user.name,
@@ -331,7 +383,8 @@ const createAdminUser = async (req, res) => {
         role: user.role,
         isActive: user.isActive,
         allowMonthEndPayment: user.allowMonthEndPayment === true,
-        ...(user.role === "client" ? { serviceAccess: user.serviceAccess } : {}),
+        ...(user.role === "client" ? { serviceAccess: user.serviceAccess } : { modules: user.modules }),
+        access: effectiveModules(user),
         createdAt: user.createdAt,
       },
     });
@@ -363,6 +416,7 @@ const updateMonthEndPermission = async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, message: "Client not found." });
     }
+    await logActivity(req, { action: "user.month_end_changed", module: "content", target: user, details: { allowMonthEndPayment } });
     return res.json({ success: true, message: "Payment permission updated.", user });
   } catch (error) {
     console.error("Update month-end permission error:", error);
@@ -380,6 +434,7 @@ const updateServiceAccess = async (req, res) => {
       { returnDocument: "after", runValidators: true },
     ).select("-password");
     if (!user) return res.status(404).json({ success: false, message: "Client not found." });
+    await logActivity(req, { action: "user.service_access_changed", module: "content", target: user, details: { serviceAccess } });
     return res.json({ success: true, message: "Service access updated.", user });
   } catch (error) {
     return res.status(error.statusCode || 500).json({ success: false,
@@ -387,7 +442,78 @@ const updateServiceAccess = async (req, res) => {
   }
 };
 
+// PATCH /api/users/:id/modules  { modules: [{ key, level }] }
+const updateUserModules = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id).select("-password");
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+    if (user.role === "client") {
+      return res.status(400).json({ success: false, message: "Clients use service access, not modules." });
+    }
+    if (user.role === "admin" && !(await canManageAdmins(req.user))) {
+      return forbidden(res, "Only an owner can change an admin's modules.");
+    }
+    const modules = validateModuleAssignments(req.body?.modules, user.role);
+    const before = effectiveModules(user);
+    user.modules = modules;
+    await user.save();
+    await logActivity(req, { action: "user.modules_changed", target: user, details: { before, after: modules } });
+    return res.json({ success: true, message: "Module access updated.", user: withAccess(user) });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    console.error("Update user modules error:", error);
+    return res.status(500).json({ success: false, message: "Unable to update module access." });
+  }
+};
+
+// PATCH /api/users/:id/owner  { isOwner: boolean }
+const updateOwnerStatus = async (req, res) => {
+  try {
+    const { isOwner } = req.body || {};
+    if (typeof isOwner !== "boolean") return res.status(400).json({ success: false, message: "isOwner must be a boolean." });
+    if (!(await canManageAdmins(req.user))) return forbidden(res, "Only an owner can change owner status.");
+    const user = await User.findById(req.params.id).select("-password");
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+    if (user.role !== "admin") return res.status(400).json({ success: false, message: "Only admins can be owners." });
+    if (!isOwner && user.isOwner === true &&
+        (await User.countDocuments({ role: "admin", isOwner: true, isActive: true })) < 2) {
+      return res.status(400).json({ success: false, message: "Keep at least one active owner." });
+    }
+    user.isOwner = isOwner;
+    await user.save();
+    await logActivity(req, { action: "user.owner_changed", target: user, details: { isOwner } });
+    return res.json({ success: true, message: isOwner ? "Owner added." : "Owner removed.", user: withAccess(user) });
+  } catch (error) {
+    console.error("Update owner status error:", error);
+    return res.status(500).json({ success: false, message: "Unable to update owner status." });
+  }
+};
+
+// POST /api/users/:id/invite  -> { inviteLink, inviteExpiresAt }
+// A new link replaces any earlier one. The person's current password keeps
+// working until they use the link.
+const createUserInvite = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id).select("_id name role isActive");
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+    if (!user.isActive) return res.status(400).json({ success: false, message: "Activate this person before sending an invite." });
+    if (user.role === "admin" && String(user._id) !== String(req.user?._id) && !(await canManageAdmins(req.user))) {
+      return forbidden(res, "Only an owner can create an invite for an admin.");
+    }
+    const invite = createInvite();
+    await User.updateOne({ _id: user._id }, { $set: { inviteTokenHash: invite.hash, inviteExpiresAt: invite.expiresAt } });
+    await logActivity(req, { action: "user.invite_created", target: user });
+    return res.status(201).json({ success: true, inviteLink: inviteLink(invite.token), inviteExpiresAt: invite.expiresAt });
+  } catch (error) {
+    console.error("Create invite error:", error);
+    return res.status(500).json({ success: false, message: "Unable to create an invite link." });
+  }
+};
+
 module.exports = {
+  updateUserModules,
+  updateOwnerStatus,
+  createUserInvite,
   updateServiceAccess,
   updateMonthEndPermission,
   getAdminUsers,

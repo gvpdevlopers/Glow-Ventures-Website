@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Glow Hub database backup every night after the 11 PM CTR jobs
+
+[Timer]
+# 00:30 India time (19:00 UTC), after the 11 PM Asia/Kolkata CTR jobs.
+OnCalendar=*-*-* 19:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

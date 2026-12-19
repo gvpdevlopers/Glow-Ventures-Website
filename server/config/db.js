@@ -1,8 +1,10 @@
 const mongoose = require("mongoose");
+const { coreUri } = require("../db/connections");
 
 const connectDB = async () => {
   try {
-    const connection = await mongoose.connect(process.env.MONGO_URI);
+    // The core database: MONGODB_URI_CORE, or MONGO_URI for existing setups.
+    const connection = await mongoose.connect(coreUri());
 
     console.log(`MongoDB connected: ${connection.connection.host}`);
   } catch (error) {

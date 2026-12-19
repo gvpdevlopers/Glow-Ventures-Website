@@ -988,7 +988,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
       {/* Role */}
 
       <div>
-        <RoleBadge role={user.role} />
+        <RoleBadge role={user.role} isOwner={user.isOwner} />
       </div>
 
       {/* Joined */}
@@ -1149,7 +1149,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
           </p>
 
           <div className="mt-1">
-            <RoleBadge role={user.role} />
+            <RoleBadge role={user.role} isOwner={user.isOwner} />
           </div>
         </div>
 

@@ -20,10 +20,22 @@ const logout = async () => {
   return response.data;
 };
 
+const checkInvite = async (token) => {
+  const response = await api.get(`/auth/invite/${encodeURIComponent(token)}`);
+  return response.data;
+};
+
+const acceptInvite = async (token, password) => {
+  const response = await api.post("/auth/invite/accept", { token, password });
+  return response.data;
+};
+
 const authService = {
   login,
   getMe,
   logout,
+  checkInvite,
+  acceptInvite,
 };
 
 export default authService;

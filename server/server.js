@@ -15,6 +15,7 @@ const contactSubmissionRoutes = require("./routes/contactSubmissionRoutes");
 const couponRoutes = require("./routes/couponRoutes");
 const draftRoutes = require("./routes/draftRoutes");
 const packageRoutes = require("./routes/packageRoutes");
+const hubRoutes = require("./routes/hubRoutes");
 const { getClientOrigins } = require("./utils/authSession");
 const { activateDueScheduledServices } = require("./controllers/orderController");
 
@@ -59,6 +60,10 @@ app.use("/api/contact-submissions", contactSubmissionRoutes);
 app.use("/api/coupons", couponRoutes);
 app.use("/api/drafts", draftRoutes);
 app.use("/api/packages", packageRoutes);
+
+// Glow Hub core: people's modules, module overview and activity log.
+// Module APIs mount as: app.use("/api/m/<key>", protect, requireModule("<key>"), routes)
+app.use("/api/hub", hubRoutes);
 
 const PORT = process.env.PORT || 5000;
 

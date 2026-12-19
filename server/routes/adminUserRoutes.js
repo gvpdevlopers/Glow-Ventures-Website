@@ -10,6 +10,9 @@ const {
   deleteAdminUser,
   resetAdminUserPassword,
   getAdminUserOrders,
+  updateUserModules,
+  updateOwnerStatus,
+  createUserInvite,
 } = require("../controllers/adminUserController");
 
 const protect = require("../middleware/auth");
@@ -31,6 +34,11 @@ router.get("/:id", getAdminUserById);
 router.patch("/:id/service-access", updateServiceAccess);
 
 router.patch("/:id/payment-permissions", updateMonthEndPermission);
+
+// Glow Hub: module access, owner status and invite links
+router.patch("/:id/modules", updateUserModules);
+router.patch("/:id/owner", updateOwnerStatus);
+router.post("/:id/invite", createUserInvite);
 
 // Update user status
 router.patch("/:id/status", updateUserStatus);

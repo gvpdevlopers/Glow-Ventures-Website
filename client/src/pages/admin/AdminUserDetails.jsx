@@ -1,5 +1,6 @@
 import useAsyncResource from "../../hooks/useAsyncResource";
 import ClientServiceAccessPanel from "../../components/ClientServiceAccessPanel";
+import HubAccessPanel from "../../components/HubAccessPanel";
 import OrderStatusBadge from "../../components/OrderStatusBadge";
 import RoleBadge from "../../components/RoleBadge";
 import { useCallback, useMemo, useState } from "react";
@@ -579,6 +580,7 @@ const AdminUserDetailsContent = ({ id }) => {
 
                 <RoleBadge
                   role={user.role}
+                  isOwner={user.isOwner}
                 />
               </div>
 
@@ -692,6 +694,8 @@ const AdminUserDetailsContent = ({ id }) => {
       </section>
 
       {user.role === "client" && <ClientServiceAccessPanel key={user._id} user={user} onSaved={setUser} />}
+
+      {user.role !== "client" && <HubAccessPanel key={user._id} user={user} onSaved={setUser} />}
 
       {user.role === "client" && (
         <form onSubmit={handlePaymentPermissionSave} className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
@@ -862,6 +866,7 @@ const AdminUserDetailsContent = ({ id }) => {
               value={
                 <RoleBadge
                   role={user.role}
+                  isOwner={user.isOwner}
                 />
               }
             />

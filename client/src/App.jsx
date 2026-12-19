@@ -19,11 +19,16 @@ import OnlineOnlyRoute from "./components/OnlineOnlyRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 import OrderStaffRoute from "./components/OrderStaffRoute";
+import HubRoute from "./components/HubRoute";
 
 // Layouts
 
 
 const Login = lazy(() => import("./pages/Login"));
+const AcceptInvite = lazy(() => import("./pages/AcceptInvite"));
+const HubHome = lazy(() => import("./pages/hub/HubHome"));
+const AdminModules = lazy(() => import("./pages/hub/AdminModules"));
+const AdminActivity = lazy(() => import("./pages/hub/AdminActivity"));
 const MainHome = lazy(() => import("./pages/MainHome"));
 const Services = lazy(() => import("./pages/Services"));
 const About = lazy(() => import("./pages/About"));
@@ -94,6 +99,7 @@ const App = () => {
         <Route element={<OnlineOnlyRoute />}>
           {/* AUTHENTICATION */}
           <Route path="/login" element={<Login />} />
+          <Route path="/accept-invite" element={<AcceptInvite />} />
 
           {/* CLIENT AREA */}
           <Route
@@ -107,6 +113,17 @@ const App = () => {
             <Route path="/dashboard/new-order" element={<NewOrder />} />
             <Route path="/dashboard/orders" element={<OrderHistory />} />
             <Route path="/dashboard/orders/:id" element={<OrderDetails />} />
+          </Route>
+
+          {/* GLOW HUB HOME: admins and staff */}
+          <Route
+            element={
+              <HubRoute>
+                <AdminLayout />
+              </HubRoute>
+            }
+          >
+            <Route path="/hub" element={<HubHome />} />
           </Route>
 
           {/* EMPLOYEE ORDER OPERATIONS */}
@@ -145,6 +162,8 @@ const App = () => {
             <Route path="/admin/users/new" element={<AdminCreateUser />} />
             <Route path="/admin/users/:id" element={<AdminUserDetails />} />
             <Route path="/admin/cod" element={<CodManagement />} />
+            <Route path="/admin/modules" element={<AdminModules />} />
+            <Route path="/admin/activity" element={<AdminActivity />} />
             <Route
               path="/admin/contact-submissions"
               element={<AdminContactSubmissions />}

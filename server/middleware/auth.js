@@ -63,7 +63,7 @@ const protect = async (req, res, next) => {
     }
 
     const user = await User.findById(userId).select(
-      "_id role isActive tokenVersion allowMonthEndPayment serviceAccess",
+      "_id name role isOwner modules isActive tokenVersion allowMonthEndPayment serviceAccess",
     );
 
     if (
@@ -81,7 +81,11 @@ const protect = async (req, res, next) => {
       ...decoded,
       _id: user._id,
       userId: String(user._id),
+      name: user.name,
       role: user.role,
+      isOwner: user.role === "admin" && user.isOwner === true,
+      // Unset on accounts made before Glow Hub; utils/moduleAccess.js handles both.
+      modules: Array.isArray(user.modules) ? user.modules : undefined,
       isActive: user.isActive,
       serviceAccess: user.serviceAccess,
       allowMonthEndPayment: user.role === "client" && user.allowMonthEndPayment === true,

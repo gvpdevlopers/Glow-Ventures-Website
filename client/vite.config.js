@@ -117,7 +117,7 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
           }
           const urls = Object.keys(publicPages).map(path => `<url><loc>${siteUrl}${path}</loc></url>`).join("\n");
           this.emitFile({ type: "asset", fileName: "sitemap.xml", source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` });
-          this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /login\nDisallow: /dashboard\nDisallow: /dashboard-app/\nDisallow: /admin\nDisallow: /staff\n\nSitemap: ${siteUrl}/sitemap.xml\n` });
+          this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /login\nDisallow: /dashboard\nDisallow: /dashboard-app/\nDisallow: /admin\nDisallow: /staff\nDisallow: /hub\nDisallow: /accept-invite\n\nSitemap: ${siteUrl}/sitemap.xml\n` });
         },
       },
     },
@@ -186,9 +186,9 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
         ] : [
           /^\/$/,
           /^\/(?:services|work(?:\/[^/]+)?|about|contact|home-2|home-3|home-4|privacy|terms|cookie-policy|privacy-policy|terms-conditions)\/?$/,
-          /^\/(?:login|dashboard|admin|staff)(?:\/|$)/,
+          /^\/(?:login|accept-invite|hub|dashboard|admin|staff)(?:\/|$)/,
         ],
-        navigateFallbackDenylist: publicWebsite ? [/^\/(?:api|login|dashboard|admin|staff)(?:\/|$)/] : [/^\/api(?:\/|$)/],
+        navigateFallbackDenylist: publicWebsite ? [/^\/(?:api|login|accept-invite|hub|dashboard|admin|staff)(?:\/|$)/] : [/^\/api(?:\/|$)/],
       },
     }),
   ],

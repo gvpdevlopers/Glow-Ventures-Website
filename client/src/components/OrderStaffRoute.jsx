@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 
 import { useAuth } from "../context/authSessionContext";
+import { canOpenContent } from "../utils/hubAccess";
 
 const OrderStaffRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -19,6 +20,11 @@ const OrderStaffRoute = ({ children }) => {
 
   if (!["admin", "employee"].includes(user.role)) {
     return <Navigate to="/dashboard" replace />;
+  }
+
+  // Staff without Content access land on the hub instead.
+  if (!canOpenContent(user)) {
+    return <Navigate to="/hub" replace />;
   }
 
   return children;

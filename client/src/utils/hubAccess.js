@@ -1,0 +1,37 @@
+// Mirrors server/utils/moduleAccess.js for the screens. The server still
+// checks every request; these helpers only decide what to show.
+
+const RANK = { view: 1, edit: 2, manage: 3 };
+
+export const LEVEL_OPTIONS = [
+  { value: "view", label: "Can view" },
+  { value: "edit", label: "Can edit" },
+  { value: "manage", label: "Can manage" },
+];
+
+export const levelLabel = (level) => LEVEL_OPTIONS.find((option) => option.value === level)?.label || level;
+
+export const hubModules = (user) => (Array.isArray(user?.hub?.modules) ? user.hub.modules : null);
+
+export const isHubOwner = (user) => user?.role === "admin" && user?.hub?.isOwner === true;
+
+export function moduleLevel(user, key) {
+  if (!user || user.role === "client") return null;
+  if (user.role === "admin" && key === "content") return "manage";
+  const modules = hubModules(user);
+  // A server without Glow Hub sends no hub summary: keep the old staff behaviour.
+  if (!modules) return user.role === "employee" && key === "content" ? "edit" : null;
+  return modules.find((entry) => entry.key === key)?.level || null;
+}
+
+export const hasModule = (user, key, level = "view") => (RANK[moduleLevel(user, key)] || 0) >= RANK[level];
+
+export const canOpenContent = (user) => hasModule(user, "content");
+
+// Where someone lands after login: clients on their dashboard, admins on the
+// admin home, staff on Content if they have it and on the hub otherwise.
+export function homePathFor(user) {
+  if (user?.role === "admin") return "/admin";
+  if (user?.role === "employee") return canOpenContent(user) ? "/staff" : "/hub";
+  return "/dashboard";
+}

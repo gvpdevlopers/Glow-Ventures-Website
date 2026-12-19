@@ -48,7 +48,25 @@ const updateServiceAccess = async (userId, serviceAccess) => {
   return response.data;
 };
 
+const updateModules = async (userId, modules) => {
+  const response = await api.patch(`/users/${userId}/modules`, { modules });
+  return response.data;
+};
+
+const updateOwner = async (userId, isOwner) => {
+  const response = await api.patch(`/users/${userId}/owner`, { isOwner });
+  return response.data;
+};
+
+const createInvite = async (userId) => {
+  const response = await api.post(`/users/${userId}/invite`);
+  return response.data;
+};
+
 const adminUserService = {
+  updateModules,
+  updateOwner,
+  createInvite,
   updateServiceAccess,
   updatePaymentPermissions,
   createUser,
