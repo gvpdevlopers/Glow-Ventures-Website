@@ -35,7 +35,6 @@
 .gh-hero .main-hero-content { will-change: transform, opacity; }
 
 @media (prefers-reduced-motion: reduce) { .gx-word { color: inherit !important; } .gx-ticker__row { transform: none !important; flex-wrap: wrap; width: auto; white-space: normal; } }
-.gx-ticker-band { background: #fff; border-block: 1px solid var(--gv-line); }
 
 /* Hero entrances run in CSS, so prerendered headlines animate from the first paint instead of waiting
    for JavaScript. Set --gx-delay per element to stagger. */

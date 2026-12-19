@@ -14,7 +14,7 @@ export default function AboutOrigin() {
   });
   return <section className="gao-section" aria-labelledby="gab-founder-title">
     <div className="gao-inner">
-      <motion.div className="gao-chapter" {...reveal(0)}><p>So, how did it begin?</p></motion.div>
+      <motion.div className="gao-chapter" {...reveal(0)}><p>How it began</p></motion.div>
       <div className="gao-story">
         <motion.div className="gao-origin" {...reveal(.04)} aria-hidden="true">
           <div className="gao-year" ref={yearRef}><span className="gao-year-outline">2017</span><motion.span className="gao-year-fill" initial={reduced ? false : { clipPath: "inset(100% 0 0 0)" }} animate={{ clipPath: reduced || yearVisible ? "inset(0% 0 0 0)" : "inset(100% 0 0 0)" }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : .12, ease: [.22, 1, .36, 1] }}>2017</motion.span></div>

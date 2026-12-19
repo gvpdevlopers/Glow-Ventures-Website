@@ -6,7 +6,6 @@ import serviceService from "../services/serviceService";
 import ServicesTogether from "../components/public/services/ServicesTogether";
 import ServiceAreas from "../components/public/services/ServiceAreas";
 import ServicesHero from "../components/public/services/ServicesHero";
-import CapabilityTicker from "../components/public/motion/CapabilityTicker";
 import { catalogueGroups, getCatalogueGroup, resolveCatalogueCategory } from "../components/public/services/serviceCatalogue";
 import ServicesCTA from "../components/public/services/ServicesCTA";
 import Section from "../components/public/Section";
@@ -141,7 +140,6 @@ const Services = () => {
     <>
       <ServicesHero />
       <ServiceAreas />
-      <section className="gx-ticker-band" aria-label="Capabilities"><CapabilityTicker /></section>
       <ServicesTogether />
       {requestedCategory && <>
       {!loading && !error && <nav aria-label="Filter services by capability" className="mx-auto flex max-w-6xl flex-wrap gap-3 px-6 pt-8">

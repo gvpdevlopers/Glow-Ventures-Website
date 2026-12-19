@@ -13,7 +13,7 @@ export default function MainWhyGlow() {
     <div className="gv-wrap gh-why__layout">
       <header className="gh-why__intro">
         <Reveal y={14}>
-          <p className="gv-eyebrow">Fair question: why us?</p>
+          <p className="gv-eyebrow">Why Glow</p>
           <h2 id="main-why-glow-title" className="gv-h2">A partner that stays <span className="gv-soft">close to the work.</span></h2>
         </Reveal>
         <Reveal y={12} delay={.08} className="gh-why__founder">

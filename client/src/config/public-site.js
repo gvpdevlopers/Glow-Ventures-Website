@@ -22,7 +22,7 @@ export const publicPages = {
   "/services/seo-search-visibility": { title:"SEO & Search Visibility | Glow Ventures", description:"Technical SEO, local search visibility and content strategy that help relevant customers discover your business." },
   "/services/content-creative": { title:"Content & Creative | Glow Ventures", description:"Campaign concepts, copy, design and video content shaped around a clear message and audience." },
   "/services/web-development-technology": { title:"Web Development & Technology | Glow Ventures", description:"Business websites, online stores and responsive development with clear scope and a practical enquiry journey." },
-  "/work": { title: "Work | Glow Ventures", description: "Campaigns, content, PR and websites planned from one brief. See how Glow Ventures approaches launches, brand films, online stores and search." },
+  "/work": { title: "Work | Glow Ventures", description: "Websites, shoots, ads, SEO and PR for brands like 8mm, Swagat Anmol, The Cove, T-Series and Prime Video. See the work of Glow Ventures." },
   ...Object.fromEntries(caseStudies.map(study => [`/work/${study.slug}`, { title: `${study.title.replace(/\.$/, "")} | Glow Ventures`, description: study.summary }])),
   "/contact": { title: "Contact | Glow Ventures", description: "Discuss your brand, business priorities and next steps with Glow Ventures. Request a free consultation." },
   "/cookie-policy": { title: "Cookie Policy | Glow Ventures", description: "Information about cookies and similar technologies used by Glow Ventures." },
@@ -30,12 +30,13 @@ export const publicPages = {
   "/terms-conditions": { title: "Terms & Conditions | Glow Ventures", description: "Read the terms and conditions for using Glow Ventures services and website." },
   "/refund-cancellation": { title: "Refund & Cancellation | Glow Ventures", description: "Read the Glow Ventures refund and cancellation policy." },
 };
-const aliases = { "/privacy": "/privacy-policy", "/terms": "/terms-conditions", "/home-2": "/", "/home-3": "/", "/home-4": "/" };
+// Short or retired paths. The public build writes a redirect page for each (see vite.config.js).
+export const publicAliases = { "/privacy": "/privacy-policy", "/terms": "/terms-conditions", "/home-2": "/", "/home-3": "/", "/home-4": "/" };
 
 export function getPublicMetadata(pathname = "/", siteUrl = DEFAULT_SITE_URL) {
   const origin = resolveSiteUrl(siteUrl);
   const cleanPath = pathname.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-  const path = aliases[cleanPath] || cleanPath;
+  const path = publicAliases[cleanPath] || cleanPath;
   const page = publicPages[path];
   const canonical = `${origin}${path === "/" ? "/" : path}`;
   const image = `${origin}/social-preview.png`;

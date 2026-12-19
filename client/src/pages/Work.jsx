@@ -3,6 +3,8 @@ import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import Reveal from "../components/public/home/HomeReveal";
 import CaseCard from "../components/public/work/CaseCard";
 import MainFinalCTA from "../components/public/home/MainFinalCTA";
+import ClientIndex from "../components/public/work/ClientIndex";
+import WorkNumbers from "../components/public/work/WorkNumbers";
 import { caseStudies } from "../data/caseStudies";
 import "../styles/work.css";
 
@@ -17,9 +19,10 @@ export default function Work() {
   return <div className="gw-page">
     <header className="gv-page-hero">
       <div className="gv-wrap">
-        <Reveal y={16}><p className="gv-eyebrow">See it in action</p></Reveal>
+        <Reveal y={16}><p className="gv-eyebrow">Our work</p></Reveal>
         <Reveal y={24} delay={.06}><h1 className="gv-page-hero__title">One brief. <span className="gv-soft">Every channel.</span></h1></Reveal>
-        <p className="gv-page-hero__lead">A look at how we plan launches, brand films, online stores, PR and search, and how each piece of work connects back to a single brief.</p>
+        <p className="gv-page-hero__lead">Websites, shoots, ads, SEO and PR for brands from Palanpur to the Sunshine Coast, and the thinking that connects each project back to one brief.</p>
+        <WorkNumbers />
       </div>
     </header>
 
@@ -32,15 +35,17 @@ export default function Work() {
         <p className="gv-sr-only" aria-live="polite">{visible.length} {visible.length === 1 ? "project" : "projects"} shown</p>
         <motion.ul className="gw-index__grid" layout={!reduceMotion}>
           <AnimatePresence initial={false} mode="popLayout">
-            {visible.map((study, index) => <motion.li key={study.slug} layout={!reduceMotion}
+            {visible.map((study, index) => <motion.li key={study.slug} layout={!reduceMotion} className={index === 0 && visible.length % 2 === 1 ? "gw-index__wide" : undefined}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: .98 }}
               transition={{ duration: .45, ease: [.22, 1, .36, 1] }}>
-              <CaseCard study={study} headingLevel={3} eager={index < 2} />
+              <CaseCard study={study} headingLevel={3} eager={index < 2} size={index === 0 && visible.length % 2 === 1 ? "wide" : "default"} />
             </motion.li>)}
           </AnimatePresence>
         </motion.ul>
       </div>
     </section>
+
+    <ClientIndex />
 
     <MainFinalCTA id="work-cta-title" heading={<><span>Have a similar brief?</span> <span><em>Let’s talk.</em></span></>}
       description="Tell us what you’re launching or fixing. We’ll tell you how we’d approach it, and what it would take." />

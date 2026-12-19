@@ -8,8 +8,10 @@
   overflow: hidden; border: 0; border-radius: 999px; background: #191919; color: #fff;
   font: inherit; font-size: 14px; font-weight: 500; line-height: 1.4;
   white-space: nowrap; text-decoration: none; cursor: pointer;
-  transition: padding var(--cta-duration, 650ms) cubic-bezier(.4,0,.2,1), background-color 200ms ease;
+  transition: padding var(--cta-duration, 650ms) cubic-bezier(.4,0,.2,1), background-color 200ms ease, transform 160ms cubic-bezier(.22,1,.36,1);
 }
+/* Press feedback: a short, interruptible squeeze to exactly .96. */
+.gv-icon-button:not(:disabled):active { transform: scale(.96); }
 .gv-icon-button__label { position: relative; z-index: 1; display: block; }
 .gv-icon-button__circle {
   position: absolute; top: 4px; left: calc(100% - var(--cta-circle) - 4px);
@@ -35,6 +37,7 @@
 @media (max-width: 599px) { .g2-header-actions > .gv-icon-button { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .gv-icon-button, .gv-icon-button__circle, .gv-icon-button__circle svg { transition: none !important; }
+  .gv-icon-button:not(:disabled):active { transform: none; }
 }
 @media (forced-colors: active) { .gv-icon-button { border: 1px solid ButtonText; } .gv-icon-button__circle { border: 1px solid ButtonText; } }
 

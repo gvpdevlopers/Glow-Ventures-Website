@@ -53,6 +53,8 @@
 .gv-section--night .gv-eyebrow { color: var(--gv-on-night); }
 .gv-h2 { margin: 0; font-size: var(--gv-fs-h2); font-weight: 600; line-height: 1.04; letter-spacing: -.04em; text-wrap: balance; }
 .gv-h2 .gv-soft { color: var(--gv-muted); }
+/* A second sentence in a heading starts its own line, so a break never lands mid-sentence. */
+.gv-soft--line { display: block; }
 .gv-section--night .gv-h2 .gv-soft { color: var(--gv-on-night-muted); }
 .gv-lead { max-width: 52ch; margin: 24px 0 0; color: var(--gv-muted); font-size: var(--gv-fs-lead); line-height: 1.6; }
 .gv-section--night .gv-lead { color: var(--gv-on-night-muted); }
@@ -138,6 +140,8 @@
 .gw-case__meta span + span::before { content: "/"; margin-right: 16px; color: var(--gv-line-strong); }
 .gw-case__title { margin: 0; font-size: clamp(22px, 2vw, 30px); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 500ms var(--gv-ease-out); }
 .gw-case--feature .gw-case__title { font-size: clamp(26px, 2.6vw, 40px); }
+.gw-case__result { margin: 0; color: var(--gv-text); font-size: 15px; }
+.gw-case__result strong { margin-right: 4px; color: var(--gv-ink); font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
 .gw-case__services { margin: 0; color: var(--gv-muted); font-size: 15px; }
 @media (hover: hover) and (pointer: fine) {
   .gw-case__link:hover .gw-case__view, .gw-case__link:focus-visible .gw-case__view { opacity: 1; transform: none; }
@@ -258,3 +262,21 @@
 .gw-facts { margin-top: clamp(28px, 3.4vw, 44px); }
 .gv-intro[data-hero="legal-hero"] .gv-page-hero__title { font-size: clamp(34px, 4vw, 56px); }
 @media (max-width: 599px) { .gv-page-hero { padding-top: 96px; } }
+
+/* Client quote: case study pages and the home page. Only rendered for approved quotes. */
+.gw-quote { display: grid; gap: 24px; margin: 0; }
+.gw-quote blockquote { margin: 0; }
+.gw-quote blockquote p { max-width: 36ch; margin: 0; color: var(--gv-ink); font-size: clamp(22px, 2.2vw, 32px); font-weight: 500; line-height: 1.3; letter-spacing: -.02em; text-wrap: pretty; }
+.gw-quote blockquote p { text-indent: -.42em; }
+.gw-quote blockquote p::before { content: "“"; }
+.gw-quote blockquote p::after { content: "”"; }
+.gw-quote figcaption { display: grid; gap: 2px; font-size: 15px; }
+.gw-quote__name { color: var(--gv-ink); font-weight: 600; }
+.gw-quote__role { color: var(--gv-muted); }
+.gh-quotes__list { display: grid; gap: clamp(40px, 5vw, 64px); margin: 0; padding: 0; list-style: none; }
+.gh-quotes__list > li { display: grid; align-content: space-between; gap: 28px; padding-top: 28px; border-top: 1px solid var(--gv-line-strong); }
+@media (min-width: 900px) {
+  .gh-quotes__list--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gh-quotes__list--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gh-quotes__list--3 .gw-quote blockquote p { font-size: clamp(20px, 1.7vw, 26px); }
+}

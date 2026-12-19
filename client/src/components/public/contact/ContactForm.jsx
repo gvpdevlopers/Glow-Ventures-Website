@@ -509,7 +509,7 @@ export default function ContactForm() {
                 />
               </div>
 
-              <h4
+              <h3
                 className="
                   mt-5
                   text-lg
@@ -519,7 +519,7 @@ export default function ContactForm() {
                 "
               >
                 Your enquiry has been sent.
-              </h4>
+              </h3>
 
               <p
                 className="

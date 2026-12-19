@@ -1,9 +1,11 @@
 import { defineConfig, loadEnv } from "vite";
 import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { resolveSiteUrl, getPublicMetadata, renderPublicHead, replacePublicHead, publicPages } from "./src/config/public-site.js";
+import { resolveSiteUrl, getPublicMetadata, renderPublicHead, replacePublicHead, publicPages, publicAliases } from "./src/config/public-site.js";
 
 export default defineConfig(({ mode, command, isSsrBuild }) => {
   const publicWebsite = mode === "public";
@@ -59,6 +61,25 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
         },
       },
     },
+    publicWebsite && {
+      // `vite preview` falls back to index.html for unknown paths. Static hosts serve 404.html
+      // instead: do the same, so the preview shows what production will.
+      name: "glow-public-preview-404",
+      configurePreviewServer(server) {
+        const root = resolve(server.config.root, server.config.build.outDir);
+        server.middlewares.use((req, res, next) => {
+          const path = decodeURIComponent((req.url || "/").split(/[?#]/)[0]);
+          if (req.method !== "GET" || !(req.headers.accept || "").includes("text/html") || path === "/") return next();
+          const clean = path.replace(/\/+$/, "");
+          const isFile = file => existsSync(file) && statSync(file).isFile();
+          if ([clean, `${clean}.html`, `${clean}/index.html`].some(file => isFile(join(root, file)))) return next();
+          if (!existsSync(join(root, "404.html"))) return next();
+          res.statusCode = 404;
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(readFileSync(join(root, "404.html")));
+        });
+      },
+    },
     publicHtmlBuild && {
       name: "glow-public-route-metadata",
       enforce: "post",
@@ -73,6 +94,24 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
           for (const path of Object.keys(publicPages).filter(path => path !== "/")) {
             const source = replacePublicHead(String(index.source), getPublicMetadata(path, siteUrl));
             // Support both directory-index hosting and extensionless HTML fallbacks.
+            this.emitFile({ type: "asset", fileName: `${path.slice(1)}/index.html`, source });
+            this.emitFile({ type: "asset", fileName: `${path.slice(1)}.html`, source });
+          }
+          // Aliases get a static redirect, so crawlers and no-JavaScript visitors never see the home page in their place.
+          for (const [path, target] of Object.entries(publicAliases)) {
+            const source = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Redirecting | Glow Ventures</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href="${siteUrl}${target}" />
+    <meta http-equiv="refresh" content="0; url=${target}" />
+    <script>location.replace(${JSON.stringify(target)} + location.search + location.hash)</script>
+  </head>
+  <body><p><a href="${target}">Continue to Glow Ventures</a></p></body>
+</html>
+`;
             this.emitFile({ type: "asset", fileName: `${path.slice(1)}/index.html`, source });
             this.emitFile({ type: "asset", fileName: `${path.slice(1)}.html`, source });
           }

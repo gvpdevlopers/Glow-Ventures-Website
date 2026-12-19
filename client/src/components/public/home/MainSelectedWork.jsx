@@ -10,11 +10,11 @@ export default function MainSelectedWork() {
     <div className="gv-wrap">
       <header className="gv-section-head">
         <Reveal y={14}>
-          <p className="gv-eyebrow">Curious how it comes together?</p>
+          <p className="gv-eyebrow">Selected work</p>
           <h2 id="selected-work-title" className="gv-h2">Ideas, taken all the way <span className="gv-soft">to launch.</span></h2>
         </Reveal>
         <Reveal y={12} delay={.08} className="gv-section-head__aside">
-          <p className="gv-lead">A few recent projects, from launch campaigns to online stores.</p>
+          <p className="gv-lead">Recent projects, from a Shopify store and film releases to a five-tower launch in Palanpur.</p>
           <ArrowLink to="/work">All work</ArrowLink>
         </Reveal>
       </header>

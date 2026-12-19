@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { m as motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
-import { Compass, Map, Rocket, RefreshCw } from "lucide-react";
 import Reveal from "./HomeReveal";
 
 const steps = [
-  { label: "Discover", Icon: Compass, title: "Understand what moves your business.", description: "We learn your offer, your customers and your competition, and look at what has and hasn’t worked so far." },
-  { label: "Plan", Icon: Map, title: "Build one plan with a clear direction.", description: "One brief that sets the message, the channels, the budget split and how we’ll judge progress." },
-  { label: "Make", Icon: Rocket, title: "Turn the plan into real work.", description: "Campaigns, content, PR and websites, made by one team against the same brief." },
-  { label: "Improve", Icon: RefreshCw, title: "Review, learn and refine.", description: "Regular reviews of what the results show, and a clear decision on what to do next." },
+  { label: "Discover", title: "Understand what moves your business.", description: "We learn your offer, your customers and your competition, and look at what has and hasn’t worked so far." },
+  { label: "Plan", title: "Build one plan with a clear direction.", description: "One brief that sets the message, the channels, the budget split and how we’ll judge progress." },
+  { label: "Make", title: "Turn the plan into real work.", description: "Campaigns, content, PR and websites, made by one team against the same brief." },
+  { label: "Improve", title: "Review, learn and refine.", description: "Regular reviews of what the results show, and a clear decision on what to do next." },
 ];
 
 /**
@@ -34,8 +33,8 @@ export default function MainHowWeWork() {
     <div className="gv-wrap gh-chapter__layout">
       <div className="gh-chapter__aside">
         <Reveal y={14}>
-          <p className="gv-eyebrow">How does it work?</p>
-          <h2 id="main-how-we-work-title" className="gv-h2">A plan first. <span className="gv-soft">Then the work.</span></h2>
+          <p className="gv-eyebrow">Our process</p>
+          <h2 id="main-how-we-work-title" className="gv-h2">A plan first. <span className="gv-soft gv-soft--line">Then the work.</span></h2>
         </Reveal>
         <Reveal y={12} delay={.08}><p className="gv-lead">The same four steps for a single campaign or a year-long partnership. You always know what’s next.</p></Reveal>
         <div className="gh-chapter__counter" aria-hidden="true">
@@ -46,8 +45,7 @@ export default function MainHowWeWork() {
       <div className="gh-chapter__track" ref={track}>
         <div className="gh-chapter__rail" aria-hidden="true"><motion.span style={{ scaleY: reduce ? 1 : progress }} /></div>
         <ol>
-          {steps.map(({ label, Icon, title, description }, index) => <li key={label} data-step={index} className={`gh-chapter__step${index === active ? " is-active" : ""}`}>
-            <span className="gh-chapter__icon" aria-hidden="true"><Icon /></span>
+          {steps.map(({ label, title, description }, index) => <li key={label} data-step={index} className={`gh-chapter__step${index === active ? " is-active" : ""}`}>
             <p className="gh-chapter__label"><span>0{index + 1}</span>{label}</p>
             <h3>{title}</h3>
             <p className="gh-chapter__text">{description}</p>

@@ -2,6 +2,7 @@ import MainHero from "../components/public/home/MainHero";
 import MainStatement from "../components/public/home/MainStatement";
 import MainServices from "../components/public/home/MainServices";
 import MainSelectedWork from "../components/public/home/MainSelectedWork";
+import MainClientQuotes from "../components/public/home/MainClientQuotes";
 import MainExperience from "../components/public/home/MainExperience";
 import MainGlowWay from "../components/public/home/MainGlowWay";
 import MainHowWeWork from "../components/public/home/MainHowWeWork";
@@ -18,6 +19,7 @@ export default function MainHome() {
     <MainStatement />
     <MainServices />
     <MainSelectedWork />
+    <MainClientQuotes />
     <MainExperience />
     <MainGlowWay />
     <MainHowWeWork />

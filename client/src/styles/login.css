@@ -1,0 +1,126 @@
+/* Login: same monochrome system as the public website (see public-premium.css). */
+.gl-login {
+  --gl-ink: #141414;
+  --gl-text: #3b3b3b;
+  --gl-muted: #626262;
+  --gl-line: #d6d6d1;
+  --gl-line-strong: #a9a9a4;
+  --gl-paper: #ffffff;
+  --gl-night: #141414;
+  --gl-on-night: #f2f2f2;
+  --gl-on-night-muted: #a8a8a8;
+  --gl-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --gl-ease: cubic-bezier(.4, 0, .2, 1);
+
+  font-family: "Glow Inter", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100svh;
+  background: var(--gl-paper);
+  color: var(--gl-ink);
+}
+
+/* Brand side */
+.gl-login__brand {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  overflow: hidden;
+  padding: clamp(36px, 4.5vw, 64px);
+  background: var(--gl-night);
+  color: var(--gl-on-night);
+}
+/* Half the mark shows, cut by the panel edge, as in the site footer. */
+.gl-login__mark { --mark-w: min(540px, 72%); position: absolute; z-index: -1; bottom: 0; right: calc(var(--mark-w) * -.5); width: var(--mark-w); height: auto; pointer-events: none; }
+.gl-login__logo { width: fit-content; border-radius: 8px; }
+.gl-login__logo img { display: block; width: auto; height: 44px; filter: brightness(0) invert(1); }
+.gl-login__logo:focus-visible { outline: 2px solid var(--gl-on-night); outline-offset: 6px; }
+.gl-login__statement { max-width: 520px; }
+.gl-login__line { margin: 0; font-size: clamp(44px, 4.6vw, 76px); font-weight: 600; line-height: 1.02; letter-spacing: -.045em; }
+.gl-login__line span { color: var(--gl-on-night-muted); font-style: italic; }
+.gl-login__lead { max-width: 38ch; margin: 24px 0 0; color: var(--gl-on-night-muted); font-size: 17px; line-height: 1.6; text-wrap: pretty; }
+.gl-login__meta { margin: 0; color: var(--gl-on-night-muted); font-size: 14px; }
+
+/* Form side */
+.gl-login__panel { display: grid; place-items: center; padding: clamp(32px, 5vw, 72px) clamp(20px, 5vw, 72px); }
+.gl-login__inner { display: grid; gap: 32px; width: 100%; max-width: 440px; }
+.gl-login__mobile-logo { display: none; width: fit-content; border-radius: 8px; }
+.gl-login__mobile-logo img { display: block; width: auto; height: 36px; }
+.gl-login__head h1 { margin: 0; font-size: clamp(30px, 2.5vw, 36px); font-weight: 600; line-height: 1.08; letter-spacing: -.035em; text-wrap: pretty; }
+.gl-login__head p { margin: 12px 0 0; color: var(--gl-muted); font-size: 16px; line-height: 1.6; text-wrap: pretty; }
+
+.gl-login__form { display: grid; gap: 20px; }
+
+/* Error: a quiet, always-present region that opens without pushing the form in one step. */
+.gl-login__error { display: grid; grid-template-rows: 0fr; margin-bottom: -20px; transition: grid-template-rows 240ms var(--gl-ease-out), margin-bottom 240ms var(--gl-ease-out); }
+.gl-login__error[data-open="true"] { grid-template-rows: 1fr; margin-bottom: 0; }
+.gl-login__error > div { min-height: 0; overflow: hidden; }
+.gl-login__error p { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 14px 16px; border-radius: 12px; background: #fdf0ef; color: #a1261d; font-size: 15px; line-height: 1.5; }
+.gl-login__error p:empty { padding: 0; }
+.gl-login__error svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+
+.gl-field { display: grid; gap: 8px; }
+.gl-field label { color: var(--gl-ink); font-size: 15px; font-weight: 550; }
+.gl-field input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--gl-line);
+  border-radius: 12px;
+  background: var(--gl-paper);
+  color: var(--gl-ink);
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming on focus */
+  outline: none;
+  transition: border-color 140ms var(--gl-ease), box-shadow 140ms var(--gl-ease);
+}
+.gl-field input:hover { border-color: var(--gl-line-strong); }
+.gl-field input:focus-visible { border-color: var(--gl-ink); box-shadow: 0 0 0 3px rgb(20 20 20 / .12); }
+.gl-field input[aria-invalid="true"] { border-color: #c0392b; }
+.gl-field__control { position: relative; }
+.gl-field__control input { padding-right: 56px; }
+.gl-field__toggle {
+  position: absolute; top: 4px; right: 4px;
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--gl-muted); cursor: pointer;
+  transition: color 140ms var(--gl-ease), background-color 140ms var(--gl-ease), transform 140ms var(--gl-ease-out);
+}
+.gl-field__toggle:hover { background: #f1f1ef; color: var(--gl-ink); }
+.gl-field__toggle:active { transform: scale(.96); }
+.gl-field__toggle:focus-visible { outline: 2px solid var(--gl-ink); outline-offset: 0; }
+.gl-field__icon { grid-area: 1 / 1; display: grid; place-items: center; transition: opacity 160ms var(--gl-ease), transform 160ms var(--gl-ease-out); }
+.gl-field__icon[data-active="false"] { opacity: 0; transform: scale(.7); }
+.gl-field__icon svg { width: 19px; height: 19px; stroke-width: 1.8; }
+
+.gl-login__submit.gv-icon-button { --cta-height: 52px; margin-top: 4px; font-size: 15px; }
+.gl-login__submit.gv-icon-button:disabled { opacity: .7; cursor: progress; }
+
+.gl-login__back {
+  display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px;
+  color: var(--gl-muted); font-size: 15px; font-weight: 500; text-decoration: none;
+  transition: color 140ms var(--gl-ease);
+}
+.gl-login__back svg { width: 16px; height: 16px; transition: transform 200ms var(--gl-ease-out); }
+.gl-login__back:hover { color: var(--gl-ink); }
+.gl-login__back:hover svg { transform: translateX(-3px); }
+.gl-login__back:focus-visible { outline: 2px solid var(--gl-ink); outline-offset: 4px; border-radius: 6px; }
+
+/* Tablet and phone: a single column; the brand panel steps aside. */
+@media (max-width: 899px) {
+  .gl-login { grid-template-columns: 1fr; }
+  .gl-login__brand { display: none; }
+  .gl-login__panel { place-items: start center; padding-top: clamp(32px, 8vw, 64px); }
+  .gl-login__mobile-logo { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-login *, .gl-login *::before, .gl-login *::after { transition: none !important; }
+}
+@media (forced-colors: active) {
+  .gl-login__logo img { filter: none; }
+  .gl-login__mark { display: none; }
+  .gl-field input:focus-visible { outline: 2px solid Highlight; }
+}

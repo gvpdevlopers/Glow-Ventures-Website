@@ -16,7 +16,7 @@ export default function ServiceAreas() {
       <div className="gsa-inner">
         <header className="gsa-heading">
           <div>
-            <p className="gsa-eyebrow">Where would you like to start?</p>
+            <p className="gsa-eyebrow">Service areas</p>
             <h2 id="gsa-title">Start with what matters<br /><em>most right now.</em></h2>
           </div>
           <p>Each area opens up into the services inside it. We’ll shape the scope around your business.</p>

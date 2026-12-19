@@ -42,7 +42,7 @@ export default function ServicesTogether() {
  },[active,playing]);
  const plan=plans[active];
  return <section ref={sectionRef} className="gst-section" aria-labelledby="gst-title" onPointerEnter={event=>{if(event.pointerType==="mouse")setInteracting(true);}} onPointerLeave={()=>setInteracting(false)} onFocusCapture={()=>setFocused(true)} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setFocused(false);}}><div className="gst-inner">
-  <div className="gst-intro"><p className="gst-eyebrow">Have a goal in mind?</p><h2 id="gst-title">Start there.<br /><em>We’ll build around it.</em></h2><p className="gst-description">Tell us what you want to achieve. We bring together the services you need.</p>
+  <div className="gst-intro"><p className="gst-eyebrow">Start with a goal</p><h2 id="gst-title">Start there.<br /><em>We’ll build around it.</em></h2><p className="gst-description">Tell us what you want to achieve. We bring together the services you need.</p>
   </div>
   <div className="gst-example">
    <div className="gst-goals" role="group" aria-label="Choose your business goal">{plans.map((item,index)=><button type="button" key={item.label} aria-pressed={active===index} aria-controls="gst-plan" onPointerEnter={event=>{if(event.pointerType==="mouse")setActive(index);}} onFocus={()=>setActive(index)} onClick={()=>setActive(index)}><span className="gst-goal-top" aria-hidden="true"><span>0{index+1}</span><i/></span><span className="gst-goal-name">{item.label}</span><span className="gst-goal-summary">{item.summary}</span></button>)}</div>

@@ -62,7 +62,7 @@ export default function MainExperience() {
       <header className="gv-section-head">
         <Reveal y={14}>
           <p className="gv-eyebrow">The numbers so far</p>
-          <h2 id="main-experience-title" className="gv-h2">The work adds up. <span className="gv-soft">Year after year.</span></h2>
+          <h2 id="main-experience-title" className="gv-h2">The work adds up. <span className="gv-soft gv-soft--line">Year after year.</span></h2>
         </Reveal>
         <Reveal y={12} delay={.08}><p className="gv-lead">Since 2017, for local businesses, national brands and clients around the world.</p></Reveal>
       </header>

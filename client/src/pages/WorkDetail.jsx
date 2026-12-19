@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { m as motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Reveal from "../components/public/home/HomeReveal";
 import ArrowLink from "../components/public/ArrowLink";
+import ClientQuote from "../components/public/work/ClientQuote";
 import MainFinalCTA from "../components/public/home/MainFinalCTA";
 import { caseStudies, getCaseStudy } from "../data/caseStudies";
 import "../styles/work.css";
@@ -42,6 +43,9 @@ export default function WorkDetail() {
         <dl className="gw-facts">
           {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
+        {study.links?.length > 0 && <ul className="gw-links" aria-label="Project links">
+          {study.links.map(link => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}<ArrowUpRight aria-hidden="true" /><span className="gv-sr-only"> (opens in a new tab)</span></a></li>)}
+        </ul>}
       </div>
     </header>
 
@@ -54,6 +58,12 @@ export default function WorkDetail() {
 
     <section className="gv-section gw-story" aria-label="Project story">
       <div className="gv-wrap">
+        {study.facts?.length > 0 && <div className="gw-story__row">
+          <h2 className="gw-story__label">At a glance</h2>
+          <dl className="gw-story__body gw-glance">
+            {study.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>
+        </div>}
         <div className="gw-story__row">
           <h2 className="gw-story__label">The challenge</h2>
           <Reveal y={16} className="gw-story__body"><p className="gw-story__lead">{study.challenge}</p></Reveal>
@@ -74,10 +84,14 @@ export default function WorkDetail() {
           </ul>
         </div>
         {study.outcomes.length > 0 && <div className="gw-story__row">
-          <h2 className="gw-story__label">Outcomes</h2>
+          <h2 className="gw-story__label">Results</h2>
           <ul className="gw-story__body gw-outcomes">
-            {study.outcomes.map(item => <li key={item.label}><strong>{item.value}</strong><span>{item.label}</span></li>)}
+            {study.outcomes.map(item => <li key={item.label}><strong>{item.value}</strong><span>{item.label}</span>{item.note && <small>{item.note}</small>}</li>)}
           </ul>
+        </div>}
+        {study.quote && <div className="gw-story__row">
+          <h2 className="gw-story__label">In their words</h2>
+          <Reveal y={16} className="gw-story__body"><ClientQuote quote={study.quote} /></Reveal>
         </div>}
       </div>
     </section>

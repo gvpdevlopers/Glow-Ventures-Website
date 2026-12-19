@@ -8,7 +8,7 @@ const steps = [
 
 export default function ContentProcess() {
   return <section className="gcp-section" aria-labelledby="gcp-title"><div className="gcp-inner">
-    <header className="gcp-heading"><div><p className="gsd-eyebrow">How does it work?</p><h2 id="gcp-title">From the brief.<br /><em>To the final frame.</em></h2></div><p>A clear direction before production. Time for feedback along the way. Content prepared for where it needs to go.</p></header>
+    <header className="gcp-heading"><div><p className="gsd-eyebrow">Our process</p><h2 id="gcp-title">From the brief.<br /><em>To the final frame.</em></h2></div><p>A clear direction before production. Time for feedback along the way. Content prepared for where it needs to go.</p></header>
     <ol className="gcp-steps">{steps.map((step,index) => <li key={step.title}>
       <div className="gcp-step-top" aria-hidden="true"><span>0{index + 1}</span><i/></div>
       <h3>{step.title}</h3><p>{step.description}</p><span className="gcp-output">{step.output}</span>

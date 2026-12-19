@@ -19,7 +19,7 @@ export default function AboutPrinciples() {
     <div className="gap-inner">
       <div className="gap-intro-column">
         <motion.div className="gap-intro" {...reveal(0)}>
-          <p className="gap-eyebrow">What can you expect from us?</p>
+          <p className="gap-eyebrow">How we work</p>
           <h2 id="gab-principles-title">Three principles<br /><em>we work by.</em></h2>
           <p className="gap-description">What you can expect when working with us.</p>
         </motion.div>
