@@ -1,0 +1,113 @@
+// Relay Desk module for Glow Hub (Phase 3). The hub mounts createRelayRouter()
+// at /api/m/relay behind its login and module check (server/server.js), so
+// every request has a signed-in person with Relay at view or more, and every
+// change has edit or more.
+//
+// Levels: manage = admin (services, team activity, team roles), edit = works
+// requests as Team or Senior (set by a manager), view = reads only.
+import express from 'express';
+import mongoose from './db/mongoose.js';
+import { RelayProfile } from './profile-model.js';
+import { createRequestRouter } from './requests.js';
+import { createServiceRouter } from './services.js';
+import { createActivityRouter } from './activity.js';
+import { createSmmQualityRouter } from './smmquality.js';
+import { createTeamRouter } from './team.js';
+
+const databaseReady = (req, res, next) => mongoose.connection.readyState === 1
+  ? next()
+  : res.status(503).json({ error: 'The Relay Desk database is unavailable. Try again shortly.' });
+
+const managersOnly = (req, res, next) => req.user.role === 'admin'
+  ? next()
+  : res.status(403).json({ error: 'This needs manage access to Relay Desk. Ask an owner.' });
+
+/** Relay's role for one hub person, from their hub level and stored Relay role. */
+export const relayRole = (level, storedRole) => (level === 'manage' ? 'admin' : level === 'view' ? 'viewer' : storedRole === 'senior' ? 'senior' : 'team');
+
+/**
+ * @param listPeople  async () => hub accounts that may have Relay access
+ * @param levelOf     (hubUser) => "view" | "edit" | "manage" | null
+ * @param profiles    optional store of Relay roles (tests pass an in-memory one)
+ */
+export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfiles }) {
+  const everyone = async () => {
+    const [users, roles] = await Promise.all([listPeople(), profiles.all()]);
+    return users
+      .map((user) => {
+        const level = levelOf(user);
+        if (!level) return null;
+        const id = String(user._id);
+        return { id, name: user.name, email: user.email || '', level, role: relayRole(level, roles.get(id)), disabled: false };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  };
+  const assignable = async () => (await everyone()).filter((person) => person.role !== 'viewer');
+  const people = {
+    everyone,
+    assignable,
+    findAssignable: async (id) => (await assignable()).find((person) => person.id === String(id)) || null,
+  };
+
+  const router = express.Router();
+  router.use(express.json({ limit: '256kb' }));
+  router.get('/health', (_req, res) => res.json({ database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' }));
+  router.use(databaseReady);
+
+  // From here on req.user is the Relay view of the person; the hub account stays on req.hubUser.
+  router.use(async (req, res, next) => {
+    try {
+      const level = levelOf(req.user);
+      const stored = level === 'edit' ? await profiles.get(String(req.user._id)) : null;
+      req.hubUser = req.user;
+      req.user = { _id: req.user._id, name: req.user.name, email: req.user.email || '', role: relayRole(level, stored) };
+      next();
+    } catch (error) { next(error); }
+  });
+
+  router.get('/me', async (req, res, next) => {
+    try {
+      // The hub session carries no email; the account list does.
+      const email = (await everyone()).find((person) => person.id === String(req.user._id))?.email || '';
+      res.json({ user: { id: String(req.user._id), name: req.user.name, email, role: req.user.role } });
+    } catch (error) { next(error); }
+  });
+  router.use('/requests', createRequestRouter(people));
+  router.use('/services', createServiceRouter());
+  router.use('/smmquality', createSmmQualityRouter());
+  router.use('/admin/activity', managersOnly, createActivityRouter(people));
+  router.use('/team', managersOnly, createTeamRouter(people, profiles));
+  router.use((_req, res) => res.status(404).json({ error: 'Not found.' }));
+  // eslint-disable-next-line no-unused-vars
+  router.use((err, _req, res, _next) => {
+    if (err.code === 11000) return res.status(409).json({ error: err.keyPattern?.serviceId ? 'A service with this ID already exists.' : 'A record with this unique value already exists.' });
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' });
+    if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request is too large.' });
+    console.error('Relay Desk request failed:', err.message);
+    res.status(500).json({ error: 'Internal server error.' });
+  });
+  return router;
+}
+
+/** Relay roles stored in the module's database. */
+export const mongoProfiles = {
+  async all() { return new Map((await RelayProfile.find().lean()).map((profile) => [profile._id, profile.role])); },
+  async get(id) { return (await RelayProfile.findById(id).lean())?.role || null; },
+  async set(id, role) { await RelayProfile.updateOne({ _id: id }, { $set: { role } }, { upsert: true }); },
+};
+
+/** Connects the Relay database. Never throws: the routes answer 503 until it works. */
+export async function connectRelay(uri) {
+  if (!uri) {
+    console.warn('Relay Desk: MONGODB_URI_RELAY is not set; the module stays offline.');
+    return false;
+  }
+  try {
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
+    return true;
+  } catch (error) {
+    console.error('Relay Desk: MongoDB connection failed:', error.message);
+    return false;
+  }
+}

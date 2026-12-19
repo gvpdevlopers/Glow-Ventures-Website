@@ -21,6 +21,7 @@ import {
 import { useAuth } from "../context/authSessionContext";
 import { canOpenContent, hasModule, isHubOwner } from "../utils/hubAccess";
 import { pages as rankingPages } from "../modules/ranking/utils/navigation";
+import { relayPages } from "../modules/relay/navigation";
 import { toast } from "sonner";
 
 const AdminLayout = () => {
@@ -56,7 +57,11 @@ const AdminLayout = () => {
   const rankingPage = inRanking && [...rankingPages].sort((a, b) => b.path.length - a.path.length)
     .find((page) => pathname === page.path || pathname.startsWith(`${page.path}/`));
   const inCashbook = pathname === "/m/cashbook";
-  const headerTitle = inRanking ? `Ranking${rankingPage ? ` · ${rankingPage.title}` : ""}` : inCashbook ? "Cash Book" : "Glow Hub";
+  const relayPage = relayPages.find((page) => pathname === page.path || pathname === `${page.path}/`);
+  const headerTitle = inRanking ? `Ranking${rankingPage ? ` · ${rankingPage.title}` : ""}`
+    : inCashbook ? "Cash Book"
+    : relayPage ? `Relay Desk · ${relayPage.title}` : "Glow Hub";
+  const relayItems = relayPages.filter((page) => hasModule(user, "relay", page.level));
   const rankingItems = rankingPages.filter((page) => hasModule(user, "ranking", page.level || "view"));
   const isAdmin = user?.role === "admin";
 
@@ -254,6 +259,20 @@ const AdminLayout = () => {
             </div>
           </>}
 
+          {relayItems.length > 0 && <>
+            <p className="mb-3 px-3 text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400">Relay Desk</p>
+            <div className="mb-6 space-y-1">
+              {relayItems.map((page) => <AdminSidebarItem
+                key={page.path}
+                icon={page.icon}
+                label={page.title}
+                to={page.path}
+                end
+                onClick={closeSidebar}
+              />)}
+            </div>
+          </>}
+
           {hasModule(user, "cashbook") && <>
             <p className="mb-3 px-3 text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400">Cash Book</p>
             <div className="mb-6 space-y-1">
@@ -446,6 +465,8 @@ const AdminLayout = () => {
                 ? "Google and YouTube positions for India and the USA"
                 : inCashbook
                 ? "Office cash given, spent and left"
+                : relayPage
+                ? relayPage.subtitle
                 : isEmployee
                 ? "Your Glow Ventures tools in one place"
                 : "Manage people, modules and Content in one place"}

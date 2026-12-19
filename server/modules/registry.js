@@ -41,7 +41,16 @@ const MODULES = Object.freeze([
     dbEnv: "MONGODB_URI_CASHBOOK",
     paths: { staff: "/m/cashbook", admin: "/m/cashbook" },
   },
-  { key: "relay", name: "Relay Desk", description: "SMM order issue requests and follow-ups.", status: "planned", phase: 3, dbEnv: "MONGODB_URI_RELAY" },
+  {
+    key: "relay",
+    name: "Relay Desk",
+    description: "SMM order issue requests and follow-ups.",
+    status: "active",
+    phase: 3,
+    // Needs its own database: without MONGODB_URI_RELAY the module stays offline.
+    dbEnv: "MONGODB_URI_RELAY",
+    paths: { staff: "/m/relay", admin: "/m/relay" },
+  },
   { key: "ctr", name: "CTR Monitor", description: "Reddit, Quora, Instagram and BHW CTR checks.", status: "planned", phase: 4, dbEnv: "MONGODB_URI_CTR" },
   { key: "tasks", name: "Team Tasks", description: "Team task management.", status: "planned", phase: 5, dbEnv: "MONGODB_URI_TASKS" },
   { key: "email", name: "Email", description: "Email dashboard.", status: "planned", phase: 5, dbEnv: "MONGODB_URI_EMAIL" },

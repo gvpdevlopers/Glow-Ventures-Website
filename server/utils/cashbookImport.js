@@ -6,7 +6,7 @@
 // 2. convertCashbook: entries, chat and team titles are rewritten to point at
 //    hub accounts. Old passwords, salts and sessions are never copied.
 
-const LEVEL_RANK = { view: 0, edit: 1, manage: 2 };
+const { LEVEL_RANK, modulesWith } = require("./moduleGrant");
 const ACTIONS = Object.freeze(["match", "invite", "skip"]);
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,24}$/;
 
@@ -96,21 +96,8 @@ function checkAccountMap(map, hubUsers) {
   return problems;
 }
 
-/**
- * The module list to store for a matched person: their current access plus
- * Cash Book at the given level (never lowering a level they already have).
- */
-function modulesWithCashbook(user, level) {
-  const current = Array.isArray(user.modules)
-    ? user.modules.map((entry) => ({ key: entry.key, level: entry.level }))
-    : user.role === "employee" ? [{ key: "content", level: "edit" }] : []; // see LEGACY_STAFF_MODULES
-  const existing = current.find((entry) => entry.key === "cashbook");
-  if (existing) {
-    if (LEVEL_RANK[level] > LEVEL_RANK[existing.level]) existing.level = level;
-    return current;
-  }
-  return [...current, { key: "cashbook", level }];
-}
+/** The module list for a matched person, with Cash Book added (see moduleGrant.js). */
+const modulesWithCashbook = (user, level) => modulesWith(user, "cashbook", level);
 
 /**
  * Rewrites the old data for the hub.

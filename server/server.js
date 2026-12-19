@@ -57,6 +57,26 @@ void (async () => {
 app.use("/api/m/ranking", protect, requireModule("ranking"), (req, res, next) =>
   rankingRouter ? rankingRouter(req, res, next) : res.status(503).json({ error: "Ranking is starting. Try again shortly." }));
 
+// Relay Desk module (Phase 3). ES modules, so it loads asynchronously like Ranking.
+// SMMQuality's webhook only acknowledges and needs no login.
+let relayRouter = null;
+void (async () => {
+  const relay = await import("./modules/relay/index.js");
+  const User = require("./models/User");
+  const { moduleLevel } = require("./utils/moduleAccess");
+  relayRouter = relay.createRelayRouter({
+    listPeople: () => User.find({ role: { $in: ["admin", "employee"] }, isActive: true })
+      .select("_id name username email role isOwner modules").lean(),
+    levelOf: (user) => moduleLevel(user, "relay"),
+  });
+  if (ownsDatabase("relay")) await relay.connectRelay(moduleUri("relay"));
+  else console.warn("Relay Desk: MONGODB_URI_RELAY is not set; the module stays offline.");
+})().catch((error) => console.error("Relay Desk module failed to load:", error.message));
+app.post("/api/m/relay/webhooks/smmquality", (req, res) =>
+  res.json({ success: true, received: true, receivedAt: new Date().toISOString() }));
+app.use("/api/m/relay", protect, requireModule("relay"), (req, res, next) =>
+  relayRouter ? relayRouter(req, res, next) : res.status(503).json({ error: "Relay Desk is starting. Try again shortly." }));
+
 // Cash Book module (Phase 2). Uses MONGODB_URI_CASHBOOK when set, otherwise the
 // core database (its collections are named cashbook_*). People come from hub accounts.
 {

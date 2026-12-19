@@ -30,9 +30,12 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
     "import.meta.env.VITE_API_URL": JSON.stringify(env.VITE_DASHBOARD_API_URL || "/api"),
   } : {},
   // The manifest tells scripts/prerender-public.mjs which CSS each prerendered route needs.
-  build: publicWebsite ? { outDir: "dist-public", manifest: publicHtmlBuild } : dashboardWebsite ? { outDir: "dist-dashboard" } : {},
+  // The hub build also emits module screens that run in a frame (Relay Desk).
+  build: publicWebsite ? { outDir: "dist-public", manifest: publicHtmlBuild } : dashboardWebsite ? { outDir: "dist-dashboard" } : {
+    rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), relay: fileURLToPath(new URL("./hub-apps/relay.html", import.meta.url)) } },
+  },
   resolve: {
-    alias: [{ find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) }, ...(publicWebsite ? [
+    alias: [{ find: /^@relay\//, replacement: fileURLToPath(new URL("./src/modules/relay/", import.meta.url)) }, { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) }, ...(publicWebsite ? [
       { find: /^(?:\.\.\/)+services\/serviceService$/, replacement: fileURLToPath(new URL("./src/services/publicWebsiteServices.js", import.meta.url)) },
       { find: /^(?:\.\.\/)+services\/contactSubmissionService$/, replacement: fileURLToPath(new URL("./src/services/publicWebsiteContact.js", import.meta.url)) },
     ] : [])],
