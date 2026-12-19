@@ -2,8 +2,8 @@ import { useState } from "react";
 import { clientLogos } from "./clientLogos";
 
 /**
- * Slow, edge-faded logo band. It stops while hovered or focused, and a tap toggles it,
- * so anyone can pause it without a visible control. Duplicate track is hidden from assistive tech.
+ * Slow, edge-faded logo band. It never pauses on hover (it froze while people scrolled past);
+ * keyboard focus pauses it and a tap or click toggles it. Duplicate track is hidden from assistive tech.
  */
 export default function LogoMarquee({ label = "Brands we’ve worked with" }) {
   const [paused, setPaused] = useState(false);
