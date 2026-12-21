@@ -1,0 +1,73 @@
+import { useEffect, useSyncExternalStore } from "react";
+
+// The dashboard theme: "light", "dark" or "system" (follow the device). It applies only while a
+// dashboard layout is mounted, so the public site and the sign-in page always stay light.
+// Relay Desk, CTR Monitor and Cash Book run in frames on the same address and read the same key.
+export const THEME_KEY = "glow.theme";
+const PREFS = ["light", "dark", "system"];
+const media = () => window.matchMedia("(prefers-color-scheme: dark)");
+const listeners = new Set();
+let active = 0;
+
+const read = () => {
+  try { const value = localStorage.getItem(THEME_KEY); return PREFS.includes(value) ? value : "system"; } catch { return "system"; }
+};
+export const resolveTheme = (pref) => (pref === "system" ? (media().matches ? "dark" : "light") : pref);
+
+// Same address test as the inline script in index.html, so the first paint and React agree.
+const DASHBOARD_PATH = /^\/(hub|admin|staff|dashboard|m)(\/|$)/;
+const META_COLOR = { light: "#f7f7f8", dark: "#0e0e10" };
+const apply = () => {
+  const root = document.documentElement;
+  const inDashboard = active || DASHBOARD_PATH.test(window.location.pathname);
+  const theme = inDashboard ? resolveTheme(read()) : "light";
+  if (inDashboard) root.dataset.theme = theme; else delete root.dataset.theme;
+  // The phone's browser bar matches the page behind it.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", META_COLOR[theme]);
+};
+const notify = () => { apply(); listeners.forEach((listener) => listener()); };
+
+export function setThemePreference(pref) {
+  if (!PREFS.includes(pref)) return;
+  try { localStorage.setItem(THEME_KEY, pref); } catch { /* private mode: still applies for this visit */ }
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A short cross-fade where the browser supports it, instead of every colour snapping at once.
+  if (!reduce && document.startViewTransition) document.startViewTransition(notify);
+  else notify();
+}
+
+const subscribe = (listener) => {
+  listeners.add(listener);
+  const system = media();
+  const onSystem = () => { if (read() === "system") notify(); };
+  const onStorage = (event) => { if (event.key === THEME_KEY) notify(); };
+  system.addEventListener("change", onSystem);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    system.removeEventListener("change", onSystem);
+    window.removeEventListener("storage", onStorage);
+  };
+};
+const snapshot = () => `${read()}:${resolveTheme(read())}`;
+
+/** Current preference and the theme it resolves to. */
+export function useThemePreference() {
+  const value = useSyncExternalStore(subscribe, snapshot, () => "system:light");
+  const [preference, theme] = value.split(":");
+  return { preference, theme, setPreference: setThemePreference };
+}
+
+/** Turns the dashboard theme on for as long as the calling layout is mounted. */
+export function useDashboardTheme() {
+  useEffect(() => {
+    active += 1;
+    apply();
+    return () => { active -= 1; apply(); };
+  }, []);
+}
+
+/** Re-checks the theme on every route change (a signed-out visitor sent to /login stays light). */
+export function useThemeRouteSync(pathname) {
+  useEffect(() => { apply(); }, [pathname]);
+}

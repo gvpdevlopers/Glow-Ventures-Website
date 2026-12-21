@@ -9,6 +9,9 @@ import { TeamRoles } from './components/app/team-roles';
 import { hubSettings } from './lib/api';
 import { useTheme } from './lib/theme';
 import './styles.css';
+import { forwardHubShortcut } from '../../theme/frameShortcut';
+
+forwardHubShortcut();
 
 // Relay Desk's screens, run in a frame by /m/relay in Glow Hub. The hub's
 // sidebar picks the page by changing the frame's #hash.

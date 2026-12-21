@@ -26,7 +26,7 @@ export default function ServiceTemplatePicker({ onApply, hasChanges, disabled })
     onApply(structuredClone(template));
     setConfirming(false);
   };
-  return <section className="space-y-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-5 sm:p-6" aria-label="Starter service templates">
+  return <section className="space-y-4 rounded-xl border border-blue-100 bg-blue-50/50 p-5 sm:p-6" aria-label="Starter service templates">
     <div><h2 className="text-base font-semibold text-zinc-900">Start with an SEO or Development service</h2>
       <p className="mt-1 text-sm leading-6 text-zinc-600">Load a starter, then edit the scope, price and client fields below. Templates start inactive and hidden from the public website. Loading a template does not save it.</p></div>
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end">

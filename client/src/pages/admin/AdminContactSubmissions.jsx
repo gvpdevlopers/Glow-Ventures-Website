@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import CustomSelect from "../../components/CustomSelect";
 import contactSubmissionService from "../../services/contactSubmissionService";
+import { PageHeader, RefreshButton } from "../../components/dash";
 
 const STATUS_OPTIONS = [
   { value: "new", label: "New" },
@@ -233,40 +234,12 @@ const AdminContactSubmissions = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1500px] animate-fade-up">
-      <section className="mb-6 flex flex-col gap-5 rounded-[28px] border border-zinc-200 bg-white p-6 shadow-[0_20px_80px_rgba(0,0,0,0.05)] sm:p-8 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400">
-            <MessageSquareText size={14} aria-hidden="true" />
-            Administration
-          </div>
-          <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 sm:text-4xl">
-            Contact submissions
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-500 sm:text-base">
-            Review enquiries from the public contact form and keep their
-            follow-up status up to date.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={refreshSubmissions}
-          disabled={loading}
-          className="dashboard-action dashboard-action--secondary inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-600 shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-50 lg:self-center"
-        >
-          <RefreshCw
-            size={16}
-            className={loading ? "animate-spin" : ""}
-            aria-hidden="true"
-          />
-          Refresh
-        </button>
-      </section>
+    <div className="mx-auto max-w-[1500px]">
+      <PageHeader title="Contact forms" actions={<RefreshButton onClick={() => refreshSubmissions()} busy={loading} />} />
 
       <section
         aria-label="Submission totals"
-        className="mb-6 grid grid-cols-2 overflow-hidden rounded-2xl border border-zinc-200 bg-white sm:grid-cols-3 lg:grid-cols-6"
+        className="mb-6 grid grid-cols-2 overflow-hidden rounded-xl border border-zinc-200 bg-white sm:grid-cols-3 lg:grid-cols-6"
       >
         <SummaryItem label="All enquiries" value={submissions.length} />
         {STATUS_OPTIONS.map((option) => (
@@ -280,7 +253,7 @@ const AdminContactSubmissions = () => {
 
       {error && (
         <div
-          className="mb-5 flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+          className="mb-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
           role="alert"
         >
           <p>{error}</p>
@@ -294,7 +267,7 @@ const AdminContactSubmissions = () => {
         </div>
       )}
 
-      <section className="mb-5 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-[0_10px_35px_rgba(0,0,0,0.03)] sm:grid-cols-[minmax(0,1fr)_220px] sm:p-5">
+      <section className="mb-5 grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:p-5">
         <label className="relative block">
           <span className="sr-only">Search contact submissions</span>
           <Search
@@ -330,7 +303,7 @@ const AdminContactSubmissions = () => {
       </div>
 
       {loading && submissions.length === 0 ? (
-        <div className="flex min-h-48 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-sm text-zinc-500">
+        <div className="flex min-h-48 items-center justify-center rounded-xl border border-zinc-200 bg-white text-sm text-zinc-500">
           <RefreshCw size={17} className="mr-2 animate-spin" aria-hidden="true" />
           Loading contact submissions...
         </div>
@@ -339,7 +312,7 @@ const AdminContactSubmissions = () => {
           {filteredSubmissions.map((submission) => (
             <article
               key={submission._id}
-              className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-[0_8px_24px_rgba(0,0,0,0.025)] transition hover:border-zinc-300 sm:p-5"
+              className="rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300 sm:p-5"
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
@@ -395,7 +368,7 @@ const AdminContactSubmissions = () => {
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-5 py-14 text-center">
+        <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-5 py-14 text-center">
           <MessageSquareText
             size={22}
             className="mx-auto text-zinc-400"
@@ -421,7 +394,7 @@ const AdminContactSubmissions = () => {
       <Modal open={detailsOpen} titleId="contact-submission-title" onClose={() => setDetailsOpen(false)} busy={updatingStatus || deleting} className="max-w-2xl">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400">
+                <p className="text-xs font-medium text-zinc-500">
                   Contact enquiry
                 </p>
                 <h2
@@ -492,17 +465,17 @@ const AdminContactSubmissions = () => {
                 </div>
 
                 <div className="mt-5">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                  <h3 className="text-xs font-semibold text-zinc-400">
                     Project details
                   </h3>
-                  <p className="mt-3 whitespace-pre-wrap break-words rounded-2xl bg-zinc-50 p-4 text-sm leading-7 text-zinc-700">
+                  <p className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-zinc-50 p-4 text-sm leading-7 text-zinc-700">
                     {selectedSubmission.message}
                   </p>
                 </div>
 
                 <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                   <div>
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                    <p className="mb-2 text-xs font-semibold text-zinc-400">
                       Follow-up status
                     </p>
                     <CustomSelect aria-label="Submission status"
@@ -558,7 +531,7 @@ const SummaryItem = ({ label, value }) => (
 
 const StatusBadge = ({ status }) => (
   <span
-    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
       STATUS_STYLES[status] || STATUS_STYLES.closed
     }`}
   >

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@relay/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@relay/components/ui/select';
 import { api } from '@relay/lib/api';
-import { SignedOut, UserButton } from '@relay/lib/auth/gates';
+import { SignedOut } from '@relay/lib/auth/gates';
 import { useCurrentUserState } from '@relay/lib/auth/use-current-user';
-import { ThemeToggle } from './theme-toggle';
 
 // Who has Relay Desk, at which level, and whether edit-level people act as
 // Team or Senior. People, passwords and levels are managed in Glow Hub.
@@ -37,7 +36,7 @@ export function TeamRoles() {
     finally { setBusy(''); }
   }
   return <main className="min-h-dvh bg-bg text-fg">
-    <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur"><div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 px-4 py-3"><Link to="/" className="mr-auto text-lg font-medium">Relay Desk</Link><ThemeToggle /><UserButton /></div></header>
+    
     <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="mt-2 text-3xl font-medium">Team roles</h1><p className="mt-2 max-w-2xl text-sm text-muted">Choose whether each person acts as Team or Senior. Add people, remove them, reset passwords and change access levels in Glow Hub, under People.</p></div>

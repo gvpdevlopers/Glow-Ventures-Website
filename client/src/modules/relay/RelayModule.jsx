@@ -21,14 +21,14 @@ export default function RelayModule() {
   if (!page) return <Navigate to="/m/relay" replace />
   if (!hasModule(user, 'relay', page.level)) return <Navigate to="/m/relay" replace />
 
-  // Fills the page area under the header: the negative margins undo <main>'s padding.
-  return <div className="relative -mx-5 -mb-10 -mt-8 lg:-mx-8 xl:-mx-10">
+  // Fills the page area under the top bar (hub-bleed undoes the page padding; see hub-shell.css).
+  return <div className="hub-bleed">
     {!loaded && <p className="absolute inset-x-0 top-10 text-center text-sm text-zinc-500" role="status">Loading Relay Desk…</p>}
     <iframe
       title="Relay Desk"
       src={`/hub-apps/relay.html#${page.hash}`}
       onLoad={() => setLoaded(true)}
-      className="block h-[calc(100dvh-4rem)] w-full border-0 lg:h-[calc(100dvh-5rem)]"
+      className="hub-frame"
     />
   </div>
 }

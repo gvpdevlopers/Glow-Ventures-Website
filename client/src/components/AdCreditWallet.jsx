@@ -14,7 +14,7 @@ export default function AdCreditWallet() {
   const read = useCallback(() => adCreditService.getMine(page), [page]);
   const { data, loading, error, reload } = useAsyncResource(read);
   return (
-    <section aria-label="Ad credit wallet" className="relative mb-6 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
+    <section aria-label="Ad credit wallet" className="relative mb-6 rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-zinc-900">Your ad credit</h2>
         <button type="button" className="dashboard-action dashboard-action--secondary" disabled={loading} onClick={() => reload()}>Refresh balance</button>

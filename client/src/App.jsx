@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 
 import ScrollToTop from "./components/ScrollToTop";
+import ThemeRouteSync from "./components/ThemeRouteSync";
 
 // Authentication
 
@@ -69,6 +70,7 @@ const App = () => {
   return (
     <>
       <ScrollToTop />
+      <ThemeRouteSync />
       <Toaster position="top-right" richColors closeButton />
       <NetworkStatus />
 
@@ -129,7 +131,7 @@ const App = () => {
           >
             <Route path="/hub" element={<HubHome />} />
             <Route path="/m/ranking/*" element={<RankingModule />} />
-            <Route path="/m/cashbook" element={<CashbookModule />} />
+            <Route path="/m/cashbook/*" element={<CashbookModule />} />
             <Route path="/m/relay/*" element={<RelayModule />} />
             <Route path="/m/ctr/*" element={<CtrModule />} />
           </Route>

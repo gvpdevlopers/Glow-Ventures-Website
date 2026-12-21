@@ -864,9 +864,9 @@ button:disabled {
 }
 :is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not(.sr-only):not(#order-coupon-code), textarea, select, .custom-select-trigger):not(:disabled):hover { border-color: var(--control-hover-border); }
 :is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not(.sr-only):not(#order-coupon-code), textarea, select, .custom-select-trigger):not(:disabled):focus {
-  border-color: var(--control-focus-border); background-color: #fff; outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--control-focus-shadow);
+  border-color: var(--control-focus-border); background-color: var(--color-white); outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--control-focus-shadow);
 }
-:is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), textarea, select, .custom-select-trigger):is([aria-invalid="true"], :user-invalid) { border-color: #b91c1c; }
+:is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), textarea, select, .custom-select-trigger):is([aria-invalid="true"], :user-invalid) { border-color: var(--color-red-700); }
 :is(.dashboard-ui, .public-page, .app-modal) :is(input, textarea, select, .custom-select-trigger):is([aria-invalid="true"], :user-invalid):focus { box-shadow: 0 0 0 4px rgb(185 28 28 / 0.08); }
 :is(.dashboard-ui, .public-page, .app-modal) :is(input, textarea, select, .custom-select-trigger):focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
 :is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), textarea, select, .custom-select-trigger):disabled { cursor: not-allowed; opacity: 0.6; box-shadow: none; }

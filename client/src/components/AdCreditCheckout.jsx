@@ -39,7 +39,7 @@ export default function AdCreditCheckout({ platform, data, error, budgets, selec
         <span className="mt-1 block">Remaining wallet balance: {money(available - amount)}</span>
       </label>}
       {entries.length > 0 && (
-        <details className="mt-2 text-[11px] text-zinc-500">
+        <details className="mt-2 text-xs text-zinc-500">
           <summary className="cursor-pointer">Recent {label} credit activity</summary>
           {entries.slice(0, 5).map((entry) => (
             <p key={entry.id} className="mt-1.5">{entry.kind} {money(entry.amount)} - {entry.order?.orderNumber || "Order"} - {new Date(entry.createdAt).toLocaleDateString()}</p>

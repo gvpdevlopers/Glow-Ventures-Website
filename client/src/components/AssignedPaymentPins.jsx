@@ -15,7 +15,7 @@ export default function AssignedPaymentPins() {
     return () => { clearInterval(interval); window.removeEventListener("focus", onFocus); };
   }, [reload]);
   if (!orders.length && !error) return null;
-  return <section className="mb-6 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6" aria-label="Assigned payment PINs">
+  return <section className="mb-6 rounded-xl border border-zinc-200 bg-white p-5 sm:p-6" aria-label="Assigned payment PINs">
     <div className="flex items-center justify-between gap-3">
       <h2 className="flex items-center gap-2 text-lg font-medium text-zinc-900"><KeyRound size={18} className="text-zinc-500" />Your assigned payment PINs</h2>
       <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--icon" aria-label="Refresh assigned PINs" title="Refresh assigned PINs" disabled={loading || refreshing} onClick={() => reload(true)}><RefreshCw size={16} className={refreshing ? "animate-spin" : ""} /></button>

@@ -25,11 +25,11 @@ export default function ServiceAccessEditor({ value = defaultServiceAccess, onCh
     ? access[key].filter((entry) => entry !== item) : [...access[key], item] });
   const activeCount = (group) => services.filter((service) => (service.serviceGroup ?? "content") === group && service.isActive === true).length;
   const emptyGroups = groups.filter(([id]) => access.groups.includes(id) && activeCount(id) === 0);
-  return <fieldset disabled={disabled} className="space-y-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-    <legend className="px-1 text-sm font-semibold">Client service access</legend>
+  return <fieldset disabled={disabled} className="min-w-0 space-y-4">
+    <legend className="mb-4 text-base font-semibold text-zinc-900">Service access</legend>
     <CustomSelect label="Access type" value={access.mode} disabled={disabled}
       onChange={(mode) => onChange({ mode, groups: [], serviceIds: [] })}
-      options={[{ value: "groups", label: "Service groups" }, { value: "selected", label: "Custom - selected services only" }]} />
+      options={[{ value: "groups", label: "Service groups" }, { value: "selected", label: "Selected services only" }]} />
     {access.mode === "groups" ? <div className="flex flex-wrap gap-4">{groups.map(([id, name]) =>
       <label key={id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={access.groups.includes(id)} onChange={() => toggle("groups", id)} />{name}{!loading && !error && <span className="text-xs text-zinc-500">({activeCount(id)} active)</span>}</label>)}</div>
       : <div className="max-h-64 space-y-2 overflow-y-auto">
@@ -56,10 +56,9 @@ export default function ServiceAccessEditor({ value = defaultServiceAccess, onCh
     {access.mode === "groups" && loading && <p role="status" className="text-sm text-zinc-500">Checking available services...</p>}
     {access.mode === "groups" && error && <p role="alert" className="text-sm text-red-700">Unable to check available services. <button type="button" className="underline" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>Retry</button></p>}
     {access.mode === "groups" && !loading && !error && emptyGroups.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
-      <p>{emptyGroups.map(([, name]) => name).join(" and ")} currently has no active services. Assigning access does not create services. The client can order from these groups once services are saved and activated.</p>
-      <Link to="/admin/services" target="_blank" rel="noopener noreferrer" className="font-medium underline">Open service management</Link>
-      <p className="mt-1 text-xs">For SEO and Development, use a starter in Create Service, review its price and fields, then save and activate it. Public website visibility is optional and separate.</p>
+      {emptyGroups.map(([, name]) => name).join(" and ")} {emptyGroups.length > 1 ? "have" : "has"} no active services yet, so the client can't order from {emptyGroups.length > 1 ? "them" : "it"}.{" "}
+      <Link to="/admin/services" target="_blank" rel="noopener noreferrer" className="font-medium underline">Manage services</Link>
     </div>}
-    <p className="text-xs leading-5 text-zinc-500">Groups include future services in those groups. Custom access grants only selected services. Inactive assignments are retained, but cannot be ordered. No selection means no new orders. Existing orders remain accessible.</p>
+    <p className="text-xs leading-5 text-zinc-500">Groups include services added later. With nothing selected the client can’t place new orders.</p>
   </fieldset>;
 }

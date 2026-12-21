@@ -4,6 +4,12 @@ import { HashRouter } from "react-router-dom";
 import App from "./App";
 import { hubSettings } from "./services/api";
 import "./index.css";
+import { followHubTheme } from "../../../theme/frameTheme";
+import { forwardHubShortcut } from "../../../theme/frameShortcut";
+
+// Light or dark comes from the hub's own theme setting.
+followHubTheme();
+forwardHubShortcut();
 
 // CTR Monitor's screens, run in a frame by /m/ctr in Glow Hub. The hub's
 // sidebar picks the screen by changing the frame's #hash.

@@ -1,3 +1,4 @@
+import { BackLink, PageHeader } from "../../components/dash";
 import { buildServiceEditPayload } from "../../utils/serviceEditPayload";
 import FormFeedback from "../../components/FormFeedback";
 import CustomSelect from "../../components/CustomSelect";
@@ -512,25 +513,11 @@ const validateForm = (form) => {
    Reusable UI
 ========================================================= */
 
-const SectionHeader = ({ icon: Icon, eyebrow, title, description }) => (
-  <div className="flex items-start gap-3">
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-700">
-      <Icon size={18} strokeWidth={2} />
-    </div>
-
-    <div className="min-w-0">
-      {eyebrow && (
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
-          {eyebrow}
-        </p>
-      )}
-
-      <h2 className="mt-0.5 text-lg font-semibold text-zinc-900">{title}</h2>
-
-      {description && (
-        <p className="mt-1 text-sm leading-6 text-zinc-500">{description}</p>
-      )}
-    </div>
+// eslint-disable-next-line no-unused-vars
+const SectionHeader = ({ icon, eyebrow, title, description }) => (
+  <div className="min-w-0">
+    <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
+    {description && <p className="mt-1 text-sm leading-6 text-zinc-500">{description}</p>}
   </div>
 );
 
@@ -547,7 +534,7 @@ const Input = ({
       <span className="mb-2 block text-sm font-medium text-zinc-700">
         {label}
 
-        {required && <span className="ml-1 text-red-500">*</span>}
+        {required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
       </span>
     )}
 
@@ -590,7 +577,7 @@ const Textarea = ({
       <span className="mb-2 block text-sm font-medium text-zinc-700">
         {label}
 
-        {required && <span className="ml-1 text-red-500">*</span>}
+        {required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
       </span>
     )}
 
@@ -626,7 +613,7 @@ const Select = ({
       <span className="mb-2 block text-sm font-medium text-zinc-700">
         {label}
 
-        {required && <span className="ml-1 text-red-500">*</span>}
+        {required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
       </span>
     )}
 
@@ -644,7 +631,7 @@ const Toggle = ({ checked, onChange, label, description }) => (
   <button
     type="button"
     onClick={() => onChange(!checked)}
-    className="flex w-full items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-4 text-left transition hover:border-zinc-300"
+    className="flex w-full items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 text-left transition hover:border-zinc-300"
   >
     <div className="min-w-0">
       <p className="text-sm font-medium text-zinc-800">{label}</p>
@@ -671,7 +658,7 @@ const Toggle = ({ checked, onChange, label, description }) => (
 );
 
 /* =========================================================
-   Field Option Editor
+   Field option editor
 ========================================================= */
 
 const FieldOptionEditor = ({
@@ -683,9 +670,9 @@ const FieldOptionEditor = ({
   isFirst,
   isLast,
 }) => (
-  <div className="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4">
+  <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">
+      <p className="text-xs font-semibold text-zinc-400">
         Option {index + 1}
       </p>
 
@@ -749,7 +736,7 @@ const FieldOptionEditor = ({
       />
 
       <Input
-        label="Additional Price"
+        label="Additional price"
         type="number"
         min="0"
         step="0.01"
@@ -767,7 +754,7 @@ const FieldOptionEditor = ({
 );
 
 /* =========================================================
-   Field Editor
+   Field editor
 ========================================================= */
 
 const FieldEditor = ({
@@ -831,7 +818,7 @@ const FieldEditor = ({
   };
 
   return (
-    <div className="rounded-[22px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.03)] sm:p-6">
+    <div className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-xs font-semibold text-zinc-600">
@@ -839,11 +826,7 @@ const FieldEditor = ({
           </div>
 
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
-              Service field
-            </p>
-
-            <p className="mt-1 truncate text-sm font-semibold text-zinc-900">
+            <p className="truncate text-sm font-semibold text-zinc-900">
               {field.label || field.name || "Untitled field"}
             </p>
           </div>
@@ -892,7 +875,7 @@ const FieldEditor = ({
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <Input
-          label="Field Name"
+          label="Field name"
           required
           value={field.name}
           onChange={(event) =>
@@ -919,7 +902,7 @@ const FieldEditor = ({
         />
 
         <Select
-          label="Field Type"
+          label="Field type"
           value={field.type}
           onChange={(value) =>
             onChange({
@@ -951,7 +934,7 @@ const FieldEditor = ({
 
         <div className="md:col-span-2">
           <Input
-            label="Help Text"
+            label="Help text"
             value={field.helpText}
             onChange={(event) =>
               onChange({
@@ -979,7 +962,7 @@ const FieldEditor = ({
       </div>
 
       {hasNumberSettings && (
-        <div className="mt-5 rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4">
+        <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
           <p className="text-sm font-semibold text-zinc-800">Number settings</p>
 
           <div className="mt-4">
@@ -1042,7 +1025,7 @@ const FieldEditor = ({
       )}
 
       {hasOptions && (
-        <div className="mt-5 rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4">
+        <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-zinc-800">
@@ -1082,7 +1065,7 @@ const FieldEditor = ({
           </div>
 
           {field.options.length === 0 && (
-            <div className="mt-4 rounded-2xl border border-dashed border-zinc-300 bg-white p-5 text-center">
+            <div className="mt-4 rounded-xl border border-dashed border-zinc-300 bg-white p-5 text-center">
               <p className="text-sm font-medium text-zinc-600">
                 No options configured.
               </p>
@@ -1099,7 +1082,7 @@ const FieldEditor = ({
 };
 
 /* =========================================================
-   Pricing Option Editor
+   Pricing option editor
 ========================================================= */
 
 const PricingOptionEditor = ({
@@ -1191,25 +1174,21 @@ const PricingOptionEditor = ({
   };
 
   return (
-    <div className="rounded-[22px] border border-zinc-200 bg-white shadow-[0_8px_30px_rgba(0,0,0,0.03)]">
+    <div className="rounded-xl border border-zinc-200 bg-white">
       <div className="border-b border-zinc-100 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-zinc-900 text-sm font-semibold text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-sm font-semibold text-white">
               {index + 1}
             </div>
 
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
-                Pricing option
-              </p>
-
-              <p className="mt-1 truncate text-base font-semibold text-zinc-900">
+              <p className="truncate text-base font-semibold text-zinc-900">
                 {option.name || "Untitled pricing option"}
               </p>
 
               {option._id && (
-                <p className="mt-1 truncate text-[11px] text-zinc-400">
+                <p className="mt-1 truncate text-xs text-zinc-500">
                   Existing option
                 </p>
               )}
@@ -1328,7 +1307,7 @@ const PricingOptionEditor = ({
           </div>
 
           <Input
-            label="Minimum Quantity"
+            label="Minimum quantity"
             required
             type="number"
             min="1"
@@ -1343,7 +1322,7 @@ const PricingOptionEditor = ({
           />
 
           <Input
-            label="Maximum Quantity"
+            label="Maximum quantity"
             type="number"
             min="1"
             step="1"
@@ -1415,7 +1394,7 @@ const PricingOptionEditor = ({
         </div>
 
         {option.fields.length === 0 && (
-          <div className="mt-5 rounded-2xl border border-dashed border-zinc-300 bg-white p-7 text-center">
+          <div className="mt-5 rounded-xl border border-dashed border-zinc-300 bg-white p-7 text-center">
             <Settings2 size={22} className="mx-auto text-zinc-300" />
 
             <p className="mt-3 text-sm font-medium text-zinc-600">
@@ -1847,10 +1826,10 @@ const AdminEditService = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[1500px] animate-fade-up">
-        <div className="flex min-h-[60vh] items-center justify-center rounded-[28px] border border-zinc-200 bg-white shadow-[0_15px_50px_rgba(0,0,0,0.04)]">
+      <div className="mx-auto max-w-[1500px]">
+        <div className="flex min-h-[60vh] items-center justify-center rounded-xl border border-zinc-200 bg-white">
           <div className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-100">
               <Loader2 size={22} className="animate-spin text-zinc-700" />
             </div>
 
@@ -1873,9 +1852,9 @@ const AdminEditService = () => {
 
   if (serviceNotFound) {
     return (
-      <div className="mx-auto max-w-[1500px] animate-fade-up">
-        <div className="rounded-[28px] border border-zinc-200 bg-white p-8 text-center shadow-[0_15px_50px_rgba(0,0,0,0.04)] sm:p-12">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+      <div className="mx-auto max-w-[1500px]">
+        <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center sm:p-12">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-red-50 text-red-500">
             <X size={24} />
           </div>
 
@@ -1890,10 +1869,10 @@ const AdminEditService = () => {
 
           <Link
             to="/admin/services"
-            className="dashboard-action dashboard-action--primary mt-6 inline-flex items-center gap-2 rounded-2xl bg-zinc-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800"
+            className="dashboard-action dashboard-action--primary mt-6 inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800"
           >
             <ArrowLeft size={16} />
-            Back to Services
+            Back to services
           </Link>
         </div>
       </div>
@@ -1905,82 +1884,17 @@ const AdminEditService = () => {
   ========================================================= */
 
   return (
-    <div className="mx-auto max-w-[1500px] animate-fade-up">
-      {/* =====================================================
-          PAGE HEADER
-      ====================================================== */}
-
-      <div className="relative overflow-hidden rounded-[28px] border border-zinc-200 bg-white shadow-[0_15px_50px_rgba(0,0,0,0.04)]">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-cyan-100/40 blur-3xl" />
-
-        <div className="relative p-5 sm:p-7">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 items-start gap-4">
-              <Link
-                to="/admin/services"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-500 transition hover:border-zinc-300 hover:text-zinc-900"
-                aria-label="Back to services"
-              >
-                <ArrowLeft size={18} />
-              </Link>
-
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
-                    <Layers3 className="icon-accent-blue" size={12} />
-                    Service Management
-                  </span>
-
-                  <span
-                    className={[
-                      "rounded-full px-2.5 py-1 text-[11px] font-semibold",
-                      form.isActive
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-zinc-100 text-zinc-500",
-                    ].join(" ")}
-                  >
-                    {form.isActive ? "Active" : "Inactive"}
-                  </span>
-                </div>
-
-                <h1 className="mt-3 truncate text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">
-                  Edit Service
-                </h1>
-
-                <p className="mt-1.5 max-w-2xl text-sm leading-6 text-zinc-500">
-                  Update the service configuration, pricing, fields, and pricing
-                  options.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-3">
-              <Link
-                to="/admin/services"
-                className="dashboard-action dashboard-action--secondary inline-flex items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-700 transition hover:border-zinc-300 hover:text-zinc-900"
-              >
-                <X size={16} />
-                Cancel
-              </Link>
-
-              <button
-                type="submit"
-                form="edit-service-form"
-                disabled={saving}
-                className="dashboard-action dashboard-action--primary inline-flex items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {saving ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : (
-                  <Save size={16} />
-                )}
-
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="mx-auto max-w-[1500px]">
+      <BackLink to="/admin/services">Services</BackLink>
+      <PageHeader title={form.name || "Edit service"} actions={<>
+        <Link to="/admin/services" className="dashboard-action dashboard-action--secondary">Cancel</Link>
+        <button type="submit" form="edit-service-form" disabled={saving} className="dashboard-action dashboard-action--primary">
+          {saving ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}
+          {saving ? "Saving…" : "Save changes"}
+        </button>
+      </>}>
+        <div className="dash-badges"><span className="dash-chip">{form.isActive ? "Active" : "Inactive"}</span></div>
+      </PageHeader>
 
       {/* =====================================================
           ALERTS
@@ -2002,17 +1916,17 @@ const AdminEditService = () => {
             BASIC INFORMATION
         ==================================================== */}
 
-        <section className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_10px_35px_rgba(0,0,0,0.04)] sm:p-6">
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <SectionHeader
             icon={Layers3}
             eyebrow="Step 1"
-            title="Basic Information"
-            description="Update the service identity and general configuration."
+            title="Basic information"
+            
           />
 
           <div className="mt-7 grid gap-5 md:grid-cols-2">
             <Input
-              label="Service Name"
+              label="Service name"
               required
               value={form.name}
               error={fieldErrors.name}
@@ -2052,7 +1966,7 @@ const AdminEditService = () => {
             />
 
             <Input
-              label="Display Order"
+              label="Display order"
               type="number"
               min="0"
               step="1"
@@ -2108,17 +2022,17 @@ const AdminEditService = () => {
             PRICING
         ==================================================== */}
 
-        <section className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_10px_35px_rgba(0,0,0,0.04)] sm:p-6">
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <SectionHeader
             icon={Settings2}
             eyebrow="Step 2"
             title="Pricing"
-            description="Update the base pricing configuration for this service."
+            
           />
 
           <div className="mt-7 grid gap-5 md:grid-cols-2">
             <Select
-              label="Pricing Type"
+              label="Pricing type"
               value={form.pricingType}
               onChange={(value) =>
                 updateForm({
@@ -2129,7 +2043,7 @@ const AdminEditService = () => {
             />
 
             <Input
-              label="Base Price"
+              label="Base price"
               required
               type="number"
               min="0"
@@ -2156,7 +2070,7 @@ const AdminEditService = () => {
             />
 
             <Input
-              label="Minimum Quantity"
+              label="Minimum quantity"
               required
               type="number"
               min="1"
@@ -2171,7 +2085,7 @@ const AdminEditService = () => {
             />
 
             <Input
-              label="Maximum Quantity"
+              label="Maximum quantity"
               type="number"
               min="1"
               step="1"
@@ -2191,22 +2105,22 @@ const AdminEditService = () => {
             SERVICE FIELDS
         ==================================================== */}
 
-        <section className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_10px_35px_rgba(0,0,0,0.04)] sm:p-6">
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <SectionHeader
               icon={Settings2}
               eyebrow="Step 3"
-              title="Service Fields"
-              description="These are the fields customers complete when ordering this service."
+              title="Service fields"
+              description="Fields the client fills in when ordering."
             />
 
             <button
               type="button"
               onClick={addServiceField}
-              className="dashboard-action dashboard-action--primary inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800"
+              className="dashboard-action dashboard-action--primary inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800"
             >
               <Plus size={16} />
-              Add Field
+              Add field
             </button>
           </div>
 
@@ -2237,7 +2151,7 @@ const AdminEditService = () => {
           </div>
 
           {form.fields.length === 0 && (
-            <div className="mt-6 rounded-[22px] border border-dashed border-zinc-300 bg-zinc-50/60 p-10 text-center">
+            <div className="mt-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 p-10 text-center">
               <Settings2 size={25} className="mx-auto text-zinc-300" />
 
               <p className="mt-3 text-sm font-semibold text-zinc-700">
@@ -2255,7 +2169,7 @@ const AdminEditService = () => {
                 className="dashboard-action dashboard-action--secondary mt-5 inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-700 transition hover:border-zinc-300 hover:text-zinc-900"
               >
                 <Plus size={14} />
-                Add First Field
+                Add first field
               </button>
             </div>
           )}
@@ -2265,22 +2179,22 @@ const AdminEditService = () => {
             PRICING OPTIONS
         ==================================================== */}
 
-        <section className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_10px_35px_rgba(0,0,0,0.04)] sm:p-6">
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <SectionHeader
               icon={Settings2}
               eyebrow="Step 4"
-              title="Pricing Options"
-              description="Configure selectable pricing options and their option-specific fields."
+              title="Pricing options"
+              description="Choices the client picks between, each with its own fields."
             />
 
             <button
               type="button"
               onClick={addPricingOption}
-              className="dashboard-action dashboard-action--primary inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800"
+              className="dashboard-action dashboard-action--primary inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800"
             >
               <Plus size={16} />
-              Add Pricing Option
+              Add pricing option
             </button>
           </div>
 
@@ -2320,7 +2234,7 @@ const AdminEditService = () => {
           </div>
 
           {form.pricingOptions.length === 0 && (
-            <div className="mt-6 rounded-[22px] border border-dashed border-zinc-300 bg-zinc-50/60 p-10 text-center">
+            <div className="mt-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 p-10 text-center">
               <Layers3 size={25} className="icon-accent-blue mx-auto text-zinc-300" />
 
               <p className="mt-3 text-sm font-semibold text-zinc-700">
@@ -2338,7 +2252,7 @@ const AdminEditService = () => {
                 className="dashboard-action dashboard-action--secondary mt-5 inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-700 transition hover:border-zinc-300 hover:text-zinc-900"
               >
                 <Plus size={14} />
-                Add First Pricing Option
+                Add first pricing option
               </button>
             </div>
           )}
@@ -2351,16 +2265,16 @@ const AdminEditService = () => {
         <div className="flex flex-col-reverse gap-3 pb-8 sm:flex-row sm:items-center sm:justify-between">
           <Link
             to="/admin/services"
-            className="dashboard-action dashboard-action--secondary inline-flex items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:border-zinc-300 hover:text-zinc-900"
+            className="dashboard-action dashboard-action--secondary inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:border-zinc-300 hover:text-zinc-900"
           >
             <ArrowLeft size={16} />
-            Back to Services
+            Back to services
           </Link>
 
           <button
             type="submit"
             disabled={saving}
-            className="dashboard-action dashboard-action--primary inline-flex items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="dashboard-action dashboard-action--primary inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? (
               <Loader2 size={16} className="animate-spin" />

@@ -1,3 +1,4 @@
+import { BackLink, PageHeader } from "../../components/dash";
 import ServiceTemplatePicker from "../../components/ServiceTemplatePicker";
 import FormFeedback from "../../components/FormFeedback";
 import CustomSelect from "../../components/CustomSelect";
@@ -6,7 +7,6 @@ import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   CalendarDays,
   Check,
@@ -205,16 +205,13 @@ const getValidationSummary = (errors) => {
 // ============================================================
 
 
-const SectionHeader = ({ icon: Icon, title, description, action }) => {
+// eslint-disable-next-line no-unused-vars
+const SectionHeader = ({ icon, title, description, action }) => {
   return (
     <div className="flex flex-col gap-4 border-b border-zinc-100 pb-5 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-          <Icon size={19} />
-        </div>
-
         <div>
-          <h2 className="text-base font-bold text-zinc-900">{title}</h2>
+          <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
 
           {description && (
             <p className="mt-1 max-w-2xl text-sm leading-5 text-zinc-500">
@@ -234,7 +231,7 @@ const FieldLabel = ({ children, required = false }) => {
     <label className="mb-1.5 block text-sm font-semibold text-zinc-700">
       {children}
 
-      {required && <span className="ml-1 text-red-500">*</span>}
+      {required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
     </label>
   );
 };
@@ -450,7 +447,7 @@ const FieldOptionsEditor = ({
     <div
       className={`
         mt-4
-        rounded-2xl
+        rounded-xl
         border
         bg-blue-50/40
         p-4
@@ -459,7 +456,7 @@ const FieldOptionsEditor = ({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-bold text-zinc-800">Field Options</p>
+          <p className="text-sm font-bold text-zinc-800">Field options</p>
 
           <p className="mt-0.5 text-xs text-zinc-500">
             Add the selectable values for this field.
@@ -488,7 +485,7 @@ const FieldOptionsEditor = ({
           "
         >
           <Plus size={15} />
-          Add Option
+          Add option
         </button>
       </div>
 
@@ -690,7 +687,7 @@ const FieldEditor = ({
   return (
     <div
       className={`
-        rounded-[20px]
+        rounded-xl
         border
         bg-zinc-50/60
         p-4
@@ -706,7 +703,7 @@ const FieldEditor = ({
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600">
             <FieldIcon size={18} />
           </div>
 
@@ -797,7 +794,7 @@ const FieldEditor = ({
 
       <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
         <Input
-          label="Field Name"
+          label="Field name"
           required
           value={field.name}
           error={errors[`${errorPrefix}-name`]}
@@ -815,7 +812,7 @@ const FieldEditor = ({
         />
 
         <Select
-          label="Field Type"
+          label="Field type"
           value={field.type}
           onChange={handleTypeChange}
           options={FIELD_TYPES.map((fieldType) => ({
@@ -833,7 +830,7 @@ const FieldEditor = ({
 
         <div className="md:col-span-2">
           <Input
-            label="Help Text"
+            label="Help text"
             value={field.helpText}
             onChange={(event) => updateField("helpText", event.target.value)}
             placeholder="Optional guidance shown below the field"
@@ -942,7 +939,7 @@ const FieldsCollection = ({
   };
 
   return (
-    <div className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] sm:p-6">
+    <div className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
       <SectionHeader
         icon={Settings2}
         title={title}
@@ -969,14 +966,14 @@ const FieldsCollection = ({
             "
           >
             <Plus size={17} />
-            Add Field
+            Add field
           </button>
         }
       />
 
       {fields.length === 0 ? (
-        <div className="mt-5 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50/70 px-5 py-8 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-white text-zinc-400 shadow-sm">
+        <div className="mt-5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 px-5 py-8 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-white text-zinc-400">
             <Settings2 size={19} />
           </div>
 
@@ -1012,7 +1009,7 @@ const FieldsCollection = ({
             "
           >
             <Plus size={15} />
-            Add First Field
+            Add first field
           </button>
         </div>
       ) : (
@@ -1103,7 +1100,7 @@ const PricingOptionEditor = ({
   return (
     <div
       className={`
-        rounded-[22px]
+        rounded-xl
         border
         bg-zinc-50/60
         p-4
@@ -1123,7 +1120,7 @@ const PricingOptionEditor = ({
           onClick={() => setExpanded((current) => !current)}
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600">
             <Layers3 size={18} />
           </div>
 
@@ -1243,7 +1240,7 @@ const PricingOptionEditor = ({
 
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             <Input
-              label="Option Name"
+              label="Option name"
               required
               value={option.name}
               error={errors[`${optionPrefix}-name`]}
@@ -1280,7 +1277,7 @@ const PricingOptionEditor = ({
             />
 
             <Input
-              label="Minimum Quantity"
+              label="Minimum quantity"
               required
               type="number"
               min="1"
@@ -1293,7 +1290,7 @@ const PricingOptionEditor = ({
             />
 
             <Input
-              label="Maximum Quantity"
+              label="Maximum quantity"
               type="number"
               min="1"
               step="1"
@@ -1329,7 +1326,7 @@ const PricingOptionEditor = ({
 
           {/* OPTION FIELDS */}
 
-          <div className="mt-5 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+          <div className="mt-5 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-bold text-zinc-800">Option Fields</p>
@@ -1361,7 +1358,7 @@ const PricingOptionEditor = ({
                 "
               >
                 <Plus size={15} />
-                Add Field
+                Add field
               </button>
             </div>
 
@@ -1432,10 +1429,10 @@ const PricingOptionsEditor = ({ options, onChange, errors = {} }) => {
   };
 
   return (
-    <div className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] sm:p-6">
+    <div className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
       <SectionHeader
         icon={Layers3}
-        title="Pricing Options"
+        title="Pricing options"
         description="Create selectable pricing configurations. Each option can have its own fields."
         action={
           <button
@@ -1459,14 +1456,14 @@ const PricingOptionsEditor = ({ options, onChange, errors = {} }) => {
             "
           >
             <Plus size={17} />
-            Add Pricing Option
+            Add pricing option
           </button>
         }
       />
 
       {options.length === 0 ? (
-        <div className="mt-5 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50/70 px-5 py-8 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-white text-zinc-400 shadow-sm">
+        <div className="mt-5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 px-5 py-8 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-white text-zinc-400">
             <Layers3 className="icon-accent-blue" size={19} />
           </div>
 
@@ -1502,7 +1499,7 @@ const PricingOptionsEditor = ({ options, onChange, errors = {} }) => {
             "
           >
             <Plus size={15} />
-            Add Pricing Option
+            Add pricing option
           </button>
         </div>
       ) : (
@@ -2069,119 +2066,17 @@ const AdminCreateService = () => {
   // ==========================================================
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] animate-fade-up">
+    <div className="mx-auto w-full max-w-[1500px]">
       <form aria-busy={submitting} onSubmit={handleSubmit} className="space-y-5">
-        {/* ====================================================
-            HEADER
-        ===================================================== */}
-
-        <div className="relative overflow-hidden rounded-[28px] border border-zinc-200 bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.04)] sm:p-8">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-cyan-100/50 blur-3xl" />
-
-          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 items-start gap-4">
-              <button
-                type="button"
-                onClick={() => navigate("/admin/services")}
-                className="
-                  flex
-                  h-11
-                  w-11
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-xl
-                  border
-                  border-zinc-200
-                  bg-white
-                  text-zinc-600
-                  transition
-                  hover:bg-zinc-50
-                "
-                aria-label="Back to services"
-              >
-                <ArrowLeft size={19} />
-              </button>
-
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                <Layers3 className="icon-accent-blue" size={21} />
-              </div>
-
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
-                  Service Management
-                </p>
-
-                <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
-                  Create Service
-                </h1>
-
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-500">
-                  Configure the service, pricing, customer fields and pricing
-                  options.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => navigate("/admin/services")}
-                disabled={submitting}
-                className="dashboard-action dashboard-action--secondary
-                  inline-flex
-                  h-10
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-xl
-                  border
-                  border-zinc-200
-                  bg-white
-                  px-4
-                  text-sm
-                  font-semibold
-                  text-zinc-700
-                  transition
-                  hover:bg-zinc-50
-                  disabled:cursor-not-allowed
-                  disabled:opacity-60
-                "
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="dashboard-action dashboard-action--primary
-                  inline-flex
-                  h-10
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-xl
-                  bg-zinc-900
-                  px-4
-                  text-sm
-                  font-semibold
-                  text-white
-                  transition
-                  hover:bg-zinc-800
-                  disabled:cursor-not-allowed
-                  disabled:opacity-60
-                "
-              >
-                {submitting ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : (
-                  <Save size={17} />
-                )}
-
-                {submitting ? "Creating..." : "Create Service"}
-              </button>
-            </div>
-          </div>
+        <div>
+          <BackLink to="/admin/services">Services</BackLink>
+          <PageHeader title="Create service" actions={<>
+            <button type="button" onClick={() => navigate("/admin/services")} disabled={submitting} className="dashboard-action dashboard-action--secondary">Cancel</button>
+            <button type="submit" disabled={submitting} className="dashboard-action dashboard-action--primary">
+              {submitting ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}
+              {submitting ? "Creating…" : "Create service"}
+            </button>
+          </>} />
         </div>
 
         {/* ====================================================
@@ -2217,7 +2112,7 @@ const AdminCreateService = () => {
         ===================================================== */}
 
         {validationSummary.length > 0 && (
-          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-4">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-4">
             <div className="flex items-start gap-3">
               <AlertCircle
                 size={19}
@@ -2252,16 +2147,16 @@ const AdminCreateService = () => {
             BASIC INFORMATION
         ===================================================== */}
 
-        <div className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] sm:p-6">
+        <div className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <SectionHeader
             icon={Layers3}
-            title="Basic Information"
+            title="Basic information"
             description="Define the identity and general information of the service."
           />
 
           <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
             <Input
-              label="Service Name"
+              label="Service name"
               required
               value={formData.name}
               error={errors.name}
@@ -2320,7 +2215,7 @@ const AdminCreateService = () => {
             />
 
             <Input
-              label="Display Order"
+              label="Display order"
               type="number"
               min="0"
               step="1"
@@ -2367,7 +2262,7 @@ const AdminCreateService = () => {
             PRICING
         ===================================================== */}
 
-        <div className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] sm:p-6">
+        <div className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <SectionHeader
             icon={Hash}
             title="Pricing"
@@ -2376,7 +2271,7 @@ const AdminCreateService = () => {
 
           <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
             <Select
-              label="Pricing Type"
+              label="Pricing type"
               value={formData.pricingType}
               onChange={(value) => updateForm("pricingType", value)}
               options={PRICING_TYPES.map((pricingType) => ({
@@ -2386,7 +2281,7 @@ const AdminCreateService = () => {
             />
 
             <Input
-              label="Base Price"
+              label="Base price"
               required
               type="number"
               min="0"
@@ -2405,7 +2300,7 @@ const AdminCreateService = () => {
             />
 
             <Input
-              label="Display Order"
+              label="Display order"
               type="number"
               min="0"
               step="1"
@@ -2419,7 +2314,7 @@ const AdminCreateService = () => {
 
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Input
-              label="Minimum Quantity"
+              label="Minimum quantity"
               required
               type="number"
               min="1"
@@ -2432,7 +2327,7 @@ const AdminCreateService = () => {
             />
 
             <Input
-              label="Maximum Quantity"
+              label="Maximum quantity"
               type="number"
               min="1"
               step="1"
@@ -2473,7 +2368,7 @@ const AdminCreateService = () => {
         ===================================================== */}
 
         <FieldsCollection
-          title="Service Fields"
+          title="Service fields"
           description="These fields are available at the service level when customers place an order."
           fields={formData.fields}
           errors={errors}
@@ -2495,17 +2390,17 @@ const AdminCreateService = () => {
             SUMMARY
         ===================================================== */}
 
-        <div className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] sm:p-6">
+        <div className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <SectionHeader
             icon={CircleHelp}
-            title="Configuration Summary"
+            title="Configuration summary"
             description="Review the service configuration before creating it."
           />
 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl bg-zinc-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
-                Service Fields
+            <div className="rounded-xl bg-zinc-50 p-4">
+              <p className="text-xs font-semibold text-zinc-400">
+                Service fields
               </p>
 
               <p className="mt-1 text-xl font-bold text-zinc-900">
@@ -2513,9 +2408,9 @@ const AdminCreateService = () => {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-zinc-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
-                Pricing Options
+            <div className="rounded-xl bg-zinc-50 p-4">
+              <p className="text-xs font-semibold text-zinc-400">
+                Pricing options
               </p>
 
               <p className="mt-1 text-xl font-bold text-zinc-900">
@@ -2523,8 +2418,8 @@ const AdminCreateService = () => {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-zinc-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+            <div className="rounded-xl bg-zinc-50 p-4">
+              <p className="text-xs font-semibold text-zinc-400">
                 Option Fields
               </p>
 
@@ -2581,7 +2476,6 @@ const AdminCreateService = () => {
               text-sm
               font-semibold
               text-white
-              shadow-sm
               transition
               hover:bg-zinc-800
               disabled:cursor-not-allowed

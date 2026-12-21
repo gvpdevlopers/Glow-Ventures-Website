@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Plus, Search } from 'lucide-react';
 import { api } from '@relay/lib/api';
 import { useCurrentUserState } from '@relay/lib/auth/use-current-user';
-import { SignedOut, UserButton } from '@relay/lib/auth/gates';
-import { ThemeToggle } from './theme-toggle';
+import { SignedOut } from '@relay/lib/auth/gates';
 import { Button } from '@relay/components/ui/button';
 import { Input } from '@relay/components/ui/input';
 import { Label } from '@relay/components/ui/label';
@@ -47,7 +46,7 @@ export function ServiceManagement() {
     finally { setBusy(false); }
   }
   return <main className="min-h-dvh bg-bg text-fg">
-    <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur"><div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 px-4 py-3"><Link to="/" className="mr-auto text-lg font-medium tracking-tight">Relay Desk</Link><ThemeToggle/><UserButton/></div></header>
+    
     <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6"><div className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="mt-2 text-3xl font-medium tracking-tight">Services</h1></div><Button onClick={() => setEditor({serviceId:'',name:''})}><Plus/> Add service</Button></div>
       <section className="rounded-xl border border-border bg-surface" aria-label="Services"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5"><h2 className="font-medium">Services <span className="text-muted">({services.length})</span></h2><div className="relative w-full sm:w-72"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle"/><Input aria-label="Search services" placeholder="Search ID or name" className="pl-9" value={search} onChange={e=>setSearch(e.target.value)}/></div></div>
         {error ? <div role="alert" className="p-5 text-sm text-muted">{error} <Button variant="outline" onClick={() => void load()}>Retry</Button></div> : loading ? <p className="p-5 text-sm text-muted">Loading services...</p> : filtered.length === 0 ? <p className="p-5 text-sm text-muted">{services.length ? 'No services match your search.' : 'No services yet. Add one to get started.'}</p> : <div className="divide-y divide-border">{filtered.map(service => <div key={service.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center"><div className="min-w-0 sm:mr-auto"><p className="break-words font-medium">{service.name}</p><p className="mt-1 text-sm text-muted">Service ID: {service.serviceId}</p></div><span className="text-xs text-muted">{service.active ? 'Active' : 'Inactive'}</span><div className="flex gap-2"><Button variant="outline" disabled={busy} onClick={() => setEditor({id:service.id,serviceId:service.serviceId,name:service.name})}>Edit</Button><Button variant="outline" disabled={busy} onClick={() => void toggle(service)}>{service.active ? 'Deactivate' : 'Activate'}</Button></div></div>)}</div>}

@@ -11,9 +11,10 @@ import OrderItemsOverview from "../components/OrderItemsOverview";
 import OrderResourceAction from "../components/OrderResourceAction";
 import { hasProjectDetails, validResourceUrl } from "../utils/orderResources";
 import { useCallback, useId, useState } from "react";
-import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, Loader2, RefreshCw } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import orderService from "../services/orderService";
+import { PageHeader, RefreshButton } from "../components/dash";
 
 const OrderHistory = () => {
   const [pinOrder, setPinOrder] = useState(null);
@@ -35,100 +36,8 @@ const OrderHistory = () => {
   useOrderStatusRefresh(loadOrders);
 
   return (
-    <div className="mx-auto max-w-[1500px] animate-fade-up">
-      {/* =====================================================
-          PAGE HEADER
-      ====================================================== */}
-
-      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div
-            className="
-              flex h-9 w-9
-              shrink-0
-              items-center justify-center
-              rounded-xl
-              border border-zinc-200
-              bg-white
-              text-zinc-500
-              shadow-sm
-            "
-          >
-            <ClipboardList className="icon-accent-blue" size={17} strokeWidth={1.7} />
-          </div>
-
-          <div>
-            <p
-              className="
-                text-[10px]
-                font-medium
-                uppercase
-                tracking-[0.2em]
-                text-zinc-400
-              "
-            >
-              Orders
-            </p>
-
-            <h1
-              className="
-                mt-1
-                text-3xl
-                font-medium
-                tracking-tight
-                text-zinc-900
-                sm:text-4xl
-              "
-            >
-              Your Orders
-            </h1>
-          </div>
-        </div>
-
-        {/* Refresh */}
-
-        <button
-          type="button"
-          onClick={loadOrders}
-          disabled={loading}
-          className="dashboard-action dashboard-action--secondary
-            group
-            inline-flex
-            items-center
-            justify-center
-            gap-2
-            self-start
-            rounded-xl
-            border border-zinc-200
-            bg-white
-            px-4
-            py-2.5
-            text-sm
-            text-zinc-500
-            shadow-sm
-            transition-all
-            duration-200
-            cursor-pointer
-            hover:border-zinc-300
-            hover:bg-zinc-50
-            hover:text-zinc-900
-            hover:shadow-md
-            disabled:cursor-not-allowed
-            disabled:opacity-50
-            sm:self-auto
-          "
-        >
-          <RefreshCw
-            size={16}
-            className={`
-              transition-transform
-              duration-500
-              ${loading ? "animate-spin" : ""}
-            `}
-          />
-          Refresh
-        </button>
-      </div>
+    <div className="mx-auto max-w-[1500px]">
+      <PageHeader title="Orders" actions={<RefreshButton onClick={() => loadOrders()} busy={loading} />} />
 
       {/* =====================================================
           ERROR
@@ -141,7 +50,7 @@ const OrderHistory = () => {
             flex
             flex-col
             gap-3
-            rounded-2xl
+            rounded-xl
             border border-red-200
             bg-red-50
             p-5
@@ -195,10 +104,9 @@ const OrderHistory = () => {
             className="
               hidden
               overflow-hidden
-              rounded-[28px]
+              rounded-xl
               border border-zinc-200
               bg-white
-              shadow-[0_20px_80px_rgba(0,0,0,0.05)]
               lg:block
             "
           >
@@ -215,11 +123,9 @@ const OrderHistory = () => {
                 bg-zinc-50
                 px-6
                 py-4
-                text-[10px]
+                text-xs
                 font-medium
-                uppercase
-                tracking-[0.16em]
-                text-zinc-400
+                text-zinc-500
               "
             >
               <span>Order</span>
@@ -281,32 +187,18 @@ const LoadingOrders = () => {
         items-center
         justify-center
         overflow-hidden
-        rounded-[28px]
+        rounded-xl
         border border-zinc-200
         bg-white
-        shadow-[0_20px_80px_rgba(0,0,0,0.05)]
       "
     >
-      <div
-        className="
-          pointer-events-none
-          absolute
-          -right-20
-          -top-20
-          h-56
-          w-56
-          rounded-full
-          bg-cyan-300/[0.025]
-          blur-3xl
-        "
-      />
 
       <div className="relative flex flex-col items-center gap-4 text-center">
         <div
           className="
             flex h-12 w-12
             items-center justify-center
-            rounded-2xl
+            rounded-xl
             border border-zinc-200
             bg-zinc-50
           "
@@ -398,7 +290,7 @@ const OrderTableRow = ({ order, onEnterPin }) => {
         )}
         <EnterPaymentPinAction order={order} onEnterPin={onEnterPin} />
 
-        <p className="mt-1 text-[11px] text-zinc-400">
+        <p className="mt-1 text-xs text-zinc-500">
           {order.paymentMethod === "month_end"
             ? "Pay on Month-End"
             : order.paymentMethod === "online"
@@ -408,12 +300,12 @@ const OrderTableRow = ({ order, onEnterPin }) => {
                 : "Cash Payment"}
         </p>
         {order.paymentMethod === "cheque" && (
-          <p className="mt-1 text-[11px] text-zinc-500">
+          <p className="mt-1 text-xs text-zinc-500">
             {order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}
           </p>
         )}
         {order.paymentMethod === "cheque" && (
-          <p className="mt-1 text-[10px] leading-4 text-zinc-400">
+          <p className="mt-1 text-xs leading-4 text-zinc-500">
             Subtotal {formatCurrency(order.subtotal)} · GST{" "}
             {formatCurrency(order.gstAmount)}
           </p>
@@ -462,32 +354,15 @@ const OrderMobileCard = ({ order, onEnterPin }) => {
         group
         relative
         overflow-hidden
-        rounded-[24px]
+        rounded-xl
         border border-zinc-200
         bg-white
         p-5
-        shadow-[0_10px_35px_rgba(0,0,0,0.04)]
         transition
         duration-200
         hover:border-zinc-300
-        hover:shadow-[0_15px_45px_rgba(0,0,0,0.06)]
       "
     >
-      {/* Background decoration */}
-
-      <div
-        className="
-          pointer-events-none
-          absolute
-          -right-20
-          -top-20
-          h-40
-          w-40
-          rounded-full
-          bg-cyan-300/[0.025]
-          blur-3xl
-        "
-      />
 
       <div className="relative">
         {/* Top */}
@@ -511,7 +386,7 @@ const OrderMobileCard = ({ order, onEnterPin }) => {
         <div
           className="
             mt-5
-            rounded-2xl
+            rounded-xl
             border
             border-zinc-100
             bg-zinc-50/70
@@ -520,11 +395,9 @@ const OrderMobileCard = ({ order, onEnterPin }) => {
         >
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Service
@@ -629,11 +502,9 @@ const MobileDetail = ({ label, value, paymentDone = false }) => {
     <div className="min-w-0">
       <p
         className="
-          text-[10px]
+          text-xs
           font-medium
-          uppercase
-          tracking-[0.15em]
-          text-zinc-400
+          text-zinc-500
         "
       >
         {label}
@@ -695,7 +566,7 @@ const OrderArtifactIndicator = ({ order }) => {
   }
 
   return (
-    <p className="mt-1 truncate text-[10px] font-medium text-emerald-700">
+    <p className="mt-1 truncate text-xs font-medium text-emerald-700">
       {available.join(" · ")} available
     </p>
   );
@@ -716,29 +587,14 @@ const EmptyOrders = () => {
         items-center
         justify-center
         overflow-hidden
-        rounded-[28px]
+        rounded-xl
         border
         border-zinc-200
         bg-white
         px-6
         text-center
-        shadow-[0_20px_80px_rgba(0,0,0,0.05)]
       "
     >
-      <div
-        aria-hidden="true"
-        className="
-          pointer-events-none
-          absolute
-          -right-24
-          -top-24
-          h-64
-          w-64
-          rounded-full
-          bg-cyan-300/[0.025]
-          blur-3xl
-        "
-      />
 
       <div className="relative">
         <div
@@ -749,7 +605,7 @@ const EmptyOrders = () => {
             w-14
             items-center
             justify-center
-            rounded-2xl
+            rounded-xl
             border
             border-zinc-200
             bg-zinc-50
@@ -767,8 +623,6 @@ const EmptyOrders = () => {
             mt-6
             text-xs
             font-medium
-            uppercase
-            tracking-[0.2em]
             text-zinc-400
           "
         >
@@ -807,12 +661,10 @@ const EmptyOrders = () => {
             text-sm
             font-medium
             !text-white
-            shadow-sm
             transition-all
             duration-200
             hover:bg-zinc-800
             hover:!text-white
-            hover:shadow-md
           "
         >
           <span className="!text-white">Create New Order</span>

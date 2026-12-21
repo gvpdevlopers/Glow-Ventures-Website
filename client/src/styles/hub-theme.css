@@ -1,0 +1,104 @@
+/* Glow Hub theme: shared light and dark tokens for every dashboard screen.
+   Light values live in index.css (:root). Dark mode remaps Tailwind's colour variables in
+   hub-palette.css (generated) and the hub's own tokens below. Applied only while a dashboard
+   layout is mounted (see src/theme/hubTheme.js). */
+@import "./hub-palette.css";
+
+:root {
+  --hub-page: #f7f7f8;
+  --hub-ease: cubic-bezier(0.2, 0, 0, 1);
+  --hub-fast: 140ms;
+  --hub-base: 200ms;
+}
+
+:root[data-theme="dark"] {
+  --hub-page: oklch(16.5% 0.003 286);
+
+  --color-page: var(--hub-page);
+  --color-surface: oklch(20.5% 0.004 286);
+  --color-surface-soft: oklch(22.5% 0.004 286);
+  --color-surface-muted: oklch(25% 0.005 286);
+  --color-surface-hover: oklch(24% 0.005 286);
+  --color-border: oklch(30% 0.006 286);
+  --color-border-soft: oklch(27% 0.005 286);
+  --color-border-strong: oklch(38% 0.007 286);
+  --color-text-primary: oklch(96.5% 0.003 286);
+  --color-text-secondary: oklch(86.5% 0.008 286);
+  --color-text-body: oklch(79% 0.01 286);
+  --color-text-muted: oklch(71% 0.012 286);
+  --color-text-subtle: oklch(65% 0.012 286);
+  --color-success: oklch(76.5% 0.177 163.223);
+  --color-success-bg: color-mix(in oklab, oklch(69.6% 0.17 162.48) 12%, var(--color-surface));
+  --color-success-border: color-mix(in oklab, oklch(69.6% 0.17 162.48) 30%, var(--color-surface));
+  --color-warning: oklch(82.8% 0.189 84.429);
+  --color-warning-bg: color-mix(in oklab, oklch(76.9% 0.188 70.08) 12%, var(--color-surface));
+  --color-warning-border: color-mix(in oklab, oklch(76.9% 0.188 70.08) 30%, var(--color-surface));
+  --color-danger: oklch(70.4% 0.191 22.216);
+  --color-danger-bg: color-mix(in oklab, oklch(63.7% 0.237 25.331) 12%, var(--color-surface));
+  --color-danger-border: color-mix(in oklab, oklch(63.7% 0.237 25.331) 30%, var(--color-surface));
+  --color-info: oklch(70.7% 0.165 254.624);
+  --color-info-bg: color-mix(in oklab, oklch(62.3% 0.214 259.815) 12%, var(--color-surface));
+  --color-info-border: color-mix(in oklab, oklch(62.3% 0.214 259.815) 30%, var(--color-surface));
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card-hover: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-dropdown: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px oklch(30% 0.006 286);
+
+  /* Form fields (index.css): quiet borders that brighten on hover and focus. */
+  --control-border: oklch(33% 0.006 286);
+  --control-hover-border: oklch(42% 0.008 286);
+  --control-focus-border: oklch(56% 0.012 286);
+  --control-focus-shadow: 0 0 0 4px rgb(255 255 255 / 0.06);
+}
+
+/* The page behind every dashboard screen. */
+:root[data-theme] body { background: var(--hub-page); color: var(--color-text-primary); }
+.hub-shell { background: var(--hub-page); }
+
+/* Theme switch: the browser cross-fades the old and new page (View Transitions). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; animation-timing-function: var(--hub-ease); }
+
+/* ---------- Microinteractions shared by every dashboard screen ---------- */
+.dashboard-ui :is(button, a, [role="button"]) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--hub-fast);
+  transition-timing-function: var(--hub-ease);
+}
+/* Buttons give a little under the finger, then settle back. */
+.dashboard-ui :is(button, [role="button"], .dashboard-action):not(:disabled):active { transform: scale(0.97); }
+.dashboard-ui :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+/* Table rows answer the pointer. */
+.dashboard-ui tbody tr { transition: background-color var(--hub-fast) var(--hub-ease); }
+@media (hover: hover) { .dashboard-ui tbody tr:hover { background-color: var(--color-surface-hover); } }
+
+/* Content arrives with a short fade, not a slide. */
+@keyframes hub-enter { from { opacity: 0; } }
+.hub-enter { animation: hub-enter var(--hub-base) var(--hub-ease) both; }
+
+/* Loading placeholders that shimmer instead of spinners. */
+@keyframes hub-shimmer { to { background-position: -200% 0; } }
+.hub-skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--color-surface-muted) 25%, var(--color-border-soft) 37%, var(--color-surface-muted) 63%) 0 0 / 200% 100%;
+  animation: hub-shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-ui :is(button, [role="button"], .dashboard-action):active { transform: none; }
+  .hub-enter, .hub-skeleton { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
+/*
+ * Readable small text. The 400 greys measure about 2.6:1 on white (3.9:1 in dark), below the
+ * 4.5:1 that small text needs, so in the dashboard they render one step darker when used for
+ * text or placeholders. Icons and borders keep the lighter shade.
+ */
+.hub-shell { --color-text-subtle: #71717a; }
+:root[data-theme="dark"] .hub-shell { --color-text-subtle: oklch(65% 0.012 286); }
+.hub-shell :is(.text-zinc-400, .text-slate-400, .text-gray-400, .text-neutral-400):not(svg),
+.hub-shell :is(.placeholder\:text-zinc-400, .placeholder\:text-slate-400)::placeholder,
+.hub-shell input::placeholder, .hub-shell textarea::placeholder { color: var(--color-zinc-500); }
+.hub-shell .dash-segmented button { color: var(--color-text-secondary); }

@@ -296,7 +296,7 @@ export function RequestDetail({
               <p className="text-xs text-muted">Created by {request.createdBy?.name || "Unknown"}</p>
             </section>
             <section>
-              <h3 className="text-xs font-medium uppercase tracking-wider text-subtle">
+              <h3 className="text-xs font-medium text-muted">
                 Order
               </h3>
 
@@ -455,7 +455,7 @@ export function RequestDetail({
             </section>
 
             <section>
-              <h3 className="text-xs font-medium uppercase tracking-wider text-subtle">
+              <h3 className="text-xs font-medium text-muted">
                 Notes
               </h3>
 
@@ -471,7 +471,7 @@ export function RequestDetail({
             </section>
 
             <section>
-              <h3 className="text-xs font-medium uppercase tracking-wider text-subtle">
+              <h3 className="text-xs font-medium text-muted">
                 Due
               </h3>
 
@@ -576,7 +576,7 @@ export function RequestDetail({
 
             <section aria-labelledby="request-history">
               <div className="flex items-center justify-between gap-3">
-                <h3 id="request-history" className="text-xs font-medium uppercase tracking-wider text-subtle">Request timeline</h3>
+                <h3 id="request-history" className="text-xs font-medium text-muted">Request timeline</h3>
                 <span className="text-xs text-muted">{request.history.length} events</span>
               </div>
               {request.history.length ? <ol className="mt-4 border-l border-border pl-5">

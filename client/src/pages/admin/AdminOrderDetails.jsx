@@ -8,22 +8,18 @@ import StatusBadge from "../../components/OrderStatusBadge";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
-  ArrowLeft,
-  CalendarDays,
   Check,
   Clipboard,
-  CreditCard,
   FileText,
   KeyRound,
   Loader2,
   Package,
-  RefreshCw,
   Save,
   User,
   XCircle,
 } from "lucide-react";
 
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import adminOrderService from "../../services/adminOrderService";
 import codService from "../../services/codService";
@@ -36,6 +32,7 @@ import { useAuth } from "../../context/authSessionContext";
 import OrderItemsOverview from "../../components/OrderItemsOverview";
 import OrderAdCredit from "../../components/OrderAdCredit";
 import { toast } from "sonner";
+import { BackLink, PageHeader, RefreshButton, Stats } from "../../components/dash";
 
 const AdminOrderDetails = () => {
   const { id } = useParams();
@@ -463,10 +460,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
             className="
               flex h-12 w-12
               items-center justify-center
-              rounded-2xl
+              rounded-xl
               border border-zinc-200
               bg-white
-              shadow-sm
             "
           >
             <Loader2 size={20} className="animate-spin text-zinc-400" />
@@ -491,362 +487,47 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
   */
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1500px] overflow-x-clip animate-fade-up">
+    <div className="mx-auto w-full min-w-0 max-w-[1500px] overflow-x-clip">
       <ConfirmDialog open={Boolean(proposedStatus)} title="Change completed order status?"
         description={`Order ${order.orderNumber || order._id}: Completed to ${proposedStatus.replace(/_/g, " ")}. Payment status, existing deliveries and order information will be retained.`}
-        confirmLabel="Change Status" loading={statusLoading} error={statusError}
+        confirmLabel="Change status" loading={statusLoading} error={statusError}
         onCancel={() => { setProposedStatus(""); setStatusError(""); }}
         onConfirm={() => handleStatusChange(proposedStatus, true)} />
-      {user?.role === "admin" && <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-zinc-600">{order.archivedAt ? "Archived from the active admin list. Client history and payment records are retained." : "Order management"}</p>
-        <OrderArchiveAction order={order} user={user} onUpdated={() => loadOrder()} />
+      <BackLink to={orderBasePath}>Orders</BackLink>
+      <PageHeader
+        title={order?.orderNumber || "Order"}
+        actions={<>
+          {user?.role === "admin" && <OrderArchiveAction order={order} user={user} onUpdated={() => loadOrder()} />}
+          <RefreshButton onClick={() => loadOrder(true)} busy={refreshing || statusLoading || paymentLoading || notesLoading || codLoading} />
+        </>}
+      >
+        <div className="dash-badges">
+          <StatusBadge status={order?.orderStatus} />
+          <PaymentStatusBadge labelled status={order?.paymentStatus} />
+          <span className="dash-chip">{formatPaymentMethod(order?.paymentMethod)}</span>
+          {order?.archivedAt && <span className="dash-chip">Archived</span>}
+        </div>
+      </PageHeader>
+
+      {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <span className="flex min-w-0 items-center gap-2"><XCircle size={16} className="shrink-0" aria-hidden="true" />{error}</span>
+        <button type="button" onClick={() => loadOrder()} className="font-medium underline underline-offset-4">Try again</button>
       </div>}
 
-      {/* =====================================================
-          BACK
-      ====================================================== */}
-
-      <Link
-        to={orderBasePath}
-        className="
-          group
-          mb-5
-          inline-flex
-          max-w-full
-          items-center
-          gap-2
-          text-sm
-          text-zinc-500
-          transition
-          duration-200
-          hover:text-zinc-900
-        "
-      >
-        <ArrowLeft
-          size={16}
-          className="
-            shrink-0
-            transition-transform
-            duration-200
-            group-hover:-translate-x-1
-          "
-        />
-        <span className="truncate">Back to Orders</span>
-      </Link>
-
-
-      {/* =====================================================
-          ERROR
-      ====================================================== */}
-
-      {error && (
-        <div
-          className="
-            mb-5
-            flex
-            min-w-0
-            flex-col
-            gap-3
-            rounded-2xl
-            border
-            border-red-200
-            bg-red-50
-            px-5
-            py-4
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-          "
-        >
-          <div className="flex min-w-0 items-start gap-3">
-            <XCircle size={18} className="mt-0.5 shrink-0 text-red-500" />
-
-            <p className="min-w-0 break-words text-sm text-red-600">{error}</p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => loadOrder()}
-            className="
-              self-start
-              shrink-0
-              text-sm
-              font-medium
-              text-red-600
-              underline
-              underline-offset-4
-              hover:text-red-800
-              sm:self-auto
-            "
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {/* =====================================================
-          PAGE HEADER
-      ====================================================== */}
-
-      <section
-        className="
-          group
-          relative
-          mb-6
-          min-w-0
-          overflow-hidden
-          rounded-[28px]
-          border
-          border-zinc-200
-          bg-white
-          p-6
-          shadow-[0_20px_80px_rgba(0,0,0,0.06)]
-          sm:p-8
-        "
-      >
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -right-24
-            -top-24
-            h-64
-            w-64
-            rounded-full
-            bg-cyan-300/[0.035]
-            blur-3xl
-            transition
-            duration-700
-            group-hover:bg-cyan-300/[0.06]
-          "
-        />
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -bottom-32
-            -left-20
-            h-56
-            w-56
-            rounded-full
-            bg-blue-400/[0.025]
-            blur-3xl
-          "
-        />
-
-        <div className="relative min-w-0">
-          <div
-            className="
-              flex
-              min-w-0
-              flex-col
-              gap-6
-              lg:flex-row
-              lg:items-start
-              lg:justify-between
-            "
-          >
-            <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-3">
-                <div
-                  className="
-                    flex
-                    h-10
-                    w-10
-                    shrink-0
-                    items-center
-                    justify-center
-                    rounded-xl
-                    border
-                    border-zinc-200
-                    bg-zinc-50
-                    text-zinc-500
-                  "
-                >
-                  <Package className="icon-accent-blue" size={18} strokeWidth={1.6} />
-                </div>
-
-                <div className="min-w-0">
-                  <p
-                    className="
-                      text-[10px]
-                      font-medium
-                      uppercase
-                      tracking-[0.2em]
-                      text-zinc-400
-                    "
-                  >
-                    Order Details
-                  </p>
-
-                  <h1
-                    className="
-                      mt-1
-                      break-all
-                      text-2xl
-                      font-medium
-                      tracking-tight
-                      text-zinc-900
-                      sm:text-3xl
-                    "
-                  >
-                    {order?.orderNumber || "Order"}
-                  </h1>
-                </div>
-              </div>
-
-              <div
-                className="
-                  mt-5
-                  flex
-                  min-w-0
-                  flex-wrap
-                  items-center
-                  gap-2
-                "
-              >
-                <StatusBadge status={order?.orderStatus} />
-
-                <PaymentStatusBadge status={order?.paymentStatus} />
-
-                <span
-                  className="
-                    inline-flex
-                    max-w-full
-                    items-center
-                    rounded-full
-                    border
-                    border-zinc-200
-                    bg-zinc-50
-                    px-2.5
-                    py-1
-                    text-[10px]
-                    font-medium
-                    text-zinc-500
-                  "
-                >
-                  <span className="truncate">
-                    {formatPaymentMethod(order?.paymentMethod)}
-                  </span>
-                </span>
-              </div>
-
-              <p
-                className="
-                  mt-4
-                  max-w-2xl
-                  text-sm
-                  leading-6
-                  text-zinc-500
-                "
-              >
-                Review the client's submitted information, payment details and
-                order status.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => loadOrder(true)}
-              disabled={
-                refreshing ||
-                statusLoading ||
-                paymentLoading ||
-                notesLoading ||
-                codLoading
-              }
-              className="dashboard-action dashboard-action--secondary
-                group/refresh
-                inline-flex
-                shrink-0
-                items-center
-                justify-center
-                gap-2
-                self-start
-                rounded-xl
-                border
-                border-zinc-200
-                bg-white
-                px-4
-                py-3
-                text-sm
-                text-zinc-500
-                shadow-sm
-                transition-all
-                duration-200
-                hover:border-zinc-300
-                hover:bg-zinc-50
-                hover:text-zinc-900
-                hover:shadow-md
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-                lg:self-auto
-              "
-            >
-              <RefreshCw
-                size={16}
-                className={`
-                  transition-transform
-                  duration-500
-                  ${
-                    refreshing
-                      ? "animate-spin"
-                      : ""
-                  }
-                `}
-              />
-
-              {refreshing ? "Refreshing..." : "Refresh"}
-            </button>
-          </div>
-
-          {/* Summary */}
-
-          <div
-            className="
-              mt-7
-              grid
-              min-w-0
-              gap-3
-              sm:grid-cols-2
-              xl:grid-cols-4
-            "
-          >
-            <SummaryCard icon={User} label="Client" value={clientName} />
-
-            <SummaryCard
-              icon={Package}
-              label="Service"
-              value={serviceSnapshot.name || order?.service?.name || "Service"}
-            />
-
-            <SummaryCard
-              icon={CreditCard}
-              label="Order Amount"
-              value={formatCurrency(order?.amount)}
-            />
-
-            <SummaryCard
-              icon={CalendarDays}
-              label="Placed"
-              value={formatDateTime(order?.createdAt)}
-            />
-          </div>
-        </div>
-      </section>
+      <Stats facts items={[
+        { label: "Client", value: clientName },
+        { label: "Service", value: serviceSnapshot.name || order?.service?.name || "Service" },
+        { label: "Amount", value: formatCurrency(order?.amount) },
+        { label: "Placed", value: formatDateTime(order?.createdAt) },
+      ]} />
 
       {/* =====================================================
           TOP INFORMATION — 3 CARDS
       ====================================================== */}
 
-      <div className="grid min-w-0 gap-6 xl:grid-cols-3">
-        {/* =================================================
-            CLIENT INFORMATION
-        ================================================== */}
-
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <div className="min-w-0">
-          <InfoCard icon={User} eyebrow="Client" title="Client Information">
+          <InfoCard icon={User} eyebrow="Client" title="Client">
             <div className="grid min-w-0 gap-5 sm:grid-cols-2 xl:grid-cols-1">
               <DetailItem label="Name" value={clientName} />
 
@@ -859,28 +540,12 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
           </InfoCard>
         </div>
 
-        {/* =================================================
-            ORDER STATUS
-        ================================================== */}
-
+        {/* Order and payment status share one card: the two choices an admin makes most. */}
         <div className="min-w-0">
-          <InfoCard
-            icon={Package}
-            eyebrow="Order operations"
-            title="Order Status"
-            allowOverflow
-          >
-            <div className="min-w-0">
-              <h3 className="mb-2 text-sm font-medium text-zinc-800">
-                Change Status
-              </h3>
-
-              <p className="mb-4 text-xs leading-5 text-zinc-600">
-                Update the current processing status of this order.
-              </p>
-
+          <InfoCard title="Status" allowOverflow>
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div className="min-w-0">
-                <CustomSelect aria-label="Order status" disabled={statusLoading}
+                <CustomSelect label="Order status" disabled={statusLoading}
                   value={order?.orderStatus || "pending"}
                   onChange={handleStatusChange}
                   options={[
@@ -910,45 +575,10 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     },
                   ]}
                 />
+                {statusLoading && <LoadingMessage text="Updating order status..." />}
               </div>
-
-              {statusLoading && (
-                <LoadingMessage text="Updating order status..." />
-              )}
-            </div>
-          </InfoCard>
-        </div>
-
-        {/* =================================================
-            PAYMENT STATUS
-        ================================================== */}
-
-        <div className="min-w-0">
-          <InfoCard
-            icon={CreditCard}
-            eyebrow="Order operations"
-            title="Payment Status"
-            allowOverflow
-          >
-            <div className="min-w-0">
-              <div className="mb-4">
-                <SummaryCard
-                  icon={CreditCard}
-                  label="Payment Method"
-                  value={formatPaymentMethod(order?.paymentMethod)}
-                />
-              </div>
-
-              <OrderPaymentBreakdown order={order} formatCurrency={formatCurrency} />
-
-              <p className="mb-4 text-xs leading-5 text-zinc-600">
-                {order?.paymentMethod === "month_end"
-                  ? "Payment is due at the end of the month. Select Paid only after payment has been received and verified. Status changes record your account and the time."
-                  : ["cod", "cheque"].includes(order?.paymentMethod) ? "Only the owning client can verify the PIN. Successful verification marks the payment as Paid." : "Update the saved payment status here."}
-              </p>
-
               <div className="min-w-0">
-                <CustomSelect aria-label="Payment status" disabled={paymentLoading || (["cod", "cheque"].includes(order?.paymentMethod) && ["paid", "collected"].includes(order.paymentStatus))}
+                <CustomSelect label="Payment status" disabled={paymentLoading || (["cod", "cheque"].includes(order?.paymentMethod) && ["paid", "collected"].includes(order.paymentStatus))}
                   value={order?.paymentStatus || "pending"}
                   onChange={handlePaymentStatusChange}
                   options={[
@@ -976,11 +606,16 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     disabled: ["cod", "cheque"].includes(order?.paymentMethod) && ["paid", "collected"].includes(option.value),
                   }))}
                 />
+                {paymentLoading && <LoadingMessage text="Updating payment status..." />}
               </div>
-
-              {paymentLoading && (
-                <LoadingMessage text="Updating payment status..." />
-              )}
+            </div>
+            {(order?.paymentMethod === "month_end" || ["cod", "cheque"].includes(order?.paymentMethod)) && <p className="mt-2 text-xs leading-5 text-zinc-600">
+              {order?.paymentMethod === "month_end"
+                ? "Due at month end. Mark Paid only after the money arrives."
+                : "Only the client can verify the PIN; that marks the payment Paid."}
+            </p>}
+            <div className="mt-5 border-t border-zinc-100 pt-5">
+              <OrderPaymentBreakdown order={order} formatCurrency={formatCurrency} />
             </div>
           </InfoCard>
         </div>
@@ -1015,7 +650,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
           <InfoCard
             icon={Package}
             eyebrow="Client handoff"
-            title="Delivery & Invoice"
+            title="Delivery and invoice"
           >
             <div className="grid min-w-0 gap-6 2xl:grid-cols-2">
               {/* Delivery */}
@@ -1280,14 +915,12 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   <div className="min-w-0">
                     <p
                       className="
-                        text-[10px]
+                        text-xs
                         font-medium
-                        uppercase
-                        tracking-[0.15em]
-                        text-zinc-400
+                        text-zinc-500
                       "
                     >
-                      PIN Status
+                      PIN status
                     </p>
 
                     <p className="mt-1 break-words text-sm text-zinc-700">
@@ -1311,11 +944,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   <p
                     className="
                       mb-2
-                      text-[10px]
+                      text-xs
                       font-medium
-                      uppercase
-                      tracking-[0.15em]
-                      text-zinc-400
+                      text-zinc-500
                     "
                   >
                     {order?.paymentMethod === "cheque" ? "Cheque PIN" : "COD PIN"}
@@ -1366,13 +997,11 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                         border-zinc-200
                         bg-white
                         text-zinc-400
-                        shadow-sm
                         transition-all
                         duration-200
                         hover:border-zinc-300
                         hover:bg-zinc-50
                         hover:text-zinc-900
-                        hover:shadow-md
                       "
                       title="Copy PIN"
                     >
@@ -1424,11 +1053,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                       text-sm
                       font-medium
                       text-white
-                      shadow-sm
                       transition-all
                       duration-200
                       hover:bg-zinc-800
-                      hover:shadow-md
                       disabled:cursor-not-allowed
                       disabled:opacity-50
                     "
@@ -1505,7 +1132,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
           <InfoCard
             icon={Package}
             eyebrow="Service"
-            title="Order Configuration"
+            title="Order configuration"
           >
             <div
               className="
@@ -1528,7 +1155,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
               />
 
               <DetailItem
-                label="Pricing Type"
+                label="Pricing type"
                 value={formatStatus(serviceSnapshot.pricingType)}
               />
 
@@ -1537,7 +1164,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
               <DetailItem label="Unit" value={serviceSnapshot.unit} />
 
               <DetailItem
-                label="Base Price"
+                label="Base price"
                 value={
                   serviceSnapshot.basePrice !== undefined
                     ? formatCurrency(serviceSnapshot.basePrice)
@@ -1552,7 +1179,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 className="
                   mt-6
                   min-w-0
-                  rounded-2xl
+                  rounded-xl
                   border
                   border-zinc-200
                   bg-zinc-50
@@ -1573,11 +1200,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   <div className="min-w-0">
                     <p
                       className="
-                        text-[10px]
+                        text-xs
                         font-medium
-                        uppercase
-                        tracking-[0.15em]
-                        text-zinc-400
+                        text-zinc-500
                       "
                     >
                       Selected Service Option
@@ -1650,21 +1275,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
         {!order?.items?.length && (
           <InfoCard
             icon={Clipboard}
-            eyebrow="Client Submission"
-            title="Submitted Information"
+            eyebrow="Client submission"
+            title="Submitted information"
           >
-            <p
-              className="
-                mb-6
-                text-xs
-                leading-5
-                text-zinc-400
-              "
-            >
-              This is the information submitted by the client when placing the
-              order.
-            </p>
-
             {formDataEntries.length > 0 ? (
               <div
                 className="
@@ -1672,7 +1285,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   divide-y
                   divide-zinc-100
                   overflow-hidden
-                  rounded-2xl
+                  rounded-xl
                   border
                   border-zinc-200
                   bg-zinc-50
@@ -1695,13 +1308,13 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
         {hasAdditionalRequirements && (
           <InfoCard
             icon={FileText}
-            eyebrow="Client Submission"
-            title="Additional Requirements"
+            eyebrow="Client submission"
+            title="Additional requirements"
           >
             <div
               className="
                 min-w-0
-                rounded-2xl
+                rounded-xl
                 border
                 border-zinc-200
                 bg-zinc-50
@@ -1728,7 +1341,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
         ================================================== */}
 
         {!staffMode && (
-          <InfoCard icon={FileText} eyebrow="Internal" title="Admin Notes">
+          <InfoCard icon={FileText} eyebrow="Internal" title="Admin notes">
             <p
               className="
                 mb-4
@@ -1737,8 +1350,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 text-zinc-400
               "
             >
-              These notes are for internal admin use and are not visible to the
-              client.
+              Not visible to the client.
             </p>
 
             <textarea
@@ -1805,11 +1417,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   text-sm
                   font-medium
                   text-white
-                  shadow-sm
                   transition-all
                   duration-200
                   hover:bg-zinc-800
-                  hover:shadow-md
                   disabled:cursor-not-allowed
                   disabled:opacity-50
                 "
@@ -1822,7 +1432,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 ) : (
                   <>
                     <Save size={16} />
-                    Save Notes
+                    Save notes
                   </>
                 )}
               </button>
@@ -1838,189 +1448,27 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
    SUMMARY CARD
 ========================================================= */
 
-const SummaryCard = ({ icon: Icon, label, value }) => {
-  return (
-    <div
-      className="
-        group/card
-        rounded-2xl
-        border
-        border-zinc-200
-        bg-zinc-50
-        p-4
-        transition-all
-        duration-300
-        hover:-translate-y-0.5
-        hover:border-zinc-300
-        hover:bg-white
-        hover:shadow-sm
-      "
-    >
-      <div className="flex items-center gap-3">
-        <div
-          className="
-            flex h-9 w-9
-            shrink-0
-            items-center justify-center
-            rounded-xl
-            border
-            border-zinc-200
-            bg-white
-            text-zinc-400
-            shadow-sm
-            transition
-            duration-200
-            group-hover/card:border-zinc-300
-            group-hover/card:text-zinc-700
-          "
-        >
-          <Icon size={17} strokeWidth={1.6} />
-        </div>
-
-        <div className="min-w-0">
-          <p
-            className="
-              text-[10px]
-              font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
-            "
-          >
-            {label}
-          </p>
-
-          <p
-            className="
-              mt-1
-              truncate
-              text-sm
-              font-medium
-              text-zinc-800
-            "
-          >
-            {value || "—"}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-};
+// eslint-disable-next-line no-unused-vars
+const SummaryCard = ({ icon, label, value }) => (
+  <div className="min-w-0 rounded-lg border border-zinc-200 px-3.5 py-2.5">
+    <p className="text-xs text-zinc-500">{label}</p>
+    <p className="mt-0.5 truncate text-sm font-medium text-zinc-900" title={typeof value === "string" ? value : undefined}>{value || "—"}</p>
+  </div>
+);
 
 /* =========================================================
    INFO CARD
 ========================================================= */
 
-const InfoCard = ({
-  icon: Icon,
-  eyebrow,
-  title,
-  children,
-  allowOverflow = false,
-}) => {
-  return (
-    <section
-      className={`
-    group
-    relative
-    h-full
-    min-w-0
-    max-w-full
-    ${allowOverflow ? "overflow-visible" : "overflow-hidden"}
-    rounded-[24px]
-    min-w-0
-    max-w-full
-    border
-    border-zinc-200
-    bg-white
-    p-6
-    shadow-[0_12px_45px_rgba(0,0,0,0.04)]
-    transition
-    duration-300
-    hover:border-zinc-300
-    hover:shadow-[0_18px_60px_rgba(0,0,0,0.06)]
-    sm:p-7
-  `}
-    >
-      <div
-        className="
-          pointer-events-none
-          absolute
-          -right-16
-          -top-16
-          h-40
-          w-40
-          rounded-full
-          bg-cyan-300/[0.025]
-          blur-3xl
-          opacity-0
-          transition
-          duration-500
-          group-hover:opacity-100
-        "
-      />
-
-      <div className="relative">
-        <div className="flex items-center gap-3">
-          <div
-            className="
-              flex h-10 w-10
-              shrink-0
-              items-center justify-center
-              rounded-xl
-              border
-              border-zinc-200
-              bg-zinc-50
-              transition
-              duration-300
-              group-hover:border-zinc-300
-              group-hover:bg-white
-              group-hover:shadow-sm
-            "
-          >
-            <Icon
-              size={18}
-              strokeWidth={1.6}
-              className="
-                text-zinc-400
-                transition
-                duration-300
-                group-hover:text-zinc-700
-              "
-            />
-          </div>
-
-          <div>
-            <p
-              className="
-                text-[10px]
-                font-medium
-                uppercase
-                tracking-[0.2em]
-                text-zinc-400
-              "
-            >
-              {eyebrow}
-            </p>
-
-            <h2
-              className="
-                mt-1
-                text-lg
-                font-medium
-                text-zinc-900
-              "
-            >
-              {title}
-            </h2>
-          </div>
-        </div>
-
-        <div className="relative mt-6">{children}</div>
-      </div>
-    </section>
-  );
-};
+// A titled block. Icon and eyebrow props are accepted for older call sites but not shown:
+// the heading alone names the block.
+// eslint-disable-next-line no-unused-vars
+const InfoCard = ({ icon, eyebrow, title, children, allowOverflow = false }) => (
+  <section className={`dash-section h-full max-w-full ${allowOverflow ? "overflow-visible" : "overflow-hidden"}`}>
+    {title && <h2 className="mb-4 text-base font-semibold text-zinc-900">{title}</h2>}
+    <div className="relative min-w-0">{children}</div>
+  </section>
+);
 
 /* =========================================================
    DETAIL ITEM
@@ -2031,11 +1479,9 @@ const DetailItem = ({ label, value, mono = false }) => {
     <div className="min-w-0">
       <p
         className="
-          text-[10px]
+          text-xs
           font-medium
-          uppercase
-          tracking-[0.15em]
-          text-zinc-400
+          text-zinc-500
         "
       >
         {label}
@@ -2065,11 +1511,9 @@ const SubmittedField = ({ name, value }) => {
     <div className="p-5 first:pt-5 last:pb-5">
       <p
         className="
-          text-[10px]
+          text-xs
           font-medium
-          uppercase
-          tracking-[0.15em]
-          text-zinc-400
+          text-zinc-500
         "
       >
         {formatLabel(name)}
@@ -2185,7 +1629,7 @@ const EmptySubmittedData = () => {
   return (
     <div
       className="
-        rounded-2xl
+        rounded-xl
         border
         border-dashed
         border-zinc-200
@@ -2201,7 +1645,7 @@ const EmptySubmittedData = () => {
           flex h-12 w-12
           items-center
           justify-center
-          rounded-2xl
+          rounded-xl
           border
           border-zinc-200
           bg-white
@@ -2229,7 +1673,7 @@ const EmptySubmittedData = () => {
           text-zinc-400
         "
       >
-        This service did not require any additional client-submitted fields.
+        This service has no extra fields.
       </p>
     </div>
   );
@@ -2242,7 +1686,7 @@ const EmptySubmittedData = () => {
 const CodPinStatusBadge = ({ status }) => {
   const config = {
     not_generated: {
-      label: "Not Generated",
+      label: "Not generated",
       className: "border-zinc-200 bg-zinc-50 text-zinc-500",
     },
 
@@ -2283,7 +1727,7 @@ const CodPinStatusBadge = ({ status }) => {
         border
         px-2.5
         py-1
-        text-[10px]
+        text-xs
         font-medium
         ${current.className}
       `}
@@ -2373,11 +1817,11 @@ const formatPaymentMethod = (method) => {
 
 const formatCodPinStatus = (status) => {
   if (!status) {
-    return "Not Generated";
+    return "Not generated";
   }
 
   const labels = {
-    not_generated: "Not Generated",
+    not_generated: "Not generated",
 
     active: "Active",
 

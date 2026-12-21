@@ -27,6 +27,7 @@ import OrderItemsOverview from "../components/OrderItemsOverview";
 import RetryOnlinePayment from "../components/RetryOnlinePayment";
 import AdCreditBreakdown from "../components/AdCreditBreakdown";
 import { toast } from "sonner";
+import { BackLink, PageHeader, Section } from "../components/dash";
 
 const OrderDetails = () => {
   const { id } = useParams();
@@ -55,10 +56,9 @@ const OrderDetailsContent = ({ id }) => {
             className="
               flex h-12 w-12
               items-center justify-center
-              rounded-2xl
+              rounded-xl
               border border-zinc-200
               bg-white
-              shadow-[0_10px_40px_rgba(0,0,0,0.06)]
             "
           >
             <Loader2 size={19} className="animate-spin text-zinc-500" />
@@ -90,7 +90,7 @@ const OrderDetailsContent = ({ id }) => {
               flex h-14 w-14
               items-center
               justify-center
-              rounded-2xl
+              rounded-xl
               border border-red-200
               bg-red-50
             "
@@ -103,8 +103,6 @@ const OrderDetailsContent = ({ id }) => {
               mt-6
               text-xs
               font-medium
-              uppercase
-              tracking-[0.2em]
               text-red-400
             "
           >
@@ -134,13 +132,11 @@ const OrderDetailsContent = ({ id }) => {
               py-3
               text-sm
               text-zinc-600
-              shadow-sm
               transition-all
               duration-200
               hover:border-zinc-300
               hover:bg-zinc-50
               hover:text-zinc-900
-              hover:shadow-md
             "
           >
             <ArrowLeft
@@ -207,137 +203,18 @@ const OrderDetailsContent = ({ id }) => {
   const hasPinVerification = isCodOrder || isChequeOrder;
 
   return (
-    <div className="mx-auto max-w-[1100px] animate-fade-up">
-      {/* =====================================================
-          BACK NAVIGATION
-      ====================================================== */}
-
-      <Link
-        to="/dashboard/orders"
-        className="
-          group
-          mb-6
-          inline-flex
-          items-center
-          gap-2
-          rounded-lg
-          py-2
-          pr-3
-          text-sm
-          text-zinc-500
-          transition
-          duration-200
-          hover:text-zinc-900
-        "
-      >
-        <ArrowLeft
-          size={16}
-          className="
-            transition-transform
-            duration-200
-            group-hover:-translate-x-1
-          "
-        />
-        Back to Order History
-      </Link>
-
-      {/* =====================================================
-          MAIN ORDER HEADER
-      ====================================================== */}
-
-      <div
-        className="
-          group
-          relative
-          overflow-hidden
-          rounded-[28px]
-          border border-zinc-200
-          bg-white
-          p-6
-          shadow-[0_20px_80px_rgba(0,0,0,0.06)]
-          transition
-          duration-300
-          hover:border-zinc-300
-          hover:shadow-[0_24px_90px_rgba(0,0,0,0.08)]
-          sm:p-8
-        "
-      >
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -right-24
-            -top-24
-            h-72
-            w-72
-            rounded-full
-            bg-cyan-300/[0.025]
-            blur-3xl
-            transition
-            duration-700
-            group-hover:bg-cyan-300/[0.045]
-          "
-        />
-
-        <div className="relative">
-          {/* Header */}
-
-          <div
-            className="
-              flex
-              flex-col
-              gap-6
-              sm:flex-row
-              sm:items-start
-              sm:justify-between
-            "
-          >
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
-
-                <p
-                  className="
-                    text-xs
-                    font-medium
-                    uppercase
-                    tracking-[0.2em]
-                    text-zinc-400
-                  "
-                >
-                  Order Details
-                </p>
-              </div>
-
-              <h1
-                className="
-                  mt-4
-                  break-all
-                  text-2xl
-                  font-medium
-                  tracking-tight
-                  text-zinc-900
-                  sm:text-3xl
-                "
-              >
-                {order.orderNumber}
-              </h1>
-
-              <p className="mt-2 text-sm text-zinc-500">
-                Placed on {formatDateTime(order.createdAt)}
-              </p>
-            </div>
-
-            <StatusBadge status={order.orderStatus} />
-          </div>
+    <div className="mx-auto max-w-[1100px]">
+      <BackLink to="/dashboard/orders">Orders</BackLink>
+      <PageHeader title={order.orderNumber} description={`Placed ${formatDateTime(order.createdAt)}`}>
+        <div className="dash-badges">
+          <StatusBadge status={order.orderStatus} />
+          <PaymentStatusBadge labelled status={order.paymentStatus} />
         </div>
-      </div>
+      </PageHeader>
 
       {order.packageSnapshot && (
-        <section className="mt-6 rounded-[24px] border border-zinc-200 bg-white p-6 shadow-sm sm:p-7">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-zinc-400">Package order</p>
-          <h2 className="mt-1 text-lg font-semibold text-zinc-900">{order.packageSnapshot.name}</h2>
-          <div className="mt-4 divide-y divide-zinc-100">
+        <Section title={order.packageSnapshot.name} note="Package" className="mb-6">
+          <div className="divide-y divide-zinc-100">
             {(order.packageSnapshot.services || []).map((entry) => (
               <div key={String(entry.serviceId)} className="flex items-center justify-between gap-4 py-3 text-sm">
                 <span className="text-zinc-700">{entry.serviceSnapshot?.name || "Included service"}</span>
@@ -345,7 +222,7 @@ const OrderDetailsContent = ({ id }) => {
               </div>
             ))}
           </div>
-        </section>
+        </Section>
       )}
 
       {/* =====================================================
@@ -353,143 +230,9 @@ const OrderDetailsContent = ({ id }) => {
       ====================================================== */}
 
       {!order.items?.length && (
-        <div
-          className="
-          group
-          relative
-          mt-6
-          overflow-hidden
-          rounded-[28px]
-          border border-zinc-200
-          bg-white
-          p-6
-          shadow-[0_20px_80px_rgba(0,0,0,0.05)]
-          transition
-          duration-300
-          hover:border-zinc-300
-          hover:shadow-[0_22px_85px_rgba(0,0,0,0.07)]
-          sm:p-8
-        "
-        >
-          <div
-            className="
-            pointer-events-none
-            absolute
-            -right-24
-            -top-24
-            h-64
-            w-64
-            rounded-full
-            bg-cyan-300/[0.025]
-            blur-3xl
-            transition
-            duration-700
-            group-hover:bg-cyan-300/[0.045]
-          "
-          />
-
-          <div className="relative">
-            <div className="flex items-start gap-3">
-              <div
-                className="
-                flex h-10 w-10
-                shrink-0
-                items-center justify-center
-                rounded-xl
-                border border-zinc-200
-                bg-zinc-50
-              "
-              >
-                <Package
-                  size={18}
-                  strokeWidth={1.6}
-                  className="icon-accent-blue text-zinc-500"
-                />
-              </div>
-
-              <div className="min-w-0">
-                <p
-                  className="
-                  text-[10px]
-                  font-medium
-                  uppercase
-                  tracking-[0.18em]
-                  text-zinc-400
-                "
-                >
-                  Service Information
-                </p>
-
-                <h2 className="mt-1 text-lg font-medium text-zinc-900">
-                  {serviceName}
-                </h2>
-
-                {serviceCategory && (
-                  <p className="mt-1 text-xs text-zinc-400">
-                    {serviceCategory}
-                  </p>
-                )}
-              </div>
-            </div>
-
-
-            {/* Order pricing information */}
-
-            <div
-              className="
-              mt-6
-              grid
-              gap-3
-              sm:grid-cols-2
-              lg:grid-cols-3
-            "
-            >
-              <SummaryCard
-                icon={Package}
-                label="Quantity"
-                value={`${quantity}${quantityUnit ? ` ${quantityUnit}` : ""}`}
-              />
-
-              {selectedOption?.name && (
-                <SummaryCard
-                  icon={FileText}
-                  label="Selected Option"
-                  value={selectedOption.name}
-                />
-              )}
-            </div>
-
-            {/* Pricing option details */}
-
-            {selectedOption?.description && (
-              <div
-                className="
-                mt-4
-                rounded-2xl
-                border border-zinc-200
-                bg-zinc-50
-                p-4
-              "
-              >
-                <p
-                  className="
-                  text-[10px]
-                  font-medium
-                  uppercase
-                  tracking-[0.15em]
-                  text-zinc-400
-                "
-                >
-                  Selected Option
-                </p>
-
-                <p className="mt-1 text-sm text-zinc-600">
-                  {selectedOption.description}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
+        <Section title={serviceName} note={[serviceCategory, `${quantity}${quantityUnit ? ` ${quantityUnit}` : ""}`, selectedOption?.name].filter(Boolean).join(" · ")} className="mb-6">
+          {selectedOption?.description && <p className="text-sm text-zinc-600">{selectedOption.description}</p>}
+        </Section>
       )}
 
       <ClientPaymentPinSection order={order} user={user} onVerified={(update) => { setOrder((current) => ({ ...current, ...update })); toast.success("Payment marked as Paid."); }} />
@@ -506,25 +249,25 @@ const OrderDetailsContent = ({ id }) => {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <InfoCard
           icon={CheckCircle2}
-          title="Order Status"
+          title="Order status"
           description="Current progress of your order."
         >
           <InfoRow
-            label="Current Status"
+            label="Current status"
             value={<StatusBadge status={order.orderStatus} />}
           />
 
           <InfoRow label="Created" value={formatDateTime(order.createdAt)} />
 
           <InfoRow
-            label="Last Updated"
+            label="Last updated"
             value={formatDateTime(order.updatedAt)}
           />
         </InfoCard>
 
         <InfoCard
           icon={CreditCard}
-          title="Payment Information"
+          title="Payment information"
           description="Payment details for this order."
         >
           <RetryOnlinePayment order={order} onPaid={setOrder} />
@@ -547,7 +290,7 @@ const OrderDetailsContent = ({ id }) => {
 
           {isChequeOrder && (
             <InfoRow
-              label="Cheque Type"
+              label="Cheque type"
               value={
                 order.chequeType === "with_gst"
                   ? "With GST"
@@ -581,7 +324,7 @@ const OrderDetailsContent = ({ id }) => {
           />
 
           <InfoRow
-            label="Payment Status"
+            label="Payment status"
             value={
               <PaymentStatus
                 status={order.paymentStatus}
@@ -592,7 +335,7 @@ const OrderDetailsContent = ({ id }) => {
           />
 
           <InfoRow
-            label="Final Total"
+            label="Final total"
             value={
               <span className="font-medium text-zinc-900">
                 ₹{Number(order.amount || 0).toLocaleString("en-IN")}
@@ -609,7 +352,7 @@ const OrderDetailsContent = ({ id }) => {
 
           {hasPinVerification && order.codCollectedAt && (
             <InfoRow
-              label="Collected On"
+              label="Collected on"
               value={formatDateTime(order.codCollectedAt)}
             />
           )}
@@ -617,8 +360,8 @@ const OrderDetailsContent = ({ id }) => {
       </div>
 
       {order.orderStatus === "completed" && (
-        <section className="mt-6 rounded-[24px] border border-zinc-200 bg-white p-6 shadow-sm sm:p-7">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-zinc-400">
+        <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-6 sm:p-7">
+          <p className="text-xs font-medium text-zinc-400">
             Completed order
           </p>
 
@@ -655,34 +398,16 @@ const OrderDetailsContent = ({ id }) => {
           relative
           mt-6
           overflow-hidden
-          rounded-[28px]
+          rounded-xl
           border border-zinc-200
           bg-white
           p-6
-          shadow-[0_20px_80px_rgba(0,0,0,0.05)]
           transition
           duration-300
           hover:border-zinc-300
-          hover:shadow-[0_22px_85px_rgba(0,0,0,0.07)]
           sm:p-8
         "
       >
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -right-24
-            -top-24
-            h-64
-            w-64
-            rounded-full
-            bg-cyan-300/[0.025]
-            blur-3xl
-            transition
-            duration-700
-            group-hover:bg-cyan-300/[0.045]
-          "
-        />
 
         <div className="relative">
           {/* Header */}
@@ -719,8 +444,6 @@ const OrderDetailsContent = ({ id }) => {
                 className="
                   text-xs
                   font-medium
-                  uppercase
-                  tracking-[0.18em]
                   text-zinc-400
                 "
               >
@@ -728,7 +451,7 @@ const OrderDetailsContent = ({ id }) => {
               </p>
 
               <h2 className="mt-1 text-lg font-medium text-zinc-900">
-                Project Details
+                Project details
               </h2>
             </div>
           </div>
@@ -769,7 +492,7 @@ const OrderDetailsContent = ({ id }) => {
           {hasProjectDetails(order.additionalRequirements) && (
             <div className="mt-4">
               <DetailField
-                label="Additional Requirements"
+                label="Additional requirements"
                 value={order.additionalRequirements}
                 fullWidth
               />
@@ -786,95 +509,16 @@ const OrderDetailsContent = ({ id }) => {
    SUMMARY CARD
 ========================================================= */
 
-const SummaryCard = ({ icon: Icon, label, value }) => {
-  return (
-    <div
-      className="
-        group/card
-        relative
-        overflow-hidden
-        rounded-2xl
-        border border-zinc-200
-        bg-zinc-50
-        p-4
-        transition
-        duration-200
-        hover:-translate-y-0.5
-        hover:border-zinc-300
-        hover:bg-white
-        hover:shadow-[0_12px_40px_rgba(0,0,0,0.06)]
-      "
-    >
-      <div
-        className="
-          pointer-events-none
-          absolute
-          -right-8
-          -top-8
-          h-20
-          w-20
-          rounded-full
-          bg-cyan-300/[0.04]
-          blur-2xl
-          opacity-0
-          transition
-          duration-500
-          group-hover/card:opacity-100
-        "
-      />
-
-      <div className="relative flex items-center gap-3">
-        <div
-          className="
-            flex h-10 w-10
-            shrink-0
-            items-center justify-center
-            rounded-xl
-            border border-zinc-200
-            bg-white
-            transition
-            duration-200
-            group-hover/card:border-zinc-300
-            group-hover/card:shadow-sm
-          "
-        >
-          <Icon
-            size={17}
-            strokeWidth={1.6}
-            className="
-              text-zinc-400
-              transition
-              duration-200
-              group-hover/card:scale-105
-              group-hover/card:text-zinc-700
-            "
-          />
-        </div>
-
-        <div className="min-w-0">
-          <p
-            className="
-              text-[10px]
-              font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
-            "
-          >
-            {label}
-          </p>
-
-          <p className="mt-1 truncate text-sm font-medium text-zinc-800">
-            {value}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-};
+// eslint-disable-next-line no-unused-vars
+const SummaryCard = ({ icon, label, value }) => (
+  <div className="min-w-0 rounded-lg border border-zinc-200 px-3.5 py-2.5">
+    <p className="text-xs text-zinc-500">{label}</p>
+    <p className="mt-0.5 truncate text-sm font-medium text-zinc-900" title={typeof value === "string" ? value : undefined}>{value || "—"}</p>
+  </div>
+);
 
 const ClientOrderResource = ({ title, name, url }) => (
-  <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
+  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
     <p className="text-sm font-medium text-zinc-800">{title}</p>
 
     {url ? (
@@ -946,7 +590,7 @@ const RepeatableConfigurationDetails = ({ group, entries }) => (
       return (
         <article
           key={`${group.name}-${index}`}
-          className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4"
+          className="rounded-xl border border-zinc-200 bg-zinc-50 p-4"
         >
           <h4 className="text-sm font-medium text-zinc-800">
             {group.label || "Item"} {index + 1}
@@ -967,7 +611,7 @@ const RepeatableConfigurationDetails = ({ group, entries }) => (
             <dl className="mt-3 grid gap-3 sm:grid-cols-2">
               {displayFields.map(({ label, value }) => (
                 <div key={label}>
-                  <dt className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                  <dt className="text-xs font-medium text-zinc-500">
                     {label}
                   </dt>
                   <dd className="mt-1 break-words text-sm text-zinc-700">
@@ -987,81 +631,10 @@ const RepeatableConfigurationDetails = ({ group, entries }) => (
    INFORMATION CARD
 ========================================================= */
 
-const InfoCard = ({ icon: Icon, title, description, children }) => {
-  return (
-    <div
-      className="
-        group
-        relative
-        overflow-hidden
-        rounded-[24px]
-        border border-zinc-200
-        bg-white
-        p-6
-        transition
-        duration-300
-        hover:border-zinc-300
-        hover:shadow-[0_18px_60px_rgba(0,0,0,0.06)]
-        sm:p-7
-      "
-    >
-      <div
-        className="
-          pointer-events-none
-          absolute
-          -right-16
-          -top-16
-          h-40
-          w-40
-          rounded-full
-          bg-cyan-300/[0.025]
-          blur-3xl
-          opacity-0
-          transition
-          duration-500
-          group-hover:opacity-100
-        "
-      />
-
-      <div className="relative">
-        <div className="flex items-center gap-3">
-          <div
-            className="
-              flex h-9 w-9
-              items-center justify-center
-              rounded-xl
-              border border-zinc-200
-              bg-zinc-50
-              transition
-              duration-200
-              group-hover:border-zinc-300
-              group-hover:bg-white
-            "
-          >
-            <Icon
-              size={17}
-              strokeWidth={1.6}
-              className="
-                text-zinc-400
-                transition
-                duration-200
-                group-hover:text-zinc-700
-              "
-            />
-          </div>
-
-          <div>
-            <h2 className="text-lg font-medium text-zinc-900">{title}</h2>
-
-            <p className="mt-0.5 text-xs text-zinc-400">{description}</p>
-          </div>
-        </div>
-
-        <div className="mt-5">{children}</div>
-      </div>
-    </div>
-  );
-};
+// eslint-disable-next-line no-unused-vars
+const InfoCard = ({ icon, title, description, children }) => (
+  <Section title={title} className="h-full">{children}</Section>
+);
 
 /* =========================================================
    INFORMATION ROW
@@ -1115,45 +688,24 @@ const DetailField = ({ label, value, fullWidth = false }) => {
         group/field
         relative
         overflow-hidden
-        rounded-2xl
+        rounded-xl
         border border-zinc-200
         bg-zinc-50
         p-4
         transition
         duration-200
-        hover:-translate-y-0.5
         hover:border-zinc-300
         hover:bg-white
-        hover:shadow-sm
         ${fullWidth ? "sm:col-span-2" : ""}
       `}
     >
-      <div
-        className="
-          pointer-events-none
-          absolute
-          -right-10
-          -top-10
-          h-20
-          w-20
-          rounded-full
-          bg-cyan-300/[0.035]
-          blur-2xl
-          opacity-0
-          transition
-          duration-500
-          group-hover/field:opacity-100
-        "
-      />
 
       <div className="relative">
         <p
           className="
-            text-[10px]
+            text-xs
             font-medium
-            uppercase
-            tracking-[0.15em]
-            text-zinc-400
+            text-zinc-500
             transition
             group-hover/field:text-zinc-500
           "

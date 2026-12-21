@@ -196,7 +196,7 @@ export function NewRequestDialog({
     >
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
         <DialogTitle>
-          New Support Request
+          New support request
         </DialogTitle>
 
         <DialogDescription>
@@ -205,7 +205,7 @@ export function NewRequestDialog({
           request.
         </DialogDescription>
 
-        <div className="space-y-5">
+        <div className="mt-6 space-y-5">
           <div className="space-y-2">
             <Label htmlFor="order-id">
               Order ID
@@ -240,7 +240,7 @@ export function NewRequestDialog({
                     Fetching...
                   </>
                 ) : (
-                  "Fetch Order"
+                  "Fetch order"
                 )}
               </Button>
             </div>
@@ -335,7 +335,7 @@ export function NewRequestDialog({
           <div className="space-y-2"><Label htmlFor="assigned-employee">Assigned employee</Label><Select value={assigneeId} onValueChange={setAssigneeId} disabled={Boolean(employeeError)}><SelectTrigger id="assigned-employee"><SelectValue placeholder="Select an employee" /></SelectTrigger><SelectContent>{employees.map(employee => <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>)}</SelectContent></Select>{employeeError && <p role="alert" className="text-sm text-danger">{employeeError}</p>}</div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Request Type</Label>
+              <Label>Request type</Label>
 
               <Select
                 value={type}
@@ -438,7 +438,7 @@ export function NewRequestDialog({
               onClick={submit}
               disabled={!order || !serviceRef || !assigneeId || Boolean(employeeError) || !employees.some(employee => employee.id === assigneeId) || loading || servicesLoading}
             >
-              Log Request
+              Log request
             </Button>
           </div>
         </div>

@@ -29,7 +29,7 @@ export default function ServiceStartDateDialog({ progress, onClose, onSubmit, bu
     <Modal open titleId="service-start-date-title" descriptionId="service-start-date-description" onClose={onClose} busy={busy} className="max-w-md">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-zinc-400">Service timing</p>
+          <p className="text-xs font-medium text-zinc-400">Service timing</p>
           <h2 id="service-start-date-title" className="mt-1 text-lg font-semibold text-zinc-900">Choose start date</h2>
         </div>
         <button type="button" onClick={onClose} disabled={busy} className="dashboard-action dashboard-action--tertiary dashboard-action--icon" aria-label="Close date picker">

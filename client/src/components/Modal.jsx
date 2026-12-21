@@ -43,7 +43,7 @@ function ModalSurface({ children, titleId, descriptionId, onClose, busy, initial
   return createPortal(
     <dialog ref={ref} tabIndex={-1} role={alert ? "alertdialog" : "dialog"} aria-modal="true" aria-busy={busy || undefined}
       aria-labelledby={titleId} aria-describedby={descriptionId}
-      className={`app-modal dashboard-ui w-[calc(100%_-_2rem)] rounded-2xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl sm:p-6 ${className}`}
+      className={`app-modal dashboard-ui w-[calc(100%_-_2rem)] rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl sm:p-6 ${className}`}
       onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}
       onClick={(event) => {
         if (busy || event.target !== event.currentTarget) return;

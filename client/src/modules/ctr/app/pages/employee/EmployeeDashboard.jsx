@@ -31,10 +31,10 @@ export default function EmployeeDashboard() {
   const all = data ? platforms.flatMap(({ key }) => data.accountLists[key]) : [];
   const stats = [["Total accounts", all.length], ["Working", all.filter(a => a.status === "working").length], ["Suspicious", all.filter(a => a.status === "suspicious").length], ["Not working", all.filter(a => a.status === "not_working").length]];
   return <div className="employee-overview space-y-6">
-    <div className="dashboard-heading"><div><span className="eyebrow">WORKSPACE OVERVIEW</span><h2>Dashboard</h2><p>Pick up where your team left off today.</p></div><button type="button" onClick={load} disabled={loading} className="dashboard-refresh"><RefreshCw size={16} /> {loading ? "Refreshing…" : "Refresh"}</button></div>
+    <div className="dashboard-heading"><div><h2>Overview</h2></div><button type="button" onClick={load} disabled={loading} className="dashboard-refresh"><RefreshCw size={16} /> {loading ? "Refreshing…" : "Refresh"}</button></div>
     {error && <div role="alert" className="employee-overview-error">{error} <button type="button" onClick={load}>Retry</button></div>}
     {loading ? <div className="dashboard-panel" role="status">Loading workspace…</div> : !error && data && <>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{stats.map(([label, value]) => <div className="metric-card" key={label}><p className="employee-overview-label">{label}</p><strong>{value}</strong></div>)}</div>
+      <div className="dashboard-stats">{stats.map(([label, value]) => <div className="metric-card" key={label}><p className="employee-overview-label">{label}</p><strong>{value}</strong></div>)}</div>
       <section className="dashboard-panel"><div className="panel-heading"><div><h3>Today’s work</h3><p>Marked by the team; verification is separate. Not-working accounts are excluded from remaining.</p></div></div>
         <div className="employee-overview-platforms">{platforms.map(({ key, label }) => {
           const accounts = data.accountLists[key]; const ids = data.marked[key];
@@ -42,7 +42,7 @@ export default function EmployeeDashboard() {
           const marked = profiles.filter(a => ids.has(a.id)).length;
           const remaining = profiles.filter(a => a.status !== "not_working" && !ids.has(a.id)).length;
           const enabled = key !== "reddit" || REDDIT_CTR_ENABLED;
-          return <Link className="employee-overview-platform" key={key} to={`/employee/${key}`}><span className={`platform-symbol platform-${key}`}>{label[0]}</span><span className="employee-overview-platform-name"><strong>{label}</strong><small>{key === "quora" ? `${profiles.length} profiles` : `${accounts.length} accounts`}</small></span><span className="employee-overview-progress">{enabled ? <><strong>{marked} marked</strong><small>{remaining} remaining</small></> : <small>CTR paused</small>}</span><ArrowRight size={17} aria-hidden="true" /></Link>;
+          return <Link className="employee-overview-platform" key={key} to={`/employee/${key}`}><span className="employee-overview-platform-name"><strong>{label}</strong><small>{key === "quora" ? `${profiles.length} profiles` : `${accounts.length} accounts`}</small></span><span className="employee-overview-progress">{enabled ? <><strong>{marked} marked</strong><small>{remaining} remaining</small></> : <small>CTR paused</small>}</span><ArrowRight size={17} aria-hidden="true" /></Link>;
         })}</div>
       </section>
     </>}

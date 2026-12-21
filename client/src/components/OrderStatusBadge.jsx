@@ -22,7 +22,7 @@ export default function OrderStatusBadge({ status }) {
     normalized.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()), Clock3, "border-zinc-200 bg-zinc-50 text-zinc-600",
   ];
   return (
-    <span className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${style}`}>
+    <span className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${style}`}>
       <Icon size={12} className="shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </span>

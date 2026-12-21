@@ -5,16 +5,12 @@ import RoleBadge from "../../components/RoleBadge";
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 
 import {
-  CheckCircle2,
   ChevronRight,
   Loader2,
   Plus,
   Power,
-  RefreshCw,
   Search,
-  ShieldCheck,
   Trash2,
-  UserRound,
   Users,
 } from "lucide-react";
 
@@ -24,6 +20,7 @@ import adminUserService from "../../services/adminUserService";
 import CustomSelect from "../../components/CustomSelect";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { toast } from "sonner";
+import { PageHeader, RefreshButton, Stats } from "../../components/dash";
 
 const USERS_PER_BATCH = 20;
 
@@ -170,263 +167,23 @@ const AdminUsers = () => {
       className="
         mx-auto
         max-w-[1500px]
-        animate-fade-up
       "
     >
-      {/* =====================================================
-          PAGE HEADER
-      ====================================================== */}
-
-      <section
-        className="
-          group
-          relative
-          mb-6
-          overflow-hidden
-          rounded-[28px]
-          border border-zinc-200
-          bg-white
-          p-6
-          shadow-[0_20px_80px_rgba(0,0,0,0.06)]
-          transition-all
-          duration-300
-          hover:border-zinc-300
-          hover:shadow-[0_24px_90px_rgba(0,0,0,0.08)]
-          sm:p-8
-        "
-      >
-        {/* Background glows */}
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -right-24
-            -top-24
-            h-64
-            w-64
-            rounded-full
-            bg-cyan-300/[0.035]
-            blur-3xl
-            transition
-            duration-700
-            group-hover:bg-cyan-300/[0.06]
-          "
-        />
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -bottom-32
-            -left-20
-            h-56
-            w-56
-            rounded-full
-            bg-zinc-400/[0.025]
-            blur-3xl
-          "
-        />
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            inset-x-10
-            top-0
-            h-px
-            bg-gradient-to-r
-            from-transparent
-            via-zinc-300
-            to-transparent
-          "
-        />
-
-        <div
-          className="
-            relative
-            flex
-            flex-col
-            gap-6
-            lg:flex-row
-            lg:items-center
-            lg:justify-between
-          "
-        >
-          {/* Heading */}
-
-          <div>
-            <div className="flex items-center gap-3">
-              <div
-                className="
-                  flex h-10 w-10
-                  items-center justify-center
-                  rounded-xl
-                  border border-zinc-200
-                  bg-zinc-50
-                  text-zinc-500
-                  shadow-sm
-                  transition
-                  duration-200
-                  group-hover:border-zinc-300
-                  group-hover:bg-white
-                  group-hover:text-zinc-800
-                "
-              >
-                <Users size={18} strokeWidth={1.6} />
-              </div>
-
-              <p
-                className="
-                  text-[10px]
-                  font-medium
-                  uppercase
-                  tracking-[0.2em]
-                  text-zinc-400
-                "
-              >
-                Administration
-              </p>
-            </div>
-
-            <h1
-              className="
-                mt-5
-                text-3xl
-                font-medium
-                tracking-tight
-                text-zinc-900
-                sm:text-4xl
-              "
-            >
-              Accounts
-            </h1>
-
-            <p
-              className="
-                mt-3
-                max-w-xl
-                text-sm
-                leading-6
-                text-zinc-500
-                sm:text-base
-              "
-            >
-              Manage client accounts and monitor account access from one place.
-            </p>
-          </div>
-
-          {/* Header Actions */}
-
-          <div
-            className="
-              flex
-              flex-col
-              gap-3
-              sm:flex-row
-              lg:self-center
-            "
-          >
-            {/* Add User */}
-
-            <button
-              type="button"
-              onClick={() => navigate("/admin/users/new")}
-              className="dashboard-action dashboard-action--primary
-                inline-flex
-                items-center
-                justify-center
-                gap-2
-                rounded-xl
-                bg-zinc-900
-                px-4
-                py-3
-                text-sm
-                font-medium
-                text-white
-                shadow-sm
-                transition-all
-                duration-200
-                cursor-pointer
-                hover:bg-zinc-800
-                hover:shadow-md
-              "
-            >
-              <Plus size={16} />
-              Add User
-            </button>
-
-            {/* Refresh */}
-
-            <button
-              type="button"
-              onClick={loadUsers}
-              disabled={loading}
-              className="dashboard-action dashboard-action--secondary
-                group/refresh
-                inline-flex
-                items-center
-                justify-center
-                gap-2
-                rounded-xl
-                border border-zinc-200
-                bg-white
-                px-4
-                py-3
-                text-sm
-                text-zinc-500
-                shadow-sm
-                transition-all
-                duration-200
-                cursor-pointer
-                hover:border-zinc-300
-                hover:bg-zinc-50
-                hover:text-zinc-900
-                hover:shadow-md
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-              "
-            >
-              <RefreshCw
-                size={16}
-                className={`
-                  transition-transform
-                  duration-500
-                  ${loading ? "animate-spin" : ""}
-                `}
-              />
-              Refresh
-            </button>
-          </div>
-        </div>
-      </section>
+      <PageHeader title="Accounts" actions={<>
+        <RefreshButton onClick={() => loadUsers()} busy={loading} />
+        <button type="button" onClick={() => navigate("/admin/users/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />Add user</button>
+      </>} />
 
       {/* =====================================================
           STATS
       ====================================================== */}
 
-      <div
-        className="
-          mb-6
-          grid
-          gap-4
-          sm:grid-cols-2
-          xl:grid-cols-4
-        "
-      >
-        <StatCard icon={Users} label="Total Users" value={users.length} />
-
-        <StatCard icon={UserRound} label="Clients" value={clientUsers} />
-
-        <StatCard icon={ShieldCheck} label="Admins" value={adminUsers} />
-
-        <StatCard
-          icon={CheckCircle2}
-          label="Active"
-          value={activeUsers}
-          secondary={`${inactiveUsers} inactive`}
-        />
-      </div>
+      <Stats items={[
+          { label: "Accounts", value: users.length },
+          { label: "Clients", value: clientUsers },
+          { label: "Admins", value: adminUsers },
+          { label: "Active", value: activeUsers, hint: inactiveUsers ? `${inactiveUsers} inactive` : undefined },
+        ]} />
 
       {/* =====================================================
           ERROR
@@ -439,7 +196,7 @@ const AdminUsers = () => {
             flex
             flex-col
             gap-3
-            rounded-2xl
+            rounded-xl
             border border-red-200
             bg-red-50
             p-5
@@ -477,11 +234,10 @@ const AdminUsers = () => {
       <section
         className="
           mb-5
-          rounded-2xl
+          rounded-xl
           border border-zinc-200
           bg-white
           p-4
-          shadow-[0_10px_35px_rgba(0,0,0,0.04)]
           sm:p-5
         "
       >
@@ -644,10 +400,9 @@ const AdminUsers = () => {
             min-h-[350px]
             items-center
             justify-center
-            rounded-[24px]
+            rounded-xl
             border border-zinc-200
             bg-white
-            shadow-[0_15px_55px_rgba(0,0,0,0.05)]
           "
         >
           <div
@@ -663,7 +418,7 @@ const AdminUsers = () => {
               className="
                 flex h-12 w-12
                 items-center justify-center
-                rounded-2xl
+                rounded-xl
                 border border-zinc-200
                 bg-zinc-50
               "
@@ -692,10 +447,9 @@ const AdminUsers = () => {
             className="
               hidden
               overflow-x-auto
-              rounded-[24px]
+              rounded-xl
               border border-zinc-200
               bg-white
-              shadow-[0_15px_55px_rgba(0,0,0,0.05)]
               lg:block
             "
           >
@@ -710,11 +464,9 @@ const AdminUsers = () => {
                 bg-zinc-50
                 px-6
                 py-4
-                text-[10px]
+                text-xs
                 font-medium
-                uppercase
-                tracking-[0.16em]
-                text-zinc-400
+                text-zinc-500
               "
             >
               <span>User</span>
@@ -806,80 +558,6 @@ const AdminUsers = () => {
         onConfirm={confirmDeleteUser}
         onCancel={() => setUserToDelete(null)}
       />
-    </div>
-  );
-};
-
-/* =========================================================
-   STAT CARD
-========================================================= */
-
-const StatCard = ({ icon: Icon, label, value, secondary }) => {
-  return (
-    <div
-      className="
-        group
-        rounded-2xl
-        border border-zinc-200
-        bg-white
-        p-5
-        shadow-[0_10px_35px_rgba(0,0,0,0.04)]
-        transition-all
-        duration-300
-        hover:-translate-y-0.5
-        hover:border-zinc-300
-        hover:shadow-[0_15px_45px_rgba(0,0,0,0.07)]
-      "
-    >
-      <div
-        className="
-          flex
-          items-start
-          justify-between
-        "
-      >
-        <div
-          className="
-            flex h-10 w-10
-            items-center justify-center
-            rounded-xl
-            border border-zinc-200
-            bg-zinc-50
-            text-zinc-500
-            transition
-            duration-300
-            group-hover:border-zinc-300
-            group-hover:bg-white
-            group-hover:text-zinc-800
-          "
-        >
-          <Icon size={18} strokeWidth={1.6} />
-        </div>
-
-        <span
-          className="
-            text-2xl
-            font-medium
-            tracking-tight
-            text-zinc-900
-          "
-        >
-          {value}
-        </span>
-      </div>
-
-      <p
-        className="
-          mt-5
-          text-sm
-          font-medium
-          text-zinc-800
-        "
-      >
-        {label}
-      </p>
-
-      {secondary && <p className="mt-1 text-xs text-zinc-400">{secondary}</p>}
     </div>
   );
 };
@@ -1042,15 +720,13 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
     <div
       className="
         group
-        rounded-2xl
+        rounded-xl
         border border-zinc-200
         bg-white
         p-5
-        shadow-[0_8px_30px_rgba(0,0,0,0.035)]
         transition-all
         duration-300
         hover:border-zinc-300
-        hover:shadow-[0_12px_40px_rgba(0,0,0,0.06)]
       "
     >
       <div
@@ -1113,11 +789,9 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
         <div>
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Username
@@ -1138,11 +812,9 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
         <div>
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Role
@@ -1156,11 +828,9 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
         <div>
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Joined
@@ -1174,11 +844,9 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
         <div>
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Account
@@ -1207,7 +875,6 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
             text-sm
             font-medium
             text-zinc-600
-            shadow-sm
             transition-all
             duration-200
             hover:border-zinc-900
@@ -1268,7 +935,6 @@ const UserAvatar = ({ user }) => {
         text-sm
         font-semibold
         text-zinc-500
-        shadow-sm
       "
     >
       {initial}
@@ -1291,7 +957,7 @@ const StatusBadge = ({ isActive }) => {
         border
         px-2.5
         py-1
-        text-[11px]
+        text-xs
         font-medium
         ${
           isActive
@@ -1343,34 +1009,20 @@ const EmptyUsers = ({ hasFilters, onClear }) => {
         items-center
         justify-center
         overflow-hidden
-        rounded-[24px]
+        rounded-xl
         border border-zinc-200
         bg-white
         px-6
         text-center
-        shadow-[0_15px_55px_rgba(0,0,0,0.05)]
       "
     >
-      <div
-        className="
-          pointer-events-none
-          absolute
-          -right-20
-          -top-20
-          h-48
-          w-48
-          rounded-full
-          bg-cyan-300/[0.03]
-          blur-3xl
-        "
-      />
 
       <div className="relative">
         <div
           className="
             flex h-14 w-14
             items-center justify-center
-            rounded-2xl
+            rounded-xl
             border border-zinc-200
             bg-zinc-50
             text-zinc-400

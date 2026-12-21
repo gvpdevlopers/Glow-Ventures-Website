@@ -6,7 +6,6 @@ import InviteLinkBox from "../../components/InviteLinkBox";
 import { useState } from "react";
 
 import {
-  ArrowLeft,
   Eye,
   EyeOff,
   UserPlus,
@@ -17,6 +16,7 @@ import { useNavigate } from "react-router-dom";
 import adminUserService from "../../services/adminUserService";
 
 import CustomSelect from "../../components/CustomSelect";
+import { BackLink, PageHeader } from "../../components/dash";
 import { toast } from "sonner";
 
 const AdminCreateUser = () => {
@@ -90,113 +90,17 @@ const AdminCreateUser = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1000px] animate-fade-up">
+    <div className="mx-auto max-w-[1000px]">
 
-      {/* =====================================================
-          HEADER
-      ====================================================== */}
-
-      <div className="mb-8">
-
-        <button
-          type="button"
-          onClick={() => navigate("/admin/users")}
-          className="dashboard-action dashboard-action--tertiary
-            group
-            mb-5
-            inline-flex
-            items-center
-            gap-2
-            rounded-lg
-            py-1
-            pr-3
-            text-sm
-            text-zinc-500
-            transition
-            duration-200
-            hover:text-zinc-900
-          "
-        >
-          <ArrowLeft
-            size={16}
-            className="
-              transition-transform
-              duration-200
-              group-hover:-translate-x-1
-            "
-          />
-
-          Back to Users
-        </button>
-
-        <div className="flex items-center gap-3">
-
-          <div
-            className="
-              flex h-10 w-10
-              items-center justify-center
-              rounded-xl
-              border border-zinc-200
-              bg-white
-              text-zinc-500
-              shadow-sm
-            "
-          >
-            <UserPlus
-              size={18}
-              strokeWidth={1.7}
-            />
-          </div>
-
-          <div>
-
-            <p
-              className="
-                text-[10px]
-                font-medium
-                uppercase
-                tracking-[0.2em]
-                text-zinc-400
-              "
-            >
-              Administration
-            </p>
-
-            <h1
-              className="
-                mt-1
-                text-3xl
-                font-medium
-                tracking-tight
-                text-zinc-900
-                sm:text-4xl
-              "
-            >
-              Add User
-            </h1>
-
-          </div>
-        </div>
-
-        <p
-          className="
-            mt-4
-            max-w-xl
-            text-sm
-            leading-6
-            text-zinc-500
-          "
-        >
-          Create a client, staff or admin account.
-        </p>
-      </div>
+      <BackLink to="/admin/users">Accounts</BackLink>
+      <PageHeader title="Add user" />
 
       {/* =====================================================
           FORM
       ====================================================== */}
 
       {created ? (
-        <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
+        <section className="dash-section">
           <h2 className="text-lg font-medium text-zinc-900">{created.name || "The account"} is ready</h2>
           <p className="mt-1 text-sm leading-6 text-zinc-500">Send them the link below so they can set a password and log in.</p>
           <div className="mt-5"><InviteLinkBox link={created.link} expiresAt={created.expiresAt} /></div>
@@ -215,63 +119,10 @@ const AdminCreateUser = () => {
       <form
         onSubmit={handleSubmit}
         aria-busy={loading}
-        className="
-          relative
-          overflow-hidden
-          rounded-[28px]
-          border border-zinc-200
-          bg-white
-          p-5
-          shadow-[0_20px_70px_rgba(0,0,0,0.05)]
-          sm:p-7
-          lg:p-8
-        "
+        className="dash-section"
       >
-        {/* Ambient glow */}
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -right-28
-            -top-28
-            h-64
-            w-64
-            rounded-full
-            bg-cyan-300/[0.025]
-            blur-3xl
-          "
-        />
 
         <div className="relative">
-
-          {/* =================================================
-              FORM INTRO
-          ================================================== */}
-
-          <div className="mb-7">
-
-            <p
-              className="
-                text-[10px]
-                font-medium
-                uppercase
-                tracking-[0.18em]
-                text-zinc-400
-              "
-            >
-              Account Information
-            </p>
-
-            <h2 className="mt-2 text-lg font-medium text-zinc-900">
-              User details
-            </h2>
-
-            <p className="mt-1 text-xs text-zinc-500">
-              Enter the account information for the new user.
-            </p>
-
-          </div>
 
           {/* =================================================
               FIELDS
@@ -562,8 +413,8 @@ const AdminCreateUser = () => {
                 className="mt-0.5 h-4 w-4 accent-zinc-900"
               />
               <span>
-                <span className="block text-sm font-medium text-zinc-900">Allow Pay on Month-End</span>
-                <span className="mt-1 block text-xs leading-5 text-zinc-500">Let this client place orders with payment due at the end of the month.</span>
+                <span className="block text-sm font-medium text-zinc-900">Allow pay at month end</span>
+                <span className="mt-1 block text-xs leading-5 text-zinc-500">Payment is due at the end of the month.</span>
               </span>
             </label>
           )}
@@ -608,7 +459,6 @@ const AdminCreateUser = () => {
                 text-sm
                 font-medium
                 text-zinc-600
-                shadow-sm
                 transition-all
                 duration-200
                 hover:border-zinc-300
@@ -637,11 +487,9 @@ const AdminCreateUser = () => {
                 text-sm
                 font-medium
                 text-white
-                shadow-[0_8px_25px_rgba(0,0,0,0.08)]
                 transition-all
                 duration-200
                 hover:bg-zinc-800
-                hover:shadow-[0_12px_35px_rgba(0,0,0,0.12)]
                 disabled:cursor-not-allowed
                 disabled:opacity-50
               "

@@ -7,18 +7,12 @@ import { useCallback, useMemo, useState } from "react";
 
 import {
   ArrowLeft,
-  CalendarDays,
   CheckCircle2,
   ChevronRight,
-  CreditCard,
   Eye,
   EyeOff,
-  KeyRound,
   Loader2,
-  Mail,
   Package,
-  ShieldCheck,
-  UserRound,
   UserX,
   XCircle,
 } from "lucide-react";
@@ -27,6 +21,7 @@ import { Link, useParams } from "react-router-dom";
 
 import adminUserService from "../../services/adminUserService";
 import { toast } from "sonner";
+import { BackLink, PageHeader, Stats } from "../../components/dash";
 
 const AdminUserDetails = () => {
   const { id } = useParams();
@@ -224,10 +219,9 @@ const AdminUserDetailsContent = ({ id }) => {
             className="
               flex h-12 w-12
               items-center justify-center
-              rounded-2xl
+              rounded-xl
               border border-zinc-200
               bg-white
-              shadow-sm
             "
           >
             <Loader2
@@ -274,7 +268,7 @@ const AdminUserDetailsContent = ({ id }) => {
               mx-auto
               flex h-14 w-14
               items-center justify-center
-              rounded-2xl
+              rounded-xl
               border border-red-200
               bg-red-50
             "
@@ -323,13 +317,11 @@ const AdminUserDetailsContent = ({ id }) => {
               text-sm
               font-medium
               text-zinc-600
-              shadow-sm
               transition-all
               duration-200
               hover:border-zinc-300
               hover:bg-zinc-50
               hover:text-zinc-900
-              hover:shadow-md
             "
           >
             <ArrowLeft
@@ -358,348 +350,54 @@ const AdminUserDetailsContent = ({ id }) => {
       className="
         mx-auto
         max-w-[1500px]
-        animate-fade-up
       "
     >
 
-      {/* =====================================================
-          BACK
-      ====================================================== */}
-
-      <Link
-        to="/admin/users"
-        className="
-          group
-          mb-6
-          inline-flex
-          items-center
-          gap-2
-          rounded-lg
-          py-1
-          pr-3
-          text-sm
-          text-zinc-500
-          transition
-          duration-200
-          hover:text-zinc-900
-        "
+      <BackLink to="/admin/users">Accounts</BackLink>
+      <PageHeader
+        title={user.name || "Unnamed user"}
+                actions={user.role !== "admin" && <button type="button" onClick={toggleUserStatus} disabled={updatingStatus}
+          className={`dashboard-action dashboard-action--secondary ${user.isActive ? "text-red-700" : "text-emerald-700"}`}>
+          {updatingStatus ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : user.isActive ? <XCircle size={15} aria-hidden="true" /> : <CheckCircle2 size={15} aria-hidden="true" />}
+          {updatingStatus ? "Updating…" : user.isActive ? "Deactivate" : "Activate"}
+        </button>}
       >
-        <ArrowLeft
-          size={16}
-          className="
-            transition-transform
-            duration-200
-            group-hover:-translate-x-1
-          "
-        />
-
-        Back to Users
-      </Link>
-
-      {/* =====================================================
-          ERROR
-      ====================================================== */}
-
-      {error && (
-        <div
-          className="
-            mb-6
-            flex
-            flex-col
-            gap-3
-            rounded-2xl
-            border border-red-200
-            bg-red-50
-            px-5
-            py-4
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-          "
-        >
-          <p className="text-sm text-red-600">
-            {error}
-          </p>
-
-          <button
-            type="button"
-            onClick={loadUser}
-            className="
-              self-start
-              text-sm
-              font-medium
-              text-red-600
-              underline
-              underline-offset-4
-              transition
-              hover:text-red-800
-              sm:self-auto
-            "
-          >
-            Try again
-          </button>
+        <div className="dash-badges">
+          <RoleBadge role={user.role} isOwner={user.isOwner} />
+          <StatusBadge isActive={user.isActive} />
         </div>
+      </PageHeader>
+
+      <Stats facts items={[
+        { label: "Email", value: user.email || "—" },
+        { label: "Username", value: user.username ? `@${user.username}` : "—" },
+        { label: "Joined", value: formatDateTime(user.createdAt) },
+        { label: "Last updated", value: formatDateTime(user.updatedAt) },
+      ]} />
+
+      {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <span>{error}</span>
+        <button type="button" onClick={loadUser} className="font-medium underline underline-offset-4">Try again</button>
+      </div>}
+
+
+      {user.role === "client" && (
+      <Stats items={[
+          { label: "Orders", value: orderStats.total },
+          { label: "Completed", value: orderStats.completed },
+          { label: "Pending", value: orderStats.pending },
+          { label: "Total spent", value: `₹${orderStats.totalSpent.toLocaleString("en-IN")}` },
+        ]} />
       )}
-
-      {/* =====================================================
-          USER HEADER
-      ====================================================== */}
-
-      <section
-        className="
-          group
-          relative
-          overflow-hidden
-          rounded-[28px]
-          border border-zinc-200
-          bg-white
-          p-6
-          shadow-[0_20px_80px_rgba(0,0,0,0.06)]
-          transition-all
-          duration-300
-          hover:border-zinc-300
-          hover:shadow-[0_24px_90px_rgba(0,0,0,0.08)]
-          sm:p-8
-        "
-      >
-        {/* Background glow */}
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -right-24
-            -top-24
-            h-64
-            w-64
-            rounded-full
-            bg-cyan-300/[0.035]
-            blur-3xl
-            transition
-            duration-700
-            group-hover:bg-cyan-300/[0.06]
-          "
-        />
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -bottom-32
-            -left-20
-            h-56
-            w-56
-            rounded-full
-            bg-blue-400/[0.025]
-            blur-3xl
-          "
-        />
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            inset-x-10
-            top-0
-            h-px
-            bg-gradient-to-r
-            from-transparent
-            via-zinc-300
-            to-transparent
-          "
-        />
-
-        <div
-          className="
-            relative
-            flex
-            flex-col
-            gap-6
-            lg:flex-row
-            lg:items-center
-            lg:justify-between
-          "
-        >
-
-          {/* User */}
-
-          <div
-            className="
-              flex
-              min-w-0
-              items-center
-              gap-4
-              sm:gap-5
-            "
-          >
-
-            <div
-              className="
-                flex h-16 w-16
-                shrink-0
-                items-center justify-center
-                rounded-2xl
-                border border-zinc-200
-                bg-zinc-50
-                text-xl
-                font-semibold
-                text-zinc-500
-                shadow-sm
-                sm:h-20
-                sm:w-20
-                sm:text-2xl
-              "
-            >
-              {user.name
-                ?.charAt(0)
-                ?.toUpperCase() || "U"}
-            </div>
-
-            <div className="min-w-0">
-
-              <div
-                className="
-                  flex
-                  flex-wrap
-                  items-center
-                  gap-2
-                "
-              >
-                <h1
-                  className="
-                    text-3xl
-                    font-medium
-                    tracking-tight
-                    text-zinc-900
-                    sm:text-4xl
-                  "
-                >
-                  {user.name ||
-                    "Unnamed User"}
-                </h1>
-
-                <RoleBadge
-                  role={user.role}
-                  isOwner={user.isOwner}
-                />
-              </div>
-
-              <p
-                className="
-                  mt-1
-                  truncate
-                  text-sm
-                  text-zinc-400
-                "
-              >
-                @{user.username || "—"}
-              </p>
-
-              <div
-                className="
-                  mt-3
-                  flex
-                  flex-wrap
-                  items-center
-                  gap-3
-                "
-              >
-                <StatusBadge
-                  isActive={
-                    user.isActive
-                  }
-                />
-
-                <span className="text-xs text-zinc-400">
-                  Joined{" "}
-                  {formatDate(
-                    user.createdAt
-                  )}
-                </span>
-              </div>
-
-            </div>
-          </div>
-
-          {/* Status Action */}
-
-          {user.role !== "admin" && (
-            <button
-              type="button"
-              onClick={
-                toggleUserStatus
-              }
-              disabled={
-                updatingStatus
-              }
-              className={`
-                inline-flex
-                items-center
-                justify-center
-                gap-2
-                rounded-xl
-                border
-                px-5
-                py-3
-                text-sm
-                font-medium
-                shadow-sm
-                transition-all
-                duration-200
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-                ${
-                  user.isActive
-                    ? `
-                      border-red-200
-                      bg-red-50
-                      text-red-600
-                      hover:border-red-300
-                      hover:bg-red-100
-                      hover:text-red-700
-                    `
-                    : `
-                      border-emerald-200
-                      bg-emerald-50
-                      text-emerald-600
-                      hover:border-emerald-300
-                      hover:bg-emerald-100
-                      hover:text-emerald-700
-                    `
-                }
-              `}
-            >
-              {updatingStatus ? (
-                <Loader2
-                  size={16}
-                  className="animate-spin"
-                />
-              ) : user.isActive ? (
-                <XCircle size={16} />
-              ) : (
-                <CheckCircle2
-                  size={16}
-                />
-              )}
-
-              {updatingStatus
-                ? "Updating..."
-                : user.isActive
-                  ? "Deactivate User"
-                  : "Activate User"}
-            </button>
-          )}
-
-        </div>
-      </section>
 
       {user.role === "client" && <ClientServiceAccessPanel key={user._id} user={user} onSaved={setUser} />}
 
       {user.role !== "client" && <HubAccessPanel key={user._id} user={user} onSaved={setUser} />}
 
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
       {user.role === "client" && (
-        <form onSubmit={handlePaymentPermissionSave} className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="text-sm font-semibold text-zinc-900">Edit payment permission</h2>
+        <form onSubmit={handlePaymentPermissionSave} className="dash-section">
+          <h2 className="text-base font-semibold text-zinc-900">Payment terms</h2>
           <label className="mt-4 flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
@@ -709,33 +407,23 @@ const AdminUserDetailsContent = ({ id }) => {
               className="mt-0.5 h-4 w-4 accent-zinc-900"
             />
             <span>
-              <span className="block text-sm font-medium text-zinc-900">Allow Pay on Month-End</span>
-              <span className="mt-1 block text-xs leading-5 text-zinc-500">Let this client place orders with payment due at the end of the month. Disabling this affects future orders.</span>
+              <span className="block text-sm font-medium text-zinc-900">Allow pay at month end</span>
+              <span className="mt-1 block text-xs leading-5 text-zinc-500">Applies to new orders only.</span>
             </span>
           </label>
           <button type="submit" disabled={savingPaymentPermission || monthEndAllowed === (user.allowMonthEndPayment === true)}
             className="dashboard-action dashboard-action--primary mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50">
-            {savingPaymentPermission ? "Saving..." : "Save payment permission"}
+            {savingPaymentPermission ? "Saving..." : "Save"}
           </button>
         </form>
       )}
 
       <form
         onSubmit={handleResetPassword}
-        className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6"
+        className="dash-section"
       >
-        <div className="flex items-start gap-3">
-          <KeyRound size={18} className="mt-0.5 shrink-0 text-zinc-500" />
-          <div>
-            <h2 className="text-sm font-semibold text-zinc-900">
-              Reset password
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-zinc-500">
-              Set a new password for this account. The current password is not
-              required.
-            </p>
-          </div>
-        </div>
+        <h2 className="text-base font-semibold text-zinc-900">Reset password</h2>
+        <p className="mt-1 text-sm text-zinc-500">The current password is not needed.</p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <div className="relative min-w-0 flex-1">
             <input
@@ -768,273 +456,19 @@ const AdminUserDetailsContent = ({ id }) => {
           </button>
         </div>
       </form>
+      </div>
 
-      {/* =====================================================
-          STATS
-      ====================================================== */}
 
-      {user.role === "client" && (
-      <section
-        className="
-          mt-6
-          grid
-          gap-4
-          sm:grid-cols-2
-          xl:grid-cols-4
-        "
-      >
-        <StatCard
-          icon={Package}
-          label="Total Orders"
-          value={
-            orderStats.total
-          }
-        />
-
-        <StatCard
-          icon={CheckCircle2}
-          label="Completed"
-          value={
-            orderStats.completed
-          }
-        />
-
-        <StatCard
-          icon={CreditCard}
-          label="Total Spent"
-          value={`₹${orderStats.totalSpent.toLocaleString(
-            "en-IN"
-          )}`}
-        />
-
-        <StatCard
-          icon={CalendarDays}
-          label="Pending Orders"
-          value={
-            orderStats.pending
-          }
-        />
-      </section>
-      )}
-
-      {/* =====================================================
-          MAIN INFORMATION
-      ====================================================== */}
-
-      <section
-        className={`mt-6 grid gap-6 ${user.role === "client" ? "xl:grid-cols-[0.8fr_1.2fr]" : ""}`}
-      >
-
-        {/* Account Information */}
-
-        <InfoCard
-          icon={UserRound}
-          eyebrow="Account"
-          title="User Information"
-        >
-          <div className="space-y-1">
-
-            <InfoRow
-              icon={UserRound}
-              label="Name"
-              value={
-                user.name || "—"
-              }
-            />
-
-            <InfoRow
-              icon={Mail}
-              label="Email"
-              value={
-                user.email || "—"
-              }
-            />
-
-            <InfoRow
-              icon={UserRound}
-              label="Username"
-              value={
-                user.username
-                  ? `@${user.username}`
-                  : "—"
-              }
-            />
-
-            <InfoRow
-              icon={ShieldCheck}
-              label="Role"
-              value={
-                <RoleBadge
-                  role={user.role}
-                  isOwner={user.isOwner}
-                />
-              }
-            />
-
-            <InfoRow
-              icon={
-                user.isActive
-                  ? CheckCircle2
-                  : XCircle
-              }
-              label="Account Status"
-              value={
-                <StatusBadge
-                  isActive={
-                    user.isActive
-                  }
-                />
-              }
-            />
-
-            <InfoRow
-              icon={CalendarDays}
-              label="Joined"
-              value={formatDateTime(
-                user.createdAt
-              )}
-            />
-
-            <InfoRow
-              icon={CalendarDays}
-              label="Last Updated"
-              value={formatDateTime(
-                user.updatedAt
-              )}
-            />
-
-          </div>
-        </InfoCard>
-
-        {/* Order Overview */}
-
-        {user.role === "client" && (
-        <InfoCard
-          icon={Package}
-          eyebrow="Activity"
-          title="Order Overview"
-        >
-          <div
-            className="
-              grid
-              gap-3
-              sm:grid-cols-2
-            "
-          >
-            <MiniStat
-              label="Total"
-              value={
-                orderStats.total
-              }
-            />
-
-            <MiniStat
-              label="Completed"
-              value={
-                orderStats.completed
-              }
-            />
-
-            <MiniStat
-              label="Processing"
-              value={
-                orderStats.processing
-              }
-            />
-
-            <MiniStat
-              label="Cancelled"
-              value={
-                orderStats.cancelled
-              }
-            />
-          </div>
-        </InfoCard>
-        )}
-
-      </section>
 
       {/* =====================================================
           ORDERS
       ====================================================== */}
 
       {user.role === "client" && (
-      <section
-        className="
-          mt-6
-          rounded-[24px]
-          border border-zinc-200
-          bg-white
-          p-6
-          shadow-[0_15px_55px_rgba(0,0,0,0.05)]
-          sm:p-7
-        "
-      >
-
-        <div
-          className="
-            flex
-            flex-col
-            gap-4
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-          "
-        >
-
-          <div className="flex items-center gap-3">
-
-            <div
-              className="
-                flex h-10 w-10
-                items-center justify-center
-                rounded-xl
-                border border-zinc-200
-                bg-zinc-50
-              "
-            >
-              <Package
-                size={18}
-                className="icon-accent-blue text-zinc-500"
-                strokeWidth={1.6}
-              />
-            </div>
-
-            <div>
-
-              <p
-                className="
-                  text-[10px]
-                  font-medium
-                  uppercase
-                  tracking-[0.18em]
-                  text-zinc-400
-                "
-              >
-                Orders
-              </p>
-
-              <h2
-                className="
-                  mt-1
-                  text-lg
-                  font-medium
-                  text-zinc-900
-                "
-              >
-                Recent Orders
-              </h2>
-
-            </div>
-          </div>
-
-          <span className="text-xs text-zinc-400">
-            {orders.length}{" "}
-            {orders.length === 1
-              ? "order"
-              : "orders"}
-          </span>
-
+      <section className="dash-section mt-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-zinc-900">Orders</h2>
+          <span className="text-sm text-zinc-500">{orders.length}</span>
         </div>
 
         {/* Orders Loading */}
@@ -1069,7 +503,7 @@ const AdminUserDetailsContent = ({ id }) => {
           <div
             className="
               mt-6
-              rounded-2xl
+              rounded-xl
               border border-red-200
               bg-red-50
               p-5
@@ -1103,7 +537,7 @@ const AdminUserDetailsContent = ({ id }) => {
             className="
               mt-6
               overflow-hidden
-              rounded-2xl
+              rounded-xl
               border border-zinc-200
             "
           >
@@ -1121,11 +555,9 @@ const AdminUserDetailsContent = ({ id }) => {
                   bg-zinc-50
                   px-5
                   py-3
-                  text-[10px]
+                  text-xs
                   font-medium
-                  uppercase
-                  tracking-[0.15em]
-                  text-zinc-400
+                  text-zinc-500
                 "
               >
                 <span>Order</span>
@@ -1170,311 +602,6 @@ const AdminUserDetailsContent = ({ id }) => {
 
       </section>
       )}
-    </div>
-  );
-};
-
-/* =========================================================
-   STAT CARD
-========================================================= */
-
-const StatCard = ({
-  icon: Icon,
-  label,
-  value,
-}) => {
-  return (
-    <div
-      className="
-        group
-        rounded-2xl
-        border border-zinc-200
-        bg-white
-        p-5
-        shadow-[0_10px_35px_rgba(0,0,0,0.04)]
-        transition-all
-        duration-300
-        hover:-translate-y-0.5
-        hover:border-zinc-300
-        hover:shadow-[0_15px_45px_rgba(0,0,0,0.07)]
-      "
-    >
-      <div
-        className="
-          flex
-          items-start
-          justify-between
-          gap-4
-        "
-      >
-
-        <div
-          className="
-            flex h-10 w-10
-            items-center justify-center
-            rounded-xl
-            border border-zinc-200
-            bg-zinc-50
-            text-zinc-500
-            transition
-            duration-300
-            group-hover:border-zinc-300
-            group-hover:bg-white
-            group-hover:text-zinc-800
-          "
-        >
-          <Icon
-            size={18}
-            strokeWidth={1.6}
-          />
-        </div>
-
-        <span
-          className="
-            text-2xl
-            font-medium
-            tracking-tight
-            text-zinc-900
-          "
-        >
-          {value}
-        </span>
-
-      </div>
-
-      <p
-        className="
-          mt-5
-          text-sm
-          font-medium
-          text-zinc-800
-        "
-      >
-        {label}
-      </p>
-
-    </div>
-  );
-};
-
-/* =========================================================
-   MINI STAT
-========================================================= */
-
-const MiniStat = ({
-  label,
-  value,
-}) => {
-  return (
-    <div
-      className="
-        rounded-xl
-        border border-zinc-200
-        bg-zinc-50
-        p-4
-        transition
-        duration-200
-        hover:border-zinc-300
-        hover:bg-white
-        hover:shadow-sm
-      "
-    >
-      <p
-        className="
-          text-[10px]
-          font-medium
-          uppercase
-          tracking-[0.15em]
-          text-zinc-400
-        "
-      >
-        {label}
-      </p>
-
-      <p
-        className="
-          mt-2
-          text-xl
-          font-medium
-          text-zinc-900
-        "
-      >
-        {value}
-      </p>
-    </div>
-  );
-};
-
-/* =========================================================
-   INFO CARD
-========================================================= */
-
-const InfoCard = ({
-  icon: Icon,
-  eyebrow,
-  title,
-  children,
-}) => {
-  return (
-    <div
-      className="
-        group
-        relative
-        overflow-hidden
-        rounded-[24px]
-        border border-zinc-200
-        bg-white
-        p-6
-        shadow-[0_12px_45px_rgba(0,0,0,0.04)]
-        transition
-        duration-300
-        hover:border-zinc-300
-        hover:shadow-[0_18px_60px_rgba(0,0,0,0.06)]
-        sm:p-7
-      "
-    >
-      <div
-        className="
-          pointer-events-none
-          absolute
-          -right-16
-          -top-16
-          h-40
-          w-40
-          rounded-full
-          bg-cyan-300/[0.025]
-          blur-3xl
-          opacity-0
-          transition
-          duration-500
-          group-hover:opacity-100
-        "
-      />
-
-      <div className="relative">
-
-        <div className="flex items-center gap-3">
-
-          <div
-            className="
-              flex h-10 w-10
-              shrink-0
-              items-center justify-center
-              rounded-xl
-              border border-zinc-200
-              bg-zinc-50
-              transition
-              duration-300
-              group-hover:border-zinc-300
-              group-hover:bg-white
-              group-hover:shadow-sm
-            "
-          >
-            <Icon
-              size={18}
-              strokeWidth={1.6}
-              className="
-                text-zinc-400
-                transition
-                duration-300
-                group-hover:text-zinc-700
-              "
-            />
-          </div>
-
-          <div>
-
-            <p
-              className="
-                text-[10px]
-                font-medium
-                uppercase
-                tracking-[0.2em]
-                text-zinc-400
-              "
-            >
-              {eyebrow}
-            </p>
-
-            <h2
-              className="
-                mt-1
-                text-lg
-                font-medium
-                text-zinc-900
-              "
-            >
-              {title}
-            </h2>
-
-          </div>
-
-        </div>
-
-        <div className="relative mt-6">
-          {children}
-        </div>
-
-      </div>
-    </div>
-  );
-};
-
-/* =========================================================
-   INFO ROW
-========================================================= */
-
-const InfoRow = ({
-  icon: Icon,
-  label,
-  value,
-}) => {
-  return (
-    <div
-      className="
-        flex
-        items-center
-        justify-between
-        gap-5
-        border-b
-        border-zinc-100
-        py-3.5
-        last:border-b-0
-      "
-    >
-      <div
-        className="
-          flex
-          min-w-0
-          items-center
-          gap-3
-        "
-      >
-        <Icon
-          size={15}
-          strokeWidth={1.6}
-          className="
-            shrink-0
-            text-zinc-400
-          "
-        />
-
-        <span className="text-sm text-zinc-500">
-          {label}
-        </span>
-      </div>
-
-      <span
-        className="
-          max-w-[60%]
-          truncate
-          text-right
-          text-sm
-          text-zinc-700
-        "
-      >
-        {value}
-      </span>
     </div>
   );
 };
@@ -1573,7 +700,6 @@ const AdminOrderRow = ({
           border border-zinc-200
           bg-white
           text-zinc-400
-          shadow-sm
           transition-all
           duration-200
           hover:border-zinc-900
@@ -1657,11 +783,9 @@ const AdminOrderMobileCard = ({
 
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Service
@@ -1684,11 +808,9 @@ const AdminOrderMobileCard = ({
 
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Amount
@@ -1716,11 +838,9 @@ const AdminOrderMobileCard = ({
 
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Payment
@@ -1738,14 +858,12 @@ const AdminOrderMobileCard = ({
 
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
-            Payment Status
+            Payment status
           </p>
 
           <p className="mt-1 text-sm text-zinc-600">
@@ -1775,7 +893,6 @@ const AdminOrderMobileCard = ({
           text-sm
           font-medium
           text-zinc-600
-          shadow-sm
           transition-all
           duration-200
           hover:border-zinc-900
@@ -1783,7 +900,7 @@ const AdminOrderMobileCard = ({
           hover:text-white
         "
       >
-        View Order
+        View order
 
         <ChevronRight
           size={16}
@@ -1822,7 +939,7 @@ const StatusBadge = ({
         border
         px-2.5
         py-1
-        text-[11px]
+        text-xs
         font-medium
         ${
           isActive
@@ -1873,7 +990,7 @@ const EmptyOrders = () => {
         flex-col
         items-center
         justify-center
-        rounded-2xl
+        rounded-xl
         border border-zinc-200
         bg-zinc-50
         px-6
@@ -1884,11 +1001,10 @@ const EmptyOrders = () => {
         className="
           flex h-12 w-12
           items-center justify-center
-          rounded-2xl
+          rounded-xl
           border border-zinc-200
           bg-white
           text-zinc-400
-          shadow-sm
         "
       >
         <Package className="icon-accent-blue"

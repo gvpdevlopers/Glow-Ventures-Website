@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import CustomSelect from "../../components/CustomSelect";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
+import { PageHeader } from "../../components/dash";
 
 const MODULE_OPTIONS = [
   { value: "", label: "All modules" },
@@ -32,13 +33,10 @@ export default function AdminActivity() {
 
   const update = (changes) => { setFilters((current) => ({ ...current, ...changes })); setPage(1); };
 
-  return <div className="mx-auto max-w-[1100px] animate-fade-up">
-    <header>
-      <h1 className="text-3xl font-medium tracking-tight text-zinc-900">Activity log</h1>
-      <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-500">Who changed accounts, access and settings, and when. Entries are kept for 12 months.</p>
-    </header>
+  return <div className="mx-auto max-w-[1100px]">
+    <PageHeader title="Activity log" description="Kept for 12 months." />
 
-    <div className="mt-6 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-3">
+    <div className="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-3">
       <div>
         <span className="mb-1.5 block text-xs font-medium text-zinc-500">Module</span>
         <CustomSelect compact aria-label="Module" value={filters.module} options={MODULE_OPTIONS} onChange={(module) => update({ module })} />
@@ -64,7 +62,7 @@ export default function AdminActivity() {
     {loading && <p role="status" className="mt-6 text-sm text-zinc-500">Loading activity...</p>}
     {!loading && !error && entries.length === 0 && <p className="mt-6 text-sm text-zinc-500">Nothing recorded for these filters.</p>}
 
-    {entries.length > 0 && <ol className="mt-6 divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white">
+    {entries.length > 0 && <ol className="mt-6 divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white">
       {entries.map((entry) => <li key={entry._id} className="grid gap-1 px-5 py-4 sm:grid-cols-[180px_1fr] sm:gap-6">
         <time dateTime={entry.createdAt} className="text-xs tabular-nums text-zinc-400 sm:pt-0.5">{formatWhen(entry.createdAt)}</time>
         <p className="text-sm leading-6 text-zinc-600">
@@ -74,7 +72,7 @@ export default function AdminActivity() {
             : <span className="font-medium text-zinc-900">{entry.actorName || "System"}</span>}
           {" "}{entry.label.charAt(0).toLowerCase() + entry.label.slice(1)}
           {entry.targetName && <> · <span className="text-zinc-900">{entry.targetName}</span></>}
-          {entry.module && entry.module !== "core" && <span className="ml-2 rounded-full border border-zinc-200 px-2 py-0.5 text-[11px] text-zinc-500">{entry.module}</span>}
+          {entry.module && entry.module !== "core" && <span className="ml-2 rounded-full border border-zinc-200 px-2 py-0.5 text-xs text-zinc-500">{entry.module}</span>}
         </p>
       </li>)}
     </ol>}

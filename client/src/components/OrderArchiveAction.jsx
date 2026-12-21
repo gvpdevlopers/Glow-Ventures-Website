@@ -35,8 +35,8 @@ export default function OrderArchiveAction({ order, user, onUpdated, iconOnly = 
       {archived ? <ArchiveRestore size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
       {!iconOnly && (archived ? "Restore" : "Delete")}
     </button>
-    <ConfirmDialog open={step > 0} title={archived ? "Restore this order?" : step === 2 ? "Confirm paid or active order archive" : "Delete order from the active admin list?"}
-      description={`Order ${reference} (ID: ${order._id}). ${archived ? "Restore this order to the active admin list." : step === 2 ? "Warning: this order has payment, fulfilment, or completed work to retain. Archiving does not cancel work, payments, or collection requests, and does not issue a refund. Explicitly confirm that you want to archive it." : "This moves the order to the recoverable archive. It does not permanently delete the order. Invoices, delivery links, financial records and client history are preserved."}`}
+    <ConfirmDialog open={step > 0} title={archived ? "Restore this order?" : step === 2 ? "Archive an order with payments or work?" : "Archive this order?"}
+      description={archived ? `${reference} goes back to the active order list.` : step === 2 ? `${reference} has payments or work in progress. Archiving doesn't cancel work, payments or collections, and doesn't issue a refund.` : `${reference} moves to the archive, where you can restore it. Invoices, payments and client history are kept.`}
       confirmLabel={archived ? "Restore order" : step === 2 ? "Confirm and archive" : protectedOrder ? "Review additional warning" : "Move to archive"}
       destructive={!archived} loading={busy} error={error} onConfirm={confirm} onCancel={() => { if (!busy) setStep(0); }} />
   </div>;

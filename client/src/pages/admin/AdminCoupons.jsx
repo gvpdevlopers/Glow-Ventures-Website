@@ -13,7 +13,6 @@ import {
   Plus,
   Power,
   Search,
-  RefreshCw,
   TicketPercent,
   Trash2,
   X,
@@ -21,6 +20,7 @@ import {
 import { toast } from "sonner";
 
 import couponService from "../../services/couponService";
+import { PageHeader, RefreshButton } from "../../components/dash";
 
 
 const emptyForm = {
@@ -297,35 +297,13 @@ const AdminCoupons = () => {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400">
-            Administration
-          </p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight text-zinc-900">
-            Coupons
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-            Create service and option-specific discounts and review successful coupon
-            redemptions.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading}
-          className="dashboard-action dashboard-action--secondary inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50"
-        >
-          <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
-          Refresh
-        </button>
-      </header>
+      <PageHeader title="Coupons" actions={<RefreshButton onClick={() => loadData()} busy={loading} />} />
 
       <form
         onSubmit={saveCoupon}
         aria-busy={saving}
         onInvalid={() => setFormError("Please complete the highlighted fields before saving.")}
-        className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] sm:p-7"
+        className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7"
       >
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -474,7 +452,7 @@ const AdminCoupons = () => {
                   onClick={() => setActiveServiceCategory(category.key)}
                   className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-1 sm:px-4 ${
                     selected
-                      ? "border border-zinc-200 bg-white text-zinc-900 shadow-sm"
+                      ? "border border-zinc-200 bg-white text-zinc-900 "
                       : "border border-transparent text-zinc-500 hover:bg-white/70 hover:text-zinc-800"
                   }`}
                 >
@@ -554,7 +532,7 @@ const AdminCoupons = () => {
         </div>
       </form>
 
-      <section className="overflow-hidden rounded-[24px] border border-zinc-200 bg-white shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+      <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
         <div className="border-b border-zinc-100 px-5 py-4 sm:px-6">
           <h2 className="font-semibold text-zinc-900">Existing coupons</h2>
           <p className="mt-1 text-xs text-zinc-500">
@@ -604,7 +582,7 @@ const AdminCoupons = () => {
                           {coupon.code}
                         </h3>
                         <span
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                             coupon.isActive
                               ? "bg-emerald-50 text-emerald-700"
                               : "bg-zinc-100 text-zinc-500"
@@ -622,7 +600,7 @@ const AdminCoupons = () => {
                           )
                           .join(" · ") || "No service discounts"}
                       </p>
-                      <p className="mt-1 text-[11px] text-zinc-400">
+                      <p className="mt-1 text-xs text-zinc-500">
                         Uses: {coupon.usageCount || 0}
                         {coupon.totalUsageLimit
                           ? ` / ${coupon.totalUsageLimit}`
@@ -689,7 +667,7 @@ const AdminCoupons = () => {
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full min-w-[720px] text-left text-xs">
-                            <thead className="text-[10px] uppercase tracking-wide text-zinc-400">
+                            <thead className="text-xs text-zinc-500">
                               <tr>
                                 <th className="pb-2 pr-4 font-medium">Client</th>
                                 <th className="pb-2 pr-4 font-medium">Order</th>

@@ -1,4 +1,4 @@
-import { SignedOut, UserButton } from "@relay/lib/auth/gates";
+import { SignedOut } from "@relay/lib/auth/gates";
 import { useCurrentUserState, type AppUser } from "@relay/lib/auth/use-current-user";
 import { Download, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,7 +9,6 @@ import { NewRequestDialog } from "@relay/components/app/new-request-dialog";
 import { RequestDetail } from "@relay/components/app/request-detail";
 import { ServiceInsights } from "@relay/components/app/service-insights";
 import { RequestTable } from "@relay/components/app/request-table";
-import { ThemeToggle } from "@relay/components/app/theme-toggle";
 import { Button } from "@relay/components/ui/button";
 import { Input } from "@relay/components/ui/input";
 import { Label } from "@relay/components/ui/label";
@@ -173,28 +172,14 @@ function Home({ user }: { user: AppUser }) {
 
   return (
     <div className="min-h-dvh bg-bg text-fg">
-      <header className="relative z-20 border-b border-border bg-bg/95 backdrop-blur lg:sticky lg:top-0">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 px-4 py-3">
-          <div className="mr-auto">
-            <h1 className="text-lg font-semibold tracking-tight">Dashboard</h1>
-          </div>
-          <ThemeToggle />
-          <UserButton />
-          {user.role !== "viewer" && <Button onClick={() => setOpenNew(true)}>
-            <Plus />
-            New request
-          </Button>}
-        </div>
-      </header>
-
       <main className="mx-auto max-w-[1400px] space-y-6 px-4 py-6">
-        <div className="flex flex-wrap items-end justify-between gap-4"><div><h2 className="mt-1 text-2xl font-semibold tracking-tight">Request queue</h2></div><div role="group" aria-label="Request view" className="inline-flex rounded-lg border border-border bg-surface p-1"><Button variant={scope === "team" ? "secondary" : "ghost"} aria-pressed={scope === "team"} onClick={() => { setScope("team"); setSelected(new Set()); }}>Team queue</Button><Button variant={scope === "mine" ? "secondary" : "ghost"} aria-pressed={scope === "mine"} onClick={() => { setScope("mine"); setSelected(new Set()); }}>My Tasks</Button></div></div>
+        <div className="flex flex-wrap items-center gap-3"><h2 className="mr-auto text-2xl font-semibold tracking-tight">Request queue</h2><div role="group" aria-label="Request view" className="inline-flex rounded-lg border border-border bg-surface p-1"><Button variant={scope === "team" ? "secondary" : "ghost"} aria-pressed={scope === "team"} onClick={() => { setScope("team"); setSelected(new Set()); }}>Team queue</Button><Button variant={scope === "mine" ? "secondary" : "ghost"} aria-pressed={scope === "mine"} onClick={() => { setScope("mine"); setSelected(new Set()); }}>My Tasks</Button></div>{user.role !== "viewer" && <Button onClick={() => setOpenNew(true)}><Plus />New request</Button>}</div>
         {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger"><span>{loaded ? "Could not refresh requests. Showing the last available data." : "Could not load requests."} {loadError}</span><Button variant="outline" size="sm" onClick={() => void load()} disabled={retrying}>{retrying ? "Retrying..." : "Try again"}</Button></div>}
         {!loaded && !loadError && <p role="status" className="rounded-xl border border-border bg-surface p-6 text-sm text-muted">Loading requests...</p>}
         {servicesError && <p role="alert" className="rounded-xl border border-warn/30 bg-warn/10 p-4 text-sm text-warn">Could not load the service list. Previously recorded services are still shown.</p>}
         {loaded && <>
         <p className="text-xs text-muted lg:hidden">Swipe to see all request totals</p>
-        <section aria-label="Request summary" className="grid grid-flow-col auto-cols-[minmax(132px,1fr)] gap-3 overflow-x-auto pb-2 lg:grid-flow-row lg:auto-cols-auto lg:grid-cols-4 xl:grid-cols-7">
+        <section aria-label="Request summary" className="grid grid-flow-col auto-cols-[minmax(128px,1fr)] overflow-x-auto rounded-xl border border-border bg-surface lg:grid-flow-row lg:auto-cols-auto lg:grid-cols-7">
           <Stat label="Pending" value={stats.pending} onClick={() => chooseQueue("pending")} />
           <Stat label="Overdue checks" value={stats.overdue} warn={stats.overdue > 0} onClick={() => chooseQueue("overdue")} />
           <Stat label="Closed" value={stats.closed} onClick={() => chooseQueue("closed")} />
@@ -261,7 +246,7 @@ function Home({ user }: { user: AppUser }) {
         ) : null}
 
         <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 className="mt-1 text-lg font-semibold tracking-tight">Requests</h3></div><p className="text-sm text-muted">{list.length} {list.length === 1 ? "request" : "requests"} shown</p></div>
-        <div className="grid gap-4 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5">
             <Label htmlFor="queue-type">Type of request</Label>
             <Select
@@ -411,11 +396,11 @@ function Stat({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-xl border border-border bg-surface p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none"
+      className="px-4 py-3.5 text-left shadow-[-1px_0_0_var(--app-border)] transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
     >
       <p className="text-xs text-muted">{label}</p>
       <p
-        className={`mt-2 font-mono text-2xl tabular-nums ${
+        className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${
           warn ? "text-danger" : accent ? "text-warn" : "text-fg"
         }`}
       >

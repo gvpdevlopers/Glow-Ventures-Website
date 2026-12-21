@@ -54,7 +54,7 @@ const OrderItemsOverview = ({
   return (
     <section className="space-y-4">
       {!compact && <div>
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-zinc-400">
+        <p className="text-xs font-medium text-zinc-400">
           Services
         </p>
         <h2 className="mt-1 text-lg font-medium text-zinc-900">
@@ -94,7 +94,7 @@ const OrderItemsOverview = ({
         return (
           <article
             key={item?._id || `${snapshot.name || "service"}-${itemIndex}`}
-            className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5"
+            className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
@@ -151,7 +151,7 @@ const OrderItemsOverview = ({
               <dl className="mt-4 grid gap-3 sm:grid-cols-2">
                 {fields.map(([name, value]) => (
                   <div key={name}>
-                    <dt className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                    <dt className="text-xs font-medium text-zinc-500">
                       {formatLabel(name)}
                     </dt>
                     <dd className="mt-1 break-words text-sm text-zinc-700">
@@ -192,7 +192,7 @@ const OrderItemsOverview = ({
                         key={`${group.name}-${index}`}
                         className="rounded-xl border border-zinc-200 bg-zinc-50 p-4"
                       >
-                        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                        <p className="text-xs font-semibold text-zinc-500">
                           {group.label || "Item"} {index + 1}
                         </p>
                         {Object.keys(snapshots).length > 0 && (
@@ -219,7 +219,7 @@ const OrderItemsOverview = ({
                               )
                               .map(([name, value]) => (
                                 <div key={name}>
-                                  <dt className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                                  <dt className="text-xs font-medium text-zinc-500">
                                     {formatLabel(name)}
                                   </dt>
                                   <dd className="mt-1 break-words text-sm text-zinc-700">

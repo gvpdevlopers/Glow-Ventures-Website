@@ -104,7 +104,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
 /* layout */
 main{max-width:1240px;margin:0 auto;padding:28px 28px 56px}
-.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}/* Inside Glow Hub the hub sidebar is the menu: no top bar, the main action sits in the page heading. */html.inhub .top{display:none}.phact{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h1{font-size:28px;font-weight:600;letter-spacing:-.4px;line-height:1.15}
 .sub{color:var(--muted)}
 h2{font-size:16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
@@ -534,6 +534,14 @@ html.locked,html.locked body{overflow:hidden}
 @media (hover:none){.rowacts{opacity:1}.pc:hover{transform:none;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 html.ro .btn.acc,html.ro .fabw,html.ro #chatForm,html.ro .quick{display:none!important}
+
+/* Inside Glow Hub: the hub's type and surfaces (12px corners, hairline borders, no card shadows),
+   keeping Cash Book's own orange. The standalone Cash Book keeps its original look. */
+html.inhub body,html.inhub button,html.inhub input,html.inhub select,html.inhub textarea{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html.inhub .card{border-radius:12px;box-shadow:none;border-color:var(--line,rgba(0,0,0,.08))}
+html.inhub .pop,html.inhub .toast,html.inhub .creds{border-radius:12px}
+html.inhub .dlg{border-radius:16px}
+html.inhub .ph h1{font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.015em}
 </style>
 </head>
 <body>
@@ -568,7 +576,9 @@ html.ro .btn.acc,html.ro .fabw,html.ro #chatForm,html.ro .quick{display:none!imp
 <div id="layer"></div>
 <div id="toast" class="toast" hidden role="status"></div>
 <script>/* Glow Hub copy of Cash Book. It runs inside /m/cashbook, which sets window.__GLOW_CASHBOOK__ = { api, onUnauthorized }. */
-window.CASHBOOK_SERVER=true;window.CASHBOOK_HUB=(function(){try{if(window.parent!==window&&window.parent.__GLOW_CASHBOOK__)return window.parent.__GLOW_CASHBOOK__;}catch(e){}return null;})();if(!window.CASHBOOK_HUB)location.replace("/m/cashbook");</script><script>
+window.CASHBOOK_SERVER=true;window.CASHBOOK_HUB=(function(){try{if(window.parent!==window&&window.parent.__GLOW_CASHBOOK__)return window.parent.__GLOW_CASHBOOK__;}catch(e){}return null;})();if(!window.CASHBOOK_HUB)location.replace("/m/cashbook");</script>
+<script>/* Pass the hub quick-jump shortcut (Ctrl K / ⌘K) up to the hub page. */
+if(window.parent!==window)addEventListener("keydown",function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();parent.postMessage({type:"glow:jump"},location.origin);}},true);</script><script>
 (function () {
 "use strict";
 /* ---------- constants ---------- */
@@ -588,6 +598,12 @@ var accounts = {}, accountsLoaded = false, txns = [], chat = [];
 var me = null;
 var ui = { tab: "overview", q: "", person: "all", month: "all", cat: "all", chartMode: "week", chartPerson: "all", cFrom: "", cTo: "", drawer: null, dFilter: "all", sheet: null, pending: null, menu: null, shown: 30 };
 var book = { by: {}, settled: {}, covered: {} };
+/* In Glow Hub the hub sidebar picks the screen with the #hash (overview, entries, team, chat). */
+if (HUB) {
+  document.documentElement.classList.add("inhub");
+  if (/^#[a-z]+$/.test(location.hash)) ui.tab = location.hash.slice(1);
+  window.addEventListener("hashchange", function () { var t = location.hash.slice(1); if (me && t && t !== ui.tab) go(t); });
+}
 
 /* ---------- helpers ---------- */
 var $ = function (id) { return document.getElementById(id); };
@@ -641,8 +657,15 @@ function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.remov
 
 /* ---------- theme ---------- */
 function applyTheme() {
-  var saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
-  var dark = saved ? saved === "dark" : (document.documentElement.getAttribute("data-theme") === "dark" || (!document.documentElement.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches));
+  var dark;
+  if (HUB) {
+    /* Inside the Glow Hub the hub's own theme setting decides (light, dark or system). */
+    var pref = "system"; try { pref = localStorage.getItem("glow.theme") || "system"; } catch (e) {}
+    dark = pref === "dark" || (pref !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  } else {
+    var saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+    dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
   document.documentElement.classList.toggle("dk", dark);
 }
 function toggleTheme() {
@@ -650,6 +673,17 @@ function toggleTheme() {
   if (!reduceMotion()) { document.documentElement.classList.add("themefade"); clearTimeout(window.__tf); window.__tf = setTimeout(function () { document.documentElement.classList.remove("themefade"); }, 420); }
   try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) {}
   applyTheme(); if (me) { renderTop(); if (ui.tab === "me") renderPage(); }
+}
+if (HUB) {
+  /* Follow the hub's theme switch (same address, so the storage event reaches this frame) and the device setting. */
+  var followHub = function () {
+    var was = document.documentElement.classList.contains("dk");
+    if (!reduceMotion()) { document.documentElement.classList.add("themefade"); clearTimeout(window.__tf); window.__tf = setTimeout(function () { document.documentElement.classList.remove("themefade"); }, 420); }
+    applyTheme();
+    if (me && was !== document.documentElement.classList.contains("dk")) { renderTop(); if (ui.tab === "me") renderPage(); }
+  };
+  window.addEventListener("storage", function (e) { if (e.key === "glow.theme") followHub(); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", followHub);
 }
 applyTheme();
 
@@ -799,7 +833,7 @@ function renderTop() {
   var topHTML = '<div class="logo"><span class="mark">₹</span>Office Cash Book</div>' +
     '<nav class="menu" aria-label="Sections">' + t.map(function (x) { return '<button data-tab="' + x[0] + '"' + (x[0] === ui.tab ? ' aria-current="page"' : "") + ">" + x[1] + (x[0] === "chat" && u ? ' <span class="badge">' + u + "</span>" : "") + (x[0] === "overview" && pc ? ' <span class="badge">' + pc + "</span>" : "") + "</button>"; }).join("") + "</nav>" +
     '<span class="sp"></span><label class="search">' + I("search") + '<span class="sr">Search entries</span><input id="topSearch" placeholder="Search entries…" value="' + esc(ui.q) + '"><kbd>/</kbd></label>' +
-    '<button class="icon" data-act="theme" aria-label="' + (dark ? "Light mode" : "Dark mode") + '" title="' + (dark ? "Light mode" : "Dark mode") + '">' + I(dark ? "sun" : "moon") + "</button>" +
+    (HUB ? "" : '<button class="icon" data-act="theme" aria-label="' + (dark ? "Light mode" : "Dark mode") + '" title="' + (dark ? "Light mode" : "Dark mode") + '">' + I(dark ? "sun" : "moon") + "</button>") +
     '<button class="prof" data-act="profmenu" aria-haspopup="menu"><span class="av">' + esc(me.name.charAt(0).toUpperCase()) + "</span><div><b>" + esc(me.name) + "</b><span>" + esc(roleName(me)) + "</span></div></button>" +
     '<button class="btn acc" data-act="sheet" data-k="' + ma[0] + '">' + I("plus") + " " + ma[1] + "</button>";
   var sameTop = $("top").getAttribute("data-h") === topHTML;
@@ -825,8 +859,18 @@ function renderPage(full) {
   else if (ui.tab === "team") m.innerHTML = teamHTML();
   else if (ui.tab === "chat") { var fc = full || !$("msgs"); if (fc) m.innerHTML = chatShell(); fillChat(fc); }
   else if (ui.tab === "me") m.innerHTML = meHTML();
+  if (HUB) hubHeading();
   rollOdos();
   syncSegs(segPrev);
+}
+/* Hub mode: page actions (and the main action that lived in the top bar) share the heading row. */
+function hubHeading() {
+  var ph = document.querySelector("#main .ph"); if (!ph || ph.querySelector(".phact")) return;
+  var act = document.createElement("div"); act.className = "phact";
+  while (ph.children.length > 1) act.appendChild(ph.children[1]);
+  var ma = mainAction();
+  act.insertAdjacentHTML("beforeend", '<button class="btn acc" data-act="sheet" data-k="' + ma[0] + '">' + I("plus") + " " + ma[1] + "</button>");
+  ph.appendChild(act);
 }
 /* segmented controls: one sliding pill everywhere (Apple / Google style) */
 function segState() { var m = {}; document.querySelectorAll("#main .seg[data-seg]").forEach(function (sg) { var i = sg.querySelector(".sind"); if (i) m[sg.getAttribute("data-seg")] = { x: i.style.transform, w: i.style.width }; }); return m; }
@@ -868,7 +912,7 @@ function meHTML() {
     '<div class="trio" style="border-bottom:0;padding-bottom:0"><div>Cash in hand<b class="num">' + money(p.hand) + '</b></div><div class="' + (p.owed > 0 ? "o" : "") + '">Owed to me<b class="num">' + money(p.owed) + "</b></div><div>Entries<b class=\"num\">" + personTx(me.name).length + "</b></div></div></article>" +
     '<article class="card melist">' +
     (HUB ? "" : '<button data-act="sheet" data-k="reset" data-u="' + esc(me.username) + '">' + I("key") + "<span>Change my password</span>" + I("arrow") + "</button>") +
-    '<button data-act="theme">' + I(dark ? "sun" : "moon") + "<span>" + (dark ? "Light mode" : "Dark mode") + "</span>" + I("arrow") + "</button>" +
+    (HUB ? "" : '<button data-act="theme">' + I(dark ? "sun" : "moon") + "<span>" + (dark ? "Light mode" : "Dark mode") + "</span>" + I("arrow") + "</button>") +
     '<button data-act="copycsv" data-scope="month">' + I("copy") + "<span>Copy my month for Excel</span>" + I("arrow") + "</button>" +
     '<button data-act="drawer" data-n="' + esc(me.name) + '">' + I("list") + "<span>All my entries</span>" + I("arrow") + "</button>" +
     (HUB ? "" : '<button class="dg" data-act="logout">' + I("logout") + "<span>Sign out</span></button>") + "</article>";
@@ -877,6 +921,7 @@ function placeMenu() { var mn = document.querySelector("#top .menu"), on = mn &&
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { placeMenu(); document.querySelectorAll(".seg.hasind").forEach(function (sg) { placeInd(sg, false); }); });
 function go(tab) {
   var changed = ui.tab !== tab; ui.tab = tab; ui.menu = null; closePop(); renderTop(); renderPage(true); window.scrollTo(0, 0);
+  if (HUB && typeof HUB.onNavigate === "function") HUB.onNavigate(ui.tab);
   if (changed) { flash($("main"), "pagein", 320); flash(document.querySelector('#bnav [aria-current="page"] svg'), "bounce", 450); }
 }
 

@@ -17,11 +17,11 @@ export default function OrderPaymentBreakdown({ order, formatCurrency }) {
   }, 0);
   return (
     <div className="mb-4 min-w-0">
-      <p className="text-xs font-medium text-zinc-600">Final Total</p>
-      <p className="mt-1 break-words text-3xl font-semibold tracking-tight tabular-nums text-zinc-950">{formatCurrency(order.amount)}</p>
+      <p className="text-xs font-medium text-zinc-600">Total</p>
+      <p className="mt-1 break-words text-2xl font-semibold tracking-tight tabular-nums text-zinc-950">{formatCurrency(order.amount)}</p>
       <button type="button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(value => !value)}
         className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm font-medium text-zinc-700 transition-colors duration-200 hover:bg-zinc-50 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500">
-        <span>{expanded ? "Hide payment breakdown" : "View payment breakdown"}</span>
+        <span>{expanded ? "Hide breakdown" : "Show breakdown"}</span>
         <ChevronDown aria-hidden="true" size={16} className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
       </button>
       <div id={id} aria-hidden={!expanded} inert={!expanded}
@@ -31,11 +31,11 @@ export default function OrderPaymentBreakdown({ order, formatCurrency }) {
             <PaymentRow label="Original subtotal" value={formatCurrency(order.originalSubtotal ?? order.subtotalBeforeAdCredit ?? order.subtotal)} />
               {order?.paymentMethod === "cheque" && (
                 <PaymentRow
-                  label="Cheque Type"
+                  label="Cheque type"
                   value={
                     order?.chequeType === "with_gst"
                       ? "With GST"
-                      : "Direct Collection"
+                      : "Direct collection"
                   }
                 />
               )}
@@ -73,7 +73,7 @@ export default function OrderPaymentBreakdown({ order, formatCurrency }) {
                 value={formatCurrency(order?.gstAmount)}
               />
               <PaymentRow
-                label="Final Total"
+                label="Total"
                 value={formatCurrency(order?.amount)}
               />
 

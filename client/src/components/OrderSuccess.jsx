@@ -14,12 +14,11 @@ const OrderSuccess = ({ order }) => {
       <div
         className="
           w-full
-          rounded-[28px]
+          rounded-xl
           border border-zinc-200
           bg-white
           p-6
           text-center
-          shadow-[0_12px_40px_rgba(0,0,0,0.06)]
           animate-fade-up
           sm:p-10
         "
@@ -32,7 +31,6 @@ const OrderSuccess = ({ order }) => {
             rounded-full
             bg-zinc-900
             text-white
-            shadow-[0_8px_25px_rgba(0,0,0,0.10)]
           "
         >
           <CheckCircle2 size={30} />
@@ -42,8 +40,6 @@ const OrderSuccess = ({ order }) => {
           className="
             mt-6
             text-xs
-            uppercase
-            tracking-[0.2em]
             text-zinc-400
           "
         >
@@ -73,7 +69,7 @@ const OrderSuccess = ({ order }) => {
         <div
           className="
             mt-8
-            rounded-2xl
+            rounded-xl
             border border-zinc-200
             bg-zinc-50
             p-5
@@ -143,7 +139,7 @@ const OrderSuccess = ({ order }) => {
               Payment
             </span>
 
-            <span className="text-sm font-medium uppercase text-zinc-900">
+            <span className="text-sm font-medium text-zinc-900">
               {order.paymentMethod === "month_end"
                 ? "Pay on Month-End"
                 : order.paymentMethod === "online"
@@ -199,13 +195,11 @@ const OrderSuccess = ({ order }) => {
     text-sm
     font-medium
     !text-white
-    shadow-sm
     transition-[transform,background-color,box-shadow]
     duration-300
     ease-out
     hover:bg-zinc-800
     hover:!text-white
-    hover:shadow-md
   "
 >
   <span className="!text-white">
@@ -243,7 +237,6 @@ const OrderSuccess = ({ order }) => {
               hover:border-zinc-300
               hover:bg-zinc-50
               hover:text-zinc-900
-              hover:shadow-sm
             "
           >
             <ClipboardList size={16} />

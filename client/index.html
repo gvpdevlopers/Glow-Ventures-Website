@@ -11,6 +11,16 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Glow Ventures" />
     <title>Glow Ventures - Content Dashboard</title>
+    <script>
+      // Dashboard pages pick their saved theme before the first paint (see src/theme/hubTheme.js).
+      (function () {
+        if (!/^\/(hub|admin|staff|dashboard|m)(\/|$)/.test(location.pathname)) return;
+        var pref = "system";
+        try { pref = localStorage.getItem("glow.theme") || "system"; } catch (e) {}
+        var dark = pref === "dark" || (pref !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -10,7 +10,6 @@ import {
   ArrowRight,
   ClipboardList,
   Loader2,
-  RefreshCw,
   Search,
   X,
 } from "lucide-react";
@@ -21,6 +20,7 @@ import adminOrderService from "../../services/adminOrderService";
 import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
+import { PageHeader, RefreshButton, Segmented } from "../../components/dash";
 
 const AdminOrders = () => {
   const { user } = useAuth();
@@ -120,209 +120,12 @@ const AdminOrders = () => {
   };
 
   return (
-    <div style={{ "--orders-actions-width": user?.role === "admin" ? "104px" : "56px" }} className="mx-auto w-full min-w-0 max-w-[1500px] animate-fade-up">
-      {/* =====================================================
-          PAGE HEADER
-      ====================================================== */}
-
-      <section
-        className="
-          group
-          relative
-          mb-6
-          overflow-hidden
-          rounded-[28px]
-          border border-zinc-200
-          bg-white
-          p-6
-          shadow-[0_20px_80px_rgba(0,0,0,0.06)]
-          transition-all
-          duration-300
-          hover:border-zinc-300
-          hover:shadow-[0_24px_90px_rgba(0,0,0,0.08)]
-          sm:p-8
-        "
-      >
-        {/* Background glow */}
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -right-24
-            -top-24
-            h-64
-            w-64
-            rounded-full
-            bg-cyan-300/[0.035]
-            blur-3xl
-            transition
-            duration-700
-            group-hover:bg-cyan-300/[0.06]
-          "
-        />
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -bottom-32
-            -left-20
-            h-56
-            w-56
-            rounded-full
-            bg-blue-400/[0.025]
-            blur-3xl
-          "
-        />
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            inset-x-10
-            top-0
-            h-px
-            bg-gradient-to-r
-            from-transparent
-            via-zinc-300
-            to-transparent
-          "
-        />
-
-        <div className="relative">
-          <div className="flex items-center gap-3">
-            <div
-              className="
-                flex h-10 w-10
-                items-center justify-center
-                rounded-xl
-                border border-zinc-200
-                bg-zinc-50
-                text-zinc-500
-                shadow-sm
-                transition-all
-                duration-200
-                group-hover:border-zinc-300
-                group-hover:bg-white
-                group-hover:text-zinc-800
-              "
-            >
-              <ClipboardList className="icon-accent-blue" size={18} strokeWidth={1.6} />
-            </div>
-
-            <p
-              className="
-                text-[10px]
-                font-medium
-                uppercase
-                tracking-[0.2em]
-                text-zinc-400
-              "
-            >
-              Orders
-            </p>
-          </div>
-
-          <div
-            className="
-              mt-5
-              flex
-              flex-col
-              gap-5
-              sm:flex-row
-              sm:items-end
-              sm:justify-between
-            "
-          >
-            <div>
-              <h1
-                className="
-                  mt-1
-                  text-3xl
-                  font-medium
-                  tracking-tight
-                  text-zinc-900
-                  sm:text-4xl
-                "
-              >
-                All Orders
-              </h1>
-
-              <p
-                className="
-                  mt-3
-                  max-w-xl
-                  text-sm
-                  leading-6
-                  text-zinc-500
-                  sm:text-base
-                "
-              >
-                Review and manage client orders, payments and project status.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
-              {user?.role === "admin" && (
-                <div role="group" aria-label="Order archive view" className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100/70 p-1">
-                  {[{ value: false, label: "Active Orders" }, { value: true, label: "Archived Orders" }].map(option => (
-                    <button key={option.label} type="button" aria-pressed={archived === option.value} onClick={() => setArchived(option.value)}
-                      className={`min-h-9 rounded-lg px-3 py-2 text-xs font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 sm:text-sm ${archived === option.value ? "bg-white text-zinc-950 shadow-sm" : "text-zinc-600 hover:bg-white/60 hover:text-zinc-950"}`}>
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            <button
-              type="button"
-              onClick={() => loadOrders(true)}
-              disabled={loading || refreshing}
-              className="dashboard-action dashboard-action--secondary
-                group/refresh
-                inline-flex
-                items-center
-                justify-center
-                gap-2
-                self-start
-                rounded-xl
-                border border-zinc-200
-                bg-white
-                px-4
-                py-3
-                text-sm
-                text-zinc-500
-                shadow-sm
-                transition-all
-                duration-200
-                hover:border-zinc-300
-                hover:bg-zinc-50
-                hover:text-zinc-900
-                hover:shadow-md
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-                sm:self-auto
-              "
-            >
-              <RefreshCw
-                size={16}
-                className={`
-                  transition-transform
-                  duration-500
-                  ${
-                    refreshing
-                      ? "animate-spin"
-                      : ""
-                  }
-                `}
-              />
-
-              {refreshing ? "Refreshing..." : "Refresh"}
-            </button>
-            </div>
-          </div>
-        </div>
-      </section>
+    <div style={{ "--orders-actions-width": user?.role === "admin" ? "104px" : "56px" }} className="mx-auto w-full min-w-0 max-w-[1500px]">
+      <PageHeader title="Orders" actions={<>
+        {user?.role === "admin" && <Segmented label="Order archive view" value={archived} onChange={setArchived}
+          options={[{ value: false, label: "Active" }, { value: true, label: "Archived" }]} />}
+        <RefreshButton onClick={() => loadOrders(true)} busy={loading || refreshing} />
+      </>} />
 
       {/* =====================================================
           ERROR
@@ -335,7 +138,7 @@ const AdminOrders = () => {
             flex
             flex-col
             gap-3
-            rounded-2xl
+            rounded-xl
             border border-red-200
             bg-red-50
             p-5
@@ -373,11 +176,10 @@ const AdminOrders = () => {
       <section
         className="
           mb-6
-          rounded-2xl
+          rounded-xl
           border border-zinc-200
           bg-white
           p-4
-          shadow-[0_10px_35px_rgba(0,0,0,0.04)]
         "
       >
         <div
@@ -573,25 +375,11 @@ const AdminOrders = () => {
             items-center
             justify-center
             overflow-hidden
-            rounded-[24px]
+            rounded-xl
             border border-zinc-200
             bg-white
-            shadow-[0_15px_55px_rgba(0,0,0,0.05)]
           "
         >
-          <div
-            className="
-              pointer-events-none
-              absolute
-              -right-20
-              -top-20
-              h-48
-              w-48
-              rounded-full
-              bg-cyan-300/[0.025]
-              blur-3xl
-            "
-          />
 
           <div
             className="
@@ -608,7 +396,7 @@ const AdminOrders = () => {
                 flex h-12 w-12
                 items-center
                 justify-center
-                rounded-2xl
+                rounded-xl
                 border border-zinc-200
                 bg-zinc-50
               "
@@ -639,10 +427,9 @@ const AdminOrders = () => {
             className="
               hidden
               overflow-hidden
-              rounded-[24px]
+              rounded-xl
               border border-zinc-200
               bg-white
-              shadow-[0_15px_55px_rgba(0,0,0,0.05)]
               lg:block
             "
           >
@@ -657,11 +444,9 @@ const AdminOrders = () => {
                 bg-zinc-50
                 px-6
                 py-4
-                text-[10px]
+                text-xs
                 font-medium
-                uppercase
-                tracking-[0.16em]
-                text-zinc-400
+                text-zinc-500
               "
             >
               <span>Order</span>
@@ -788,7 +573,7 @@ const AdminOrderRow = ({ order, orderPath, user, onUpdated, onArchiveChanged }) 
           status={order?.paymentStatus}
         />
         {order?.paymentMethod === "cheque" && (
-          <p className="mt-1 text-[10px] text-zinc-400">
+          <p className="mt-1 text-xs text-zinc-500">
             {order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}
           </p>
         )}
@@ -835,7 +620,7 @@ const OrderArtifactBadges = ({ order }) => {
   }
 
   return (
-    <p className="mt-1 truncate text-[10px] font-medium text-emerald-700">
+    <p className="mt-1 truncate text-xs font-medium text-emerald-700">
       {artifacts.join(" + ")} available
     </p>
   );
@@ -870,16 +655,14 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChan
         focus-visible:outline-2
         focus-visible:outline-offset-2
         focus-visible:outline-slate-500
-        rounded-2xl
+        rounded-xl
         border border-zinc-200
         bg-white
         p-5
-        shadow-[0_8px_30px_rgba(0,0,0,0.035)]
         transition-all
         duration-300
         hover:border-zinc-300
         hover:bg-zinc-50
-        hover:shadow-[0_12px_40px_rgba(0,0,0,0.06)]
       "
     >
       <Link to={`${orderPath}/${order._id}`} title="View order details" aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
@@ -922,11 +705,9 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChan
         <div>
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Client
@@ -946,11 +727,9 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChan
         <div>
           <p
             className="
-              text-[10px]
+              text-xs
               font-medium
-              uppercase
-              tracking-[0.15em]
-              text-zinc-400
+              text-zinc-500
             "
           >
             Service
@@ -966,11 +745,9 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChan
           <div>
             <p
               className="
-                text-[10px]
+                text-xs
                 font-medium
-                uppercase
-                tracking-[0.15em]
-                text-zinc-400
+                text-zinc-500
               "
             >
               Amount
@@ -984,11 +761,9 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChan
           <div>
             <p
               className="
-                text-[10px]
+                text-xs
                 font-medium
-                uppercase
-                tracking-[0.15em]
-                text-zinc-400
+                text-zinc-500
               "
             >
               Payment
@@ -1001,7 +776,7 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChan
               />
             </div>
             {order?.paymentMethod === "cheque" && (
-              <p className="mt-1 text-[10px] text-zinc-400">
+              <p className="mt-1 text-xs text-zinc-500">
                 {order.chequeType === "with_gst"
                   ? "With GST"
                   : "Direct Collection"}
@@ -1048,7 +823,6 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChan
             border border-zinc-200
             bg-white
             text-zinc-400
-            shadow-sm
             transition-all
             duration-300
             group-hover:border-zinc-900
@@ -1111,27 +885,13 @@ const EmptyOrders = ({ hasFilters, onClear }) => {
         items-center
         justify-center
         overflow-hidden
-        rounded-[24px]
+        rounded-xl
         border border-zinc-200
         bg-white
         px-6
         text-center
-        shadow-[0_15px_55px_rgba(0,0,0,0.05)]
       "
     >
-      <div
-        className="
-          pointer-events-none
-          absolute
-          -right-20
-          -top-20
-          h-48
-          w-48
-          rounded-full
-          bg-cyan-300/[0.03]
-          blur-3xl
-        "
-      />
 
       <div className="relative">
         <div
@@ -1140,7 +900,7 @@ const EmptyOrders = ({ hasFilters, onClear }) => {
             flex h-14 w-14
             items-center
             justify-center
-            rounded-2xl
+            rounded-xl
             border border-zinc-200
             bg-zinc-50
             text-zinc-400
@@ -1191,13 +951,11 @@ const EmptyOrders = ({ hasFilters, onClear }) => {
               text-sm
               font-medium
               text-zinc-600
-              shadow-sm
               transition-all
               duration-200
               hover:border-zinc-900
               hover:bg-zinc-900
               hover:text-white
-              hover:shadow-md
             "
           >
             <X size={15} />

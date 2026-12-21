@@ -1,3 +1,4 @@
+import { Copy } from "lucide-react";
 import { Badge } from "@relay/components/ui/badge";
 import { copyText } from "@relay/lib/copy";
 import { statusTone, urgencyCopy } from "@relay/lib/labels";
@@ -35,7 +36,7 @@ export function RequestTable({
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-surface">
       <table className="w-full min-w-max border-collapse text-left text-sm">
-        <thead className="bg-surface-2 text-xs font-medium uppercase tracking-wider text-subtle">
+        <thead className="bg-surface-2 text-xs font-medium text-muted">
           <tr>
             <th className="w-12 px-3 py-3">
               <input
@@ -82,18 +83,18 @@ export function RequestTable({
                 </td>
                 <td className="max-w-[180px] truncate px-3 py-3 text-fg">{r.order.user}</td>
                 <td className="px-3 py-3">
-                  <button type="button" aria-label={`Open request ${r.orderId}`} className="mr-3 font-medium text-fg underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={(event) => { event.stopPropagation(); onOpen(r.id); }}>Open</button>
-                  <button
-                    type="button"
-                    className="font-mono tabular-nums text-fg hover:underline"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void copyText("Order ID", r.orderId);
-                    }}
-                    title="Copy order ID"
-                  >
-                    {r.orderId}
-                  </button>
+                  <span className="inline-flex items-center gap-1.5">
+                    <button type="button" aria-label={`Open request ${r.orderId}`} className="font-medium tabular-nums text-fg underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={(event) => { event.stopPropagation(); onOpen(r.id); }}>{r.orderId}</button>
+                    <button
+                      type="button"
+                      aria-label={`Copy order ID ${r.orderId}`}
+                      title="Copy order ID"
+                      className="grid size-6 place-items-center rounded-md text-subtle opacity-60 transition hover:bg-surface-2 hover:text-fg hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent"
+                      onClick={(e) => { e.stopPropagation(); void copyText("Order ID", r.orderId); }}
+                    >
+                      <Copy size={13} aria-hidden="true" />
+                    </button>
+                  </span>
                 </td>
                 <td className="max-w-[260px] truncate px-3 py-3 text-muted" title={r.order.service}>
                   {r.order.service}
@@ -118,7 +119,7 @@ export function RequestTable({
                 </td>
                 <td className="px-3 py-3">
                   <p className="text-fg">{audit.label}</p>
-                  <p className="font-mono text-xs tabular-nums text-muted">
+                  <p className="text-xs tabular-nums text-muted">
                     {formatClock(audit.at, now)}
                     {audit.by ? ` · ${audit.by === "senior" ? "Senior" : "Team"}` : ""}
                   </p>

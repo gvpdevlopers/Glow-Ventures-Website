@@ -9,16 +9,17 @@ const statuses = {
   refunded: ["Refunded", RotateCcw, "border-blue-200 bg-blue-50 text-blue-700"],
 };
 
-export default function PaymentStatusBadge({ status }) {
+// `labelled` spells out "Payment" where the badge sits next to an order status badge.
+export default function PaymentStatusBadge({ status, labelled = false }) {
   const normalized = String(status || "unknown").toLowerCase();
   const [label, Icon, style] = statuses[normalized] || [
     normalized.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
     Clock3, "border-zinc-200 bg-zinc-50 text-zinc-600",
   ];
   return (
-    <span aria-label={`Payment: ${label}`} className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${style}`}>
+    <span aria-label={`Payment: ${label}`} className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${style}`}>
       <Icon size={12} className="shrink-0" aria-hidden="true" />
-      <span>{label}</span>
+      <span>{labelled && !label.startsWith("Payment") ? `Payment ${label.toLowerCase()}` : label}</span>
     </span>
   );
 }
