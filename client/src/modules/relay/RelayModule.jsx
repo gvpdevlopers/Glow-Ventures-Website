@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/authSessionContext'
 import { hasModule } from '../../utils/hubAccess'
 import { relayPages } from './navigation'
+import PageLoader from '../../components/PageLoader'
 
 // Relay Desk's screens are built as their own page (hub-apps/relay.html) and run
 // in a frame, so their Tailwind theme never mixes with the hub's. The frame reads
@@ -23,7 +24,7 @@ export default function RelayModule() {
 
   // Fills the page area under the top bar (hub-bleed undoes the page padding; see hub-shell.css).
   return <div className="hub-bleed">
-    {!loaded && <p className="absolute inset-x-0 top-10 text-center text-sm text-zinc-500" role="status">Loading Relay Desk…</p>}
+    {!loaded && <PageLoader overlay label="Loading Relay Desk" />}
     <iframe
       title="Relay Desk"
       src={`${import.meta.env.BASE_URL}hub-apps/relay.html#${page.hash}`}

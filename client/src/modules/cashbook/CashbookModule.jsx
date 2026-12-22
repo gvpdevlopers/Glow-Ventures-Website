@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/authSessionContext'
 import { hasModule, moduleLevel } from '../../utils/hubAccess'
 import { cashbookPages } from './navigation'
+import PageLoader from '../../components/PageLoader'
 
 // Cash Book keeps its own screen (public/hub-apps/cashbook.html, built from the
 // old app) and runs in a frame on the hub's own address. The frame reads these
@@ -43,7 +44,7 @@ export default function CashbookModule() {
 
   // Fills the page area under the top bar (hub-bleed undoes the page padding; see hub-shell.css).
   return <div className="hub-bleed">
-    {!loaded && <p className="absolute inset-x-0 top-10 text-center text-sm text-zinc-500" role="status">Loading the Cash Book…</p>}
+    {!loaded && <PageLoader overlay label="Loading the Cash Book" />}
     <iframe
       title="Cash Book"
       src={`${FRAME_SRC}#${page.tab}`}

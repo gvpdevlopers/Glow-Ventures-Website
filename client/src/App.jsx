@@ -21,6 +21,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 import OrderStaffRoute from "./components/OrderStaffRoute";
 import HubRoute from "./components/HubRoute";
+import PageLoader from "./components/PageLoader";
 
 // Layouts
 
@@ -74,7 +75,7 @@ const App = () => {
       <AppToaster />
       <NetworkStatus />
 
-      <Suspense fallback={<main className="route-loading" role="status">Loading page{String.fromCharCode(8230)}</main>}>
+      <Suspense fallback={<PageLoader fullScreen />}>
       <Routes>
         {/* =====================================================
             PUBLIC WEBSITE

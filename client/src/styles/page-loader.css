@@ -1,0 +1,36 @@
+/* PageLoader: the Glow mark slowly filling with water while a page or module loads.
+   Colours follow the page (light site, light or dark dashboard). */
+.page-loader {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 60vh;
+  color: var(--color-text-primary, #111);
+  opacity: 0;
+  /* Quick loads finish before it appears, so nothing flashes. */
+  animation: page-loader-in 400ms cubic-bezier(.22, 1, .36, 1) 250ms forwards;
+}
+.page-loader--full { min-height: 100svh; background: var(--hub-page, #f7f7f8); }
+.page-loader--overlay { position: absolute; inset: 0; z-index: 1; min-height: 0; pointer-events: none; }
+
+.page-loader__mark { width: 76px; height: auto; overflow: visible; }
+.page-loader__base { fill: currentColor; opacity: .12; }
+.page-loader__wave { fill: currentColor; animation: page-loader-wave 1.6s linear infinite; }
+.page-loader__level { animation: page-loader-level 2.6s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+
+.page-loader__label {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+@keyframes page-loader-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* One wave is 950 units wide, so shifting by exactly one wave loops seamlessly. */
+@keyframes page-loader-wave { to { transform: translateX(-950px); } }
+/* The water rises from below the mark to just over its top, then settles back. */
+@keyframes page-loader-level { from { transform: translateY(1100px); } to { transform: translateY(-20px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loader { animation-duration: 1ms; }
+  .page-loader__wave, .page-loader__level { animation: none; }
+  .page-loader__level { transform: translateY(560px); }
+}

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../../context/authSessionContext'
 import { hasModule } from '../../utils/hubAccess'
 import Placeholder from './pages/Placeholder'
+import PageLoader from '../../components/PageLoader'
 import './index.css'
 import './control-states.css'
 
@@ -34,7 +35,7 @@ const screens = {
   ...Object.fromEntries(Object.entries(platformPaths).map(([path, platform]) => [path, <PlatformPage key={path} platform={platform} />])),
 }
 
-const loading = <div className="ranking-empty" role="status">Loading page…</div>
+const loading = <PageLoader />
 
 // Everything under /m/ranking. Paths here are relative to that prefix.
 export default function RankingModule() {

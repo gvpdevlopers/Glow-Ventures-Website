@@ -12,6 +12,7 @@ import "../styles/public-accessibility.css";
 import "../styles/public-premium.css";
 import "../styles/motion-premium.css";
 import useScrollReveal from "../components/public/motion/useScrollReveal";
+import PageLoader from "../components/PageLoader";
 
 const PublicLayout = () => {
   const { pathname } = useLocation();
@@ -27,7 +28,7 @@ const PublicLayout = () => {
 
         <main id="site-main" tabIndex={-1}>
           <PageTransition>
-            <Suspense fallback={<div className="min-h-svh px-6 py-32 text-center text-sm text-zinc-600" role="status">Loading page…</div>}>
+            <Suspense fallback={<PageLoader />}>
               <Outlet />
             </Suspense>
           </PageTransition>

@@ -1,18 +1,13 @@
 import { Navigate } from "react-router-dom";
 
 import { useAuth } from "../context/authSessionContext";
+import PageLoader from "./PageLoader";
 
 const AdminRoute = ({ children }) => {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f7f7f8] text-zinc-600">
-        <div className="text-sm font-medium">
-          Loading...
-        </div>
-      </div>
-    );
+    return <PageLoader fullScreen label="Checking your sign-in" />;
   }
 
   if (!user) {
