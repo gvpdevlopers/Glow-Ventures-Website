@@ -60,3 +60,6 @@
 
 /* Keep the hero watermark clean: no segmented contour highlights. */
 .main-home .main-hero-mark__glow { display:none; }
+
+/* The logo intro (HeroPreloader) runs first: the hero's entrance waits until it hands over. */
+html.intro-pending .main-hero .gx-enter { animation-play-state: paused; }

@@ -20,7 +20,19 @@
         var dark = pref === "dark" || (pref !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
       })();
+      // Every full load of the home page: start dark so the logo intro (HeroPreloader) opens from
+      // the first paint while the site loads behind it.
+      (function () {
+        if (location.pathname !== "/" || location.hash) return;
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var root = document.documentElement;
+        root.classList.add("intro-pending", "intro-cover");
+        // Safety nets if the scripts never run: lift the dark cover, then let the hero animate in.
+        setTimeout(function () { root.classList.remove("intro-cover"); }, 10000);
+        setTimeout(function () { root.classList.remove("intro-pending"); }, 18000);
+      })();
     </script>
+    <style>html.intro-cover body::after { content: ""; position: fixed; inset: 0; z-index: 9999; background: #111; }</style>
   </head>
   <body>
     <div id="root"></div>
