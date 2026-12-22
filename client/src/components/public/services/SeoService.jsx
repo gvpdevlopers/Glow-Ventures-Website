@@ -1,9 +1,9 @@
 import ServiceLanding from "./ServiceLanding";
 
 const needs = [
- {title:"Make your website easier to find",description:"Identify the technical and content gaps that may stop relevant pages from appearing for the searches that matter to your business."},
- {title:"Show up for local customers",description:"Keep your business information clear and consistent when people search for nearby services, directions or opening hours."},
- {title:"Answer the right questions",description:"Build useful pages around what customers need to know before they choose a product, service or business."},
+ {title:"Make your website easier to find"},
+ {title:"Show up for local customers"},
+ {title:"Answer the right questions"},
 ];
 const capabilities = [
  {title:"Technical & on-page SEO",subtitle:"Give useful pages a sound foundation.",description:"Review how your website is structured, accessed and understood by search engines. Prioritise practical improvements to the pages that matter most.",includes:["Crawl, indexing and site structure review","Page titles, headings and internal links","Prioritised recommendations and agreed implementation"]},
@@ -18,9 +18,7 @@ const steps = [
 const questions = [
  {question:"Can you guarantee a number-one ranking?",answer:"No. Search engines control rankings, which vary by query, location, competition and time. We focus on a technically sound site, useful content and relevant visibility rather than a guaranteed position."},
  {question:"How long does SEO take?",answer:"There is no fixed timeline for every website. Progress depends on the starting point, competition and the changes implemented. We assess these factors before agreeing realistic priorities and review points."},
- {question:"Can you help with our Google Business Profile?",answer:"Yes. We can review your profile information, categories and relevant local content. Eligibility and verification are subject to Google’s requirements. Reviews should come from genuine customers; we do not create or purchase reviews."},
  {question:"Will you make changes to our website?",answer:"Implementation is defined in the scope. We may provide recommendations, work with your developer or carry out agreed updates where suitable access and technology allow. Responsibilities are confirmed before work starts."},
- {question:"Is new content included?",answer:"Content research, briefs, writing and publishing are separate deliverables that can be included where needed. The proposal makes clear whether the work covers planning, editing existing pages or creating new content."},
  {question:"How will we measure progress?",answer:"We agree relevant measures based on your goals and available tools. These may include indexing, impressions and clicks for relevant searches, organic visits and enquiries where tracking is configured. Access and reporting frequency are agreed in advance."},
 ];
 
@@ -34,11 +32,6 @@ const page = {
   "description": "Technical improvements, local search and useful content that help customers discover your business when they need what you offer.",
   "detail": "Technical SEO / Local search / Content strategy",
   "button": "Discuss your search goals",
-  "needsTitle": [
-    "The right searches.",
-    "A useful answer."
-  ],
-  "needsDescription": "Search visibility starts with understanding what people need. We help connect those searches to clear, useful pages about your business.",
   "scopeTitle": [
     "Better foundations.",
     "Relevant visibility."

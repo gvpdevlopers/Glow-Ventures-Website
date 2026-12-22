@@ -15,7 +15,7 @@
 .public-page .gsd-page--content :is(.gcn-intro,.gcc-heading,.gcf-heading) h2 em { color:#777; }
 .public-page .gsd-page--content .gcp-heading h2 em { color:#b0b0a7; }
 .public-page .gsd-page--content .gsd-eyebrow { font-size:11px; font-weight:600; line-height:1.6; letter-spacing:.18em; margin:0 0 var(--content-heading-gap); }
-.public-page .gsd-page--content :is(.gcn-description,.gcc-heading > p,.gcp-heading > p,.gcf-heading > p:last-child) { font-size:var(--content-body); line-height:1.75; letter-spacing:0; max-width:45ch; }
+.public-page .gsd-page--content :is(.gcn-description,.gcc-heading > p,.gcc-aside > p,.gcp-heading > p,.gcf-heading > p:last-child) { font-size:var(--content-body); line-height:1.75; letter-spacing:0; max-width:45ch; }
 .public-page .gsd-page--content :is(.gcn-needs p,.gcc-detail > p,.gcp-steps li > p,.gcf-item > p) { font-size:var(--content-body); line-height:1.75; letter-spacing:0; }
 .public-page .gsd-page--content :is(.gcn-needs h3,.gcc-item h3,.gcp-steps h3) { font-size:clamp(24px,2vw,30px); line-height:1.2; letter-spacing:-.035em; font-weight:500; }
 .public-page .gsd-page--content .gcf-item h3 { font-size:clamp(20px,1.6vw,24px); line-height:1.35; letter-spacing:-.025em; }

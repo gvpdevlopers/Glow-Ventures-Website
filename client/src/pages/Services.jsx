@@ -3,8 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 
 import serviceService from "../services/serviceService";
-import ServicesTogether from "../components/public/services/ServicesTogether";
-import ServiceAreas from "../components/public/services/ServiceAreas";
+import ServiceShowcase from "../components/public/services/ServiceShowcase";
 import ServicesHero from "../components/public/services/ServicesHero";
 import { catalogueGroups, getCatalogueGroup, resolveCatalogueCategory } from "../components/public/services/serviceCatalogue";
 import ServicesCTA from "../components/public/services/ServicesCTA";
@@ -139,8 +138,7 @@ const Services = () => {
   return (
     <>
       <ServicesHero />
-      <ServiceAreas />
-      <ServicesTogether />
+      <ServiceShowcase />
       {requestedCategory && <>
       {!loading && !error && <nav aria-label="Filter services by capability" className="mx-auto flex max-w-6xl flex-wrap gap-3 px-6 pt-8">
         {[{ key: null, name: "All services", count: allServices.length }, ...availableGroups].map(group => <Link

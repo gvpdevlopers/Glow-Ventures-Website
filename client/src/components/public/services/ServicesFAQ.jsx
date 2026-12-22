@@ -8,7 +8,6 @@ const questions = [
  { question:"Can I combine different services?", answer:"Yes. A project can bring together marketing, PR, search, content or development where they support the same goal. The combination should follow your priorities and budget, rather than adding services for the sake of it." },
  { question:"Do I need ongoing support or a single project?", answer:"That depends on the work. A campaign launch or website may have a defined scope, while activities such as social media and SEO may need ongoing attention. We will discuss the scope, deliverables and duration before you decide." },
  { question:"How is pricing decided?", answer:"Pricing depends on the service, deliverables and scope. Published services show available pricing or options in the catalogue. For a different requirement or a combination of services, contact us to discuss a suitable scope and quote." },
- { question:"What happens after I send an enquiry?", answer:"Our team reviews your message and gets in touch to understand the requirement. We may ask about your audience, priorities, timing and budget, then discuss an appropriate next step. Sending an enquiry does not place an order." },
 ];
 
 export default function ServicesFAQ() {

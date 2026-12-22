@@ -77,8 +77,7 @@ test("public pages pass automated accessibility checks (WCAG A/AA)", async ({ pa
     await page.goto(url(path));
     await expect(page.locator("h1").first()).toBeVisible();
     await page.waitForLoadState("networkidle");
-    // .gw-clients__count is a faint decorative numeral (aria-hidden); the list under it carries the count.
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude(".gw-clients__count").analyze();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     for (const violation of results.violations.filter((v) => ["serious", "critical"].includes(v.impact))) {
       report.push(`${path} ${violation.id}: ${violation.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
     }

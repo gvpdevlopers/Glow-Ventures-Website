@@ -113,7 +113,7 @@
 /* ---------- Accessibility floor: legible micro labels everywhere ---------- */
 .public-page .mobile-deck-count, .public-page .mobile-deck-count span { color: #5f5f5f; font-size: 13px; }
 .public-page .gvc-details small { color: #5f5f5f; font-size: 12px; }
-.public-page .gst-goal-top span, .public-page .gsf-number, .public-page .gcf-item summary > span, .public-page .gcc-number, .public-page .gcn-number { color: #5f5f5f; font-size: 12px; }
+.public-page .gsf-number, .public-page .gcf-item summary > span, .public-page .gcc-number, .public-page .gcn-number { color: #5f5f5f; font-size: 12px; }
 
 /* ---------- Remove gradient text on remaining inner-page headings ---------- */
 .public-page .gvc-hero h1 em,
@@ -236,7 +236,6 @@
 }
 
 /* About rhythm: dark origin → white logos + stats → stone journey. */
-.gab-about .gab-clients { padding-block: clamp(56px, 7vw, 96px) 0; background: #fff; }
 .gab-about .gh-stats { background: #fff; }
 
 /* Contact */

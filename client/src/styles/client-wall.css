@@ -1,0 +1,17 @@
+/* Work page: every client once, as one flowing line of large names with what we did for each. */
+.gcw { border-top: 1px solid var(--gv-line); }
+.gcw__list { display: flex; flex-wrap: wrap; align-items: baseline; gap: clamp(14px, 1.8vw, 24px) clamp(28px, 3.4vw, 56px); margin: 0; padding: 0; list-style: none; }
+.gcw__list li { display: inline-flex; align-items: baseline; }
+.gcw__name {
+  position: relative; display: inline-flex; align-items: flex-start; gap: 6px;
+  color: var(--gv-ink); font-size: clamp(24px, 3vw, 44px); font-weight: 600; line-height: 1.15; letter-spacing: -.04em;
+  text-decoration: none; transition: opacity var(--gv-dur-ui) var(--gv-ease-standard), color var(--gv-dur-hover);
+}
+.gcw__tags { margin-top: .35em; color: var(--gv-muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+a.gcw__name::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform var(--gv-dur-ui) var(--gv-ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .gcw__list:has(a.gcw__name:hover) .gcw__name:not(:hover) { opacity: .3; }
+  a.gcw__name:hover::after { transform: scaleX(1); transform-origin: left; }
+}
+a.gcw__name:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 4px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .gcw__name, a.gcw__name::after { transition: none; } }

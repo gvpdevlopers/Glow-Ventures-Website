@@ -1,9 +1,9 @@
 import ServiceLanding from "./ServiceLanding";
 
 const needs = [
- {title:"A clear home for your business",description:"Help visitors understand what you do, explore your services and take a straightforward next step."},
- {title:"A better way to sell online",description:"Organise products, information and checkout around how your customers browse and buy, and how your team manages orders."},
- {title:"An experience that works better",description:"Improve a dated site, simplify navigation or add useful functionality without losing sight of the people using it."},
+ {title:"A clear home for your business"},
+ {title:"A better way to sell online"},
+ {title:"An experience that works better"},
 ];
 const capabilities = [
  {title:"Business websites",subtitle:"Explain your offer. Make the next step clear.",description:"Plan and build a website that represents your business, organises your content and helps visitors find what they need.",includes:["Page structure and enquiry journey","Responsive interface design and development","Agreed forms and content management setup"]},
@@ -17,8 +17,6 @@ const steps = [
 ];
 const questions = [
  {question:"Can you improve our existing website?",answer:"Yes. Share the site and the problems you want to solve. We review the platform, access and requirements before recommending targeted improvements or a rebuild."},
- {question:"Do we need to supply the content?",answer:"Content responsibilities are agreed in the proposal. You may supply approved copy, images and product information, or we can discuss separate content support. Required assets and review deadlines are clarified before the build."},
- {question:"Will the website work on mobile?",answer:"Responsive layouts are part of the agreed build. We check key pages and journeys at representative mobile, tablet and desktop sizes. Specific browser or device requirements should be included in the brief."},
  {question:"Can we update the website ourselves?",answer:"Where a content management system is included, we define which areas your team can edit and provide an agreed handover. Custom functionality and ongoing technical changes may require development support."},
  {question:"Are hosting and maintenance included?",answer:"Hosting, domain registration, paid tools, maintenance and post-launch support are clarified separately in the proposal. We agree who owns the accounts and who is responsible for updates, backups and ongoing support."},
  {question:"How long will the project take?",answer:"Timing depends on the pages, functionality, integrations and readiness of your content. We agree milestones after scoping the project. Content delivery, approvals and third-party access can affect the launch date."},
@@ -34,11 +32,6 @@ const page = {
   "description": "Websites, online stores and useful integrations that make your offer clear and the next step easy to take.",
   "detail": "Websites / Online stores / Integrations",
   "button": "Discuss your website",
-  "needsTitle": [
-    "A useful website.",
-    "A better experience."
-  ],
-  "needsDescription": "Your website should help people do something useful. We plan the content, design and functionality around your customers and the way your business works.",
   "scopeTitle": [
     "Thoughtful design.",
     "Practical technology."

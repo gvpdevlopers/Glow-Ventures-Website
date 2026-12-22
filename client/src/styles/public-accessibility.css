@@ -1,6 +1,5 @@
 .public-skip-link { position:fixed; z-index:99999; left:16px; top:12px; padding:12px 18px; border:2px solid #fff; border-radius:8px; background:#191919; color:#fff; font-size:15px; text-decoration:none; transform:translateY(-160%); }
 .public-skip-link:focus { transform:none; outline:2px solid #191919; outline-offset:2px; }
 .public-skip-link:not(:focus) { width:1px; height:1px; padding:0; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.route-loading { min-height:60vh; display:grid; place-items:center; font-size:14px; color:#555; background:#f4f4f3; }
 #site-main { scroll-margin-top:90px; }
-.gsa-link svg,.gst-link svg,.gsf-contact svg,.gsd-back svg,.gsd-catalogue svg,.gsd-related svg { flex-shrink:0; }
+.gsf-contact svg,.gsd-back svg,.gsd-catalogue svg,.gsd-related svg { flex-shrink:0; }
