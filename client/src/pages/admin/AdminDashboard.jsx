@@ -4,9 +4,10 @@ import useCollectionPaymentRefresh from "../../hooks/useCollectionPaymentRefresh
 import StatusBadge from "../../components/OrderStatusBadge";
 import { useCallback, useEffect, useMemo } from "react";
 
-import { ClipboardList, RefreshCw } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { EmptyState, PageHeader, Panel, SectionHeader, SkeletonRows, Stats } from "../../components/dash";
+import { EmptyState, PageHeader, Panel, RefreshButton, SectionHeader, SkeletonRows, Stats } from "../../components/dash";
+import StatusBar from "../../components/dash/StatusBar";
 
 import adminOrderService from "../../services/adminOrderService";
 import adminUserService from "../../services/adminUserService";
@@ -67,7 +68,7 @@ const AdminDashboard = () => {
 
   const inProgressOrders = useMemo(() => {
     return normalizedOrders.filter((order) =>
-      ["processing", "in_progress", "confirmed"].includes(
+      ["in_progress"].includes(
         order.normalizedOrderStatus,
       ),
     ).length;
@@ -87,6 +88,18 @@ const AdminDashboard = () => {
     }).length;
   }, [normalizedOrders]);
 
+  const statusSegments = useMemo(() => {
+    const count = (statuses) => normalizedOrders.filter((order) => statuses.includes(order.normalizedOrderStatus)).length;
+    return [
+      { key: "pending", label: "Pending", value: count(["pending"]), tone: "warning", to: "/admin/orders?status=pending" },
+      { key: "processing", label: "Processing", value: count(["processing", "confirmed"]), tone: "info", to: "/admin/orders?status=processing" },
+      { key: "in_progress", label: "In progress", value: count(["in_progress"]), tone: "progress", to: "/admin/orders?status=in_progress" },
+      { key: "on_hold", label: "On hold", value: count(["on_hold"]), tone: "neutral", to: "/admin/orders?status=on_hold" },
+      { key: "completed", label: "Completed", value: count(["completed", "delivered"]), tone: "success", to: "/admin/orders?status=completed" },
+      { key: "cancelled", label: "Cancelled", value: count(["cancelled", "rejected"]), tone: "muted", to: "/admin/orders?status=cancelled" },
+    ];
+  }, [normalizedOrders]);
+
   /* =========================================================
      RECENT ORDERS
   ========================================================= */
@@ -101,9 +114,7 @@ const AdminDashboard = () => {
     <div className="mx-auto max-w-[1500px]">
       <PageHeader
         title="Overview"
-        actions={<button type="button" onClick={() => loadDashboard()} disabled={loading} className="dashboard-action dashboard-action--secondary">
-          <RefreshCw size={15} className={loading ? "animate-spin" : undefined} aria-hidden="true" />Refresh
-        </button>}
+        actions={<RefreshButton onClick={() => loadDashboard()} busy={loading} />}
       />
 
       {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
@@ -114,9 +125,16 @@ const AdminDashboard = () => {
       <Stats loading={loading} items={[
         { label: "Clients", value: totalClients, to: "/admin/users" },
         { label: "Orders", value: totalOrders, to: "/admin/orders" },
-        { label: "In progress", value: inProgressOrders, to: "/admin/orders" },
-        { label: "COD pending", value: pendingCodOrders, to: "/admin/cod", tone: pendingCodOrders ? "warning" : undefined, hint: pendingCodOrders ? "Needs collecting" : undefined },
+        { label: "In progress", value: inProgressOrders, to: "/admin/orders?status=in_progress" },
+        { label: "COD pending", value: pendingCodOrders, to: "/admin/cod?filter=pending", tone: pendingCodOrders ? "warning" : undefined, hint: pendingCodOrders ? "Needs collecting" : undefined },
       ]} />
+
+      {(loading || totalOrders > 0) && <>
+        <SectionHeader title="Orders by status" />
+        <div className="dash-panel px-5 py-4">
+          <StatusBar label="Orders by status" loading={loading} segments={statusSegments} />
+        </div>
+      </>}
 
       <SectionHeader title="Recent orders" to="/admin/orders" />
       {loading ? <SkeletonRows rows={5} label="Loading recent orders" />

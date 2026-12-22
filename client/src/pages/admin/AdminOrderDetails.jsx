@@ -1,3 +1,4 @@
+import OrderProgress from "../../components/dash/OrderProgress";
 import OrderPaymentBreakdown from "../../components/OrderPaymentBreakdown";
 import { notifyOrderStatusChange } from "../../hooks/useOrderStatusRefresh";
 import ConfirmDialog from "../../components/ConfirmDialog";
@@ -508,6 +509,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
           {order?.archivedAt && <span className="dash-chip">Archived</span>}
         </div>
       </PageHeader>
+
+      {order && <OrderProgress status={order.orderStatus} />}
 
       {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
         <span className="flex min-w-0 items-center gap-2"><XCircle size={16} className="shrink-0" aria-hidden="true" />{error}</span>

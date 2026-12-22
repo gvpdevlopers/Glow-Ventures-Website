@@ -262,7 +262,7 @@
 .status-menu button:hover,.status-menu button:focus-visible { background:var(--canvas); }
 .status-menu button svg { margin-left:auto; }
 .reset-dialog { width:min(440px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; margin:auto; border:1px solid var(--line); border-radius:18px; padding:26px; color:var(--ink); background:var(--surface); box-shadow:0 24px 70px rgb(0 0 0 / .25); }
-.reset-dialog::backdrop { background:rgb(15 23 42 / .48); backdrop-filter:blur(3px); }
+.reset-dialog::backdrop { background:rgb(9 9 11 / .45); backdrop-filter:blur(3px); }
 .reset-dialog-header { display:flex; justify-content:space-between; align-items:center; }
 .reset-dialog-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:11px; background:var(--canvas); color:#62728a; }
 .reset-dialog h2 { font-size:22px; font-weight:700; margin:20px 0 6px; }
@@ -424,3 +424,6 @@ html:not(.dark) .text-green-600 { color: #15803d; }
 .dark :is(.text-yellow-500, .text-yellow-600, .text-amber-500) { color: #facc15; }
 .bg-green-600 { background-color: #15803d; }
 .hover\:bg-green-700:hover { background-color: #166534; }
+
+/* Every dialog dims with the hub's backdrop, so the frame and the hub around it read as one layer. */
+dialog::backdrop { background:rgb(9 9 11 / .45); backdrop-filter:blur(3px); }

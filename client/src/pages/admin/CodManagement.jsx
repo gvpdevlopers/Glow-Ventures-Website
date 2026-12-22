@@ -7,10 +7,8 @@ import {
   CheckCircle2,
   Copy,
   KeyRound,
-  Loader2,
   Search,
   ShieldCheck,
-  UserRound,
   XCircle,
 } from "lucide-react";
 
@@ -21,14 +19,19 @@ import PinEmployeeSelect from "../../components/PinEmployeeSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { getCurrentGeneratedPin } from "../../utils/paymentPin";
 import { useAuth } from "../../context/authSessionContext";
-import { PageHeader, RefreshButton, Stats } from "../../components/dash";
+import { EmptyState, PageHeader, RefreshButton, SkeletonRows, Stats } from "../../components/dash";
+import Pagination from "../../components/dash/Pagination";
+import { showPage } from "../../components/dash/listMotion";
+import usePaged from "../../components/dash/usePaged";
+import { Link, useSearchParams } from "react-router-dom";
 
 const CodManagement = () => {
   const { user } = useAuth();
   const pinAssignment = usePinAssignment();
 
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [params] = useSearchParams();
+  const [filter, setFilter] = useState(() => (["pending", "active", "collected"].includes(params.get("filter")) ? params.get("filter") : "all"));
 
   const readOrders = useCallback(async () => {
     const response = await codService.getAdminCodOrders();
@@ -93,326 +96,61 @@ const CodManagement = () => {
     };
   }, [orders]);
 
-  if (loading) {
-    return (
-      <div
-        className="
-          flex
-          min-h-[300px]
-          items-center
-          justify-center
-        " 
-      >
-        <div
-          className="
-            flex
-            flex-col
-            items-center
-            gap-4
-            text-center
-          "
-        >
-          <div
-            className="
-              flex h-12 w-12
-              items-center justify-center
-              rounded-xl
-              border border-zinc-200
-              bg-white
-            "
-          >
-            <Loader2 size={19} className="animate-spin text-zinc-400" />
-          </div>
-
-          <div>
-            <p className="text-sm font-medium text-zinc-700">
-              Loading COD and cheque orders
-            </p>
-
-            <p className="mt-1 text-xs text-zinc-400">
-              Fetching payment information...
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const hasFilters = Boolean(search.trim()) || filter !== "all";
+  const paged = usePaged(filteredOrders, { size: 20, resetKey: `${search}|${filter}` });
 
   return (
-    <div
-      className="
-        mx-auto
-        max-w-[1500px]
-      "
-    >
+    <div className="mx-auto max-w-[1500px]">
       <PageHeader title="COD and cheque payments" description="Generate PINs and check who collected what."
         actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} />} />
 
-      {/* =====================================================
-          ERROR
-      ====================================================== */}
-
       {error && (
-        <div
-          className="
-            mb-6
-            flex
-            flex-col
-            gap-3
-            rounded-xl
-            border border-red-200
-            bg-red-50
-            px-5
-            py-4
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-          "
-        >
-          <p className="text-sm text-red-600">{error}</p>
-
-          <button
-            type="button"
-            onClick={() => loadOrders(true)}
-            className="
-              self-start
-              text-sm
-              font-medium
-              text-red-600
-              underline
-              underline-offset-4
-              transition
-              hover:text-red-800
-              sm:self-auto
-            "
-          >
-            Try again
-          </button>
+        <div role="alert" className="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-red-700">{error}</p>
+          <button type="button" onClick={() => loadOrders(true)} className="self-start text-sm font-medium text-red-700 underline underline-offset-4 hover:text-red-800 sm:self-auto">Try again</button>
         </div>
       )}
 
-      {/* =====================================================
-          STATS
-      ====================================================== */}
-
-      <Stats items={[
+      <Stats loading={loading} items={[
           { label: "COD and cheque orders", value: stats.total },
           { label: "Payment pending", value: stats.pending, tone: stats.pending ? "warning" : undefined, hint: stats.pending ? "Waiting for collection" : undefined },
           { label: "PIN active", value: stats.active },
           { label: "Collected", value: stats.collected },
         ]} />
 
-      {/* =====================================================
-          FILTERS
-      ====================================================== */}
-
-      <section
-        className="
-          mb-5
-          rounded-xl
-          border border-zinc-200
-          bg-white
-          p-4
-          sm:p-5
-        "
-      >
-        <div
-          className="
-            flex
-            flex-col
-            gap-3
-            lg:flex-row
-            lg:items-center
-          "
-        >
-          {/* Search */}
-
-          <div className="relative flex-1">
-            <Search
-              size={17}
-              strokeWidth={1.7}
-              className="
-                pointer-events-none
-                absolute
-                left-4
-                top-1/2
-                z-10
-                -translate-y-1/2
-                text-zinc-400
-              "
-            />
-
-            <input
-              type="text"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search order, name, email or username..."
-              className="
-                h-[50px]
-                w-full
-                rounded-xl
-                border border-zinc-200
-                bg-zinc-50
-                pl-11
-                pr-4
-                text-sm
-                text-zinc-900
-                outline-none
-                transition-all
-                duration-200
-                placeholder:text-zinc-400
-                hover:border-zinc-300
-                hover:bg-white
-                focus:border-zinc-400
-                focus:bg-white
-                focus:ring-2
-                focus:ring-zinc-900/5
-              "
-            />
-          </div>
-
-          {/* Filter */}
-
-          <div
-            className="
-              w-full
-              lg:w-[208px]
-              lg:shrink-0
-            "
-          >
-            <CustomSelect aria-label="Filter payment collections"
-              value={filter}
-              onChange={setFilter}
-              options={[
-                {
-                  value: "all",
-                  label: "All COD & Cheque Orders",
-                },
-                {
-                  value: "pending",
-                  label: "Payment Pending",
-                },
-                {
-                  value: "active",
-                  label: "PIN Active",
-                },
-                {
-                  value: "collected",
-                  label: "Payment Done",
-                },
-              ]}
-            />
-          </div>
+      <section className="mb-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_minmax(0,320px)] lg:items-start" aria-label="Filters and collection">
+        <div className="relative">
+          <span className="sr-only"><label htmlFor="cod-search">Search</label></span>
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-[22px] -translate-y-1/2 text-zinc-500" />
+          <input id="cod-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search order, name, email or username"
+            className="h-11 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-sm text-zinc-900" />
         </div>
-
-        <div
-          className="
-            mt-4
-            flex
-            items-center
-            justify-between
-            border-t
-            border-zinc-100
-            pt-4
-          "
-        >
-          <p className="text-xs text-zinc-400">
-            Showing{" "}
-            <span className="font-medium text-zinc-700">
-              {filteredOrders.length}
-            </span>{" "}
-            of{" "}
-            <span className="font-medium text-zinc-700">{orders.length}</span>{" "}
-            COD and cheque orders
-          </p>
-
-          {(search || filter !== "all") && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setFilter("all");
-              }}
-              className="
-                text-xs
-                font-medium
-                text-zinc-400
-                transition
-                hover:text-zinc-900
-              "
-            >
-              Clear filters
-            </button>
-          )}
-        </div>
+        <CustomSelect aria-label="Filter payment collections" value={filter} onChange={setFilter}
+          options={[
+            { value: "all", label: "All orders" },
+            { value: "pending", label: "Payment pending" },
+            { value: "active", label: "PIN active" },
+            { value: "collected", label: "Payment done" },
+          ]} />
+        <PinEmployeeSelect assignment={pinAssignment} compact />
       </section>
 
-      {/* =====================================================
-          ORDERS
-      ====================================================== */}
-
-      {filteredOrders.length === 0 ? (
-        <div
-          className="
-            relative
-            overflow-hidden
-            rounded-xl
-            border border-zinc-200
-            bg-white
-            p-10
-            text-center
-          "
-        >
-
-          <div className="relative">
-            <div
-              className="
-                mx-auto
-                flex h-14 w-14
-                items-center justify-center
-                rounded-xl
-                border border-zinc-200
-                bg-zinc-50
-                text-zinc-400
-              "
-            >
-              <KeyRound size={22} strokeWidth={1.6} />
-            </div>
-
-            <h2
-              className="
-                mt-5
-                text-lg
-                font-medium
-                text-zinc-900
-              "
-            >
-              No COD or cheque orders found
-            </h2>
-
-            <p
-              className="
-                mx-auto
-                mt-2
-                max-w-sm
-                text-sm
-                leading-6
-                text-zinc-500
-              "
-            >
-              {search || filter !== "all"
-                ? "Try changing your search or filter."
-                : "COD and cheque orders will appear here."}
-            </p>
+      {loading ? <SkeletonRows rows={6} label="Loading COD and cheque orders" />
+        : filteredOrders.length === 0 ? (
+          <EmptyState icon={KeyRound} title={hasFilters ? "No orders match" : "No COD or cheque orders yet"}
+            description={hasFilters ? "Try another search or filter." : "Orders paid by cash or cheque show up here."}
+            action={hasFilters ? <button type="button" className="dashboard-action dashboard-action--secondary rounded-xl border border-zinc-200 px-4 py-2 text-sm font-medium" onClick={() => { setSearch(""); setFilter("all"); }}>Clear filters</button> : null} />
+        ) : (
+          <div id="cod-list" className="scroll-mt-20">
+            <ul className="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white">
+              {paged.pageItems.map((order) => (
+                <CodOrderCard key={order._id || order.id} order={order} pinAssignment={pinAssignment} onGenerated={loadOrders} user={user} />
+              ))}
+            </ul>
+            <Pagination paged={paged} label="orders" onPage={() => showPage("cod-list")} />
           </div>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {filteredOrders.map((order) => (
-            <CodOrderCard key={order._id || order.id} order={order} pinAssignment={pinAssignment} onGenerated={loadOrders} user={user} />
-          ))}
-        </div>
-      )}
+        )}
     </div>
   );
 };
@@ -460,7 +198,7 @@ const CodOrderCard = ({ order, pinAssignment, onGenerated, user }) => {
       await onGenerated(true);
 
       setMessage(
-        `${isChequeOrder ? "Cheque" : "Cash payment"} PIN generated successfully. The assigned employee can view it in their workspace.`,
+        `PIN generated. The assigned employee can see it in their workspace.`,
       );
     } catch (error) {
       console.error("Generate payment PIN error:", error);
@@ -505,427 +243,68 @@ const CodOrderCard = ({ order, pinAssignment, onGenerated, user }) => {
     } finally { setLoading(false); }
   };
 
+  const orderId = order._id || order.id;
+  const events = [
+    order.codPinStatus && order.codPinStatus !== "not_generated" && ["PIN generated", order.codPinGeneratedAt || order.updatedAt],
+    order.codPinVerifiedAt && ["Verified", order.codPinVerifiedAt],
+    order.codCollectedAt && ["Collected", order.codCollectedAt],
+  ].filter(Boolean);
+  const clientName = order.client?.name || order.client?.username || "Unknown client";
+
   return (
-    <section
-      className="
-        group
-        relative
-        overflow-hidden
-        rounded-xl
-        border border-zinc-200
-        bg-white
-        p-5
-        transition-all
-        duration-300
-        hover:border-zinc-300
-        sm:p-6
-      "
-    >
+    <li className="cod-row grid gap-4 px-5 py-4 transition-colors hover:bg-zinc-50/60 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_260px] lg:items-center">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link to={`/admin/orders/${orderId}`} className="font-medium text-zinc-900 underline-offset-4 hover:underline">{order.orderNumber}</Link>
+          <span className="text-sm tabular-nums font-medium text-zinc-900">{formatCurrency(order.amount)}</span>
+        </div>
+        <p className="mt-1 truncate text-sm text-zinc-600" title={order.client?.email ? `${clientName} · ${order.client.email}` : clientName}>
+          {clientName}
+        </p>
+        <p className="mt-0.5 text-xs text-zinc-500">
+          {isChequeOrder ? `Cheque · ${order.chequeType === "with_gst" ? "With GST" : "Direct collection"}` : "Cash on delivery"} · {formatDateTime(order.createdAt)}
+        </p>
+      </div>
 
-      {/* =====================================================
-          TOP
-      ====================================================== */}
-
-      <div
-        className="
-          relative
-          flex
-          flex-col
-          gap-6
-          xl:flex-row
-          xl:items-start
-          xl:justify-between
-        "
-      >
-        {/* Order */}
-
-        <div className="min-w-0">
-          <div
-            className="
-              flex
-              flex-wrap
-              items-center
-              gap-2
-            "
-          >
-            <p
-              className="
-                text-xs
-                font-medium
-                text-zinc-500
-              "
-            >
-              Order
-            </p>
-
-            <PaymentBadge status={order.paymentStatus} />
-
-            <PinStatusBadge status={order.codPinStatus} />
-          </div>
-
-          <p
-            className="
-              mt-2
-              text-lg
-              font-medium
-              text-zinc-900
-            "
-          >
-            {order.orderNumber}
+      <div className="min-w-0">
+        <div className="dash-badges">
+          <PaymentBadge status={order.paymentStatus} />
+          <PinStatusBadge status={order.codPinStatus} />
+        </div>
+        {events.length > 0 && (
+          <p className="mt-1.5 text-xs text-zinc-500">
+            {events.map(([label, at]) => `${label} ${formatDateTime(at)}`).join(" · ")}
           </p>
-
-          <p className="mt-1 text-xs font-medium text-zinc-500">
-            {isChequeOrder
-              ? `Cheque — ${order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}`
-              : "Cash on Delivery"}
-          </p>
-
-          <div
-            className="
-              mt-3
-              flex
-              flex-wrap
-              gap-x-5
-              gap-y-2
-              text-sm
-              text-zinc-400
-            "
-          >
-            <span>
-              Subtotal: ₹{Number(order.subtotal || 0).toLocaleString("en-IN")}
-            </span>
-
-            <span>
-              GST ({Number(order.gstRate || 0)}%): ₹
-              {Number(order.gstAmount || 0).toLocaleString("en-IN")}
-            </span>
-
-            <span className="font-medium text-zinc-600">
-              Final: ₹{Number(order.amount || 0).toLocaleString("en-IN")}
-            </span>
-
-            <span>Created: {formatDateTime(order.createdAt)}</span>
-          </div>
-        </div>
-
-        {/* Generate / PIN */}
-
-        <div className="w-full xl:w-[360px] xl:shrink-0">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <OrderPaymentPinActions
-                order={order}
-                user={user}
-                onUpdated={() => onGenerated(true)}
-                className="!mt-0"
-              />
-              {["active", "locked"].includes(order.codPinStatus) && !isPaymentDone && (
-                <button
-                  type="button"
-                  className="dashboard-action dashboard-action--destructive inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 sm:flex-none"
-                  disabled={loading}
-                  onClick={disablePin}
-                >
-                  <XCircle size={16} />
-                  Disable PIN
-                </button>
-              )}
-            </div>
-            {canGenerate && <PinEmployeeSelect assignment={pinAssignment} disabled={loading} />}
-          {isPaymentDone ? (
-            <div
-              className="
-                flex w-full
-                items-center
-                gap-2
-                rounded-xl
-                border border-emerald-200
-                bg-emerald-50
-                px-4
-                py-3
-                text-sm
-                font-medium
-                text-emerald-700
-              "
-            >
-              <CheckCircle2 className="icon-accent-green" size={17} />
-              Payment Done
-            </div>
-          ) : pin && isPinActive ? (
-            <PinDisplay
-              pin={pin}
-              copied={copied}
-              onCopy={copyPin}
-              paymentMethod={order.paymentMethod}
-            />
-          ) : isPinActive ? (
-            <div
-              className="
-                w-full rounded-xl
-                border border-amber-200
-                bg-amber-50
-                px-4
-                py-3
-                text-sm
-                font-medium
-                text-amber-700
-              "
-            >
-              PIN Active
-            </div>
-          ) : isPinVerified ? (
-            <div className="w-full rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-700">
-              Payment Done
-            </div>
-          ) : canGenerate ? (
-            <button
-              type="button"
-              onClick={generatePin}
-              disabled={loading || pinAssignment.loading || Boolean(pinAssignment.error) || !pinAssignment.employeeId || order.orderStatus === "cancelled"}
-              className="dashboard-action dashboard-action--primary
-                inline-flex
-                w-full
-                items-center
-                justify-center
-                gap-2
-                rounded-xl
-                bg-zinc-900
-                px-5
-                py-3
-                text-sm
-                font-medium
-                text-white
-                transition-all
-                duration-200
-                hover:bg-zinc-800
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-                xl:w-full
-              "
-            >
-              <KeyRound size={17} />
-
-              {loading ? "Generating..." : "Generate PIN"}
-            </button>
-          ) : null}
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* =====================================================
-          CLIENT
-      ====================================================== */}
-
-      {order.client && (
-        <div
-          className="
-            relative
-            mt-6
-            border-t
-            border-zinc-100
-            pt-5
-          "
-        >
-          <div
-            className="
-              flex
-              flex-wrap
-              items-center
-              gap-3
-            "
-          >
-            <div
-              className="
-                flex h-9 w-9
-                items-center justify-center
-                rounded-lg
-                border border-zinc-200
-                bg-zinc-50
-              "
-            >
-              <UserRound size={16} className="text-zinc-400" />
-            </div>
-
-            <div className="min-w-0">
-              <p className="text-xs text-zinc-400">Client</p>
-
-              <p
-                className="
-                  mt-0.5
-                  truncate
-                  text-sm
-                  font-medium
-                  text-zinc-800
-                "
-              >
-                {order.client.name || order.client.username || "Unknown Client"}
-              </p>
-            </div>
-
-            {order.client.email && (
-              <span
-                className="
-                  hidden
-                  truncate
-                  text-xs
-                  text-zinc-400
-                  sm:block
-                "
-              >
-                {order.client.email}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================
-          TIMESTAMPS
-      ====================================================== */}
-
-      <div
-        className="
-          relative
-          mt-5
-          grid
-          gap-3
-          border-t
-          border-zinc-100
-          pt-5
-          sm:grid-cols-2
-          lg:grid-cols-3
-        "
-      >
-        <InfoItem
-          label="PIN Generated"
-          value={
-            order.codPinStatus !== "not_generated" && order.codPinStatus
-              ? formatDateTime(order.codPinGeneratedAt || order.updatedAt)
-              : "Not generated"
-          }
-        />
-
-        <InfoItem
-          label="PIN Verified"
-          value={
-            order.codPinVerifiedAt
-              ? formatDateTime(order.codPinVerifiedAt)
-              : "Not verified"
-          }
-        />
-
-        <InfoItem
-          label={isChequeOrder ? "Payment Status" : "Payment Collected"}
-          value={
-            isChequeOrder
-              ? isPaymentDone
-                ? "Payment Done"
-                : "Pending"
-              : order.codCollectedAt
-                ? formatDateTime(order.codCollectedAt)
-                : "Not collected"
-          }
-        />
+      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+        <OrderPaymentPinActions order={order} user={user} onUpdated={() => onGenerated(true)} className="!mt-0" />
+        {pin && isPinActive && !isPaymentDone && (
+          <PinDisplay pin={pin} copied={copied} onCopy={copyPin} paymentMethod={order.paymentMethod} />
+        )}
+        {["active", "locked"].includes(order.codPinStatus) && !isPaymentDone && (
+          <button type="button" className="dashboard-action dashboard-action--destructive inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm"
+            disabled={loading} onClick={disablePin}>
+            <XCircle size={16} aria-hidden="true" />
+            Disable PIN
+          </button>
+        )}
+        {canGenerate && (
+          <button type="button" onClick={generatePin}
+            disabled={loading || pinAssignment.loading || Boolean(pinAssignment.error) || !pinAssignment.employeeId || order.orderStatus === "cancelled"}
+            title={!pinAssignment.employeeId ? "Choose the collecting employee above first" : order.orderStatus === "cancelled" ? "This order is cancelled" : undefined}
+            className="dashboard-action dashboard-action--primary inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+            <KeyRound size={16} aria-hidden="true" />
+            {loading ? "Generating…" : "Generate PIN"}
+          </button>
+        )}
       </div>
 
-      {/* =====================================================
-          STATUS SUMMARY
-      ====================================================== */}
-
-      <div
-        className="
-          relative
-          mt-5
-          rounded-xl
-          border border-zinc-100
-          bg-zinc-50
-          p-4
-        "
-      >
-        <div
-          className="
-            flex
-            flex-col
-            gap-4
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-          "
-        >
-          <div>
-            <p className="text-xs text-zinc-400">
-              {isChequeOrder ? "Cheque Payment Status" : "COD Payment Status"}
-            </p>
-
-            <p
-              className="
-                mt-1
-                text-sm
-                font-medium
-                text-zinc-800
-              "
-            >
-              {isPaymentDone ? "Payment Done" : "Payment Pending"}
-            </p>
-          </div>
-
-          <div className="text-left sm:text-right">
-            <p className="text-xs text-zinc-400">PIN Status</p>
-
-            <p
-              className="
-                mt-1
-                text-sm
-                font-medium
-                text-zinc-800
-              "
-            >
-              {formatPinStatus(order.codPinStatus)}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* =====================================================
-          MESSAGES
-      ====================================================== */}
-
-      {message && (
-        <div
-          className="
-            relative
-            mt-5
-            rounded-xl
-            border border-emerald-200
-            bg-emerald-50
-            px-4
-            py-3
-            text-sm
-            text-emerald-700
-          "
-        >
-          {message}
-        </div>
+      {(message || error) && (
+        <p role={error ? "alert" : "status"} className={`text-sm lg:col-span-3 ${error ? "text-red-700" : "text-emerald-700"}`}>{error || message}</p>
       )}
-
-      {error && (
-        <div
-          className="
-            relative
-            mt-5
-            rounded-xl
-            border border-red-200
-            bg-red-50
-            px-4
-            py-3
-            text-sm
-            text-red-600
-          "
-        >
-          {error}
-        </div>
-      )}
-    </section>
+    </li>
   );
 };
 
@@ -933,62 +312,17 @@ const CodOrderCard = ({ order, pinAssignment, onGenerated, user }) => {
    PIN DISPLAY
 ========================================================= */
 
-const PinDisplay = ({ pin, copied, onCopy, paymentMethod }) => {
-  return (
-    <div className="w-full">
-      <p
-        className="
-          mb-2
-          text-xs
-          font-medium
-          text-zinc-500
-        "
-      >
-        {paymentMethod === "cheque" ? "Cheque PIN" : "COD PIN"}
-      </p>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <div
-          className="
-            rounded-xl
-            border border-zinc-200
-            bg-zinc-50
-            px-5
-            py-3
-            font-mono
-            text-lg
-            tracking-[0.25em]
-            text-zinc-900
-          "
-        >
-          {pin}
-        </div>
-
-        <button
-          type="button"
-          onClick={onCopy}
-          className="button-action button-action--icon
-            flex h-11 w-11
-            items-center justify-center
-            rounded-xl
-            border border-zinc-200
-            bg-white
-            text-zinc-400
-            transition-all
-            duration-200
-            hover:border-zinc-900
-            hover:bg-zinc-900
-            hover:text-white
-          "
-          title="Copy PIN"
-          aria-label={`Copy ${paymentMethod === "cheque" ? "cheque" : "COD"} PIN`}
-        >
-          {copied ? <Check size={17} /> : <Copy size={17} />}
-        </button>
-      </div>
-    </div>
-  );
-};
+const PinDisplay = ({ pin, copied, onCopy, paymentMethod }) => (
+  <span className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 py-1 pl-3 pr-1">
+    <span className="sr-only">{paymentMethod === "cheque" ? "Cheque PIN" : "COD PIN"}</span>
+    <span className="text-base font-semibold tabular-nums tracking-[0.2em] text-zinc-900">{pin}</span>
+    <button type="button" onClick={onCopy} data-copied={copied || undefined}
+      className="dash-copy inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-white hover:text-zinc-900"
+      aria-label={copied ? "PIN copied" : `Copy ${paymentMethod === "cheque" ? "cheque" : "COD"} PIN`}>
+      <span className="dash-copy__icons" aria-hidden="true"><Copy size={15} className="dash-copy__copy" /><Check size={15} className="dash-copy__check" /></span>
+    </button>
+  </span>
+);
 
 /* =========================================================
    PAYMENT BADGE
@@ -1060,75 +394,9 @@ const PinStatusBadge = ({ status }) => {
   );
 };
 
-/* =========================================================
-   INFO ITEM
-========================================================= */
 
-const InfoItem = ({ label, value }) => {
-  return (
-    <div
-      className="
-        rounded-xl
-        border border-zinc-200
-        bg-white
-        p-3.5
-        transition
-        duration-200
-        hover:border-zinc-300
-      "
-    >
-      <p
-        className="
-          text-xs
-          font-medium
-          text-zinc-500
-        "
-      >
-        {label}
-      </p>
 
-      <p
-        className="
-          mt-1.5
-          text-xs
-          text-zinc-500
-        "
-      >
-        {value}
-      </p>
-    </div>
-  );
-};
-
-/* =========================================================
-   HELPERS
-========================================================= */
-
-const formatPinStatus = (status) => {
-  switch (status) {
-    case "not_generated":
-      return "Not Generated";
-
-    case "active":
-      return "Active";
-
-    case "verified":
-      return "Verified";
-
-    case "used":
-      return "Used";
-
-    case "expired":
-      return "Expired";
-    case "disabled":
-      return "Disabled";
-    case "locked":
-      return "Locked";
-
-    default:
-      return "Unknown";
-  }
-};
+const formatCurrency = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
 const formatDateTime = (date) => {
   if (!date) {

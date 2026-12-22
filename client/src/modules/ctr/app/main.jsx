@@ -5,11 +5,12 @@ import App from "./App";
 import { hubSettings } from "./services/api";
 import "./index.css";
 import { followHubTheme } from "../../../theme/frameTheme";
-import { forwardHubShortcut } from "../../../theme/frameShortcut";
+import { forwardHubShortcut, reportFrameModals } from "../../../theme/frameShortcut";
 
 // Light or dark comes from the hub's own theme setting.
 followHubTheme();
 forwardHubShortcut();
+reportFrameModals();
 
 // CTR Monitor's screens, run in a frame by /m/ctr in Glow Hub. The hub's
 // sidebar picks the screen by changing the frame's #hash.

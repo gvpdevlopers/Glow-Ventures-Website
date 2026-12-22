@@ -541,6 +541,7 @@ html.inhub body,html.inhub button,html.inhub input,html.inhub select,html.inhub 
 html.inhub .card{border-radius:12px;box-shadow:none;border-color:var(--line,rgba(0,0,0,.08))}
 html.inhub .pop,html.inhub .toast,html.inhub .creds{border-radius:12px}
 html.inhub .dlg{border-radius:16px}
+html.inhub .veil{background:rgb(9 9 11 / .45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 html.inhub .ph h1{font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.015em}
 </style>
 </head>
@@ -578,7 +579,12 @@ html.inhub .ph h1{font-size:24px;line-height:32px;font-weight:600;letter-spacing
 <script>/* Glow Hub copy of Cash Book. It runs inside /m/cashbook, which sets window.__GLOW_CASHBOOK__ = { api, onUnauthorized }. */
 window.CASHBOOK_SERVER=true;window.CASHBOOK_HUB=(function(){try{if(window.parent!==window&&window.parent.__GLOW_CASHBOOK__)return window.parent.__GLOW_CASHBOOK__;}catch(e){}return null;})();if(!window.CASHBOOK_HUB)location.replace("/m/cashbook");</script>
 <script>/* Pass the hub quick-jump shortcut (Ctrl K / ⌘K) up to the hub page. */
-if(window.parent!==window)addEventListener("keydown",function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();parent.postMessage({type:"glow:jump"},location.origin);}},true);</script><script>
+if(window.parent!==window)addEventListener("keydown",function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();parent.postMessage({type:"glow:jump"},location.origin);}},true);
+/* Tell the hub when a dialog or drawer is open, so it dims its sidebar and top bar to match. */
+if(window.parent!==window)(function(){var last=false,f=0;function send(o){last=o;parent.postMessage({type:"glow:modal",open:o},location.origin);}
+function check(){f=0;var o=[].some.call(document.querySelectorAll('[aria-modal="true"]'),function(n){return n.getClientRects().length>0;});if(o!==last)send(o);}
+new MutationObserver(function(){if(!f)f=requestAnimationFrame(check);}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden","style","aria-modal"]});
+addEventListener("pagehide",function(){if(last)send(false);});})();</script><script>
 (function () {
 "use strict";
 /* ---------- constants ---------- */
@@ -1130,7 +1136,7 @@ function fillEntries(anim) {
     rows.map(function (x) {
       var tags = stateTag(x) + (x.ownPocket ? '<span class="tag o">Own pocket</span>' : "") + (x.type === "client" || isBox(x) ? '<span class="tag">Cash box</span>' : "");
       var c = ui.pending === "del:" + x.id, ed = canEdit(x);
-      return '<tr class="' + (x.deleted ? "deleted" : "") + fr(x) + '"' + frStyle(x) + ' data-act="' + (ed ? "edit" : "") + '" data-id="' + x.id + '"><td class="mu num hm">#' + esc(x.no || "") + '</td><td class="mu dt">' + dShort(x.date) + '</td><td class="hm">' + esc(x.holder) + '</td><td class="dcell"><div class="cell2"><b>' + esc(title(x)) + "</b>" + tags + "<span>" + esc(x.note || (x.ref ? "Ref. " + x.ref : "")) + (isAdmin() ? '<span class="mo">' + (x.note ? " · " : "") + esc(first(x.holder)) + "</span>" : "") + "</span></div></td>" +
+      return '<tr class="' + (x.deleted ? "deleted" : "") + fr(x) + '"' + frStyle(x) + ' data-act="' + (ed ? "edit" : "") + '" data-id="' + x.id + '"><td class="mu num hm">' + (x.no ? "#" + esc(x.no) : "—") + '</td><td class="mu dt">' + dShort(x.date) + '</td><td class="hm">' + esc(x.holder) + '</td><td class="dcell"><div class="cell2"><b>' + esc(title(x)) + "</b>" + tags + "<span>" + esc(x.note || (x.ref ? "Ref. " + x.ref : "")) + (isAdmin() ? '<span class="mo">' + (x.note ? " · " : "") + esc(first(x.holder)) + "</span>" : "") + "</span></div></td>" +
         '<td class="amt num' + (x.type === "client" ? " plus" : "") + '">' + sign(x) + money(amt(x)) + "</td>" +
         '<td class="hm">' + (x.deleted && isAdmin() ? '<div class="rowacts on"><button class="btn ghost sm" data-act="restore" data-id="' + x.id + '">Restore</button></div>' : isPending(x) && isAdmin() ? '<div class="rowacts on"><button class="btn ghost sm" data-act="reject" data-id="' + x.id + '">' + (ui.pending === "rej:" + x.id ? "Confirm reject" : "Reject") + '</button><button class="btn blk sm" data-act="approve" data-id="' + x.id + '">OK</button></div>' : "") + (ed && !(isPending(x) && isAdmin()) ? '<div class="rowacts' + (c ? " on" : "") + '"><button class="btn ghost sm" data-act="edit" data-id="' + x.id + '">' + I("pen") + ' Edit</button><button class="btn ' + (c ? "confirm" : "ghost") + ' sm" data-act="del" data-id="' + x.id + '" aria-label="Delete">' + (c ? "Confirm delete" : I("trash")) + "</button></div>" : "") + "</td></tr>";
     }).join("") + "</tbody></table>" +

@@ -1,7 +1,7 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, RefreshCw } from "lucide-react";
+import { animate, motion } from "framer-motion";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, RefreshCw } from "lucide-react";
 import "./dash.css";
 
 // The few building blocks every dashboard page shares. The top bar already names the
@@ -24,14 +24,35 @@ export function Stats({ items, loading = false, facts = false }) {
     {items.map((item) => {
       const body = <>
         <dt>{item.label}</dt>
-        <dd title={facts && typeof item.value === "string" ? item.value : undefined}>{loading ? <span className="hub-skeleton dash-stats__skeleton" aria-label="Loading" /> : item.value}</dd>
+        <dd title={facts && typeof item.value === "string" ? item.value : undefined}>{loading ? <span className="hub-skeleton dash-stats__skeleton" aria-label="Loading" /> : <AnimatedValue value={item.value} />}</dd>
         {item.hint && !loading && <dd className="dash-stats__hint" data-tone={item.tone}>{item.hint}</dd>}
       </>;
       return item.to
-        ? <Link key={item.label} to={item.to} className="dash-stats__item dash-stats__item--link">{body}</Link>
+        ? <Link key={item.label} to={item.to} className="dash-stats__item dash-stats__item--link">{body}<ArrowUpRight size={15} className="dash-stats__go" aria-hidden="true" /></Link>
         : <div key={item.label} className="dash-stats__item">{body}</div>;
     })}
   </dl>;
+}
+
+const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const formatCount = (value) => Math.round(value).toLocaleString("en-IN");
+
+/** A number that counts from its old value to a new one (after a refresh). The first render shows it as is. */
+export function AnimatedValue({ value }) {
+  const ref = useRef(null);
+  const previous = useRef(value);
+  useEffect(() => {
+    const from = previous.current;
+    previous.current = value;
+    if (typeof value !== "number" || typeof from !== "number" || from === value || reduceMotion()) return undefined;
+    const controls = animate(from, value, {
+      duration: Math.min(0.9, 0.35 + Math.abs(value - from) / 400),
+      ease: [0.2, 0, 0, 1],
+      onUpdate: (current) => { if (ref.current) ref.current.textContent = formatCount(current); },
+    });
+    return () => controls.stop();
+  }, [value]);
+  return <span ref={ref}>{typeof value === "number" ? formatCount(value) : value}</span>;
 }
 
 export function SectionHeader({ title, to, linkLabel = "View all", actions }) {
@@ -67,10 +88,23 @@ export function Panel({ children, className = "", ...rest }) {
   return <div className={`dash-panel ${className}`} {...rest}>{children}</div>;
 }
 
-/** Reload button for a page header. The icon turns while `busy`. */
+/** Reload button for a page header. The icon turns while `busy`, then shows a check for a moment. */
 export function RefreshButton({ onClick, busy = false, label = "Refresh" }) {
-  return <button type="button" onClick={onClick} disabled={busy} className="dashboard-action dashboard-action--secondary" aria-busy={busy || undefined}>
-    <RefreshCw size={15} aria-hidden="true" className={busy ? "animate-spin" : undefined} />{label}
+  const [wasBusy, setWasBusy] = useState(busy);
+  const [done, setDone] = useState(false);
+  if (busy !== wasBusy) { setWasBusy(busy); setDone(!busy); }
+  useEffect(() => {
+    if (!done) return undefined;
+    const timer = setTimeout(() => setDone(false), 1400);
+    return () => clearTimeout(timer);
+  }, [done]);
+  return <button type="button" onClick={onClick} disabled={busy} className="dashboard-action dashboard-action--secondary dash-refresh" data-state={busy ? "busy" : done ? "done" : undefined} aria-busy={busy || undefined}>
+    <span className="dash-refresh__icon" aria-hidden="true">
+      <RefreshCw size={15} className="dash-refresh__spin" />
+      <Check size={15} className="dash-refresh__done" />
+    </span>
+    {label}
+    <span className="sr-only" role="status">{done ? "Updated" : ""}</span>
   </button>;
 }
 

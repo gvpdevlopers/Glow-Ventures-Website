@@ -1,3 +1,4 @@
+import OrderProgress from "../components/dash/OrderProgress";
 import useOrderStatusRefresh from "../hooks/useOrderStatusRefresh";
 import PaymentStatusBadge from "../components/PaymentStatusBadge";
 import ClientPaymentPinSection from "../components/ClientPaymentPinSection";
@@ -211,6 +212,8 @@ const OrderDetailsContent = ({ id }) => {
           <PaymentStatusBadge labelled status={order.paymentStatus} />
         </div>
       </PageHeader>
+
+      <OrderProgress status={order.orderStatus} />
 
       {order.packageSnapshot && (
         <Section title={order.packageSnapshot.name} note="Package" className="mb-6">

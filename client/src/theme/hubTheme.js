@@ -27,13 +27,40 @@ const apply = () => {
 };
 const notify = () => { apply(); listeners.forEach((listener) => listener()); };
 
-export function setThemePreference(pref) {
+// Module frames (same address) normally hear the change a moment later through the storage event.
+// Handing them that event now lets them switch inside the same transition as the page around them.
+const syncFrames = () => {
+  document.querySelectorAll("iframe").forEach((frame) => {
+    try {
+      const win = frame.contentWindow;
+      if (win && win.location.origin === window.location.origin) win.dispatchEvent(new win.StorageEvent("storage", { key: THEME_KEY }));
+    } catch { /* another address: it follows on its own */ }
+  });
+};
+
+/**
+ * Saves the theme preference and applies it. With `origin` ({ x, y } in the viewport, usually the
+ * toggle button's centre) the new theme fills outward from that point; otherwise it cross-fades.
+ */
+export function setThemePreference(pref, origin) {
   if (!PREFS.includes(pref)) return;
   try { localStorage.setItem(THEME_KEY, pref); } catch { /* private mode: still applies for this visit */ }
+  const update = () => { notify(); syncFrames(); };
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // A short cross-fade where the browser supports it, instead of every colour snapping at once.
-  if (!reduce && document.startViewTransition) document.startViewTransition(notify);
-  else notify();
+  if (reduce || !document.startViewTransition) { update(); return; }
+  const root = document.documentElement;
+  if (!origin) { document.startViewTransition(update); return; }
+  root.classList.add("theme-reveal");
+  const transition = document.startViewTransition(update);
+  transition.ready.then(() => {
+    const { x, y } = origin;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration: 620, easing: "cubic-bezier(0.65, 0, 0.35, 1)", pseudoElement: "::view-transition-new(root)" },
+    );
+  }).catch(() => {});
+  transition.finished.finally(() => root.classList.remove("theme-reveal"));
 }
 
 const subscribe = (listener) => {

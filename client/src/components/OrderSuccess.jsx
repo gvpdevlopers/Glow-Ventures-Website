@@ -43,7 +43,7 @@ const OrderSuccess = ({ order }) => {
             text-zinc-400
           "
         >
-          Order Created
+          Order created
         </p>
 
         <h1 className="mt-2 text-3xl font-medium tracking-tight text-zinc-900">
@@ -60,8 +60,7 @@ const OrderSuccess = ({ order }) => {
             text-zinc-500
           "
         >
-          Your order has been submitted successfully. Our team will
-          review the requirements and process your request.
+          We’ll review the details and start work. You can follow progress on the order page.
         </p>
 
         {/* ORDER SUMMARY */}
@@ -87,7 +86,7 @@ const OrderSuccess = ({ order }) => {
             "
           >
             <span className="text-sm text-zinc-500">
-              Order Number
+              Order number
             </span>
 
             <span className="text-sm font-medium text-zinc-900">
@@ -141,12 +140,12 @@ const OrderSuccess = ({ order }) => {
 
             <span className="text-sm font-medium text-zinc-900">
               {order.paymentMethod === "month_end"
-                ? "Pay on Month-End"
+                ? "Pay at month end"
                 : order.paymentMethod === "online"
-                  ? "Pay Online"
+                  ? "Online"
                   : order.paymentMethod === "cheque"
                     ? "Cheque"
-                    : "COD"}
+                    : "Cash"}
             </span>
           </div>
           {order.paymentMethod === "month_end" && (
@@ -203,7 +202,7 @@ const OrderSuccess = ({ order }) => {
   "
 >
   <span className="!text-white">
-    View Order
+    View order
   </span>
 
   <ArrowRight
@@ -240,7 +239,7 @@ const OrderSuccess = ({ order }) => {
             "
           >
             <ClipboardList size={16} />
-            Order History
+            All orders
           </Link>
         </div>
       </div>

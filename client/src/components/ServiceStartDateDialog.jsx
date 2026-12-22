@@ -1,3 +1,4 @@
+import DateField from "./dash/DateField";
 import { useMemo, useState } from "react";
 import { CalendarDays, X } from "lucide-react";
 import Modal from "./Modal";
@@ -43,7 +44,7 @@ export default function ServiceStartDateDialog({ progress, onClose, onSubmit, bu
         <label className="block text-sm font-medium text-zinc-700" htmlFor="service-start-date">Start date</label>
         <div className="relative mt-2">
           <CalendarDays size={16} className="pointer-events-none absolute left-3 top-3.5 text-zinc-400" aria-hidden="true" />
-          <input id="service-start-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} disabled={busy} className="min-h-11 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-3 text-sm text-zinc-900 outline-none transition focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200" />
+          <DateField id="service-start-date" value={date} onChange={(event) => setDate(event.target.value)} disabled={busy} className="min-h-11 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-3 text-sm text-zinc-900 outline-none transition focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200" />
         </div>
         <p className="mt-3 rounded-xl bg-zinc-50 px-3 py-2.5 text-xs text-zinc-600">
           {isFuture ? `This service will be scheduled for ${date} and remain pending until then.` : `This service will be marked in progress from ${date}.`}

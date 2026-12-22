@@ -1,5 +1,5 @@
 ﻿import { useMemo, useState } from "react";
-import { Input } from "@relay/components/ui/input";
+import DateField from "../../../../components/dash/DateField";
 import { Label } from "@relay/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@relay/components/ui/select";
 import type { Service } from "@relay/lib/services";
@@ -16,8 +16,8 @@ export function ServiceInsights({ requests, services }: { requests: SupportReque
  return <section className="rounded-xl border border-border bg-surface" aria-labelledby="insights-title">
   <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border p-5"><div><h2 id="insights-title" className="mt-1 text-lg font-medium">Service insights</h2><p className="mt-1 text-sm text-muted">Support requests by creation date and current status.</p></div><p className="text-xs text-muted">Refund rates unavailable: total service orders are not tracked.</p></div>
   <div className="grid gap-3 border-b border-border p-5 sm:grid-cols-2 lg:grid-cols-4">
-   <div className="space-y-1.5"><Label htmlFor="insights-from">From date</Label><Input id="insights-from" type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
-   <div className="space-y-1.5"><Label htmlFor="insights-to">To date</Label><Input id="insights-to" type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+   <div className="space-y-1.5"><Label htmlFor="insights-from">From date</Label><DateField id="insights-from" placeholder="Any date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} className="flex h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-subtle outline-none transition-[border-color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-accent/40" /></div>
+   <div className="space-y-1.5"><Label htmlFor="insights-to">To date</Label><DateField id="insights-to" placeholder="Any date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} className="flex h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-subtle outline-none transition-[border-color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-accent/40" /></div>
    <div className="space-y-1.5"><Label htmlFor="insights-service">Service</Label><Select value={service} onValueChange={setService}><SelectTrigger id="insights-service"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All services</SelectItem>{options.map(([id,name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent></Select></div>
    <div className="space-y-1.5"><Label htmlFor="insights-status">Status</Label><Select value={status} onValueChange={v => setStatus(v as Status | "all")}><SelectTrigger id="insights-status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{STATUSES.map(value => <SelectItem key={value} value={value}>{STATUS_LABEL[value]}</SelectItem>)}</SelectContent></Select></div>
   </div>

@@ -180,3 +180,19 @@
 /* The global field style (border, fill, focus ring) does not apply inside the palette's search row. */
 .hub-palette .hub-palette__search input { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; min-height: 0 !important; }
 .hub-jump kbd, .hub-palette__search kbd { font-family: inherit; letter-spacing: 0.02em; }
+
+/* A module frame has a dialog open: dim the sidebar and top bar with the same backdrop the frame uses,
+   so the dialog sits over one even layer. The veil also stops clicks reaching the shell meanwhile. */
+.hub-shell--frame-modal :is(.hub-sidebar, .hub-topbar)::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 100;
+  background: rgb(9 9 11 / 0.45);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: hub-veil-in 150ms ease-out;
+}
+/* Reach over each bar's own border too, so no light line is left at the seam. */
+.hub-shell--frame-modal .hub-sidebar::after { right: -1px; }
+.hub-shell--frame-modal .hub-topbar::after { bottom: -1px; }
+@keyframes hub-veil-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hub-shell--frame-modal :is(.hub-sidebar, .hub-topbar)::after { animation: none; } }

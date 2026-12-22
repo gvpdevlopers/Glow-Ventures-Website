@@ -15,6 +15,9 @@ import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, Loader2 } from "luci
 import { Link } from "react-router-dom";
 import orderService from "../services/orderService";
 import { PageHeader, RefreshButton } from "../components/dash";
+import Pagination from "../components/dash/Pagination";
+import { showPage } from "../components/dash/listMotion";
+import usePaged from "../components/dash/usePaged";
 
 const OrderHistory = () => {
   const [pinOrder, setPinOrder] = useState(null);
@@ -34,6 +37,7 @@ const OrderHistory = () => {
     { initialData: [], errorMessage: "Unable to load your orders.", onSuccess: reconcilePinOrder });
   useCollectionPaymentRefresh(orders, loadOrders);
   useOrderStatusRefresh(loadOrders);
+  const paged = usePaged(orders, { size: 20 });
 
   return (
     <div className="mx-auto max-w-[1500px]">
@@ -95,7 +99,7 @@ const OrderHistory = () => {
       ) : error && orders.length === 0 ? null : orders.length === 0 ? (
         <EmptyOrders />
       ) : (
-        <>
+        <div id="order-list" className="scroll-mt-20">
           {/* =================================================
               DESKTOP TABLE
           ================================================== */}
@@ -141,7 +145,7 @@ const OrderHistory = () => {
             {/* Table Rows */}
 
             <div>
-              {orders.map((order) => (
+              {paged.pageItems.map((order) => (
                 <OrderTableRow key={order._id || order.id} order={order} onEnterPin={user?.role === "client" ? openPin : undefined} />
               ))}
             </div>
@@ -152,11 +156,12 @@ const OrderHistory = () => {
           ================================================== */}
 
           <div className="space-y-4 lg:hidden">
-            {orders.map((order) => (
+            {paged.pageItems.map((order) => (
               <OrderMobileCard key={order._id || order.id} order={order} onEnterPin={user?.role === "client" ? openPin : undefined} />
             ))}
           </div>
-        </>
+          <Pagination paged={paged} label="orders" onPage={() => showPage("order-list")} />
+        </div>
       )}
       {pinOrder && canUseOrderPaymentPin(pinOrder, user) && (
         <PaymentPinDialog key={`${pinOrder._id || pinOrder.id}:${pinOrder.codPinGeneratedAt}`} order={pinOrder} onClose={() => setPinOrder(null)}
@@ -290,26 +295,7 @@ const OrderTableRow = ({ order, onEnterPin }) => {
         )}
         <EnterPaymentPinAction order={order} onEnterPin={onEnterPin} />
 
-        <p className="mt-1 text-xs text-zinc-500">
-          {order.paymentMethod === "month_end"
-            ? "Pay on Month-End"
-            : order.paymentMethod === "online"
-              ? "Pay Online"
-              : order.paymentMethod === "cheque"
-                ? "Cheque"
-                : "Cash Payment"}
-        </p>
-        {order.paymentMethod === "cheque" && (
-          <p className="mt-1 text-xs text-zinc-500">
-            {order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}
-          </p>
-        )}
-        {order.paymentMethod === "cheque" && (
-          <p className="mt-1 text-xs leading-4 text-zinc-500">
-            Subtotal {formatCurrency(order.subtotal)} · GST{" "}
-            {formatCurrency(order.gstAmount)}
-          </p>
-        )}
+        <p className="mt-1 text-xs text-zinc-500">{paymentMethodLabel(order)}</p>
       </div>
 
       {/* Order Status */}
@@ -451,13 +437,7 @@ const OrderMobileCard = ({ order, onEnterPin }) => {
           <MobileDetail
             label="Payment"
             value={
-              order.paymentMethod === "month_end"
-                ? "Pay on Month-End"
-                : order.paymentMethod === "online"
-                  ? "Pay Online"
-                  : order.paymentMethod === "cheque"
-                    ? `Cheque — ${order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}`
-                    : "Cash Payment"
+              paymentMethodLabel(order)
             }
           />
 
@@ -734,3 +714,10 @@ const formatDate = (date) => {
 
 
 export default OrderHistory;
+
+function paymentMethodLabel(order) {
+  if (order.paymentMethod === "month_end") return "Pay at month end";
+  if (order.paymentMethod === "online") return "Online";
+  if (order.paymentMethod === "cheque") return order.chequeType === "with_gst" ? "Cheque · with GST" : "Cheque · direct collection";
+  return "Cash";
+}

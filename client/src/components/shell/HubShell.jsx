@@ -24,6 +24,19 @@ export default function HubShell({ sections, user, onLogout }) {
   const setDrawer = (open) => setDrawerAt(open ? pathname : null);
   const crumbs = findCrumbs(sections, pathname);
   const [palette, setPalette] = useState(false);
+  // A module frame reports when it shows a dialog; the shell dims around it until the frame says it closed.
+  // Tied to the page it was reported on, so leaving that page clears it.
+  const [frameModalAt, setFrameModalAt] = useState(null);
+  const frameModal = frameModalAt === pathname;
+
+  useEffect(() => {
+    const onMessage = (event) => {
+      if (event.origin !== window.location.origin || event.source === window || event.data?.type !== "glow:modal") return;
+      setFrameModalAt(event.data.open ? pathname : null);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [pathname]);
 
   useEffect(() => {
     if (!drawer) return undefined;
@@ -33,7 +46,7 @@ export default function HubShell({ sections, user, onLogout }) {
   }, [drawer]);
 
   return (
-    <div className="dashboard-ui hub-shell">
+    <div className={`dashboard-ui hub-shell${frameModal ? " hub-shell--frame-modal" : ""}`}>
       <a className="hub-skip" href="#hub-main">Skip to content</a>
       <Sidebar sections={sections} user={user} onLogout={onLogout} open={drawer} onClose={() => setDrawer(false)} />
       <AnimatePresence>
@@ -129,7 +142,10 @@ const themeOptions = [
 function ThemeToggle() {
   const { theme, setPreference } = useThemePreference();
   const next = theme === "dark" ? "light" : "dark";
-  return <button type="button" className="hub-icon-button hub-theme-toggle" onClick={() => setPreference(next)} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
+  return <button type="button" className="hub-icon-button hub-theme-toggle" onClick={(event) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    setPreference(next, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
+  }} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
     <AnimatePresence mode="wait" initial={false}>
       <motion.span key={theme} className="hub-theme-toggle__icon" initial={{ rotate: -90, opacity: 0, scale: 0.6 }} animate={{ rotate: 0, opacity: 1, scale: 1 }} exit={{ rotate: 90, opacity: 0, scale: 0.6 }} transition={{ duration: 0.18 }}>
         {theme === "dark" ? <Moon size={17} /> : <Sun size={17} />}
@@ -157,7 +173,7 @@ function UserMenu({ user, onLogout }) {
       {open && <motion.div id={id} className="hub-user__menu" initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.98 }} transition={{ duration: 0.14 }}>
         <p className="hub-user__email">{user?.email || user?.username}</p>
         <div className="hub-segment" role="radiogroup" aria-label="Theme">
-          {themeOptions.map(({ value, label, icon: Icon }) => <button key={value} type="button" role="radio" aria-checked={preference === value} onClick={() => setPreference(value)}>
+          {themeOptions.map(({ value, label, icon: Icon }) => <button key={value} type="button" role="radio" aria-checked={preference === value} onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setPreference(value, { x: box.left + box.width / 2, y: box.top + box.height / 2 }); }}>
             {preference === value && <motion.span layoutId="hub-theme-pill" className="hub-segment__pill" transition={{ type: "spring", stiffness: 600, damping: 42 }} />}
             <Icon size={14} aria-hidden="true" /><span>{label}</span>
           </button>)}

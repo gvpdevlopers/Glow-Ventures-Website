@@ -1,3 +1,4 @@
+import DateField from "../../components/dash/DateField";
 import { useCallback, useState } from "react";
 import { X } from "lucide-react";
 import CustomSelect from "../../components/CustomSelect";
@@ -43,11 +44,11 @@ export default function AdminActivity() {
       </div>
       <label className="block">
         <span className="mb-1.5 block text-xs font-medium text-zinc-500">From</span>
-        <input type="date" value={filters.from} max={filters.to || undefined} onChange={(event) => update({ from: event.target.value })} className={inputClass} />
+        <DateField value={filters.from} max={filters.to || undefined} onChange={(event) => update({ from: event.target.value })} className={inputClass} />
       </label>
       <label className="block">
         <span className="mb-1.5 block text-xs font-medium text-zinc-500">To</span>
-        <input type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => update({ to: event.target.value })} className={inputClass} />
+        <DateField value={filters.to} min={filters.from || undefined} onChange={(event) => update({ to: event.target.value })} className={inputClass} />
       </label>
       {filters.actor && <p className="flex items-center gap-2 text-sm text-zinc-600 sm:col-span-3">
         Showing changes by <span className="font-medium text-zinc-900">{filters.actorName || "one person"}</span>

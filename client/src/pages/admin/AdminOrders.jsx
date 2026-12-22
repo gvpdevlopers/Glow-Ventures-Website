@@ -14,13 +14,16 @@ import {
   X,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import adminOrderService from "../../services/adminOrderService";
 import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
 import { PageHeader, RefreshButton, Segmented } from "../../components/dash";
+import Pagination from "../../components/dash/Pagination";
+import { showPage } from "../../components/dash/listMotion";
+import usePaged from "../../components/dash/usePaged";
 
 const AdminOrders = () => {
   const { user } = useAuth();
@@ -29,8 +32,10 @@ const AdminOrders = () => {
 
   const [archived, setArchived] = useState(false);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [paymentFilter, setPaymentFilter] = useState("all");
+  // A link such as /admin/orders?status=on_hold (from the overview) opens the list already filtered.
+  const [params] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState(() => params.get("status") || "all");
+  const [paymentFilter, setPaymentFilter] = useState(() => params.get("payment") || "all");
 
   /* =====================================================
      LOAD ORDERS
@@ -112,6 +117,7 @@ const AdminOrders = () => {
 
   const hasFilters =
     Boolean(search.trim()) || statusFilter !== "all" || paymentFilter !== "all";
+  const paged = usePaged(filteredOrders, { size: 25, resetKey: `${archived}|${search}|${statusFilter}|${paymentFilter}` });
 
   const clearFilters = () => {
     setSearch("");
@@ -338,31 +344,6 @@ const AdminOrders = () => {
       </section>
 
       {/* =====================================================
-          RESULT COUNT
-      ====================================================== */}
-
-      {!loading && !error && (
-        <div
-          className="
-            mb-4
-            flex
-            items-center
-            justify-between
-          "
-        >
-          <p className="text-sm text-zinc-400">
-            Showing{" "}
-            <span className="font-medium text-zinc-700">
-              {filteredOrders.length}
-            </span>{" "}
-            of{" "}
-            <span className="font-medium text-zinc-700">{orders.length}</span>{" "}
-            {orders.length === 1 ? "order" : "orders"}
-          </p>
-        </div>
-      )}
-
-      {/* =====================================================
           LOADING
       ====================================================== */}
 
@@ -418,7 +399,7 @@ const AdminOrders = () => {
       ) : error && filteredOrders.length === 0 ? null : filteredOrders.length === 0 ? (
         <EmptyOrders hasFilters={hasFilters} onClear={clearFilters} />
       ) : (
-        <>
+        <div id="orders-list" className="scroll-mt-20">
           {/* =================================================
               DESKTOP
           ================================================== */}
@@ -459,7 +440,7 @@ const AdminOrders = () => {
             </div>
 
             <div>
-              {filteredOrders.map((order) => (
+              {paged.pageItems.map((order) => (
                 <AdminOrderRow
                   key={order._id}
                   order={order}
@@ -477,7 +458,7 @@ const AdminOrders = () => {
           ================================================== */}
 
           <div className="space-y-3 lg:hidden">
-            {filteredOrders.map((order) => (
+            {paged.pageItems.map((order) => (
               <AdminOrderMobileCard
                 key={order._id}
                 order={order}
@@ -488,7 +469,8 @@ const AdminOrders = () => {
               />
             ))}
           </div>
-        </>
+          <Pagination paged={paged} label="orders" onPage={() => showPage("orders-list")} />
+        </div>
       )}
     </div>
   );

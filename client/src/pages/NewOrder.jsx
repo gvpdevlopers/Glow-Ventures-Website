@@ -1,3 +1,4 @@
+import DateField from "../components/dash/DateField";
 import { EmptyState, PageHeader, SkeletonRows } from "../components/dash";
 import { cleanInactiveOrderFields } from "../utils/orderItemState";
 import { formatDraftDate, getDraftLabel } from "../utils/draftLabels";
@@ -1280,10 +1281,10 @@ const DynamicField = ({ field, value, onChange, compact = false }) => {
         {label}
 
         <div className="flex flex-wrap items-center gap-3">
-          <input
+          <DateField
             {...inputAccessibility}
-            type="date"
             value={value ?? ""}
+            required={field.required}
             onChange={(event) => onChange(field.name, event.target.value)}
             className={`${commonClassName} min-w-0 flex-1`}
           />

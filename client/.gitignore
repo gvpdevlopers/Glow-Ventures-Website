@@ -7,3 +7,7 @@ dist-public/
 dist-dashboard/
 .env.*
 !.env.public.example
+
+# Browser end-to-end test output
+e2e-report/
+e2e-results/

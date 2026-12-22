@@ -35,7 +35,7 @@ export function RequestTable({
 
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-      <table className="w-full min-w-max border-collapse text-left text-sm">
+      <table className="w-full min-w-[960px] border-collapse text-left text-sm">
         <thead className="bg-surface-2 text-xs font-medium text-muted">
           <tr>
             <th className="w-12 px-3 py-3">
@@ -81,8 +81,8 @@ export function RequestTable({
                     aria-label={`Select ${r.orderId}`}
                   />
                 </td>
-                <td className="max-w-[180px] truncate px-3 py-3 text-fg">{r.order.user}</td>
-                <td className="px-3 py-3">
+                <td className="max-w-[140px] truncate px-3 py-3 text-fg" title={r.order.user}>{r.order.user}</td>
+                <td className="whitespace-nowrap px-3 py-3">
                   <span className="inline-flex items-center gap-1.5">
                     <button type="button" aria-label={`Open request ${r.orderId}`} className="font-medium tabular-nums text-fg underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={(event) => { event.stopPropagation(); onOpen(r.id); }}>{r.orderId}</button>
                     <button
@@ -96,12 +96,12 @@ export function RequestTable({
                     </button>
                   </span>
                 </td>
-                <td className="max-w-[260px] truncate px-3 py-3 text-muted" title={r.order.service}>
+                <td className="max-w-[220px] truncate px-3 py-3 text-muted" title={r.order.service}>
                   {r.order.service}
                 </td>
                 <td className="px-3 py-3 text-muted">{r.assignedTo?.name || "Unassigned"}</td>
-                <td className="px-3 py-3 text-fg">{TYPE_LABEL[r.type]}</td>
-                <td className="px-3 py-3">
+                <td className="min-w-[110px] max-w-[160px] px-3 py-3 text-fg">{TYPE_LABEL[r.type]}</td>
+                <td className="min-w-[120px] max-w-[190px] px-3 py-3">
                   <div className="flex flex-wrap gap-1">
                     <Badge tone={statusTone(r.status)}>{STATUS_LABEL[r.status]}</Badge>
                     <Badge
@@ -117,7 +117,7 @@ export function RequestTable({
                     </Badge>
                   </div>
                 </td>
-                <td className="px-3 py-3">
+                <td className="whitespace-nowrap px-3 py-3">
                   <p className="text-fg">{audit.label}</p>
                   <p className="text-xs tabular-nums text-muted">
                     {formatClock(audit.at, now)}

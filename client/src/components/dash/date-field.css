@@ -1,0 +1,91 @@
+/* Date field: one calendar for the hub and every module frame. Colours are local so it reads the same
+   wherever it opens; :root[data-theme="dark"] is set by the hub and by each frame's theme script. */
+.date-field { display: contents; }
+.date-field--icon { display: block; position: relative; }
+.date-field__icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--date-icon, #71717a); }
+.date-field--icon .date-field__input { padding-left: 2.5rem; }
+.date-field__input { cursor: pointer; caret-color: transparent; }
+.date-field__input:disabled { cursor: not-allowed; }
+
+.date-pop {
+  --dp-bg: #fff;
+  --dp-line: rgb(0 0 0 / 0.08);
+  --dp-fg: #18181b;
+  --dp-muted: #71717a;
+  --dp-faint: #a1a1aa;
+  --dp-hover: #f4f4f5;
+  --dp-accent: #18181b;
+  --dp-on-accent: #fff;
+  --dp-ring: #71717a;
+  position: fixed;
+  z-index: 1000;
+  width: 284px;
+  padding: 12px;
+  border: 1px solid var(--dp-line);
+  border-radius: 14px;
+  background: var(--dp-bg);
+  color: var(--dp-fg);
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.06);
+  font: 400 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  transform-origin: top left;
+  animation: date-pop-in 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+:root[data-theme="dark"] .date-pop, :root.dark .date-pop {
+  --dp-bg: #18181b;
+  --dp-line: rgb(255 255 255 / 0.1);
+  --dp-fg: #fafafa;
+  --dp-muted: #a1a1aa;
+  --dp-faint: #71717a;
+  --dp-hover: #27272a;
+  --dp-accent: #fafafa;
+  --dp-on-accent: #18181b;
+  --dp-ring: #a1a1aa;
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+}
+:root[data-theme="dark"] .date-field__icon, :root.dark .date-field__icon { --date-icon: #a1a1aa; }
+@keyframes date-pop-in { from { opacity: 0; transform: scale(0.97) translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .date-pop { animation: none; } }
+
+.date-pop button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+.date-pop button:focus-visible { outline: 2px solid var(--dp-ring); outline-offset: 1px; }
+.date-pop button:disabled { cursor: default; color: var(--dp-faint); opacity: 0.55; }
+.date-pop button:not(:disabled):active { transform: scale(0.96); }
+
+.date-pop__head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 8px; }
+.date-pop__title { flex: 1; text-align: center; padding: 6px 8px; border-radius: 8px; font-weight: 600; }
+.date-pop__nav { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--dp-muted); }
+.date-pop :is(.date-pop__title, .date-pop__nav):not(:disabled):hover { background: var(--dp-hover); color: var(--dp-fg); }
+
+.date-pop__grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.date-pop__grid th { padding: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--dp-muted); text-align: center; }
+.date-pop__grid td { padding: 1px; text-align: center; }
+.date-pop__day {
+  display: grid; place-items: center; width: 100%; height: 34px; border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.date-pop__day:not(:disabled):hover { background: var(--dp-hover); }
+.date-pop__day.is-outside { color: var(--dp-muted); }
+.date-pop__day.is-today { box-shadow: inset 0 0 0 1px var(--dp-line); font-weight: 600; }
+.date-pop .date-pop__day.is-selected, .date-pop .date-pop__month.is-selected { background: var(--dp-accent); color: var(--dp-on-accent); font-weight: 600; }
+
+.date-pop__months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px 0; }
+.date-pop__month { padding: 10px 0; border-radius: 8px; text-align: center; }
+.date-pop__month:not(:disabled):hover { background: var(--dp-hover); }
+
+.date-pop__foot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dp-line); }
+.date-pop__link { padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--dp-muted); }
+.date-pop__link:not(:disabled):hover { background: var(--dp-hover); color: var(--dp-fg); }
+
+@media (pointer: coarse) {
+  .date-pop { width: min(320px, calc(100vw - 16px)); }
+  .date-pop__day { height: 40px; }
+  .date-pop__nav { width: 40px; height: 40px; }
+}

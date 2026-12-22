@@ -9,6 +9,9 @@ import { NewRequestDialog } from "@relay/components/app/new-request-dialog";
 import { RequestDetail } from "@relay/components/app/request-detail";
 import { ServiceInsights } from "@relay/components/app/service-insights";
 import { RequestTable } from "@relay/components/app/request-table";
+import Pagination from "../../../components/dash/Pagination";
+import usePaged from "../../../components/dash/usePaged";
+import { showPage } from "../../../components/dash/listMotion";
 import { Button } from "@relay/components/ui/button";
 import { Input } from "@relay/components/ui/input";
 import { Label } from "@relay/components/ui/label";
@@ -138,6 +141,7 @@ function Home({ user }: { user: AppUser }) {
       })
       .sort((a, b) => rank(a, now) - rank(b, now));
   }, [scopedRequests, filter, typeFilter, statusFilter, serviceFilter, q, now]);
+  const paged = usePaged(list, { size: 25, resetKey: [scope, filter, typeFilter, statusFilter, serviceFilter, q].join("|") });
 
 
   const active = requests.find((r) => r.id === activeId) ?? null;
@@ -339,8 +343,9 @@ function Home({ user }: { user: AppUser }) {
           </Button>
         </div>
 
+        <div id="request-list" className="scroll-mt-4">
         <RequestTable
-          rows={list}
+          rows={paged.pageItems}
           now={now}
           selected={selected}
           onToggle={(id) => {
@@ -363,6 +368,8 @@ function Home({ user }: { user: AppUser }) {
           }}
           onOpen={setActiveId}
         />
+        <Pagination paged={paged} label="requests" onPage={() => showPage("request-list")} />
+        </div>
 
         <ServiceInsights requests={scopedRequests} services={services} />
         </>}

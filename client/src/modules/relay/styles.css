@@ -100,3 +100,6 @@ html.light {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The hub's list pager, in Relay's colours. */
+.dash-pager { --pager-text: var(--app-muted); --pager-muted: var(--app-subtle); --pager-hover: var(--app-surface-2); --pager-strong: var(--app-fg); --pager-current: var(--app-fg); --pager-on-current: var(--app-bg); }
