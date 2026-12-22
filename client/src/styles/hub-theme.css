@@ -64,7 +64,13 @@
   transition-timing-function: var(--hub-ease);
 }
 /* Buttons give a little under the finger, then settle back. */
-.dashboard-ui :is(button, [role="button"], .dashboard-action):not(:disabled):active { transform: scale(0.97); }
+.dashboard-ui :is(button, [role="button"], .dashboard-action):not(:disabled):active { transform: scale(0.96); }
+/* Fields ease their border, ring and fill on hover and focus instead of snapping. */
+.dashboard-ui :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select, .custom-select-trigger) {
+  transition-property: border-color, box-shadow, background-color, color;
+  transition-duration: var(--hub-fast);
+  transition-timing-function: var(--hub-ease);
+}
 .dashboard-ui :is(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-text-primary);
   outline-offset: 2px;
@@ -123,4 +129,10 @@
 .hub-shell :is(.dash-back, .dash-link) svg { transition: transform 200ms cubic-bezier(0.2, 0, 0, 1); }
 @media (prefers-reduced-motion: reduce) {
   .hub-shell :is(.dashboard-action, .hub-icon-button, .hub-jump, .dash-segmented button):active { transform: none; }
+}
+
+/* A status badge that changes in place (after an update) settles into its new state once. */
+@keyframes status-badge-settle { from { opacity: 0.35; transform: scale(0.92); } }
+@media (prefers-reduced-motion: no-preference) {
+  .status-badge--changed { animation: status-badge-settle 320ms var(--hub-ease, cubic-bezier(0.2, 0, 0, 1)); }
 }

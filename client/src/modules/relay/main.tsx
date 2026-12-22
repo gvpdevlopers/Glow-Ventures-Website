@@ -16,7 +16,7 @@ reportFrameModals();
 
 // Relay Desk's screens, run in a frame by /m/relay in Glow Hub. The hub's
 // sidebar picks the page by changing the frame's #hash.
-function ThemedToaster() { const theme = useTheme((state) => state.theme); return <Toaster theme={theme} position="bottom-right" />; }
+function ThemedToaster() { const theme = useTheme((state) => state.theme); return <Toaster theme={theme} position="top-right" richColors closeButton />; }
 
 if (!hubSettings()) {
   location.replace('/m/relay');

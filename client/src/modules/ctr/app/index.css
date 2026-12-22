@@ -93,7 +93,7 @@
 .dark .panel-count { background:#232326; color:#d4d4d8; }
 .app-content [class*="overflow-x-auto"] { overscroll-behavior-x:contain; }
 .app-content :is(button,input,select,textarea) { transition:background-color .18s, border-color .18s, color .18s, box-shadow .18s; }
-.app-content button:not(.icon-button):active:not(:disabled) { transform:scale(.98); }
+.app-content button:not(.icon-button):active:not(:disabled) { transform:scale(.96); }
 .app-content button:disabled { opacity:.6; }
 .app-content button:is([class~="bg-blue-600"],[class~="bg-blue-500"],[class~="bg-gray-700"],[class~="bg-gray-800"]) { background:#334155; color:#fff; }
 .app-content button:is([class~="bg-blue-600"],[class~="bg-blue-500"],[class~="bg-gray-700"],[class~="bg-gray-800"]):hover:not(:disabled) { background:#1e293b; }
@@ -118,7 +118,7 @@
 .login-lock { color:#475569; background:#f1f5f9; }
 .login-submit { background:#334155; margin-top:20px; }
 .login-submit:hover { background:#1e293b; }
-.login-submit:active:not(:disabled) { transform:scale(.99); }
+.login-submit:active:not(:disabled) { transform:scale(.985); }
 .login-note { margin-top:18px; padding-top:16px; color:#71717a; }
 .login-footer { color:#71717a; }
 .login-caption { color:#626875; }
@@ -427,3 +427,32 @@ html:not(.dark) .text-green-600 { color: #15803d; }
 
 /* Every dialog dims with the hub's backdrop, so the frame and the hub around it read as one layer. */
 dialog::backdrop { background:rgb(9 9 11 / .45); backdrop-filter:blur(3px); }
+
+/* ---------- Matching the hub ----------
+   These pages were written for Tailwind 3, where a bare `border` was light grey; Tailwind 4 draws it
+   in the text colour. The base layer restores the light line, and any explicit border colour still wins. */
+@layer base { *, ::before, ::after, ::backdrop { border-color: var(--line); } }
+/* Table headings read like the hub's: normal case, medium weight. */
+.app-content th { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+/* One primary style (the hub's dark slate) and one quiet secondary style, instead of green, blue,
+   indigo and grey buttons side by side. */
+.app-content button:is([class~="bg-green-600"],[class~="bg-green-500"],[class~="bg-emerald-600"]) { background: #334155; color: #fff; }
+.app-content button:is([class~="bg-green-600"],[class~="bg-green-500"],[class~="bg-emerald-600"]):hover:not(:disabled) { background: #1e293b; }
+.app-content button:is([class~="bg-indigo-600"],[class~="bg-purple-600"],[class~="bg-violet-600"],[class~="bg-gray-600"]) { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.app-content button:is([class~="bg-indigo-600"],[class~="bg-purple-600"],[class~="bg-violet-600"],[class~="bg-gray-600"]):hover:not(:disabled) { background: var(--soft, #f4f4f5); }
+.dark .app-content button:is([class~="bg-indigo-600"],[class~="bg-purple-600"],[class~="bg-violet-600"],[class~="bg-gray-600"]):hover:not(:disabled) { background: #232326; }
+/* Page titles weigh what the hub's do. */
+.app-content :is(h1, h2):is(.text-2xl, .text-3xl) { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.015em; }
+/* Dark theme: Tailwind 4's grey scale has a blue tint. The older pages paint panels with it
+   (dark:bg-gray-800 and friends), so in dark mode it takes the hub's neutral values instead. */
+.dark {
+  --color-gray-950: #0b0b0d;
+  --color-gray-900: #0e0e10;
+  --color-gray-800: #171719;
+  --color-gray-700: #2d2d31;
+  --color-gray-600: #3f3f46;
+  --color-gray-500: #71717a;
+  --color-gray-400: #a0a1a9;
+  --color-gray-300: #d4d4d8;
+  --color-gray-200: #e4e4e7;
+}

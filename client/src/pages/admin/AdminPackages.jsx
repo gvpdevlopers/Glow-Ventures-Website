@@ -124,7 +124,7 @@ export default function AdminPackages() {
     } catch (error) { setDeleteError(error.response?.data?.message || "Unable to delete package. Please try again."); }
     finally { setSaving(false); }
   };
-  return <div className="mx-auto w-full max-w-[1180px]">
+  return <div className="mx-auto w-full max-w-[1500px]">
     <PageHeader title="Packages" description="Ready-made bundles of services for eligible clients." />
     {Object.values(errors).length > 0 && <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{Object.values(errors).map((message) => <p key={message}>{message}</p>)}<button type="button" className="dashboard-action dashboard-action--secondary mt-3" onClick={() => setRetry((value) => value + 1)}>Retry loading</button></div>}
     <form onSubmit={save} className="space-y-6 [&_.custom-select-trigger]:min-h-11 [&_.custom-select-trigger]:py-2.5 rounded-xl border border-zinc-200 bg-white p-5 sm:p-7">

@@ -61,3 +61,10 @@
 .ranking-module :where(button,a,input,select,textarea,summary){-webkit-tap-highlight-color:rgba(77,128,99,.18)}
 @media(max-width:800px){.ranking-module .sidebar:not(.sidebar--open){visibility:hidden}.ranking-module .sidebar--open{visibility:visible}.ranking-module .navigation{overscroll-behavior:contain}}
 .ranking-module .table-wrap:focus-visible,.ranking-module .tracker-grid-wrap:focus-visible,.ranking-module .ov-table-wrap:focus-visible,.ranking-module .an-table-wrap:focus-visible{outline:3px solid var(--color-slate-400);outline-offset:2px}
+
+/* Touch screens: table controls get a finger-sized hit area without changing the desktop look. */
+@media (pointer: coarse) {
+  .ranking-module table.table input[type=checkbox] { width: 20px; height: 20px; }
+  .ranking-module .row-actions button { min-height: 36px; padding: 8px 10px; }
+  .ranking-module .keyword-table th button { min-height: 32px; }
+}

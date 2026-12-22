@@ -296,7 +296,7 @@ const AdminCoupons = () => {
     "mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-zinc-500";
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
+    <div className="mx-auto max-w-[1500px] space-y-6">
       <PageHeader title="Coupons" actions={<RefreshButton onClick={() => loadData()} busy={loading} />} />
 
       <form

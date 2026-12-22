@@ -37,11 +37,15 @@ body {
    FORM ELEMENTS
 ========================================================= */
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
+/* In the base layer, so a field's own text-* class wins. Unlayered, this rule made every
+   input inherit its parent's size instead (12px in one form, 16px in the next). */
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 }
 
 button,

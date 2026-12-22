@@ -15,6 +15,14 @@
   backdrop-filter: blur(3px);
 }
 
+/* Dialogs rise in from just below and the backdrop fades, instead of appearing at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .app-modal[open] { animation: app-modal-in 220ms cubic-bezier(0.2, 0, 0, 1); }
+  .app-modal[open]::backdrop { animation: app-backdrop-in 220ms ease-out; }
+}
+@keyframes app-modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes app-backdrop-in { from { opacity: 0; } }
+
 .app-modal .modal-actions {
   position: sticky;
   bottom: -1.25rem;
@@ -381,6 +389,11 @@
   .dashboard-ui button[aria-label]:not(.custom-select-trigger):not([role="option"]) {
     min-height: 2.75rem;
     min-width: 2.75rem;
+  }
+  /* Tick boxes grow on touch screens; their labels stay clickable as before. */
+  .dashboard-ui input:is([type="checkbox"], [type="radio"]) {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 }
 

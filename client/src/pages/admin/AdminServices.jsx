@@ -589,7 +589,7 @@ const AdminServices = () => {
       ======================================================= */}
 
       {filteredServices.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 lg:hidden">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:hidden">
           {filteredServices.map((service) => {
             const fieldCount = Array.isArray(service.fields)
               ? service.fields.length

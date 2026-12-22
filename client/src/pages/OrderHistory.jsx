@@ -155,7 +155,7 @@ const OrderHistory = () => {
               MOBILE CARDS
           ================================================== */}
 
-          <div className="space-y-4 lg:hidden">
+          <div className="grid gap-4 md:grid-cols-2 lg:hidden">
             {paged.pageItems.map((order) => (
               <OrderMobileCard key={order._id || order.id} order={order} onEnterPin={user?.role === "client" ? openPin : undefined} />
             ))}

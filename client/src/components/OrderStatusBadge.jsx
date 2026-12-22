@@ -1,4 +1,5 @@
 import { Activity, CheckCircle2, Clock3, Settings2, XCircle } from "lucide-react";
+import { useChangeCue } from "../hooks/useChangeCue";
 
 const statuses = {
   pending: ["Pending", Clock3, "border-amber-200 bg-amber-50 text-amber-700"],
@@ -17,12 +18,13 @@ const statuses = {
 };
 
 export default function OrderStatusBadge({ status }) {
+  const cue = useChangeCue(String(status ?? ""));
   const normalized = String(status || "unknown").toLowerCase();
   const [label, Icon, style] = statuses[normalized] || [
     normalized.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()), Clock3, "border-zinc-200 bg-zinc-50 text-zinc-600",
   ];
   return (
-    <span className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${style}`}>
+    <span key={cue.key} className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${style}${cue.changed ? " status-badge--changed" : ""}`}>
       <Icon size={12} className="shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </span>

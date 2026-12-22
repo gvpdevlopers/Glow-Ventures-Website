@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { Toaster } from "sonner";
 
+import AppToaster from "./components/AppToaster";
 import ScrollToTop from "./components/ScrollToTop";
 import ThemeRouteSync from "./components/ThemeRouteSync";
 
@@ -71,7 +71,7 @@ const App = () => {
     <>
       <ScrollToTop />
       <ThemeRouteSync />
-      <Toaster position="top-right" richColors closeButton />
+      <AppToaster />
       <NetworkStatus />
 
       <Suspense fallback={<main className="route-loading" role="status">Loading page{String.fromCharCode(8230)}</main>}>

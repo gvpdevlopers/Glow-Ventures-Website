@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { login, url, watchErrors } from "./helpers.mjs";
 
 test("every main admin page opens without errors", async ({ page }) => {
+  test.setTimeout(90_000); // eleven full page loads on the dev server
   const watch = watchErrors(page);
   await login(page, "owner");
   for (const path of ["/admin", "/admin/orders", "/admin/services", "/admin/packages", "/admin/coupons", "/admin/users", "/admin/cod", "/admin/contact-submissions", "/admin/modules", "/admin/activity", "/hub"]) {

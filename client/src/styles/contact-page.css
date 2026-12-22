@@ -20,7 +20,7 @@
 .gvc-note { font-size:13px; line-height:1.8; color:#666; max-width:35ch; margin-top:24px; }
 .gvc-form { min-width:0; scroll-margin-top:100px; }
 .public-page .gvc-form h2 { font-size:clamp(25px,2.5vw,34px); line-height:1.2; letter-spacing:-.035em; }
-.gvc-form :is(input,textarea),.gvc-form .custom-select-trigger { border-radius:10px; }
+.gvc-form :is(input,textarea),.gvc-form .custom-select-trigger { border-radius:10px; font-size:16px; }
 .gvc-form input { height:48px; }
 .gvc-form .public-button--primary { background:#191919; color:white; box-shadow:none; border-radius:999px; min-height:46px; }
 .gvc-form a { text-underline-offset:3px; }

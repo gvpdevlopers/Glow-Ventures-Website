@@ -1,3 +1,4 @@
+import { RefreshCw } from "lucide-react";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import StatusSelect from "../../components/StatusSelect";
 import { useEffect, useState } from "react";
@@ -107,10 +108,11 @@ export default function AdminRedditAccounts() {
         </h2>
 
         <button
+          type="button"
           onClick={fetchAccounts}
-          className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded"
+          className="employee-account-refresh"
         >
-          Refresh
+          <RefreshCw size={16} aria-hidden="true" /> Refresh
         </button>
       </div>
 

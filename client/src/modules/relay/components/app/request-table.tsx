@@ -41,7 +41,7 @@ export function RequestTable({
             <th className="w-12 px-3 py-3">
               <input
                 type="checkbox"
-                className="size-4 accent-accent"
+                className="size-4 accent-accent pointer-coarse:size-5"
                 checked={allOn}
                 ref={(el) => {
                   if (el) el.indeterminate = someOn && !allOn;
@@ -75,7 +75,7 @@ export function RequestTable({
                 >
                   <input
                     type="checkbox"
-                    className="size-4 accent-accent"
+                    className="size-4 accent-accent pointer-coarse:size-5"
                     checked={selected.has(r.id)}
                     onChange={() => onToggle(r.id)}
                     aria-label={`Select ${r.orderId}`}
@@ -84,12 +84,12 @@ export function RequestTable({
                 <td className="max-w-[140px] truncate px-3 py-3 text-fg" title={r.order.user}>{r.order.user}</td>
                 <td className="whitespace-nowrap px-3 py-3">
                   <span className="inline-flex items-center gap-1.5">
-                    <button type="button" aria-label={`Open request ${r.orderId}`} className="font-medium tabular-nums text-fg underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={(event) => { event.stopPropagation(); onOpen(r.id); }}>{r.orderId}</button>
+                    <button type="button" aria-label={`Open request ${r.orderId}`} className="font-medium tabular-nums text-fg underline-offset-4 pointer-coarse:py-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={(event) => { event.stopPropagation(); onOpen(r.id); }}>{r.orderId}</button>
                     <button
                       type="button"
                       aria-label={`Copy order ID ${r.orderId}`}
                       title="Copy order ID"
-                      className="grid size-6 place-items-center rounded-md text-subtle opacity-60 transition hover:bg-surface-2 hover:text-fg hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent"
+                      className="grid size-6 place-items-center rounded-md text-subtle opacity-60 pointer-coarse:size-9 pointer-coarse:opacity-100 transition hover:bg-surface-2 hover:text-fg hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent"
                       onClick={(e) => { e.stopPropagation(); void copyText("Order ID", r.orderId); }}
                     >
                       <Copy size={13} aria-hidden="true" />

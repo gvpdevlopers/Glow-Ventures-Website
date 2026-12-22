@@ -190,16 +190,17 @@ const AdminOrders = () => {
       >
         <div
           className="
-            flex
-            flex-col
+            grid
             gap-3
+            sm:grid-cols-2
+            lg:flex
             lg:flex-row
             lg:items-center
           "
         >
           {/* Search */}
 
-          <div className="relative flex-1">
+          <div className="relative flex-1 sm:col-span-2">
             <Search
               size={17}
               className="
@@ -457,7 +458,7 @@ const AdminOrders = () => {
               MOBILE
           ================================================== */}
 
-          <div className="space-y-3 lg:hidden">
+          <div className="grid gap-3 md:grid-cols-2 lg:hidden">
             {paged.pageItems.map((order) => (
               <AdminOrderMobileCard
                 key={order._id}
