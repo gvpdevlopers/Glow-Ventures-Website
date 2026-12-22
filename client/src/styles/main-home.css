@@ -141,7 +141,6 @@
 .main-home .main-how-we-work.main-how-we-work h2 em { background:none; -webkit-text-fill-color:currentColor; color:#666; font-style:normal; }
 .main-home .problem-card-surface { animation:none!important; }
 .main-home .main-hero-mark__glow { animation-duration:24s; }
-.main-home .main-final-cta .kinetic-grid__canvas { opacity:.7; }
 .hero-description-compact { display:none; }
 .main-home .main-clients .client-orbits { margin-top:calc(var(--home-content-gap) + 12px); }
 .public-skip-link { position:fixed; z-index:99999; left:16px; top:12px; padding:12px 18px; border:2px solid #fff; border-radius:8px; background:#191919; color:#fff; font-size:15px; text-decoration:none; transform:translateY(-160%); }

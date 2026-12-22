@@ -10,11 +10,9 @@ content-dashboard
 │  ├─ public
 │  │  ├─ favicon.png
 │  │  ├─ icon.png
-│  │  ├─ icons.svg
 │  │  └─ Logo.png
 │  ├─ README.md
 │  ├─ src
-│  │  ├─ App.css
 │  │  ├─ App.jsx
 │  │  ├─ assets
 │  │  │  ├─ hero.png

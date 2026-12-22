@@ -163,3 +163,49 @@ test("admin-set passwords follow the invite rule: 8 to 72 bytes", async () => {
   await resetAdminUserPassword({ params: { id: "123456789012345678901235" }, body: { password: "long-enough-1" }, user: { role: "admin", isOwner: true } }, ok);
   assert.notEqual(ok.statusCode, 400);
 });
+
+test("localhost origins are accepted only for a dev-started API, never in production", () => {
+  const saved = { CLIENT_URL: process.env.CLIENT_URL, FLAG: process.env.GLOW_DEV_LOCAL_ORIGINS, NODE_ENV: process.env.NODE_ENV };
+  const restore = (key, value) => { if (value === undefined) delete process.env[key]; else process.env[key] = value; };
+  try {
+    process.env.CLIENT_URL = "https://dev.glowventures.org";
+    const { isAllowedOrigin } = load("utils/authSession.js");
+    delete process.env.GLOW_DEV_LOCAL_ORIGINS; delete process.env.NODE_ENV;
+    assert.equal(isAllowedOrigin("https://dev.glowventures.org"), true);
+    assert.equal(isAllowedOrigin("http://localhost:4317"), false);
+    process.env.GLOW_DEV_LOCAL_ORIGINS = "1";
+    assert.equal(isAllowedOrigin("http://localhost:4317"), true);
+    assert.equal(isAllowedOrigin("http://127.0.0.1:5173"), true);
+    assert.equal(isAllowedOrigin("http://localhost.evil.example:80"), false);
+    assert.equal(isAllowedOrigin("https://evil.example"), false);
+    process.env.NODE_ENV = "production";
+    assert.equal(isAllowedOrigin("http://localhost:4317"), false);
+  } finally {
+    restore("CLIENT_URL", saved.CLIENT_URL); restore("GLOW_DEV_LOCAL_ORIGINS", saved.FLAG); restore("NODE_ENV", saved.NODE_ENV);
+  }
+});
+
+test("the easy test sign-ins go only to a database on this computer unless --allow-hosted is given", () => {
+  const { assertLocal } = require("../scripts/seedTestAccounts");
+  const saved = process.env.NODE_ENV; delete process.env.NODE_ENV;
+  try {
+    for (const uri of ["mongodb://localhost:27017/glow", "mongodb://127.0.0.1:27029/hub_smoke", "mongodb://user:pw@localhost/glow?authSource=admin"]) {
+      assert.doesNotThrow(() => assertLocal(uri), uri);
+    }
+    for (const uri of ["mongodb+srv://x:y@cluster0.example.mongodb.net/glow", "mongodb://10.0.0.5:27017/glow", "mongodb://db.glowventures.org/glow",
+      "mongodb://localhost:27017,db.example.com:27017/glow", "mongodb://localhost.evil.example/glow", "", undefined]) {
+      assert.throws(() => assertLocal(uri), String(uri));
+    }
+    process.env.NODE_ENV = "production";
+    assert.throws(() => assertLocal("mongodb://localhost:27017/glow"), /production/);
+  } finally {
+    if (saved === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = saved;
+  }
+});
+
+test("the seed log names the database host without its user name or password", () => {
+  const { describeHosts } = require("../scripts/seedTestAccounts");
+  assert.equal(describeHosts("mongodb+srv://glow:s3cret@cluster0.example.mongodb.net/core?retryWrites=true"), "cluster0.example.mongodb.net");
+  assert.equal(describeHosts("mongodb://127.0.0.1:27017/core"), "127.0.0.1:27017");
+  assert.doesNotMatch(describeHosts("mongodb://a:b@h1:1,h2:2/db"), /a:b|@/);
+});

@@ -11,7 +11,8 @@
     "worker:ctr": "node workers/ctr.js",
     "test:ranking": "node --test modules/ranking/tests/rankings.test.js modules/ranking/tests/searchConsoleScheduler.test.js modules/ranking/tests/workbookArchive.test.js modules/ranking/tests/youtubePagination.test.js modules/ranking/tests/youtubeScheduler.test.js",
     "test:ranking:db": "node scripts/run-ranking-integration.js",
-    "test:ctr": "node --test modules/ctr/tests/*.test.js"
+    "test:ctr": "node --test modules/ctr/tests/*.test.js",
+    "seed:test-accounts": "node scripts/seedTestAccounts.js"
   },
   "keywords": [],
   "author": "",

@@ -21,7 +21,7 @@ const requireModule = require("./middleware/requireModule");
 const { securityHeaders, rejectUnsafeKeys, apiNotFound, errorHandler } = require("./middleware/security");
 const { hasModuleAccess } = require("./utils/moduleAccess");
 const { moduleUri, ownsDatabase } = require("./db/connections");
-const { getClientOrigins } = require("./utils/authSession");
+const { isAllowedOrigin } = require("./utils/authSession");
 const { activateDueScheduledServices } = require("./controllers/orderController");
 
 const connectDB = require("./config/db");
@@ -47,7 +47,7 @@ app.use(securityHeaders);
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || getClientOrigins().includes(origin)) {
+      if (!origin || isAllowedOrigin(origin)) {
         return callback(null, true);
       }
 

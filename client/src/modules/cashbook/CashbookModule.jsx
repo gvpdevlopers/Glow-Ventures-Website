@@ -11,7 +11,8 @@ import { cashbookPages } from './navigation'
 // The hub sidebar picks the screen with the frame's #hash, and the frame calls
 // onNavigate when someone moves to another screen from inside it.
 const API = `${import.meta.env.VITE_API_URL || '/api'}/m/cashbook`
-const FRAME_SRC = '/hub-apps/cashbook.html'
+// Follows the build's base: /hub-apps/ in dev, /dashboard-app/hub-apps/ in the dashboard build.
+const FRAME_SRC = `${import.meta.env.BASE_URL}hub-apps/cashbook.html`
 
 // Set when this file loads (only on /m/cashbook), so it exists before the frame's script runs.
 const settings = window.__GLOW_CASHBOOK__ = {

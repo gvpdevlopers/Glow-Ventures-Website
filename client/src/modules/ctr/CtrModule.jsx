@@ -26,7 +26,7 @@ export default function CtrModule() {
     {!loaded && <p className="absolute inset-x-0 top-10 text-center text-sm text-zinc-500" role="status">Loading CTR Monitor…</p>}
     <iframe
       title="CTR Monitor"
-      src={`/hub-apps/ctr.html#${hash}`}
+      src={`${import.meta.env.BASE_URL}hub-apps/ctr.html#${hash}`}
       onLoad={() => setLoaded(true)}
       className="hub-frame"
     />

@@ -26,7 +26,7 @@ export default function RelayModule() {
     {!loaded && <p className="absolute inset-x-0 top-10 text-center text-sm text-zinc-500" role="status">Loading Relay Desk…</p>}
     <iframe
       title="Relay Desk"
-      src={`/hub-apps/relay.html#${page.hash}`}
+      src={`${import.meta.env.BASE_URL}hub-apps/relay.html#${page.hash}`}
       onLoad={() => setLoaded(true)}
       className="hub-frame"
     />

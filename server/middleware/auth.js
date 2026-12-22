@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-const { AUTH_COOKIE_NAME, getClientOrigins } = require("../utils/authSession");
+const { AUTH_COOKIE_NAME, isAllowedOrigin } = require("../utils/authSession");
 
 const getCookieToken = (req) => {
   const cookies = String(req.headers.cookie || "").split(";");
@@ -35,8 +35,7 @@ const protect = async (req, res, next) => {
     }
 
     if (!bearerToken && cookieToken && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
-      const allowedOrigins = getClientOrigins();
-      if (!req.get("origin") || !allowedOrigins.includes(req.get("origin"))) {
+      if (!isAllowedOrigin(req.get("origin"))) {
         return res.status(403).json({
           success: false,
           message: "Request origin is not allowed.",

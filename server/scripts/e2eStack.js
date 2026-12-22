@@ -50,6 +50,7 @@ function isolateEnvironment(directory, { mongoPort, apiPort, uiPort }) {
     MONGO_URI: db("e2e_core"), MONGODB_URI_RANKING: db("e2e_ranking"), MONGODB_URI_CASHBOOK: db("e2e_cashbook"),
     MONGODB_URI_RELAY: db("e2e_relay"), MONGODB_URI_CTR: db("e2e_ctr"),
     RAZORPAY_KEY_ID: "e2e_local_only", RAZORPAY_KEY_SECRET: "e2e_local_only", RAZORPAY_WEBHOOK_SECRET: "e2e_local_only",
+    GLOW_DEV_API: "off", // the dev server must never start an API of its own here
     ENABLE_SCHEDULED_ACTIVATION: "false", GSC_SCHEDULER_ENABLED: "false", YOUTUBE_SCHEDULER_ENABLED: "false",
     VITE_API_URL: `http://localhost:${apiPort}/api`,
   });

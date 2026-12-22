@@ -1,10 +1,12 @@
 import { defineConfig, loadEnv } from "vite";
 import { fileURLToPath } from "node:url";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import glowDevApi from "./scripts/dev-api-plugin.mjs";
+import previewDashboard, { DASHBOARD_PATH } from "./scripts/preview-dashboard-plugin.mjs";
 import { resolveSiteUrl, getPublicMetadata, renderPublicHead, replacePublicHead, publicPages, publicAliases } from "./src/config/public-site.js";
 
 export default defineConfig(({ mode, command, isSsrBuild }) => {
@@ -31,16 +33,29 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
   } : {},
   // The manifest tells scripts/prerender-public.mjs which CSS each prerendered route needs.
   // The hub build also emits module screens that run in a frame (Relay Desk, CTR Monitor).
-  build: publicWebsite ? { outDir: "dist-public", manifest: publicHtmlBuild } : dashboardWebsite ? { outDir: "dist-dashboard" } : {
+  // The dashboard build must include the Relay and CTR module pages too: without them the frames
+  // load the website's home page in production.
+  build: publicWebsite ? { outDir: "dist-public", manifest: publicHtmlBuild } : {
+    ...(dashboardWebsite ? { outDir: "dist-dashboard" } : {}),
     rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), relay: fileURLToPath(new URL("./hub-apps/relay.html", import.meta.url)), ctr: fileURLToPath(new URL("./hub-apps/ctr.html", import.meta.url)) } },
   },
   resolve: {
-    alias: [{ find: /^@relay\//, replacement: fileURLToPath(new URL("./src/modules/relay/", import.meta.url)) }, { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) }, ...(publicWebsite ? [
+    // The public build swaps in website-only services; while developing, the full app (with the
+    // dashboard behind Login) keeps its own.
+    alias: [{ find: /^@relay\//, replacement: fileURLToPath(new URL("./src/modules/relay/", import.meta.url)) }, { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) }, ...(publicWebsite && command === "build" ? [
       { find: /^(?:\.\.\/)+services\/serviceService$/, replacement: fileURLToPath(new URL("./src/services/publicWebsiteServices.js", import.meta.url)) },
       { find: /^(?:\.\.\/)+services\/contactSubmissionService$/, replacement: fileURLToPath(new URL("./src/services/publicWebsiteContact.js", import.meta.url)) },
     ] : [])],
   },
   plugins: [
+    // `npm run dev`: start the local API (if it is not running) and forward /api to it.
+    command === "serve" && glowDevApi({
+      serverDir: fileURLToPath(new URL("../server", import.meta.url)),
+      // Login and the dashboard call VITE_API_URL in every mode, the website-only commands included.
+      viteApiUrl: env.VITE_API_URL,
+    }),
+    // `npm run preview:public`: Login and the other dashboard paths open the built dashboard, as in production.
+    publicWebsite && previewDashboard({ dashboardDir: fileURLToPath(new URL("./dist-dashboard", import.meta.url)) }),
     publicHtmlBuild && {
       name: "glow-public-entry",
       generateBundle(_options, bundle) {
@@ -54,7 +69,9 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
       },
       transformIndexHtml: {
         order: "pre",
-        handler(html) {
+        handler(html, ctx) {
+          // `npm run dev:public`: Login and the other dashboard paths keep the full app, as in production.
+          if (command === "serve" && DASHBOARD_PATH.test((ctx.originalUrl || ctx.path || "").split(/[?#]/)[0])) return html;
           return html
             .replace('/src/main.jsx', '/src/main.public.jsx')
             .replace(/\s*<script src="https:\/\/checkout\.razorpay\.com\/v1\/checkout\.js"><\/script>/, "")
@@ -81,6 +98,13 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.end(readFileSync(join(root, "404.html")));
         });
+      },
+    },
+    publicHtmlBuild && {
+      // public/ also holds the dashboard's Cash Book page; the website does not need a copy.
+      name: "glow-public-drop-dashboard-files",
+      closeBundle() {
+        rmSync(fileURLToPath(new URL("./dist-public/hub-apps", import.meta.url)), { recursive: true, force: true });
       },
     },
     publicHtmlBuild && {
