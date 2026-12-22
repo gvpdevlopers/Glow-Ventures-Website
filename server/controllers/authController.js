@@ -134,8 +134,9 @@ const logout = async (req, res) => {
 
 const getMe = async (req, res) => {
   try {
+    // Session internals stay on the server.
     const user = await User.findById(req.user.userId).select(
-      "-password"
+      "-password -tokenVersion -__v"
     );
 
     if (!user) {

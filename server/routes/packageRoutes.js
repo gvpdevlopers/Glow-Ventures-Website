@@ -1,9 +1,11 @@
 const express = require("express");
+const objectIdParam = require("../middleware/objectIdParam");
 const protect = require("../middleware/auth");
 const adminOnly = require("../middleware/admin");
 const { listAdminPackages, createPackage, updatePackage, deletePackage, listClientPackages, getClientPackage, eligibleClients, previewPackage } = require("../controllers/packageController");
 
 const router = express.Router();
+router.param("id", objectIdParam("package"));
 router.get("/", protect, (req, res, next) => req.user?.role === "client" ? listClientPackages(req, res, next) : res.status(403).json({ success: false, message: "Only clients can browse packages." }));
 router.get("/admin", protect, adminOnly, listAdminPackages);
 router.post("/admin/eligible-clients", protect, adminOnly, eligibleClients);

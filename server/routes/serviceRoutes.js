@@ -1,4 +1,5 @@
 const express = require("express");
+const objectIdParam = require("../middleware/objectIdParam");
 
 const {
   getPublicServices,
@@ -16,6 +17,7 @@ const protect = require("../middleware/auth");
 const adminOnly = require("../middleware/admin");
 
 const router = express.Router();
+router.param("id", objectIdParam("service"));
 
 /*
 |--------------------------------------------------------------------------

@@ -2,6 +2,8 @@
 // /api/m/ranking behind its login and module check (server/server.js).
 // Scheduled checks run in the worker process (server/workers/ranking.mjs).
 import express from 'express'
+import security from '../../middleware/security.js'
+const { rejectUnsafeKeys } = security
 import mongoose from './db/mongoose.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
 import keywordRoutes from './routes/keywords.js'
@@ -36,7 +38,7 @@ const databaseReady = (req, res, next) => mongoose.connection.readyState === 1
  */
 export function createRankingRouter({ canManage }) {
   const router = express.Router()
-  router.use(express.json({ limit: '1mb' }))
+  router.use(express.json({ limit: '1mb' }), rejectUnsafeKeys)
   router.use((req, res, next) => {
     if (needsManage(req.method, req.path) && !canManage(req)) {
       return res.status(403).json({ error: "This needs manage access to Ranking. Ask an owner." })

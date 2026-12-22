@@ -18,6 +18,7 @@ const packageRoutes = require("./routes/packageRoutes");
 const hubRoutes = require("./routes/hubRoutes");
 const protect = require("./middleware/auth");
 const requireModule = require("./middleware/requireModule");
+const { securityHeaders, rejectUnsafeKeys, apiNotFound, errorHandler } = require("./middleware/security");
 const { hasModuleAccess } = require("./utils/moduleAccess");
 const { moduleUri, ownsDatabase } = require("./db/connections");
 const { getClientOrigins } = require("./utils/authSession");
@@ -28,6 +29,20 @@ const connectDB = require("./config/db");
 connectDB();
 
 const app = express();
+
+app.disable("x-powered-by");
+// Rate limits key on the visitor's address. Behind a reverse proxy on the same
+// machine (nginx), "loopback" trusts only that proxy's X-Forwarded-For, so each
+// visitor keeps their own limit. Set TRUST_PROXY for other proxy layouts, or
+// "false" to ignore forwarded addresses entirely.
+const parseTrustProxy = (value) => {
+  if (value === undefined || value === "") return "loopback";
+  if (["false", "0", "off"].includes(value.toLowerCase())) return false;
+  if (/^\d+$/.test(value)) return Number(value);
+  return value;
+};
+app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY));
+app.use(securityHeaders);
 
 app.use(
   cors({
@@ -112,7 +127,8 @@ app.use("/api/m/relay", protect, requireModule("relay"), (req, res, next) =>
 // Signature verification must receive the exact bytes sent by Razorpay.
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json" }),
   require("./controllers/paymentController").razorpayWebhook);
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
+app.use(rejectUnsafeKeys);
 
 app.get("/api/health", (req, res) => {
   res.json({
@@ -136,6 +152,9 @@ app.use("/api/packages", packageRoutes);
 // Module APIs mount as: app.use("/api/m/<key>", protect, requireModule("<key>"), routes)
 // (see Ranking above).
 app.use("/api/hub", hubRoutes);
+
+app.use("/api", apiNotFound);
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 

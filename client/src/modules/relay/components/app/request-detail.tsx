@@ -45,6 +45,18 @@ import {
   type SupportRequest,
 } from "@relay/lib/types";
 
+function safeWebLink(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const raw = value.trim();
+    // "instagram.com/p/x" has no scheme; treat it as a web address.
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function RequestDetail({
   request,
   now,
@@ -129,10 +141,11 @@ export function RequestDetail({
       ? "Unavailable from status API"
       : request.order.user;
 
+  // Order links come from an outside system: only open web addresses.
   const link =
     liveOrder
       ? null
-      : request.order.link;
+      : safeWebLink(request.order.link);
 
   const current =
     liveOrder

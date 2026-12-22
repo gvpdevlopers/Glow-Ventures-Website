@@ -93,7 +93,7 @@ test("admin create defaults permission off and persists explicit client permissi
 
 test("permission and payment routes preserve admin and staff authorization", () => {
   const routes = [], uses = [];
-  const router = { use: (...handlers) => uses.push(handlers) };
+  const router = { use: (...handlers) => uses.push(handlers), param() {} };
   for (const method of ["get", "post", "patch", "delete"]) router[method] = (url, ...handlers) => routes.push({ method, url, handlers });
   const protect = () => {}, adminOnly = () => {}, orderStaff = () => {};
   const mocks = { express: { Router: () => router }, "../middleware/auth": protect,

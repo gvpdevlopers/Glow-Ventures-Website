@@ -121,7 +121,7 @@ const AdminUserDetailsContent = ({ id }) => {
   const handleResetPassword = async (event) => {
     event.preventDefault();
 
-    if (!user || newPassword.length < 6) {
+    if (!user || newPassword.length < 8) {
       return;
     }
 
@@ -430,11 +430,11 @@ const AdminUserDetailsContent = ({ id }) => {
               type={showNewPassword ? "text" : "password"}
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
-              minLength={6}
+              minLength={8}
               required
               autoComplete="new-password"
               aria-label="New password"
-              placeholder="New password (at least 6 characters)"
+              placeholder="New password (at least 8 characters)"
               className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 pr-12 text-sm outline-none transition focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
             />
             <button
@@ -448,7 +448,7 @@ const AdminUserDetailsContent = ({ id }) => {
           </div>
           <button
             type="submit"
-            disabled={resettingPassword || newPassword.length < 6}
+            disabled={resettingPassword || newPassword.length < 8}
             className="dashboard-action dashboard-action--primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {resettingPassword && <Loader2 size={16} className="animate-spin" />}

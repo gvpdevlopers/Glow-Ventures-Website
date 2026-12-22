@@ -6,6 +6,8 @@
 // Levels: manage = admin (services, team activity, team roles), edit = works
 // requests as Team or Senior (set by a manager), view = reads only.
 import express from 'express';
+import security from '../../middleware/security.js';
+const { rejectUnsafeKeys } = security;
 import mongoose from './db/mongoose.js';
 import { RelayProfile } from './profile-model.js';
 import { createRequestRouter } from './requests.js';
@@ -51,7 +53,7 @@ export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfile
   };
 
   const router = express.Router();
-  router.use(express.json({ limit: '256kb' }));
+  router.use(express.json({ limit: '256kb' }), rejectUnsafeKeys);
   router.get('/health', (_req, res) => res.json({ database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' }));
   router.use(databaseReady);
 

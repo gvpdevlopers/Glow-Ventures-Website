@@ -296,8 +296,8 @@ const AdminCreateUser = () => {
                   onChange={handleChange}
                   required={!sendInvite}
                   disabled={sendInvite}
-                  minLength={6}
-                  placeholder={sendInvite ? "They will set their own" : "Minimum 6 characters"}
+                  minLength={8}
+                  placeholder={sendInvite ? "They will set their own" : "Minimum 8 characters"}
                   className="
                     w-full
                     rounded-xl

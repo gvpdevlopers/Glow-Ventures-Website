@@ -29,6 +29,20 @@ export default async function globalSetup() {
   process.env.E2E_ACCOUNTS = JSON.stringify(ready.accounts);
   process.env.E2E_IDS = JSON.stringify(ready.ids);
 
+  // Sign each account in once and share the session cookie. Tests reuse it, like a browser that
+  // stays signed in, so the suite stays under the API's login rate limit (15 per account per 15 min).
+  const sessions = {};
+  for (const [role, identifier] of Object.entries(ready.accounts)) {
+    const res = await fetch(`${ready.api.replace(/\/$/, "")}/auth/login`, {
+      method: "POST", headers: { "Content-Type": "application/json", Origin: new URL(ready.ui).origin },
+      body: JSON.stringify({ identifier, password: ready.password }),
+    });
+    const cookie = /content_dashboard_session=([^;]+)/.exec(res.headers.get("set-cookie") || "");
+    if (!res.ok || !cookie) throw new Error(`e2e setup could not sign in ${role} (${res.status}).`);
+    sessions[role] = cookie[1];
+  }
+  process.env.E2E_SESSIONS = JSON.stringify(sessions);
+
   return async () => {
     const stopped = new Promise((resolve) => stack.once("exit", resolve));
     stack.stdin.write("stop\n");

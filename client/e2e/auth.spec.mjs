@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { login, url, accounts } from "./helpers.mjs";
+import { loginWithForm, url, accounts } from "./helpers.mjs";
 
 test("a wrong password is refused with a clear message", async ({ page }) => {
   await page.goto(url("/login"));
@@ -12,7 +12,7 @@ test("a wrong password is refused with a clear message", async ({ page }) => {
 
 for (const [role, home] of [["owner", "/admin"], ["staff", "/staff"], ["viewer", "/hub"], ["client", "/dashboard"]]) {
   test(`${role} lands on ${home} after signing in`, async ({ page }) => {
-    await login(page, role);
+    await loginWithForm(page, role);
     await expect(page).toHaveURL(new RegExp(`${home}$`));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
@@ -24,7 +24,8 @@ test("signed-out visitors are sent to the login page", async ({ page }) => {
 });
 
 test("logging out ends the session", async ({ page }) => {
-  await login(page, "client");
+  // Logging out ends every session of that account, so use one no later test relies on.
+  await loginWithForm(page, "client2");
   await page.locator(".hub-user button").first().click();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).not.toHaveURL(/\/dashboard/);

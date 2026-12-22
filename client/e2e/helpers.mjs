@@ -6,8 +6,27 @@ export const accounts = () => JSON.parse(process.env.E2E_ACCOUNTS || "{}");
 export const ids = () => JSON.parse(process.env.E2E_IDS || "{}");
 export const url = (path) => new URL(path, base()).href;
 
-/** Signs in as owner | staff | viewer | client and waits for the landing page. */
+export const HOME = { owner: "/admin", staff: "/staff", viewer: "/hub", outsider: "/hub", client: "/dashboard", client2: "/dashboard" };
+const SESSION_COOKIE = "content_dashboard_session";
+
+/** The session cookie global-setup made for a role, ready for a browser or request context. */
+export function sessionCookie(role) {
+  const value = JSON.parse(process.env.E2E_SESSIONS || "{}")[role];
+  if (!value) throw new Error(`No saved session for ${role}`);
+  return { name: SESSION_COOKIE, value, domain: new URL(base()).hostname, path: "/", httpOnly: true, sameSite: "Lax" };
+}
+
+/** Opens the dashboard already signed in as a role (saved session), on its landing page. */
 export async function login(page, role, { theme } = {}) {
+  if (theme) await page.addInitScript((value) => { if (!localStorage.getItem("glow.theme")) localStorage.setItem("glow.theme", value); }, theme);
+  await page.context().addCookies([sessionCookie(role)]);
+  await page.goto(url(HOME[role]));
+  await expect(page.locator(".hub-shell")).toBeVisible();
+  await expect(page.locator(".hub-main").getByRole("heading", { level: 1 })).toBeVisible();
+}
+
+/** Signs in through the login form, as a person would, and waits for the landing page. */
+export async function loginWithForm(page, role, { theme } = {}) {
   // Only a starting theme: a choice made during the test is kept across reloads.
   if (theme) await page.addInitScript((value) => { if (!localStorage.getItem("glow.theme")) localStorage.setItem("glow.theme", value); }, theme);
   await page.goto(url("/login"));

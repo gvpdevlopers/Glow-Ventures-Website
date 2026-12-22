@@ -86,6 +86,15 @@ const getSubmissionInput = (body) => {
 };
 
 const createContactSubmission = async (req, res) => {
+  // The form's hidden "website" field stays empty for people. Bots that fill it
+  // get the normal success answer, so they learn nothing, and nothing is stored.
+  if (typeof req.body?.website === "string" && req.body.website.trim()) {
+    return res.status(201).json({
+      success: true,
+      message: "Your enquiry has been submitted successfully.",
+    });
+  }
+
   const { input, error } = getSubmissionInput(req.body || {});
 
   if (error) {

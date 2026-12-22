@@ -197,21 +197,26 @@ button:disabled {
 
 }
 
-input,
-textarea,
-select {
-  color: #18181b;
-}
+/* Base form colours live in the base layer so utility classes (and the dark
+   theme's remapped zinc scale) win. Unlayered, they forced near-black text
+   into dark-theme fields. */
+@layer base {
+  input,
+  textarea,
+  select {
+    color: var(--color-zinc-900);
+  }
 
-input::placeholder,
-textarea::placeholder {
-  color: #a1a1aa;
-}
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-zinc-400);
+  }
 
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
+  input:focus,
+  textarea:focus,
+  select:focus {
+    outline: none;
+  }
 }
 
 /* =========================================================

@@ -55,7 +55,7 @@ test("every starter passes actual admin create validation without overwriting ex
 
 test("starter endpoint is admin-only and is registered before the service ID route", () => {
   const routes = [];
-  const router = { get: (...args) => routes.push(args), post() {}, patch() {} };
+  const router = { get: (...args) => routes.push(args), post() {}, patch() {}, param() {} };
   const protect = () => {}, admin = () => {};
   load("routes/serviceRoutes.js", { express: { Router: () => router }, "../middleware/auth": protect, "../middleware/admin": admin });
   const templateRoute = routes.find((route) => route[0] === "/admin/templates");

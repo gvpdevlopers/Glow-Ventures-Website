@@ -1,4 +1,5 @@
 const express = require("express");
+const objectIdParam = require("../middleware/objectIdParam");
 
 const {
   getPaymentPricing,
@@ -28,6 +29,7 @@ const adminOnly = require("../middleware/admin");
 const orderStaff = require("../middleware/orderStaff");
 
 const router = express.Router();
+router.param("id", objectIdParam("order"));
 const { archiveOrder, restoreOrder } = require("../controllers/orderArchiveController");
 router.delete("/admin/:id", protect, adminOnly, archiveOrder);
 router.post("/admin/:id/restore", protect, adminOnly, restoreOrder);

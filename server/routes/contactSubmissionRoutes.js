@@ -1,4 +1,5 @@
 const express = require("express");
+const objectIdParam = require("../middleware/objectIdParam");
 
 const {
   createContactSubmission,
@@ -10,10 +11,12 @@ const {
 
 const protect = require("../middleware/auth");
 const adminOnly = require("../middleware/admin");
+const contactLimit = require("../middleware/contactLimit");
 
 const router = express.Router();
+router.param("id", objectIdParam("contact submission"));
 
-router.post("/", createContactSubmission);
+router.post("/", contactLimit, createContactSubmission);
 
 router.use(protect, adminOnly);
 

@@ -69,14 +69,19 @@ async function seed(mongoose) {
   const services = await Service.find({ isActive: true }).sort({ name: 1 });
   const hash = await bcrypt.hash(PASSWORD, 10);
   const everything = { mode: "groups", groups: ["content", "seo", "development"], serviceIds: [] };
-  const [owner, staff, viewer, client] = await User.create([
+  const [owner, staff, viewer, client, client2, outsider] = await User.create([
     { name: "E2E Owner", email: "owner@e2e.invalid", username: "e2e.owner", password: hash, role: "admin", isOwner: true, isActive: true },
     { name: "E2E Staff", email: "staff@e2e.invalid", username: "e2e.staff", password: hash, role: "employee", isActive: true,
       modules: [{ key: "content", level: "edit" }, { key: "cashbook", level: "edit" }, { key: "relay", level: "edit" }] },
     { name: "E2E Viewer", email: "viewer@e2e.invalid", username: "e2e.viewer", password: hash, role: "employee", isActive: true,
       modules: [{ key: "relay", level: "view" }, { key: "cashbook", level: "view" }] },
     { name: "E2E Client", email: "client@e2e.invalid", username: "e2e.client", password: hash, role: "client", isActive: true, serviceAccess: everything },
+    // For access tests: a second client who must never see the first client's orders,
+    // and a staff member with no modules ticked.
+    { name: "E2E Other Client", email: "client2@e2e.invalid", username: "e2e.client2", password: hash, role: "client", isActive: true, serviceAccess: everything },
+    { name: "E2E No Modules", email: "outsider@e2e.invalid", username: "e2e.outsider", password: hash, role: "employee", isActive: true, modules: [] },
   ]);
+  let firstOrder;
   // Enough orders to need a second page in the admin list (25 a page).
   const statuses = ["pending", "in_progress", "completed", "on_hold", "processing"];
   for (let i = 0; i < 30; i++) {
@@ -88,6 +93,7 @@ async function seed(mongoose) {
       serviceSnapshot: { serviceId: svc._id, name: svc.name, slug: svc.slug, category: svc.category, description: svc.description, pricingType: svc.pricingType, basePrice: svc.basePrice || 0, unit: svc.unit },
     });
     await order.save();
+    firstOrder ??= order;
     await Order.collection.updateOne({ _id: order._id }, { $set: { createdAt: new Date(Date.now() - i * 86400000) } });
   }
   // Relay Desk: a few requests so the queue, filters and dialogs have something to show.
@@ -99,7 +105,7 @@ async function seed(mongoose) {
     createdBy: { id: String(staff._id), name: staff.name }, assignedTo: { id: String(staff._id), name: staff.name }, archivedAt: null, refundAmount: null,
     history: [{ at, action: "Logged request", kind: "created", by: "team", actorId: String(staff._id), actorName: staff.name }],
   })));
-  return { owner, staff, viewer, client, services };
+  return { owner, staff, viewer, client, client2, outsider, services, firstOrder };
 }
 
 async function main() {
@@ -171,8 +177,8 @@ async function main() {
 
     console.log(JSON.stringify({
       ready: true, ui, api, password: PASSWORD,
-      accounts: { owner: "e2e.owner", staff: "e2e.staff", viewer: "e2e.viewer", client: "e2e.client" },
-      ids: { client: String(seeded.client._id), staff: String(seeded.staff._id) },
+      accounts: { owner: "e2e.owner", staff: "e2e.staff", viewer: "e2e.viewer", client: "e2e.client", client2: "e2e.client2", outsider: "e2e.outsider" },
+      ids: { client: String(seeded.client._id), client2: String(seeded.client2._id), staff: String(seeded.staff._id), order: String(seeded.firstOrder._id) },
     }));
 
     process.stdin.setEncoding("utf8");

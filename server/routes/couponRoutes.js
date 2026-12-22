@@ -1,4 +1,5 @@
 const express = require("express");
+const objectIdParam = require("../middleware/objectIdParam");
 const protect = require("../middleware/auth");
 const adminOnly = require("../middleware/admin");
 const {
@@ -12,6 +13,7 @@ const {
 } = require("../controllers/couponController");
 
 const router = express.Router();
+router.param("id", objectIdParam("coupon"));
 
 router.post("/validate", protect, validateCheckoutCoupon);
 

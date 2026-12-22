@@ -1,4 +1,5 @@
 const express = require("express");
+const { rejectUnsafeKeys } = require("../../middleware/security");
 const { CashbookError, planWrite } = require("./rules");
 const { moduleLevel } = require("../../utils/moduleAccess");
 
@@ -91,7 +92,7 @@ function createCashbookRouter({ store, listPeople }) {
     return accountFor(req.user, { [String(req.user._id)]: profile || {} });
   };
 
-  router.use(express.json({ limit: "200kb" }));
+  router.use(express.json({ limit: "200kb" }), rejectUnsafeKeys);
 
   router.get("/me", async (req, res, next) => {
     try {

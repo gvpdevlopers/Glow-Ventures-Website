@@ -5,7 +5,13 @@ const bcrypt = require("bcryptjs");
 const { effectiveModules, validateModuleAssignments } = require("../utils/moduleAccess");
 const { canManageAdmins } = require("../utils/ownerRules");
 const { logActivity } = require("../utils/activity");
-const { createInvite, inviteLink, unusablePassword } = require("../utils/invites");
+const { createInvite, inviteLink, unusablePassword, MIN_PASSWORD_LENGTH } = require("../utils/invites");
+
+// Same rule as invite links. bcrypt reads only the first 72 bytes, so longer
+// passwords are refused rather than silently cut.
+const PASSWORD_RULE = `Password must be ${MIN_PASSWORD_LENGTH} to 72 characters.`;
+const isAcceptablePassword = (password) => typeof password === "string" &&
+  password.length >= MIN_PASSWORD_LENGTH && Buffer.byteLength(password) <= 72;
 
 // Adds the modules each person can actually open (owners and admins get some
 // implicitly), so the screens show the same access the server enforces.
@@ -183,10 +189,10 @@ const resetAdminUserPassword = async (req, res) => {
     const password =
       typeof req.body?.password === "string" ? req.body.password : "";
 
-    if (password.length < 6) {
+    if (!isAcceptablePassword(password)) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 6 characters.",
+        message: PASSWORD_RULE,
       });
     }
 
@@ -308,10 +314,10 @@ const createAdminUser = async (req, res) => {
     const modules = validateModuleAssignments(req.body.modules === undefined ? [] : req.body.modules, role);
 
     // Validate password length
-    if (!invite && (typeof password !== "string" || password.length < 6)) {
+    if (!invite && !isAcceptablePassword(password)) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 6 characters.",
+        message: PASSWORD_RULE,
       });
     }
 

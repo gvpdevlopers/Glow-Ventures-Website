@@ -10,6 +10,7 @@
 // Scheduled checks (Reddit, Quora, Instagram at 23:00 IST) and recovery of
 // interrupted runs live in the worker, server/workers/ctr.js, never here.
 const express = require("express");
+const { rejectUnsafeKeys } = require("../../middleware/security");
 const mongoose = require("./db/mongoose");
 const { setEncryptionKey, hasEncryptionKey } = require("./utils/secretFields");
 const { createPeopleMirror } = require("./people");
@@ -33,7 +34,7 @@ const databaseReady = (req, res, next) => {
  */
 function createCtrRouter({ listPeople, levelOf, people = createPeopleMirror({ listPeople, levelOf }) }) {
   const router = express.Router();
-  router.use(express.json({ limit: "1mb" }));
+  router.use(express.json({ limit: "1mb" }), rejectUnsafeKeys);
   router.get("/health", (_req, res) => res.json({
     database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
     encryption: hasEncryptionKey() ? "ready" : "missing key",

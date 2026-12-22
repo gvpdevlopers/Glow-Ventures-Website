@@ -183,7 +183,7 @@ test("creating an admin needs an owner; an invite replaces the password", async 
   };
   let controller = load("controllers/adminUserController.js", mocks);
   let res = response();
-  await controller.createAdminUser({ body: { name: "A", email: "a@x.com", username: "a", password: "secret1", role: "admin" }, user: { role: "admin" } }, res);
+  await controller.createAdminUser({ body: { name: "A", email: "a@x.com", username: "a", password: "secret12", role: "admin" }, user: { role: "admin" } }, res);
   assert.equal(res.statusCode, 403);
 
   controller = load("controllers/adminUserController.js", mocks);

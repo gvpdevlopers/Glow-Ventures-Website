@@ -92,7 +92,7 @@ test("ineligible, missing or changed services reject delivery writes", async () 
 });
 
 test("item delivery routes require authentication and existing staff/admin guards", () => {
-  const routes = [], router = {};
+  const routes = [], router = { param() {} };
   for (const method of ["get", "post", "patch", "delete"]) router[method] = (url, ...handlers) => routes.push({ url, handlers });
   const protect = () => {}, adminOnly = () => {}, orderStaff = () => {};
   load("routes/orderRoutes.js", { express: { Router: () => router }, "../middleware/auth": protect,

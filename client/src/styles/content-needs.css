@@ -4,7 +4,7 @@
 .public-page .gsd-page .gcn-intro h2 { font-size:clamp(31px,3.5vw,50px); line-height:1.15; max-width:19ch; }
 .gcn-description { max-width:45ch; margin:24px 0 0; color:#626262; font-size:15px; line-height:1.8; }
 .gcn-type-study { border-top:1px solid #dededa; margin-top:32px; padding-top:16px; }
-.gcn-study-label { font-size:8px; letter-spacing:.13em; color:#777; }
+.gcn-study-label { font-size:10px; letter-spacing:.13em; color:#686864; }
 .gcn-type-study > div { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:14px; font-size:clamp(22px,2.3vw,32px); letter-spacing:-.04em; line-height:1.4; }
 .gcn-type-study em { color:#777; }
 .gcn-type-study > div > span:last-child { display:flex; align-items:center; gap:8px; }
@@ -19,5 +19,5 @@
  .gcn-type-study { margin-top:24px; }
  .gcn-needs li { padding:22px 0; gap:14px; }
  .gcn-needs p { font-size:13px; margin-top:9px; }
- .gcn-study-label { font-size:7px; }
+ .gcn-study-label { font-size:9px; }
 }

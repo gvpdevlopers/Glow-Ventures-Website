@@ -51,13 +51,13 @@ html.light {
   --app-surface: #ffffff;
   --app-surface-2: #f4f4f5;
   --app-fg: #18181b;
-  --app-muted: #71717a;
+  --app-muted: #63636b;
   --app-subtle: #8b8d96;
   --app-border: #e4e4e7;
   --app-accent: #334155;
   --app-accent-fg: #f7f7f8;
   --app-ok: #18765a;
-  --app-warn: #9a6b2f;
+  --app-warn: #85591c;
   --app-danger: #a1443c;
 }
 

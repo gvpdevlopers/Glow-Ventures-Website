@@ -1,4 +1,5 @@
 const express = require("express");
+const objectIdParam = require("../middleware/objectIdParam");
 const protect = require("../middleware/auth");
 const {
   listDrafts,
@@ -9,6 +10,7 @@ const {
 } = require("../controllers/draftController");
 
 const router = express.Router();
+router.param("id", objectIdParam("draft"));
 
 router.use(protect, (req, res, next) => {
   if (req.user?.role !== "client") {

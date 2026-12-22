@@ -36,9 +36,12 @@ across reloads; LAN HTTP development retains retry keys in memory only.
 
 Login is limited to 15 requests per identifier and 100 per source IP in a
 15-minute fixed window. Buckets live in MongoDB and work across API processes.
-The server uses Express's source IP, not an untrusted forwarded header. If you
-deploy behind a proxy, configure Express `trust proxy` for your actual trusted
-proxy topology to avoid grouping all users under the proxy's IP.
+The API trusts `X-Forwarded-For` only from the same machine (`trust proxy`
+"loopback"), which fits nginx on the API host: set
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` there so each
+visitor gets their own limit. Without that header every visitor shares the
+proxy's address and the per-IP limit applies to all of them together. For other
+layouts set `TRUST_PROXY` (a hop count, subnet list, or `false`).
 
 COD/cheque PINs have no automatic time expiry. They remain active until an admin
 disables them, a client successfully uses them, or five incorrect attempts lock them.
@@ -64,3 +67,21 @@ Run `npm test` in `server` and `npm run build` in `client`. The regression tests
 use mocks and a disposable loopback-only MongoDB fixture; they never modify live accounts or charge money.
 Before deployment, exercise checkout, payment retry and signed webhook delivery
 against a staging database and Razorpay test mode.
+
+## Request hardening (December 2026)
+
+- API responses carry `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:
+  no-referrer` and `Cache-Control: no-store`; `X-Powered-By` is off.
+- Request bodies and query strings containing MongoDB operator keys (`$gt`,
+  `$where`, ...) or `__proto__`/`constructor`/`prototype` are refused with 400,
+  in the core API and every module router.
+- Malformed IDs in URLs get 400 instead of a server error; unknown `/api`
+  paths get a JSON 404; unexpected errors never include stack traces.
+- Session tokens are verified as HS256 only.
+- Passwords an admin sets follow the invite rule: 8 to 72 bytes.
+- The public contact form is limited to 8 enquiries an hour per address and
+  has a hidden field that silently drops bot submissions.
+- Page headers for nginx (including a report-only Content Security Policy) are
+  in `deploy/nginx/security-headers.conf`; they are not applied automatically.
+- `client/e2e/api-security.spec.mjs` checks all of this from outside, with
+  every role, against a disposable local stack.

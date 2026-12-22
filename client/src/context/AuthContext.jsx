@@ -25,7 +25,8 @@ export const AuthProvider = ({ children }) => {
 
         setUser(data.user);
       } catch (error) {
-        console.error("Unable to restore the authenticated session:", error);
+        // 401 just means nobody is signed in; anything else is worth reporting.
+        if (error?.response?.status !== 401) console.error("Unable to restore the authenticated session:", error);
         clearSession();
       } finally {
         setLoading(false);

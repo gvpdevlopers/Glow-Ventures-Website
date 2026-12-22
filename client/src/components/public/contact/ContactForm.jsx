@@ -246,7 +246,8 @@ export default function ContactForm() {
     setSubmissionError("");
 
     try {
-      await contactSubmissionService.createContactSubmission(formData);
+      const trap = event.currentTarget.elements.namedItem("website");
+      await contactSubmissionService.createContactSubmission({ ...formData, website: trap?.value || "" });
       setStatus("success");
     } catch (error) {
       console.error("Submit contact enquiry error:", error);
@@ -557,6 +558,10 @@ export default function ContactForm() {
               noValidate
               className="gvc-enquiry-form mt-7"
             >
+              {/* Left empty by people; spam bots fill every field they find. */}
+              <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+                <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
+              </div>
               {/* =================================================
                   BASIC DETAILS
               ================================================== */}
