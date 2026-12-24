@@ -34,6 +34,7 @@ import CustomSelect from "../components/CustomSelect";
 import OrderActionSection from "../components/OrderActionSection";
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
 
 /*
 |--------------------------------------------------------------------------
@@ -2728,6 +2729,29 @@ const NewOrder = () => {
       setDraftBusy(false);
     }
   };
+
+  /* "Order again" links here as /dashboard/new-order?repeat=<order id>: once services load, that
+     order's services and answers are copied into a new order, then the address is cleaned up. */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const repeatId = searchParams.get("repeat");
+  const repeatHandledRef = useRef("");
+  useEffect(() => {
+    if (!repeatId || loadingServices || repeatHandledRef.current === repeatId) return;
+    repeatHandledRef.current = repeatId;
+    orderService.getOrderById(repeatId)
+      .then((response) => {
+        if (response?.order) {
+          toast(`Starting a new order from ${response.order.orderNumber || "your past order"}. Check the details before placing it.`);
+          return handleRepeatPreviousOrder(response.order);
+        }
+        toast.error("That order could not be found.");
+        return undefined;
+      })
+      .catch((failure) => toast.error(failure.response?.data?.message || failure.message || "That order could not be opened."))
+      .finally(() => setSearchParams((current) => { const next = new URLSearchParams(current); next.delete("repeat"); return next; }, { replace: true }));
+    // Runs once per order id; the handler reads current state when it runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repeatId, loadingServices]);
 
   const restoreDraft = (draft, services, accessIssues = []) => {
     const draftItems = (draft.services || []).map((savedItem) => {

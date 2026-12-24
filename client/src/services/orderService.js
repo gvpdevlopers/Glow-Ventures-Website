@@ -66,6 +66,12 @@ const getLatestMyOrder = async () => {
   return response.data;
 };
 
+/** Recent changes the team made to the signed-in client's orders, for the bell. */
+const getMyNotifications = async () => {
+  const response = await api.get("/orders/notifications");
+  return response.data;
+};
+
 const getOrderById = async (orderId) => {
   if (!/^[a-f\d]{24}$/i.test(String(orderId || ""))) {
     throw new Error("A valid order ID is required to open this order.");
@@ -83,6 +89,7 @@ const orderService = {
   getOrderQuote,
   getMyOrders,
   getLatestMyOrder,
+  getMyNotifications,
   getOrderById,
 };
 

@@ -10,14 +10,30 @@ import StatusBadge from "../components/OrderStatusBadge";
 import OrderItemsOverview from "../components/OrderItemsOverview";
 import OrderResourceAction from "../components/OrderResourceAction";
 import { hasProjectDetails, validResourceUrl } from "../utils/orderResources";
-import { useCallback, useId, useState } from "react";
-import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, Loader2 } from "lucide-react";
+import { useCallback, useId, useMemo, useState } from "react";
+import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, Loader2, RotateCcw, Search, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import orderService from "../services/orderService";
-import { PageHeader, RefreshButton } from "../components/dash";
+import { PageHeader, RefreshButton, Segmented } from "../components/dash";
 import Pagination from "../components/dash/Pagination";
 import { showPage } from "../components/dash/listMotion";
 import usePaged from "../components/dash/usePaged";
+
+// Status tabs for the client's own list. "Open" is anything still being worked on.
+const DONE = ["completed", "delivered"];
+const CLOSED = ["cancelled", "rejected"];
+const STATUS_TABS = [
+  { value: "all", label: "All", test: () => true },
+  { value: "open", label: "Open", test: (order) => !DONE.includes(order.orderStatus) && !CLOSED.includes(order.orderStatus) },
+  { value: "done", label: "Completed", test: (order) => DONE.includes(order.orderStatus) },
+  { value: "closed", label: "Cancelled", test: (order) => CLOSED.includes(order.orderStatus) },
+];
+
+/** Text a client might search by: order number, service names, category and amount. */
+const searchTextOf = (order) => [
+  order.orderNumber, getServiceName(order), order.service?.category, order.amount, `${Number(order.amount || 0).toLocaleString("en-IN")}`,
+  ...(order.items || []).map((item) => item.service?.name || item.serviceSnapshot?.name || item.serviceName),
+].filter(Boolean).join(" ").toLowerCase();
 
 const OrderHistory = () => {
   const [pinOrder, setPinOrder] = useState(null);
@@ -37,7 +53,14 @@ const OrderHistory = () => {
     { initialData: [], errorMessage: "Unable to load your orders.", onSuccess: reconcilePinOrder });
   useCollectionPaymentRefresh(orders, loadOrders);
   useOrderStatusRefresh(loadOrders);
-  const paged = usePaged(orders, { size: 20 });
+  const [query, setQuery] = useState("");
+  const [tab, setTab] = useState("all");
+  const filtered = useMemo(() => {
+    const test = STATUS_TABS.find((item) => item.value === tab).test;
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return orders.filter((order) => test(order) && (!words.length || words.every((word) => searchTextOf(order).includes(word))));
+  }, [orders, tab, query]);
+  const paged = usePaged(filtered, { size: 20, resetKey: `${tab}|${query}` });
 
   return (
     <div className="mx-auto max-w-[1500px]">
@@ -100,11 +123,31 @@ const OrderHistory = () => {
         <EmptyOrders />
       ) : (
         <div id="order-list" className="scroll-mt-20">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative min-w-0 flex-1 sm:max-w-md">
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search your orders"
+                placeholder="Search by order number or service"
+                className="min-h-11 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-500 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5" />
+            </div>
+            <div className="overflow-x-auto"><Segmented label="Show orders" value={tab} onChange={setTab}
+              options={STATUS_TABS.map((item) => ({ value: item.value, label: <>{item.label}<span className="dash-segmented__count">{orders.filter(item.test).length}</span></> }))} /></div>
+          </div>
+          {filtered.length === 0 && (
+            <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center">
+              <p className="text-sm font-medium text-zinc-800">No orders match</p>
+              <p className="mt-1 text-sm text-zinc-500">Try another search or show all orders.</p>
+              <button type="button" className="dashboard-action dashboard-action--secondary mt-4" onClick={() => { setQuery(""); setTab("all"); }}>
+                <X size={15} aria-hidden="true" />Clear search
+              </button>
+            </div>
+          )}
           {/* =================================================
               DESKTOP TABLE
           ================================================== */}
 
           <div
+            hidden={filtered.length === 0}
             className="
               hidden
               overflow-hidden
@@ -402,7 +445,10 @@ const ExpandedOrder = ({ order }) => (
     )}
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4">
       <OrderResourceAction url={order.deliveryLink} label="Open order delivery" />
-      <Link to={`/dashboard/orders/${order._id || order.id}`} className="dashboard-action dashboard-action--primary w-full sm:ml-auto sm:w-auto">
+      <Link to={`/dashboard/new-order?repeat=${order._id || order.id}`} className="dashboard-action dashboard-action--secondary w-full sm:ml-auto sm:w-auto">
+        <RotateCcw size={15} aria-hidden="true" />Order again
+      </Link>
+      <Link to={`/dashboard/orders/${order._id || order.id}`} className="dashboard-action dashboard-action--primary w-full sm:w-auto">
         View full details <ArrowRight size={15} aria-hidden="true" />
       </Link>
     </div>

@@ -24,6 +24,7 @@ const {
   getAdminCodOrders,
 } = require("../controllers/orderController");
 
+const { getMyOrderNotifications } = require("../controllers/clientNotificationsController");
 const protect = require("../middleware/auth");
 const adminOnly = require("../middleware/admin");
 const orderStaff = require("../middleware/orderStaff");
@@ -216,6 +217,9 @@ router.get(
   protect,
   getLatestMyOrder
 );
+
+// The client's bell: recent changes the team made to their orders.
+router.get("/notifications", protect, getMyOrderNotifications);
 
 router.get(
   "/:id",

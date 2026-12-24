@@ -134,16 +134,16 @@ export function SaveBar({ dirty, saving, onDiscard, onSave, label, saveLabel = "
  */
 export function SidePanel({ open, title, description, onClose, busy = false, footer, size = "md", children }) {
   const id = useId();
-  return <Modal open={open} busy={busy} onClose={onClose} titleId={`${id}-title`} descriptionId={description ? `${id}-description` : undefined} className={`dash-panel dash-panel--${size}`}>
-    <div className="dash-panel__head">
+  return <Modal open={open} busy={busy} onClose={onClose} titleId={`${id}-title`} descriptionId={description ? `${id}-description` : undefined} className={`dash-sheet dash-sheet--${size}`}>
+    <div className="dash-sheet__head">
       <div className="min-w-0">
         <h2 id={`${id}-title`}>{title}</h2>
         {description && <p id={`${id}-description`}>{description}</p>}
       </div>
-      <button type="button" className="dash-panel__close" aria-label="Close" disabled={busy} onClick={onClose}><X size={18} aria-hidden="true" /></button>
+      <button type="button" className="dash-sheet__close" aria-label="Close" disabled={busy} onClick={onClose}><X size={18} aria-hidden="true" /></button>
     </div>
-    <div className="dash-panel__body">{children}</div>
-    {footer && <div className="dash-panel__foot">{footer}</div>}
+    <div className="dash-sheet__body">{children}</div>
+    {footer && <div className="dash-sheet__foot">{footer}</div>}
   </Modal>;
 }
 

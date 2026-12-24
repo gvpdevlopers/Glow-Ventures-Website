@@ -3,6 +3,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Too
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
 import { Segmented, SectionHeader, Stats } from "./index";
+import OrderInsights from "./OrderInsights";
 import "./order-trends.css";
 
 const PERIODS = [{ value: 7, label: "7 days" }, { value: 30, label: "30 days" }, { value: 90, label: "90 days" }];
@@ -110,6 +111,7 @@ export default function OrderTrends() {
           <TrendPanel title="Order value" kind="bar" dataKey="value" data={series} loading={loading}
             total={`${rupees(totals.value)} in ${days} days`} format={rupees} />
         </div>
+        <OrderInsights days={days} />
       </>}
   </section>;
 }

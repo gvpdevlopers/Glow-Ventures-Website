@@ -66,7 +66,7 @@ export default function HubShell({ sections, user, onLogout }) {
           <button type="button" className="hub-jump" onClick={() => setPalette(true)} aria-haspopup="dialog" aria-keyshortcuts={shortcutKeys}>
             <Search size={15} aria-hidden="true" /><span className="hub-jump__text">Go to…</span><kbd>{shortcutLabel}</kbd>
           </button>
-          {["admin", "employee"].includes(user?.role) && <NotificationBell user={user} />}
+          {["admin", "employee", "client"].includes(user?.role) && <NotificationBell user={user} />}
           <ThemeToggle />
         </header>
         <CommandPalette sections={sections} open={palette} onOpenChange={setPalette} />

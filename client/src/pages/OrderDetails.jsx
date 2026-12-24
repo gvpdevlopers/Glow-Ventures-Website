@@ -18,6 +18,7 @@ import {
   FileText,
   Loader2,
   Package,
+  RotateCcw,
 } from "lucide-react";
 
 import { Link, useParams } from "react-router-dom";
@@ -206,7 +207,10 @@ const OrderDetailsContent = ({ id }) => {
   return (
     <div className="mx-auto max-w-[1100px]">
       <BackLink to="/dashboard/orders">Orders</BackLink>
-      <PageHeader title={order.orderNumber} description={`Placed ${formatDateTime(order.createdAt)}`}>
+      <PageHeader title={order.orderNumber} description={`Placed ${formatDateTime(order.createdAt)}`}
+        actions={user?.role === "client" ? <Link to={`/dashboard/new-order?repeat=${order._id || order.id}`} className="dashboard-action dashboard-action--secondary">
+          <RotateCcw size={15} aria-hidden="true" />Order again
+        </Link> : null}>
         <div className="dash-badges">
           <StatusBadge status={order.orderStatus} />
           <PaymentStatusBadge labelled status={order.paymentStatus} />

@@ -7,6 +7,7 @@ const { MODULES } = require("../modules/registry");
 const { describeModules, effectiveModules } = require("../utils/moduleAccess");
 const { canManageAdmins } = require("../utils/ownerRules");
 const { ACTIONS } = require("../utils/activity");
+const { buildOrderInsights } = require("../utils/orderInsights");
 const { ownsDatabase, getDatabaseUsage } = require("../db/connections");
 
 // GET /api/hub/modules — the modules the signed-in person can open.
@@ -187,6 +188,36 @@ const getContentInsights = async (req, res) => {
   }
 };
 
+// GET /api/hub/insights/content/breakdown?days=7|30|90 — top services and clients, returning
+// clients and time to complete for the period, plus money still owed and open work per person now.
+const INSIGHT_LIMIT = 5000;
+const getContentBreakdown = async (req, res) => {
+  try {
+    const days = INSIGHT_DAYS.has(Number(req.query.days)) ? Number(req.query.days) : 30;
+    const now = new Date();
+    const start = new Date(now.getTime() - days * DAY_MS);
+    const [periodOrders, completedOrders, openOrders] = await Promise.all([
+      Order.find({ archivedAt: null, createdAt: { $gte: start, $lte: now } })
+        .select("client amount orderStatus serviceSnapshot.name items.amount items.serviceSnapshot.name")
+        .populate("client", "name username").limit(INSIGHT_LIMIT).lean(),
+      Order.find({ archivedAt: null, statusHistory: { $elemMatch: { newStatus: "completed", changedAt: { $gte: start } } } })
+        .select("createdAt statusHistory").limit(INSIGHT_LIMIT).lean(),
+      Order.find({ archivedAt: null, $or: [{ orderStatus: { $nin: ["completed", "delivered", "cancelled", "rejected"] } }, { paymentStatus: "pending" }] })
+        .select("orderStatus paymentStatus amount assignedTo dueDate")
+        .populate("assignedTo", "name username").limit(INSIGHT_LIMIT).lean(),
+    ]);
+    const clientIds = [...new Set(periodOrders.map((order) => String(order.client?._id || order.client || "")).filter(Boolean))];
+    const returningIds = clientIds.length
+      ? await Order.distinct("client", { client: { $in: clientIds }, createdAt: { $lt: start } })
+      : [];
+    res.set("Cache-Control", "no-store");
+    return res.json({ success: true, days, ...buildOrderInsights({ periodOrders, returningIds, completedOrders, openOrders, start, today: dayKey(now) }) });
+  } catch (error) {
+    console.error("Content breakdown error:", error);
+    return res.status(500).json({ success: false, message: "Unable to load order insights." });
+  }
+};
+
 // GET /api/hub/notifications/content — the newest orders of the last 14 days,
 // for the bell in the top bar. Read state is kept by the browser.
 const getContentNotifications = async (req, res) => {
@@ -217,4 +248,4 @@ const getContentNotifications = async (req, res) => {
   }
 };
 
-module.exports = { getMyModules, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentNotifications };
+module.exports = { getMyModules, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentBreakdown, getContentNotifications };

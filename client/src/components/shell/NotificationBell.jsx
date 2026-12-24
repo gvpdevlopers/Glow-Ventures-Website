@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Bell, CheckCheck, FileSignature, Inbox, LifeBuoy, ShoppingBag } from "lucide-react";
+import { Activity, Bell, CheckCheck, CreditCard, FileSignature, Inbox, LifeBuoy, ListChecks, PackageCheck, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import hubService from "../../services/hubService";
+import orderService from "../../services/orderService";
 import "../../styles/notifications.css";
 
 const POLL_MS = 60_000;
 const ICONS = { content: ShoppingBag, relay: LifeBuoy, hr: FileSignature };
+// Client items say what changed on their order, so the icon follows the kind of change.
+const KIND_ICONS = { status: Activity, payment: CreditCard, delivery: PackageCheck, deliverable: ListChecks };
+const CLIENT_SOURCES = [{ key: "orders", load: orderService.getMyNotifications }];
 const SOURCES = [
   { key: "content", load: hubService.getContentNotifications },
   { key: "relay", load: hubService.getRelayNotifications },
@@ -37,11 +41,12 @@ const isToday = (at) => new Date(at).toDateString() === new Date().toDateString(
  * The bell in the top bar: new orders (Content), Relay requests assigned to you
  * and new billing responses (HR), newest first. Polls every minute and when the
  * tab regains focus; items that arrive while the app is open also show a toast.
- * Read state is kept per person in this browser.
+ * Read state is kept per person in this browser. Clients get changes the team made to
+ * their own orders instead.
  */
 export default function NotificationBell({ user }) {
   const keys = useMemo(() => new Set((user?.hub?.modules || []).map((module) => module.key)), [user]);
-  const sources = useMemo(() => SOURCES.filter((source) => keys.has(source.key)), [keys]);
+  const sources = useMemo(() => (user?.role === "client" ? CLIENT_SOURCES : SOURCES.filter((source) => keys.has(source.key))), [keys, user?.role]);
   const [items, setItems] = useState([]);
   const [seen, setSeen] = useState(() => readSeen(user));
   const [open, setOpen] = useState(false);
@@ -106,7 +111,7 @@ export default function NotificationBell({ user }) {
   const group = (title, list) => list.length > 0 && <section key={title} aria-label={title}>
     <h3 className="hub-notes__group">{title}</h3>
     <ul>{list.map((item) => {
-      const Icon = ICONS[item.module] || Bell;
+      const Icon = KIND_ICONS[item.kind] || ICONS[item.module] || Bell;
       const isNew = new Date(item.at).getTime() > seen;
       return <li key={item.id}>
         <Link to={item.to} className="hub-notes__item" data-new={isNew || undefined} onClick={() => close()}>

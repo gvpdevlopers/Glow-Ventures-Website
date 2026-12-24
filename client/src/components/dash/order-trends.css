@@ -21,3 +21,27 @@
   font-size: 0.75rem; color: var(--color-text-muted);
 }
 .dash-trend__tooltip b { font-size: 0.875rem; font-weight: 600; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+
+/* OrderInsights (components/dash/OrderInsights.jsx): three key numbers and ranked lists under the charts. */
+.dash-insights { margin-top: 0.75rem; }
+.dash-insights .dash-stats { margin-bottom: 0.75rem; }
+.dash-insight-grid { display: grid; gap: 0.75rem; }
+@media (min-width: 768px) { .dash-insight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .dash-insight-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dash-rank { padding: 1rem; }
+@media (min-width: 640px) { .dash-rank { padding: 1.25rem; } }
+.dash-rank h3 { margin: 0 0 0.875rem; font-size: 0.875rem; font-weight: 500; color: var(--color-text-muted); }
+.dash-rank ol { display: grid; gap: 0.875rem; margin: 0; padding: 0; list-style: none; }
+.dash-rank__line { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; }
+.dash-rank__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); font-weight: 500; }
+.dash-rank__value { flex: none; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.dash-rank__tag { margin-left: 0.5rem; padding: 0.0625rem 0.4375rem; border-radius: 999px; background: var(--color-surface-muted); font-size: 0.6875rem; font-weight: 500; color: var(--color-text-secondary); vertical-align: 1px; }
+.dash-rank__bar { display: block; height: 6px; margin-top: 0.375rem; border-radius: 999px; background: var(--color-surface-muted); overflow: hidden; }
+.dash-rank__bar > span { display: block; width: var(--share); height: 100%; border-radius: inherit; background: var(--color-slate-700); transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) { .dash-rank__bar > span { animation: dash-rank-grow 0.6s cubic-bezier(0.2, 0, 0, 1) both; } }
+@keyframes dash-rank-grow { from { transform: scaleX(0); } }
+.dash-rank__note { display: block; margin-top: 0.25rem; font-size: 0.75rem; color: var(--color-text-muted); }
+.dash-rank__note[data-tone="danger"] { color: var(--color-danger); }
+.dash-rank__empty { margin: 0; font-size: 0.875rem; color: var(--color-text-muted); }
+.dash-rank__skeleton { height: 9rem; border-radius: 0.5rem; }
+:root[data-theme="dark"] .dash-rank__bar > span { background: var(--color-slate-300); }

@@ -9,6 +9,7 @@ const storage = [
   ["content_dashboard_session", "Cookie", "Client platform, after you sign in", "Keeps you signed in securely; scripts on the page cannot read it", "Up to 15 days, or until you sign out"],
   ["glow.theme", "Browser storage", "Client platform", "Remembers whether you chose light or dark mode", "Until you change it or clear your browser data"],
   ["glow.billing-agreement.draft", "Browser storage (this tab only)", "Billing & service agreement form", "Keeps what you have typed if the page reloads", "Until you send the form or close the tab"],
+  ["glow.notifications.seen", "Browser storage", "Client platform", "Remembers which notifications you have already seen, separately for each account", "Until you clear your browser data"],
   ["glow.orders.views", "Browser storage", "Client platform (team order lists)", "Remembers the order filters a team member saves as views, separately for each account", "Until the view is deleted or you clear your browser data"],
   ["orders:status-changed", "Browser storage", "Client platform", "Keeps your open tabs up to date when an order changes", "Replaced each time an order changes"],
   ["Site files", "Service worker cache", "Website", "Stores the site’s files so pages load faster and still open offline", "Replaced when the site updates"],
