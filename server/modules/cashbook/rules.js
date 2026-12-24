@@ -20,6 +20,53 @@ const OPS = Object.freeze(["add", "set", "update", "delete"]);
 const ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
 const HUB_PEOPLE = "Add people, remove them and change passwords in Glow Hub, under People.";
 
+// Entry rules the screen already follows, checked again here so a request sent
+// outside the screen cannot store something the screen could never show right.
+const TYPES = Object.freeze(["out", "in", "client"]);
+const MAX_AMOUNT = 1000000;
+const TEXT_LIMITS = Object.freeze({ note: 140, category: 40, client: 60, ref: 30, holder: 60 });
+const HISTORY_VERBS = Object.freeze(["created", "requested", "edited", "deleted", "restored", "approved", "confirmed", "rejected"]);
+const HISTORY_KEEP = 200;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// The screen blocks future dates in the person's own time zone; allow the
+// furthest time zone ahead of UTC so nobody is refused a real "today".
+const latestDay = () => new Date(Date.now() + 14 * 3600000).toISOString().slice(0, 10);
+const validDay = (value) => typeof value === "string" && DAY.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
+/** Checks the fields of an entry that are being set; `keys` limits it to the ones changing. */
+function checkEntry(doc, keys) {
+  const has = (key) => !keys || keys.includes(key);
+  if (has("type") && !TYPES.includes(doc.type)) throw new CashbookError(400, "Unknown entry type.");
+  if (has("amount")) {
+    const amount = Number(doc.amount);
+    if (!Number.isFinite(amount) || amount <= 0) throw new CashbookError(400, "Enter an amount above zero.");
+    if (amount > MAX_AMOUNT) throw new CashbookError(400, "Max ₹10,00,000 per entry.");
+    doc.amount = Math.round(amount * 100) / 100;
+  }
+  if (has("date")) {
+    if (!validDay(doc.date)) throw new CashbookError(400, "Pick a valid date.");
+    if (doc.date > latestDay()) throw new CashbookError(400, "Future dates are not allowed.");
+  }
+  if (has("source") && doc.source != null && doc.source !== "" && doc.source !== "box") throw new CashbookError(400, "Unknown cash source.");
+  for (const [key, max] of Object.entries(TEXT_LIMITS)) {
+    if (!has(key) || doc[key] == null) continue;
+    if (typeof doc[key] !== "string") throw new CashbookError(400, `${key} must be text.`);
+    doc[key] = doc[key].slice(0, max);
+  }
+  if (has("ownPocket") && "ownPocket" in doc) doc.ownPocket = doc.ownPocket === true;
+}
+
+/** The stored history plus one new step, written by the server: who and when are never taken from the request. */
+function nextHistory(previous, incoming, me, fallback) {
+  const list = Array.isArray(previous) ? previous.slice(-HISTORY_KEEP + 1) : [];
+  const last = Array.isArray(incoming) && incoming.length ? incoming[incoming.length - 1] : null;
+  const action = last && HISTORY_VERBS.includes(last.a) ? last.a : fallback;
+  return list.concat([{ a: action, by: me.name, at: new Date().toISOString(), d: String((last && last.d) || "").slice(0, 300) }]);
+}
+
+/** "Boss", or the team title, as the screen shows it next to a name. */
+const roleLabel = (me) => (me.role === "admin" ? "Boss" : me.title || "Team member");
+
 const clean = (data) => (data && typeof data === "object" && !Array.isArray(data) ? JSON.parse(JSON.stringify(data)) : {});
 const newId = () => Date.now().toString(36) + crypto.randomBytes(4).toString("hex");
 
@@ -68,7 +115,7 @@ function planWrite(me, write, current = null) {
     return {
       c,
       id,
-      doc: { from: me.username, name: me.name, role: me.role, roleLabel: String(data.roleLabel || "").slice(0, 40), text, at: new Date().toISOString() },
+      doc: { from: me.username, name: me.name, role: me.role, roleLabel: roleLabel(me), text, at: new Date().toISOString() },
     };
   }
 
@@ -85,6 +132,9 @@ function planWrite(me, write, current = null) {
       for (const key of ["approvedBy", "approvedAt", "status", "deleted", "deletedAt", "deletedBy"]) delete data[key];
     }
     data.createdBy = me.username;
+    data.createdAt = new Date().toISOString();
+    data.history = nextHistory([], data.history, me, "created");
+    checkEntry(data);
     return { c, id, doc: data };
   }
   if (!current) throw new CashbookError(404, "That entry no longer exists.");
@@ -94,8 +144,16 @@ function planWrite(me, write, current = null) {
     if ("deleted" in data && data.deleted !== true) throw new CashbookError(403, "Only the Boss can restore deleted entries.");
     if ("status" in data && !(data.status === "ok" && current.status === "rejected")) delete data.status;
     for (const key of ["approvedBy", "approvedAt", "createdBy", "holder"]) delete data[key];
+    // A team member's own entry keeps its kind: an expense stays an expense.
+    for (const key of ["type", "source"]) if (key in data && data[key] !== current[key]) delete data[key];
   }
-  return { c, id, doc: { ...current, ...data } };
+  for (const key of ["createdBy", "createdAt", "no"]) delete data[key];
+  if ("history" in data) data.history = nextHistory(current.history, data.history, me, "edited");
+  if ("editedBy" in data || "editedAt" in data) { data.editedBy = me.username; data.editedAt = new Date().toISOString(); }
+  if (data.deleted === true && !current.deleted) { data.deletedBy = me.username; data.deletedAt = new Date().toISOString(); }
+  const doc = { ...current, ...data };
+  checkEntry(doc, Object.keys(data));
+  return { c, id, doc };
 }
 
-module.exports = { CashbookError, COLLECTIONS, HUB_PEOPLE, planWrite };
+module.exports = { CashbookError, COLLECTIONS, HUB_PEOPLE, MAX_AMOUNT, planWrite };

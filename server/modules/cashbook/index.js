@@ -20,6 +20,29 @@ const HEARTBEAT_MS = 25_000;
 // which notices a signed-out or deactivated account.
 const STREAM_MAX_MS = 10 * 60_000;
 
+const counts = (t) => Boolean(t) && !t.deleted && t.status !== "rejected";
+const isBoxTake = (t) => counts(t) && t.type === "in" && t.source === "box";
+const rupees = (n) => `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n)}`;
+
+/**
+ * Entry numbers and the cash box, which need every entry: a new entry gets the
+ * next number (two people adding at once no longer share one), and cash taken
+ * from the box can't be more than is left in it, as the screen already checks.
+ */
+function settleEntry(plan, current, all) {
+  if (!current) plan.doc.no = Object.values(all).reduce((max, t) => Math.max(max, Number(t && t.no) || 0), 0) + 1;
+  const doc = plan.doc;
+  if (!isBoxTake(doc) || (isBoxTake(current) && doc.amount <= Number(current.amount))) return;
+  let left = 0;
+  for (const [id, t] of Object.entries(all)) {
+    if (id === plan.id || !counts(t)) continue;
+    if (t.type === "client") left += Number(t.amount) || 0;
+    else if (isBoxTake(t)) left -= Number(t.amount) || 0;
+  }
+  left = Math.round(left * 100) / 100;
+  if (doc.amount > left) throw new CashbookError(409, `Only ${rupees(Math.max(0, left))} is left in the cash box.`);
+}
+
 const roleFor = (level) => (level === "manage" ? "admin" : "staff");
 
 /** The Cash Book account for one hub person, in the shape the screen expects. */
@@ -134,6 +157,7 @@ function createCashbookRouter({ store, listPeople }) {
       else if (c === "txns" || c === "chat") current = id ? await store.get(c, String(id)) : null;
 
       const plan = planWrite(writer, req.body, current);
+      if (plan.c === "txns" && !plan.remove) settleEntry(plan, current, (await store.all("txns")) || {});
       if (plan.remove) await store.remove(plan.c, plan.id);
       else await store.put(plan.c, plan.id, plan.doc);
 

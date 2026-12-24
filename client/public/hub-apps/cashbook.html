@@ -10,8 +10,8 @@
 /* VOICE: calm office ledger. IDEA: a cash book with one cash box. PICTURE: person cards around the cash box card.
    COLOUR: black, white, greys; one orange (#D63F00, deepened from #FF4D00 so white text on it is readable) for the main action and money that needs attention.
    TYPE: Google Sans only, weights 400–600. LAYOUT: top bar on desktop; bottom bar + thumb button on phones. */
-:root{--bg:#F4F4F5;--gap:24px;--card-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.04);--surface:#fff;--ink:#0A0A0A;--ink2:#404040;--muted:#666666;--line:#E5E5E5;--soft:#F4F4F4;--hover:#F7F7F7;--rec:#D4D4D4;--acc:#D63F00;--acc2:#BF3800;--acc-ink:#fff;--acc-soft:#FFF1EA;--av:#EDEDED;--danger:#DC2626;--shadow:0 12px 32px rgba(0,0,0,.08);color-scheme:light;--ease:cubic-bezier(.2,.75,.2,1)}
-:root.dk{--card-shadow:0 1px 3px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.35);--bg:#121212;--surface:#1E1E1E;--ink:#EDEDED;--ink2:#C4C4C4;--muted:#A0A0A0;--line:#2E2E2E;--soft:#2A2A2A;--hover:#262626;--rec:#4A4A4A;--acc:#FF5A1F;--acc2:#FF7A45;--acc-ink:#0A0A0A;--acc-soft:#2A1408;--av:#2E2E2E;--danger:#F87171;--shadow:0 12px 32px rgba(0,0,0,.5);color-scheme:dark}
+:root{--bg:#F4F4F5;--gap:24px;--card-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.04);--surface:#fff;--ink:#0A0A0A;--ink2:#404040;--muted:#666666;--line:#E5E5E5;--soft:#F4F4F4;--hover:#F7F7F7;--rec:#D4D4D4;--acc:#D63F00;--acc2:#BF3800;--acc-ink:#fff;--acc-soft:#FFF1EA;--acc-text:#BF3800;--av:#EDEDED;--danger:#DC2626;--shadow:0 12px 32px rgba(0,0,0,.08);color-scheme:light;--ease:cubic-bezier(.2,.75,.2,1)}
+:root.dk{--card-shadow:0 1px 3px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.35);--bg:#121212;--surface:#1E1E1E;--ink:#EDEDED;--ink2:#C4C4C4;--muted:#A0A0A0;--line:#2E2E2E;--soft:#2A2A2A;--hover:#262626;--rec:#4A4A4A;--acc:#FF5A1F;--acc2:#FF7A45;--acc-ink:#0A0A0A;--acc-soft:#2A1408;--av:#2E2E2E;--danger:#F87171;--shadow:0 12px 32px rgba(0,0,0,.5);color-scheme:dark;--acc-text:var(--acc)}
 *{box-sizing:border-box;margin:0;min-width:0}
 html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 "Google Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -114,7 +114,7 @@ h2{font-size:16px;font-weight:600;display:flex;justify-content:space-between;ali
 .lbl{color:var(--muted);font-size:13px;font-weight:600}
 .big{font-size:34px;font-weight:600;letter-spacing:-.6px;line-height:1.15}
 .pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;position:relative}
-.ok{background:var(--soft);color:var(--muted)}.wr{background:var(--acc-soft);color:var(--acc);border:1px solid var(--acc)}
+.ok{background:var(--soft);color:var(--muted)}.wr{background:var(--acc-soft);color:var(--acc-text);border:1px solid var(--acc)}
 [data-tip]:hover::after{content:attr(data-tip);position:absolute;right:0;top:calc(100% + 8px);width:230px;white-space:normal;background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:500;line-height:1.4;padding:9px 11px;border-radius:10px;box-shadow:var(--shadow);z-index:20}
 .empty{padding:28px 10px;text-align:center;color:var(--muted);font-size:14px}
 .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
@@ -156,11 +156,11 @@ h2{font-size:16px;font-weight:600;display:flex;justify-content:space-between;ali
 .trio.four{grid-template-columns:repeat(4,1fr);border-bottom:0;padding-bottom:0}
 .tb .r{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
 .tb .r .x{flex:1}.tb .r .x span{display:block;color:var(--muted);font-size:12.5px}
-.tb .r b{white-space:nowrap}.tb .r .x span.tag{display:inline-block;margin-left:8px;vertical-align:1px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;line-height:1.5;background:var(--soft);color:var(--ink2)}.tb .r .x span.tag.o{background:var(--acc-soft);color:var(--acc)}
+.tb .r b{white-space:nowrap}.tb .r .x span.tag{display:inline-block;margin-left:8px;vertical-align:1px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;line-height:1.5;background:var(--soft);color:var(--ink2)}.tb .r .x span.tag.o{background:var(--acc-soft);color:var(--acc-text)}
 
 /* approvals, history, me */
 .lastline{font-size:13px;color:var(--muted);margin-top:-4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.waitchip{align-self:flex-start;font-size:12px;font-weight:600;color:var(--acc);background:var(--acc-soft);border:1px solid var(--acc);border-radius:999px;padding:3px 10px;margin-top:-6px}
+.waitchip{align-self:flex-start;font-size:12px;font-weight:600;color:var(--acc-text);background:var(--acc-soft);border:1px solid var(--acc);border-radius:999px;padding:3px 10px;margin-top:-6px}
 .approvals{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
 .apr{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .apr:last-child{border:0;padding-bottom:0}
@@ -194,7 +194,7 @@ tr.deleted td{opacity:.55}
 .bx{flex:1;min-width:0}.bx b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bx span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ba{font-weight:600;white-space:nowrap}
 .ent .x span.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink2);margin-left:6px;vertical-align:1px;line-height:1.5}
-.ent .x span.tag.o{background:var(--acc-soft);color:var(--acc)}
+.ent .x span.tag.o{background:var(--acc-soft);color:var(--acc-text)}
 
 /* 12-column grid (Apple/Google style): equal gutters, cards fill their cell */
 .g12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);align-items:stretch}
@@ -364,7 +364,7 @@ tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 .rowacts{display:flex;gap:6px;justify-content:flex-end;opacity:0;transition:opacity .15s}
 tbody tr:hover .rowacts,.rowacts:focus-within,.rowacts.on{opacity:1}
 .tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink2);margin-left:6px;white-space:nowrap}
-.tag.o{background:var(--acc-soft);color:var(--acc)}
+.tag.o{background:var(--acc-soft);color:var(--acc-text)}
 .cell2 .mo{display:none}
 .foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:13px;color:var(--muted)}
 
@@ -425,7 +425,7 @@ button.ent:hover{background:var(--hover)}
 @media (prefers-reduced-motion:reduce){.dlg .msg.show{animation:none}}
 .hint{font-weight:600;color:var(--ink)}
 html.locked,html.locked body{overflow:hidden}
-.hintbox{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:var(--acc);background:var(--acc-soft);border:1px solid var(--acc);border-radius:999px;padding:2px 10px;margin:-3px 0;line-height:1.4}.hintbox b{font-weight:600}
+.hintbox{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:var(--acc-text);background:var(--acc-soft);border:1px solid var(--acc);border-radius:999px;padding:2px 10px;margin:-3px 0;line-height:1.4}.hintbox b{font-weight:600}
 .dateown{grid-template-columns:1.4fr 1fr;gap:12px}.dateown .tgl{height:46px;padding:0 12px;white-space:nowrap;font-size:13.5px}
 .dlg.entry{min-height:0}.dlg.entry .savebar{margin-top:auto}
 .avail{display:flex;justify-content:space-between;font-size:14px;padding:11px 14px;border:1px solid var(--line);border-radius:12px}
@@ -534,7 +534,7 @@ html.locked,html.locked body{overflow:hidden}
 }
 @media (hover:none){.rowacts{opacity:1}.pc:hover{transform:none;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-html.ro .btn.acc,html.ro .fabw,html.ro #chatForm,html.ro .quick{display:none!important}
+html.ro .btn.acc,html.ro .fabw,html.ro #chatForm,html.ro .quick,html.ro .cacts,html.ro [data-act=sheet]:not([data-k=reset]){display:none!important}
 
 /* Inside Glow Hub: the hub's type and surfaces (12px corners, hairline borders, no card shadows),
    keeping Cash Book's own orange. The standalone Cash Book keeps its original look. */
@@ -633,6 +633,7 @@ function roleName(a) { if (!a) return ""; if (a.role === "admin") return "Boss";
 function staff() { return Object.keys(accounts).map(function (k) { return accounts[k]; }).filter(function (a) { return a.role !== "admin"; }).sort(function (a, b) { return a.name.localeCompare(b.name); }); }
 function acctByName(n) { var k = Object.keys(accounts).filter(function (k) { return accounts[k].name === n; })[0]; return k ? accounts[k] : null; }
 function first(n) { return String(n || "").split(" ")[0]; }
+function chipName(n, all) { var f = first(n); return all.filter(function (m) { return first(m) === f; }).length > 1 ? n : f; }
 function cleanUser(s) { return String(s || "").trim().toLowerCase(); }
 function validUser(u) { return /^[a-z0-9._-]{3,24}$/.test(u); }
 function isMobile() { return window.matchMedia("(max-width:700px)").matches; }
@@ -998,7 +999,7 @@ function approvalsCard() {
 function greet() { var h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
 function myCard() {
   var list = personTx(me.name), t = totals(list), p = pos(me.name);
-  var note = p.owed > 0 ? "You paid " + money(p.owed) + " from your pocket. It comes off your next cash." : p.hand > 0 ? "Ready to spend. Nothing owed to you." : "No cash in hand. Take cash from the cash box or ask the Boss.";
+  var note = p.owed > 0 ? "You paid " + money(p.owed) + " from your pocket. It comes off your next cash." : p.hand > 0 ? "Ready to spend. Nothing owed to you." : (me.readOnly ? "No cash in hand." : "No cash in hand. Take cash from the cash box or ask the Boss.");
   var wait = list.filter(isPending).reduce(function (s, x) { return s + amt(x); }, 0);
   if (wait > 0) note += " " + money(wait) + " is waiting for the Boss to confirm.";
   return '<article class="card mycash"><div class="mleft"><div class="lbl" style="display:flex;gap:10px;align-items:center">My cash in hand ' + (p.owed > 0 ? '<span class="pill wr">Owed ' + money(p.owed) + "</span>" : '<span class="pill ok">Settled</span>') + '</div><div class="huge num">' + odoSpan("me", p.hand) + '</div><p class="note">' + note + "</p></div>" +
@@ -1010,7 +1011,7 @@ function recentCard() {
   return '<article class="card"><h2>My recent entries ' + (list.length ? '<button class="link" data-act="drawer" data-n="' + esc(me.name) + '">View entries ' + I("arrow") + "</button>" : "") + "</h2>" +
     (list.length ? list.map(function (t) { var inc = t.type === "in", ed = canEdit(t);
       return "<" + (ed ? 'button class="ent' + fr(t) + '"' + frStyle(t) + ' data-act="edit" data-id="' + t.id + '"' : 'div class="ent' + fr(t) + '"' + frStyle(t)) + '><span class="ic' + (inc ? " in" : "") + '">' + I(inc ? "give" : "out") + '</span><span class="x"><b>' + esc(title(t)) + stateTag(t) + "</b><span>" + esc((t.note ? t.note + " · " : "") + (t.date === todayISO() ? "Today" : dShort(t.date)) + (t.ownPocket ? " · Own pocket" : "")) + '</span></span><span class="a num">' + sign(t) + money(amt(t)) + "</span></" + (ed ? "button" : "div") + ">"; }).join("")
-      : '<div class="empty"><b>No entries yet</b>Tap Add to log your first expense.</div>') + "</article>";
+      : '<div class="empty"><b>No entries yet</b>' + (me.readOnly ? "Entries will show up here." : "Tap Add to log your first expense.") + '</div>') + "</article>";
 }
 function balancesCard() {
   var list = staff();
@@ -1132,19 +1133,19 @@ function fillEntries(anim) {
     $("kpis").querySelectorAll("[data-kpi]").forEach(function (el, i) { countTo(el, from[i], vals[i], anim === true ? 1000 : 700); });
     kpiPrev = vals;
   }
-  $("pchips").innerHTML = isAdmin() ? [["all", "Everyone"]].concat(holderNames().map(function (n) { return [n, first(n)]; })).concat([["__box", "Cash box"], ["__deleted", "Deleted"]]).map(function (p) { return '<button class="chip" data-act="person" data-p="' + esc(p[0]) + '" aria-pressed="' + (ui.person === p[0]) + '">' + esc(p[1]) + "</button>"; }).join("") : "";
+  $("pchips").innerHTML = isAdmin() ? [["all", "Everyone"]].concat(holderNames().map(function (n, i, all) { return [n, chipName(n, all)]; })).concat([["__box", "Cash box"], ["__deleted", "Deleted"]]).map(function (p) { return '<button class="chip" data-act="person" data-p="' + esc(p[0]) + '" aria-pressed="' + (ui.person === p[0]) + '">' + esc(p[1]) + "</button>"; }).join("") : "";
   var rows = list.slice(0, ui.shown);
   if (anim) setTimeout(function () { flash($("ent"), "rowsin", 1100); }, 0);
   $("ent").innerHTML = rows.length ? '<table class="stack"><thead><tr><th>Voucher</th><th>Date</th><th>Person</th><th>Details</th><th class="amt">Amount</th><th><span class="sr">Actions</span></th></tr></thead><tbody>' +
     rows.map(function (x) {
       var tags = stateTag(x) + (x.ownPocket ? '<span class="tag o">Own pocket</span>' : "") + (x.type === "client" || isBox(x) ? '<span class="tag">Cash box</span>' : "");
       var c = ui.pending === "del:" + x.id, ed = canEdit(x);
-      return '<tr class="' + (x.deleted ? "deleted" : "") + fr(x) + '"' + frStyle(x) + ' data-act="' + (ed ? "edit" : "") + '" data-id="' + x.id + '"><td class="mu num hm">' + (x.no ? "#" + esc(x.no) : "—") + '</td><td class="mu dt">' + dShort(x.date) + '</td><td class="hm">' + esc(x.holder) + '</td><td class="dcell"><div class="cell2"><b>' + esc(title(x)) + "</b>" + tags + "<span>" + esc(x.note || (x.ref ? "Ref. " + x.ref : "")) + (isAdmin() ? '<span class="mo">' + (x.note ? " · " : "") + esc(first(x.holder)) + "</span>" : "") + "</span></div></td>" +
+      return '<tr class="' + (x.deleted ? "deleted" : "") + fr(x) + '"' + frStyle(x) + ' data-act="' + (ed ? "edit" : "") + '" data-id="' + x.id + '"><td class="mu num hm">' + (x.no ? "#" + esc(x.no) : "—") + '</td><td class="mu dt">' + dShort(x.date) + '</td><td class="hm">' + esc(x.holder) + '</td><td class="dcell"><div class="cell2"><b>' + esc(title(x)) + "</b>" + tags + "<span>" + esc(x.note || (x.ref ? "Ref. " + x.ref : "")) + (isAdmin() ? '<span class="mo">' + (x.note && x.holder ? " · " : "") + esc(first(x.holder)) + "</span>" : "") + "</span></div></td>" +
         '<td class="amt num' + (x.type === "client" ? " plus" : "") + '">' + sign(x) + money(amt(x)) + "</td>" +
-        '<td class="hm">' + (x.deleted && isAdmin() ? '<div class="rowacts on"><button class="btn ghost sm" data-act="restore" data-id="' + x.id + '">Restore</button></div>' : isPending(x) && isAdmin() ? '<div class="rowacts on"><button class="btn ghost sm" data-act="reject" data-id="' + x.id + '">' + (ui.pending === "rej:" + x.id ? "Confirm reject" : "Reject") + '</button><button class="btn blk sm" data-act="approve" data-id="' + x.id + '">OK</button></div>' : "") + (ed && !(isPending(x) && isAdmin()) ? '<div class="rowacts' + (c ? " on" : "") + '"><button class="btn ghost sm" data-act="edit" data-id="' + x.id + '">' + I("pen") + ' Edit</button><button class="btn ' + (c ? "confirm" : "ghost") + ' sm" data-act="del" data-id="' + x.id + '" aria-label="Delete">' + (c ? "Confirm delete" : I("trash")) + "</button></div>" : "") + "</td></tr>";
+        '<td class="hm">' + (x.deleted && isAdmin() ? '<div class="rowacts on"><button class="btn ghost sm" data-act="restore" data-id="' + x.id + '">Restore</button></div>' : isPending(x) && isAdmin() ? '<div class="rowacts on"><button class="btn ghost sm" data-act="reject" data-id="' + x.id + '">' + (ui.pending === "rej:" + x.id ? "Confirm reject" : "Reject") + '</button><button class="btn blk sm" data-act="approve" data-id="' + x.id + '">OK</button></div>' : "") + (ed && !(isPending(x) && isAdmin()) ? '<div class="rowacts' + (c ? " on" : "") + '"><button class="btn ghost sm" data-act="edit" data-id="' + x.id + '">' + I("pen") + ' Edit</button><button class="btn ' + (c ? "confirm" : "ghost") + ' sm" data-act="del" data-id="' + x.id + '"' + (c ? "" : ' aria-label="Delete ' + esc(title(x)) + " " + money(amt(x)) + '"') + ">" + (c ? "Confirm delete" : I("trash")) + "</button></div>" : "") + "</td></tr>";
     }).join("") + "</tbody></table>" +
     '<div class="foot"><span>Showing ' + rows.length + " of " + list.length + "</span>" + (list.length > rows.length ? '<button class="btn ghost sm" data-act="moreRows">Show more</button>' : "") + "</div>"
-    : '<div class="empty">' + (visible().length ? "<b>Nothing matches</b>Try another search or filter." : "<b>No entries yet</b>" + (isAdmin() ? "Cash given, expenses and client payments show up here." : "Tap Add to log your first expense.")) + "</div>";
+    : '<div class="empty">' + (visible().length ? "<b>Nothing matches</b>Try another search or filter." : "<b>No entries yet</b>" + (isAdmin() ? "Cash given, expenses and client payments show up here." : me.readOnly ? "Entries will show up here." : "Tap Add to log your first expense.")) + "</div>";
 }
 
 /* ---------- team ---------- */
@@ -1579,7 +1580,7 @@ document.addEventListener("click", async function (e) {
     case "tab": closeLayer(); go(el.getAttribute("data-t")); break;
     case "profmenu": openPop(el, '<div style="padding:8px 12px 10px"><b>' + esc(me.name) + '</b><div class="note">' + esc(roleName(me)) + " · " + esc(uname(me)) + '</div></div>' + (HUB ? '<p class="note" style="padding:0 12px 10px;max-width:240px">Change your password or sign out from Glow Hub.</p>' : '<button data-act="sheet" data-k="reset" data-u="' + esc(me.username) + '">' + I("key") + ' Change my password</button><button data-act="logout">' + I("logout") + " Sign out</button>")); break;
     case "logout": me = null; clearSession(); closeLayer(); renderLogin("You are signed out."); break;
-    case "sheet": e.preventDefault(); openSheet(el.getAttribute("data-k"), { n: el.getAttribute("data-n"), u: el.getAttribute("data-u"), src: el.getAttribute("data-src") }); break;
+    case "sheet": e.preventDefault(); if (me && me.readOnly && el.getAttribute("data-k") !== "reset") break; openSheet(el.getAttribute("data-k"), { n: el.getAttribute("data-n"), u: el.getAttribute("data-u"), src: el.getAttribute("data-src") }); break;
     case "seg": var keepA = ($("fAmt") || {}).value, keepN = ($("fNote") || {}).value; ui.sheet.k = el.getAttribute("data-k"); swapSheet(); if ($("fAmt")) { $("fAmt").value = keepA || ""; if (isMobile()) $("fAmt").setAttribute("inputmode", "none"); } if ($("fNote") && keepN) $("fNote").value = keepN; setSaveLabel(); break;
     case "pickcat": case "pickto": el.parentNode.querySelectorAll(".chip").forEach(function (b) { b.setAttribute("aria-pressed", String(b === el)); }); break;
     case "quickamt": $("fAmt").value = el.getAttribute("data-v"); el.parentNode.querySelectorAll(".chip").forEach(function (b) { b.setAttribute("aria-pressed", String(b === el)); }); setSaveLabel(); break;
@@ -1600,7 +1601,7 @@ document.addEventListener("click", async function (e) {
     case "del": e.preventDefault(); e.stopPropagation(); var did = el.getAttribute("data-id");
       if (!arm("del:" + did, rerenderDel)) return;
       var dt = txns.filter(function (x) { return x.id === did; })[0]; if (!dt || !canEdit(dt)) return;
-      try { await db.doc("txns/" + did).update({ deleted: true, deletedAt: nowISO(), deletedBy: me.username, history: hist(dt, "deleted") }); if (ui.sheet) closeTop(); toast(isAdmin() ? "Entry deleted. You can restore it from Entries → Deleted." : "Entry deleted."); } catch (er) { toast("Could not delete. Try again."); } break;
+      try { await db.doc("txns/" + did).update({ deleted: true, deletedAt: nowISO(), deletedBy: me.username, history: hist(dt, "deleted") }); if (ui.sheet) closeTop(); toast(isAdmin() ? "Entry deleted. You can restore it from Entries → Deleted." : "Entry deleted."); } catch (er) { toast(writeErr(er)); } break;
     case "restore": var rt = txns.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0]; if (!rt || !isAdmin()) return;
       try { await db.doc("txns/" + rt.id).update({ deleted: false, history: hist(rt, "restored") }); toast("Entry restored."); } catch (er) { toast(writeErr(er)); } break;
     case "approve": var at = txns.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0]; if (!at || !isAdmin()) return;

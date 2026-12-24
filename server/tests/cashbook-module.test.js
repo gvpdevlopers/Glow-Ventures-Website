@@ -38,7 +38,7 @@ test("Cash Book is an active module with its own database setting", () => {
 });
 
 test("team members' new entries are theirs; only the Boss erases", () => {
-  const plan = planWrite(me(asha), { c: "txns", op: "add", data: { type: "out", amount: 120, holder: "Someone Else", createdBy: "x", deleted: true, status: "rejected" } });
+  const plan = planWrite(me(asha), { c: "txns", op: "add", data: { type: "out", amount: 120, date: "2026-12-01", holder: "Someone Else", createdBy: "x", deleted: true, status: "rejected" } });
   assert.equal(plan.c, "txns");
   assert.equal(plan.doc.holder, "Asha Rao");
   assert.equal(plan.doc.createdBy, "a1");
@@ -49,7 +49,7 @@ test("team members' new entries are theirs; only the Boss erases", () => {
 });
 
 test("team members change only their own entries and cannot restore or reassign", () => {
-  const mine = { type: "out", amount: 50, holder: "Asha Rao", createdBy: "a1" };
+  const mine = { type: "out", amount: 50, date: "2026-12-01", holder: "Asha Rao", createdBy: "a1" };
   const updated = planWrite(me(asha), { c: "txns", op: "update", id: "t1", data: { amount: 60, holder: "Vikram Shah", createdBy: "v1" } }, mine);
   assert.equal(updated.doc.amount, 60);
   assert.equal(updated.doc.holder, "Asha Rao");
@@ -175,7 +175,7 @@ test("live updates go only to people who still have Cash Book access", async () 
     const ashaStream = await open("a1");
     await until(() => bossStream.count() >= 3 && ashaStream.count() >= 3);
     current = [boss]; // Asha's Cash Book access is removed while her stream is open
-    const write = await fetch(`${base}/write`, { method: "POST", headers: { "content-type": "application/json", "x-user": "b1" }, body: JSON.stringify({ c: "txns", op: "add", data: { type: "in", amount: 10 } }) });
+    const write = await fetch(`${base}/write`, { method: "POST", headers: { "content-type": "application/json", "x-user": "b1" }, body: JSON.stringify({ c: "txns", op: "add", data: { type: "in", amount: 10, date: "2026-12-01" } }) });
     assert.equal(write.status, 200);
     await until(() => bossStream.count() >= 4 && ashaStream.ended());
     assert.equal(bossStream.count(), 4);
@@ -204,5 +204,66 @@ test("the hub home summary counts cash in the box the way the app does", async (
     assert.equal((await outsider.get("/summary")).status, 403);
   } finally {
     await Promise.all([viewerApp.close(), outsider.close()]);
+  }
+});
+
+test("entries the screen could never make are refused", () => {
+  const add = (data, who = asha) => planWrite(me(who), { c: "txns", op: "add", data: { type: "out", amount: 100, date: "2026-12-01", ...data } });
+  assert.throws(() => add({ type: "gift" }), /Unknown entry type/);
+  for (const amount of [0, -5, "abc", null]) assert.throws(() => add({ amount }), /above zero/);
+  assert.throws(() => add({ amount: 1000001 }), /10,00,000/);
+  assert.throws(() => add({ date: "2026-02-30" }), /valid date/);
+  assert.throws(() => add({ date: "2999-01-01" }), /Future dates/);
+  assert.throws(() => add({ type: "in", source: "bank" }), /cash source/);
+  assert.throws(() => add({ note: { gt: "" } }), /must be text/);
+  assert.equal(add({ amount: "250" }).doc.amount, 250);
+  assert.equal(add({ note: "x".repeat(300) }).doc.note.length, 140);
+  // the entry kinds the screen offers still work
+  assert.equal(add({ type: "in", source: "box", category: "From cash box" }).doc.source, "box");
+  assert.equal(add({ type: "in", source: "", category: "Funds from Boss" }).doc.type, "in");
+  assert.equal(add({ type: "client", client: "Mehta Traders" }).doc.type, "client");
+});
+
+test("history is written by the server, and a team member's entry keeps its kind", () => {
+  const added = planWrite(me(asha), { c: "txns", op: "add", data: { type: "out", amount: 100, date: "2026-12-01", history: [{ a: "approved", by: "Rajesh Mehta", at: "2020-01-01" }] } });
+  assert.equal(added.doc.history.length, 1);
+  assert.equal(added.doc.history[0].by, "Asha Rao");
+  assert.notEqual(added.doc.history[0].at, "2020-01-01");
+  const current = { ...added.doc, history: [{ a: "created", by: "Asha Rao", at: "2026-12-01T10:00:00Z", d: "" }] };
+  const edited = planWrite(me(asha), { c: "txns", op: "update", id: "t1", data: { amount: 90, type: "client", source: "box", no: 1, history: [{ a: "edited", by: "Rajesh Mehta", at: "x", d: "Amount ₹100 → ₹90" }] } }, current);
+  assert.deepEqual(edited.doc.history.map((h) => [h.a, h.by]), [["created", "Asha Rao"], ["edited", "Asha Rao"]]);
+  assert.equal(edited.doc.history[1].d, "Amount ₹100 → ₹90");
+  assert.equal(edited.doc.type, "out");
+  assert.equal(edited.doc.source, undefined);
+  const wiped = planWrite(me(asha), { c: "txns", op: "update", id: "t1", data: { note: "x", history: [] } }, current);
+  assert.equal(wiped.doc.history[0].a, "created", "earlier steps cannot be removed");
+  const deleted = planWrite(me(asha), { c: "txns", op: "update", id: "t1", data: { deleted: true, deletedBy: "b1", history: [{ a: "deleted" }] } }, current);
+  assert.equal(deleted.doc.deletedBy, "a1");
+});
+
+test("chat shows the sender's real role, not one sent with the message", () => {
+  assert.equal(planWrite({ ...me(asha), title: "HR" }, { c: "chat", op: "add", data: { text: "hi", roleLabel: "Boss" } }).doc.roleLabel, "HR");
+  assert.equal(planWrite(me(vikram), { c: "chat", op: "add", data: { text: "hi", roleLabel: "Boss" } }).doc.roleLabel, "Team member");
+  assert.equal(planWrite(me(boss), { c: "chat", op: "add", data: { text: "hi" } }).doc.roleLabel, "Boss");
+});
+
+test("new entries are numbered by the server and the cash box cannot go below zero", async () => {
+  const store = createMemoryStore({ txns: { c1: { type: "client", amount: 1000, no: 7, date: "2026-12-01" } } });
+  const ashaApp = await buildApp(asha, store);
+  try {
+    const take = (amount) => ashaApp.write({ c: "txns", op: "add", data: { type: "in", source: "box", category: "From cash box", amount, date: "2026-12-02", no: 1 } });
+    const first = await take(600);
+    assert.equal(first.status, 200);
+    const { id } = await first.json();
+    assert.equal(store.data.txns[id].no, 8);
+    const second = await take(500);
+    assert.equal(second.status, 409);
+    assert.match((await second.json()).error, /Only ₹400 is left in the cash box/);
+    assert.equal((await take(400)).status, 200);
+    const raise = await ashaApp.write({ c: "txns", op: "update", id, data: { amount: 700 } });
+    assert.equal(raise.status, 409);
+    assert.equal((await ashaApp.write({ c: "txns", op: "update", id, data: { note: "Courier" } })).status, 200, "other changes to a box entry still save");
+  } finally {
+    await ashaApp.close();
   }
 });
