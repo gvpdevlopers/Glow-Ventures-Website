@@ -49,7 +49,15 @@
 
 /* ---------- Type primitives ---------- */
 .gv-eyebrow { display: inline-flex; align-items: center; gap: 12px; margin: 0 0 24px; color: var(--gv-ink); font-size: 12px; font-weight: 600; letter-spacing: .14em; line-height: 1.4; text-transform: uppercase; }
-.gv-eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+/* The eyebrow dot breathes: a soft ring grows out of it and fades, with a slight dim, every few seconds. */
+.gv-eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; animation: gv-eyebrow-pulse 2.8s cubic-bezier(.22, 1, .36, 1) infinite; }
+@keyframes gv-eyebrow-pulse {
+  0% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 32%, transparent); }
+  45% { opacity: .55; }
+  70% { opacity: 1; box-shadow: 0 0 0 7px color-mix(in srgb, currentColor 0%, transparent); }
+  100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .gv-eyebrow::before { animation: none; } }
 .gv-section--night .gv-eyebrow { color: var(--gv-on-night); }
 .gv-h2 { margin: 0; font-size: var(--gv-fs-h2); font-weight: 600; line-height: 1.04; letter-spacing: -.04em; text-wrap: balance; }
 .gv-h2 .gv-soft { color: var(--gv-muted); }
@@ -91,13 +99,12 @@
 }
 @keyframes gv-icon-nudge { 0% { transform: none; } 35% { transform: translateY(-3px) rotate(-8deg) scale(1.06); } 70% { transform: translateY(1px) rotate(3deg); } 100% { transform: none; } }
 
-/* ---------- Photography: monochrome until hover ---------- */
+/* ---------- Photography: the interface stays monochrome, the work shows its own colour ---------- */
 .gv-photo { position: relative; overflow: hidden; border-radius: var(--gv-r-md); background: #dcdcd8; isolation: isolate; }
-.gv-photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.04); transform: scale(1.001); transition: filter 600ms var(--gv-ease-standard), transform 900ms var(--gv-ease-out); }
+.gv-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.001); transition: transform 900ms var(--gv-ease-out); }
 @media (hover: hover) and (pointer: fine) {
-  .gv-photo-host:hover .gv-photo img, .gv-photo-host:focus-visible .gv-photo img { filter: grayscale(0) contrast(1); transform: scale(1.035); }
+  .gv-photo-host:hover .gv-photo img, .gv-photo-host:focus-visible .gv-photo img { transform: scale(1.035); }
 }
-@media (hover: none) { .gv-photo img { filter: grayscale(.35); } }
 
 /* ---------- Tags ---------- */
 .gv-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -108,6 +115,14 @@
 .gv-progress-line { position: absolute; inset: 0 auto 0 0; width: 100%; height: 1px; background: var(--gv-line-strong); transform-origin: 0 50%; }
 
 /* ---------- Visually hidden ---------- */
+/* A person's name linked to their profile: plain text with a small arrow; an underline draws in from the left on hover. */
+.gv-person-link { display: inline-flex; align-items: baseline; gap: 2px; color: inherit; font-weight: inherit; text-decoration: none; }
+.gv-person-link__name { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; padding-bottom: 1px; transition: background-size .35s cubic-bezier(.22, 1, .36, 1); }
+.gv-person-link svg { width: .8em; height: .8em; align-self: center; opacity: .6; transition: transform .3s cubic-bezier(.22, 1, .36, 1), opacity .2s ease; }
+.gv-person-link:hover .gv-person-link__name, .gv-person-link:focus-visible .gv-person-link__name { background-size: 100% 1px; }
+.gv-person-link:hover svg, .gv-person-link:focus-visible svg { opacity: 1; transform: translate(1px, -1px); }
+.gv-person-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+@media (prefers-reduced-motion: reduce) { .gv-person-link__name, .gv-person-link svg { transition: none; } }
 .gv-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* ---------- Accessibility floor: legible micro labels everywhere ---------- */
@@ -116,7 +131,6 @@
 .public-page .gsf-number, .public-page .gcf-item summary > span, .public-page .gcc-number, .public-page .gcn-number { color: #5f5f5f; font-size: 12px; }
 
 /* ---------- Remove gradient text on remaining inner-page headings ---------- */
-.public-page .gvc-hero h1 em,
 .public-page .gah-hero h1 > em,
 .public-page .main-final-cta h2 em { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--gv-muted) !important; }
 
@@ -137,12 +151,14 @@
 .gw-case__view svg { width: 16px; height: 16px; }
 .gw-case__body { display: grid; gap: 10px; }
 .gw-case__meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; color: var(--gv-muted); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.gw-case__meta span + span::before { content: "/"; margin-right: 16px; color: var(--gv-line-strong); }
+/* The slash ends the sector, so a wrapped line never starts with one. */
+.gw-case__meta span:not(:last-child)::after { content: "/"; margin-left: 16px; color: var(--gv-line-strong); }
 .gw-case__title { margin: 0; font-size: clamp(22px, 2vw, 30px); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 500ms var(--gv-ease-out); }
 .gw-case--feature .gw-case__title { font-size: clamp(26px, 2.6vw, 40px); }
 .gw-case__result { margin: 0; color: var(--gv-text); font-size: 15px; }
 .gw-case__result strong { margin-right: 4px; color: var(--gv-ink); font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
 .gw-case__services { margin: 0; color: var(--gv-muted); font-size: 15px; }
+.gw-case__service { white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) {
   .gw-case__link:hover .gw-case__view, .gw-case__link:focus-visible .gw-case__view { opacity: 1; transform: none; }
 }
@@ -150,7 +166,6 @@
 
 /* ================= Final CTA panel ================= */
 .gh-cta { padding-block: clamp(64px, 8vw, 120px); }
-.gh-cta.services-final-cta { background: var(--gv-stone); }
 .gh-cta__panel { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); padding: clamp(32px, 5vw, 72px); border-radius: var(--gv-r-lg); background: var(--gv-night); color: var(--gv-on-night); overflow: hidden; position: relative; isolation: isolate; }
 .gh-cta__panel::after { content: ""; position: absolute; z-index: -1; right: -12%; top: -40%; width: 60%; aspect-ratio: 1; border-radius: 50%; border: 1px solid #ffffff14; box-shadow: 0 0 0 60px #ffffff05, 0 0 0 120px #ffffff04; pointer-events: none; }
 .gh-cta .gv-eyebrow { color: var(--gv-on-night); }
@@ -193,7 +208,7 @@
 .gv-page-hero .gv-eyebrow { margin-bottom: 22px; }
 .gv-page-hero__title { max-width: 16ch; margin: 0; color: var(--gv-ink); font-size: clamp(44px, 6.4vw, 96px); font-weight: 600; line-height: .98; letter-spacing: -.05em; text-wrap: balance; }
 .gv-page-hero__title .gv-soft { color: #6a6a6a; }
-.gv-page-hero__lead { max-width: 58ch; margin: clamp(22px, 2.6vw, 32px) 0 0; color: var(--gv-text); font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; }
+.gv-page-hero__lead { max-width: 58ch; margin: clamp(22px, 2.6vw, 32px) 0 0; color: var(--gv-text); font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; text-wrap: pretty; }
 .gv-page-hero .gv-arrow-link { margin-top: 32px; }
 
 /* Inner-page intro (BrandIntroHero). */
@@ -225,7 +240,7 @@
 /* Heading emphasis: one treatment site-wide (soft grey, upright). */
 :where(.public-page main) h2 em { font-style: normal; color: #6a6a6a; background: none; -webkit-text-fill-color: currentColor; }
 :where(.public-page main) :is(.gao-section, .gv-section--night, .glow-statement, .gh-cta__panel) h2 em { color: inherit; }
-.gao-copy h2 em { color: #b4b4ae !important; }
+.gao-copy h2 em { color: var(--gv-on-night-muted) !important; }
 /* CTA headings are passed as two spans: treat each as a line. */
 .gh-cta__title > span { display: block; }
 /* On wider screens each span stays on one line, so every CTA heading is exactly two lines.
@@ -233,6 +248,12 @@
 @media (min-width: 900px) {
   .gh-cta__title { position: relative; z-index: 1; width: max-content; max-width: none; }
   .gh-cta__title > span { white-space: nowrap; }
+}
+/* Wide screens: the heading column is as wide as the heading, so the contact list sits
+   beside it, centred, and can never run into a long heading. */
+@media (min-width: 1200px) {
+  .gh-cta__panel { grid-template-columns: max-content minmax(13.5rem, 1fr); }
+  .gh-cta__aside { align-content: center; justify-items: end; }
 }
 
 /* About rhythm: dark origin → white logos + stats → stone journey. */
@@ -243,7 +264,7 @@
 .gvc-next { margin-top: 32px; padding: 24px; border-radius: var(--gv-r-md); background: var(--gv-stone); }
 .gvc-next__title { margin: 0 0 14px; color: var(--gv-ink); font-size: 13px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
 .gvc-next ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.gvc-next li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; color: var(--gv-text); font-size: 15px; line-height: 1.5; }
+.gvc-next li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; color: var(--gv-text); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
 .gvc-next li span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gv-ink); color: #fff; font-size: 12px; font-weight: 600; }
 
 /* Blocks that sit outside .gv-section still need the page gutter. */
@@ -259,7 +280,6 @@
 .gv-page-hero__lead { font-size: clamp(16px, 1.25vw, 18px); }
 .gv-intro__actions { margin-top: 22px; }
 .gv-intro__detail { margin-top: 14px; }
-.gw-detail__title { font-size: clamp(34px, 4.2vw, 60px); }
 .gw-facts { margin-top: clamp(28px, 3.4vw, 44px); }
 .gv-intro[data-hero="legal-hero"] .gv-page-hero__title { font-size: clamp(34px, 4vw, 56px); }
 @media (max-width: 599px) { .gv-page-hero { padding-top: 96px; } }

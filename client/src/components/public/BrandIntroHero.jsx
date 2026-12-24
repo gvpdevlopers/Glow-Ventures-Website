@@ -20,11 +20,12 @@ export default function BrandIntroHero({ id, className = "", eyebrow, title, hig
       <motion.div className="gv-intro__main" style={reduced ? undefined : { y, opacity }}>
         <p className="gv-eyebrow gx-enter">{eyebrow}</p>
         <h1 id={id} className="gv-page-hero__title">
-          <span className="gv-intro__line gx-enter" style={delay(.06)}>{title}</span>{" "}
-          {highlight && <span className="gv-intro__line gv-soft gx-enter" style={delay(.14)}>{highlight}</span>}
+          <span className="gv-intro__line gx-enter" style={delay(0)}>{title}</span>{" "}
+          {highlight && <span className="gv-intro__line gv-soft gx-enter" style={delay(.08)}>{highlight}</span>}
         </h1>
       </motion.div>
-      <div className="gv-intro__aside">
+      {/* The text beside the title follows it in, so the headline is always read first. */}
+      <div className="gv-intro__aside gx-enter" style={{ "--gx-delay": ".18s", "--gx-rise": "10px" }}>
         {description && <p className="gv-page-hero__lead">{description}</p>}
         {detail && <p className="gv-intro__detail">{detail}</p>}
         {actions && <div className="gv-intro__actions">{actions}</div>}

@@ -1,14 +1,14 @@
 import ServiceLanding from "./ServiceLanding";
 
 const needs = [
- {title:"Make your website easier to find"},
- {title:"Show up for local customers"},
- {title:"Answer the right questions"},
+ {title:"To be found for what you sell"},
+ {title:"To show up in local searches"},
+ {title:"To turn search visits into enquiries"},
 ];
 const capabilities = [
- {title:"Technical & on-page SEO",subtitle:"Give useful pages a sound foundation.",description:"Review how your website is structured, accessed and understood by search engines. Prioritise practical improvements to the pages that matter most.",includes:["Crawl, indexing and site structure review","Page titles, headings and internal links","Prioritised recommendations and agreed implementation"]},
- {title:"Local search visibility",subtitle:"Help nearby customers find accurate information.",description:"Review your Google Business Profile and local website content so customers can understand what you offer, where you operate and how to reach you.",includes:["Business profile information and category review","Location and service-area content priorities","Guidance on genuine customer review collection"]},
- {title:"Keyword & content strategy",subtitle:"Match the page to the reason behind the search.",description:"Research relevant searches and map them to your offer. Plan useful new content or improve existing pages around customer intent.",includes:["Keyword and search-intent research","Page mapping and content gap review","Content briefs and on-page improvement priorities"]},
+ {title:"Technical SEO",subtitle:"A site search engines can read.",description:"Clean structure, fast pages and product data search engines can read, even for a large catalogue.",includes:["Speed, indexing and structure fixes", "Clean product and page data", "Fixes for large catalogues"]},
+ {title:"On-page & content SEO",subtitle:"Pages that answer real searches.",description:"Pages written for the way people search, with real detail instead of copied text.",includes:["Keyword research", "Page titles, headings and copy", "FAQ content buyers need"]},
+ {title:"Local search",subtitle:"Show up for nearby customers.",description:"Help people nearby find accurate information about your business.",includes:["Location pages", "Consistent business details"]},
 ];
 const steps = [
  {title:"Review the starting point",description:"Understand your services, audience and locations. Review the website and available search data to identify issues and opportunities.",output:"A prioritised audit"},
@@ -16,10 +16,10 @@ const steps = [
  {title:"Monitor and build on it",description:"Review indexing, relevant search visibility and visitor behaviour where data is available. Use what we learn to guide the next improvements.",output:"Useful progress reviews"},
 ];
 const questions = [
- {question:"Can you guarantee a number-one ranking?",answer:"No. Search engines control rankings, which vary by query, location, competition and time. We focus on a technically sound site, useful content and relevant visibility rather than a guaranteed position."},
- {question:"How long does SEO take?",answer:"There is no fixed timeline for every website. Progress depends on the starting point, competition and the changes implemented. We assess these factors before agreeing realistic priorities and review points."},
- {question:"Will you make changes to our website?",answer:"Implementation is defined in the scope. We may provide recommendations, work with your developer or carry out agreed updates where suitable access and technology allow. Responsibilities are confirmed before work starts."},
- {question:"How will we measure progress?",answer:"We agree relevant measures based on your goals and available tools. These may include indexing, impressions and clicks for relevant searches, organic visits and enquiries where tracking is configured. Access and reporting frequency are agreed in advance."},
+ {question:"Can you guarantee a number-one ranking?",answer:"No. Search engines decide rankings, and they change with the search, the location and the competition. We focus on a sound site and useful content that earn visibility over time."},
+ {question:"How long does SEO take?",answer:"It depends on your starting point, your competition and how quickly changes go live. We agree realistic priorities and review dates once we’ve looked at your site."},
+ {question:"Will you make changes to our website?",answer:"If the scope includes it, yes. Otherwise we give clear recommendations or work with your developer, and we confirm who does what before work starts."},
+ {question:"How will we measure progress?",answer:"We agree measures that fit your goals, such as impressions and clicks for relevant searches, organic visits and enquiries where tracking is set up. Reporting frequency is agreed in advance."},
 ];
 
 const page = {
@@ -49,7 +49,7 @@ const page = {
   "faqDescription": "What to expect from the work, the timescale and how progress is reviewed.",
   "ctaTitle": [
     "Ready to be found?",
-    "Start with your website."
+    "Let’s start."
   ],
   "ctaDescription": "Share your website, the services you want to prioritise and the locations you serve. We can discuss where to start."
 };

@@ -63,6 +63,17 @@
   color: var(--color-slate-600);
 }
 
+/* With a mouse, row actions can be smaller than touch targets, so table rows stay slim. */
+@media (pointer: fine) {
+  .dashboard-ui .table-actions .dashboard-action--icon,
+  .dashboard-ui .table-action-indicator {
+    width: 2.25rem;
+    height: 2.25rem;
+    min-height: 2.25rem;
+    border-radius: 0.625rem;
+  }
+}
+
 @media (max-width: 639px) {
   .dashboard-ui form :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select, .custom-select-trigger) {
     font-size: 1rem;

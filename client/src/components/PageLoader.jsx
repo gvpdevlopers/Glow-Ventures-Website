@@ -8,10 +8,12 @@ const LOGO = infinityPaths.join(" ");
  * The Glow mark slowly filling with water, the small echo of the home intro. Used wherever a page
  * or a module is still loading. It fades in only after a short wait, so quick loads show nothing.
  * `fullScreen` fills the viewport (sign-in checks); otherwise it fills the space it is given.
+ * `page` fills the screen below a site header (public pages), so nothing under it shows while loading.
+ * `inline` is a smaller mark for one panel of a page, sized by that panel.
  */
-export default function PageLoader({ label = "Loading page", fullScreen = false, overlay = false }) {
+export default function PageLoader({ label = "Loading page", fullScreen = false, overlay = false, inline = false, page = false }) {
   const id = useId().replaceAll(":", "");
-  const className = ["page-loader", fullScreen && "page-loader--full", overlay && "page-loader--overlay"].filter(Boolean).join(" ");
+  const className = ["page-loader", fullScreen && "page-loader--full", page && "page-loader--page", overlay && "page-loader--overlay", inline && "page-loader--inline"].filter(Boolean).join(" ");
   return <div className={className} role="status" aria-live="polite">
     <svg className="page-loader__mark" viewBox={infinityViewBox} aria-hidden="true" focusable="false">
       <defs><clipPath id={`page-loader-${id}`}><path d={LOGO} fillRule="evenodd" clipRule="evenodd" /></clipPath></defs>

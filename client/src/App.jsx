@@ -35,6 +35,7 @@ const RankingModule = lazy(() => import("./modules/ranking/RankingModule"));
 const CashbookModule = lazy(() => import("./modules/cashbook/CashbookModule"));
 const RelayModule = lazy(() => import("./modules/relay/RelayModule"));
 const CtrModule = lazy(() => import("./modules/ctr/CtrModule"));
+const HrModule = lazy(() => import("./modules/hr/HrModule"));
 const MainHome = lazy(() => import("./pages/MainHome"));
 const Services = lazy(() => import("./pages/Services"));
 const About = lazy(() => import("./pages/About"));
@@ -45,6 +46,8 @@ const CookiePolicy = lazy(() => import("./pages/legal/CookiePolicy"));
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
 const TermsConditions = lazy(() => import("./pages/legal/TermsConditions"));
 const RefundCancellation = lazy(() => import("./pages/legal/RefundCancellation"));
+const HiringProcess = lazy(() => import("./pages/HiringProcess"));
+const BillingAgreement = lazy(() => import("./pages/BillingAgreement"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const NewOrder = lazy(() => import("./pages/NewOrder"));
 const OrderHistory = lazy(() => import("./pages/OrderHistory"));
@@ -57,7 +60,6 @@ const AdminUserDetails = lazy(() => import("./pages/admin/AdminUserDetails"));
 const AdminCreateUser = lazy(() => import("./pages/admin/AdminCreateUser"));
 const CodManagement = lazy(() => import("./pages/admin/CodManagement"));
 const AdminServices = lazy(() => import("./pages/admin/AdminServices"));
-const AdminCreateService = lazy(() => import("./pages/admin/AdminCreateService"));
 const AdminEditService = lazy(() => import("./pages/admin/AdminEditService"));
 const AdminContactSubmissions = lazy(() => import("./pages/admin/AdminContactSubmissions"));
 const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons"));
@@ -101,6 +103,8 @@ const App = () => {
           <Route path="/terms" element={<TermsConditions />} />
 
           <Route path="/refund-cancellation" element={<RefundCancellation />} />
+          <Route path="/hiring-process" element={<HiringProcess />} />
+          <Route path="/billing-agreement" element={<BillingAgreement />} />
         </Route>
 
         <Route element={<OnlineOnlyRoute />}>
@@ -135,6 +139,7 @@ const App = () => {
             <Route path="/m/cashbook/*" element={<CashbookModule />} />
             <Route path="/m/relay/*" element={<RelayModule />} />
             <Route path="/m/ctr/*" element={<CtrModule />} />
+            <Route path="/m/hr/*" element={<HrModule />} />
           </Route>
 
           {/* EMPLOYEE ORDER OPERATIONS */}
@@ -162,7 +167,7 @@ const App = () => {
             <Route path="/admin/services" element={<AdminServices />} />
             <Route path="/admin/coupons" element={<AdminCoupons />} />
             <Route path="/admin/packages" element={<AdminPackages />} />
-            <Route path="/admin/services/new" element={<AdminCreateService />} />
+            <Route path="/admin/services/new" element={<AdminEditService />} />
             <Route
               path="/admin/services/:id/edit"
               element={<AdminEditService />}

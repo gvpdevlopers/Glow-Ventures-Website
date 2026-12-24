@@ -77,7 +77,7 @@ export default function PublicFooter({ revealEnabled = false }) {
         </HomeReveal>
         {navigation.map(({ title, links }, index) => <HomeReveal {...reveal} as="nav" delay={(index + 1) * HOME_MOTION.stagger} className={`gv-footer-nav gv-footer-nav-${title.toLowerCase()}`} key={title} aria-label={`Footer ${title}`}>
           <h2 className="gv-footer-label">{title}</h2>
-          <ul>{links.map(([label, to]) => <li key={label}>{to ? <Link to={to} onClick={to === "#" ? event => event.preventDefault() : undefined}>{label}</Link> : <span aria-disabled="true" title="Page not yet available">{label}</span>}</li>)}{title === "Company" && <li><AccountLink to="/login">Client login <ArrowUpRight size={12} aria-hidden="true"/></AccountLink></li>}</ul>
+          <ul>{links.map(([label, to]) => <li key={label}>{to ? <Link to={to} onClick={to === "#" ? event => event.preventDefault() : undefined}>{label}</Link> : <span aria-disabled="true" title="Page not yet available">{label}</span>}</li>)}{title === "Company" && <li><AccountLink to="/login">Login <ArrowUpRight size={12} aria-hidden="true"/></AccountLink></li>}</ul>
         </HomeReveal>)}
         <HomeReveal {...reveal} delay={.24} className="gv-footer-contact">
           <h2 className="gv-footer-label">Get in touch</h2>
@@ -89,7 +89,7 @@ export default function PublicFooter({ revealEnabled = false }) {
           </address>
         </HomeReveal>
       </div>
-      <HomeReveal {...reveal} y={8} className="gv-footer-bottom"><p>&copy; {new Date().getFullYear()} Glow Ventures. Ahmedabad & Palanpur, Gujarat. Since 2017.</p><nav aria-label="Footer legal"><Link to="/refund-cancellation">Refund &amp; cancellation</Link><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms-conditions">Terms &amp; Conditions</Link><Link to="/cookie-policy">Cookie Policy</Link></nav></HomeReveal>
+      <HomeReveal {...reveal} y={8} className="gv-footer-bottom"><p>&copy; {new Date().getFullYear()} Glow Ventures. Ahmedabad & Palanpur, Gujarat. Since 2017.</p><nav aria-label="Footer legal"><Link to="/refund-cancellation">Refund &amp; Cancellation</Link><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms-conditions">Terms &amp; Conditions</Link><Link to="/cookie-policy">Cookie Policy</Link></nav></HomeReveal>
     </div>
   </footer>;
 }

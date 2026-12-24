@@ -105,7 +105,7 @@
 .gh-chapter__rail { position: absolute; top: 0; bottom: 0; left: 5px; width: 1px; background: var(--gv-line); }
 .gh-chapter__rail span { display: block; height: 100%; background: var(--gv-ink); transform-origin: 50% 0; }
 .gh-chapter__track ol { margin: 0; padding: 0; list-style: none; }
-.gh-chapter__step { position: relative; display: grid; align-content: center; justify-items: start; gap: 14px; min-height: clamp(220px, 30vh, 300px); }
+.gh-chapter__step { position: relative; display: grid; align-content: center; justify-items: start; gap: 14px; min-height: clamp(180px, 24vh, 236px); }
 /* Inactive steps dim only the large title (to a grey that still passes 3:1) and the icon; small text stays readable. */
 .gh-chapter__step h3 { transition: color 600ms var(--gv-ease-out), opacity 600ms var(--gv-ease-out); }
 .gh-chapter__step:not(.is-active) h3 { color: #8d8d89; }
@@ -113,19 +113,19 @@
 .gh-chapter__step.is-active::before { border-color: var(--gv-ink); background: var(--gv-ink); scale: 1.25; }
 .gh-chapter__label { display: flex; gap: 10px; margin: 0; color: var(--gv-muted); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
 .gh-chapter__label span { color: var(--gv-ink); }
-.gh-chapter__step h3 { max-width: 16ch; margin: 0; font-size: clamp(28px, 3vw, 46px); font-weight: 600; line-height: 1.06; letter-spacing: -.04em; text-wrap: balance; }
+.gh-chapter__step h3 { max-width: 18ch; margin: 0; font-size: clamp(26px, 2.6vw, 40px); font-weight: 600; line-height: 1.06; letter-spacing: -.04em; text-wrap: balance; }
 .gh-chapter__text { max-width: 44ch; margin: 0; color: var(--gv-muted); font-size: 17px; line-height: 1.65; }
 @media (max-width: 1023px) {
   .gh-chapter__layout { grid-template-columns: 1fr; gap: 40px; }
   .gh-chapter__aside { position: static; }
   .gh-chapter__counter { display: none; }
-  .gh-chapter__step { min-height: 0; padding-block: 28px; }
+  .gh-chapter__step { min-height: 0; padding-block: 22px; }
   .gh-chapter__step h3 { font-size: clamp(24px, 6.4vw, 32px); }
   .gh-chapter__text { font-size: 16px; }
 }
 
 /* ================= Why: an editorial list ================= */
-.gh-why__layout { display: grid; gap: clamp(48px, 6vw, 88px); }
+.gh-why__layout { display: grid; gap: clamp(40px, 5vw, 64px); }
 .gh-why__intro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "head founder" "head link"; align-items: end; gap: 24px clamp(40px, 6vw, 96px); }
 .gh-why__intro > :nth-child(1) { grid-area: head; }
 .gh-why__intro > :nth-child(2) { grid-area: founder; }
@@ -135,10 +135,10 @@
 .gh-why__founder strong { display: block; color: var(--gv-ink); font-weight: 600; }
 .gh-why__monogram { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--gv-ink); color: #fff; font-size: 15px; font-weight: 600; letter-spacing: .04em; }
 .gh-why__list { margin: 0; padding: 0; border-top: 1px solid var(--gv-line-strong); list-style: none; }
-.gh-why__item { position: relative; display: grid; grid-template-columns: 72px minmax(0, 1.15fr) minmax(0, 1fr); align-items: baseline; gap: 16px clamp(24px, 4vw, 64px); padding: clamp(28px, 3.2vw, 44px) 0; border-bottom: 1px solid var(--gv-line); }
+.gh-why__item { position: relative; display: grid; grid-template-columns: 72px minmax(0, 1.15fr) minmax(0, 1fr); align-items: baseline; gap: 16px clamp(24px, 4vw, 64px); padding: clamp(22px, 2.4vw, 32px) 0; border-bottom: 1px solid var(--gv-line); }
 .gh-why__item::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 1px; background: var(--gv-ink); transform: scaleX(0); transform-origin: 0 50%; transition: transform 800ms var(--gv-ease-out); }
 .gh-why__num { color: var(--gv-muted); font-size: 14px; font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; transition: color 400ms; }
-.gh-why__item h3 { margin: 0; font-size: clamp(26px, 3.2vw, 48px); font-weight: 600; line-height: 1.05; letter-spacing: -.04em; text-wrap: balance; transition: transform 600ms var(--gv-ease-out); }
+.gh-why__item h3 { margin: 0; font-size: clamp(24px, 2.6vw, 38px); font-weight: 600; line-height: 1.05; letter-spacing: -.04em; text-wrap: balance; transition: transform 600ms var(--gv-ease-out); }
 .gh-why__item p { max-width: 44ch; margin: 0; color: var(--gv-muted); font-size: 17px; line-height: 1.6; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .gh-why__item:hover::after { transform: scaleX(1); }

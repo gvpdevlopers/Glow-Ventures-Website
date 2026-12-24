@@ -15,7 +15,6 @@ import {
   KeyRound,
   Loader2,
   Package,
-  Save,
   User,
   XCircle,
 } from "lucide-react";
@@ -32,8 +31,11 @@ import { canViewOrderPaymentPin, mergeOrderPaymentRefresh } from "../../utils/pa
 import { useAuth } from "../../context/authSessionContext";
 import OrderItemsOverview from "../../components/OrderItemsOverview";
 import OrderAdCredit from "../../components/OrderAdCredit";
+import OrderActivity from "../../components/OrderActivity";
+import DateField from "../../components/dash/DateField";
 import { toast } from "sonner";
-import { BackLink, PageHeader, RefreshButton, Stats } from "../../components/dash";
+import { BackLink, PageHeader, RefreshButton, SaveBar, Stats } from "../../components/dash";
+import useLeaveWarning from "../../hooks/useLeaveWarning";
 
 const AdminOrderDetails = () => {
   const { id } = useParams();
@@ -52,7 +54,6 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
   const [statusError, setStatusError] = useState("");
   const [statusLoading, setStatusLoading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
-  const [notesLoading, setNotesLoading] = useState(false);
   const [codLoading, setCodLoading] = useState(false);
   const [progressUpdatingKey, setProgressUpdatingKey] = useState("");
 
@@ -62,8 +63,11 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
   const [deliveryLink, setDeliveryLink] = useState("");
   const [invoiceUrl, setInvoiceUrl] = useState("");
   const [invoiceName, setInvoiceName] = useState("");
-  const [deliveryLoading, setDeliveryLoading] = useState(false);
-  const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const [assignee, setAssignee] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  // Bumped after any change on this page so the activity list reloads.
+  const [activityVersion, setActivityVersion] = useState(0);
+  const bumpActivity = () => setActivityVersion((current) => current + 1);
 
   /*
   |----------------------------------------------------------------------
@@ -80,6 +84,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
     setDeliveryLink(order?.deliveryLink || "");
     setInvoiceUrl(order?.invoice?.url || "");
     setInvoiceName(order?.invoice?.name || "");
+    setAssignee(assigneeIdOf(order));
+    setDueDate(dueDateOf(order));
   }, []);
   const { data: order, setData: setOrder, loading, refreshing, error, setError, reload: loadOrder } = useAsyncResource(readOrder,
     { errorMessage: "Unable to load order details.", onSuccess: populateOrderForm });
@@ -98,51 +104,6 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
     window.addEventListener("focus", refreshPayment);
     return () => { cancelled = true; clearInterval(interval); window.removeEventListener("focus", refreshPayment); };
   }, [id, staffMode, order?.codPinStatus, setOrder]);
-
-  const handleSaveDelivery = async () => {
-    if (!order) return;
-
-    try {
-      setDeliveryLoading(true);
-      setError("");
-      const data = await adminOrderService.updateDeliveryLink(
-        order._id,
-        deliveryLink,
-        staffMode,
-      );
-      setOrder((current) => ({ ...current, ...data.order }));
-      toast.success("Delivery link updated successfully.");
-    } catch (saveError) {
-      toast.error(
-        saveError.response?.data?.message || "Unable to update delivery link.",
-      );
-    } finally {
-      setDeliveryLoading(false);
-    }
-  };
-
-  const handleSaveInvoice = async () => {
-    if (!order) return;
-
-    try {
-      setInvoiceLoading(true);
-      setError("");
-      const data = await adminOrderService.updateInvoice(
-        order._id,
-        { url: invoiceUrl, name: invoiceName },
-        staffMode,
-      );
-      setOrder((current) => ({ ...current, ...data.order }));
-      toast.success("Invoice link updated successfully.");
-    } catch (saveError) {
-      toast.error(
-        saveError.response?.data?.message || "Unable to update invoice link.",
-      );
-    } finally {
-      setInvoiceLoading(false);
-    }
-  };
-
 
   /*
   |----------------------------------------------------------------------
@@ -177,6 +138,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
 
       setProposedStatus("");
       notifyOrderStatusChange();
+      bumpActivity();
       toast.success("Order status updated successfully.");
     } catch (error) {
       setStatusError(error.response?.data?.message || "Unable to update order status.");
@@ -268,6 +230,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
         ...data.order,
       }));
 
+      bumpActivity();
       toast.success("Payment status updated successfully.");
     } catch (error) {
       console.error("Update payment status error:", error);
@@ -282,44 +245,62 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
 
   /*
   |----------------------------------------------------------------------
-  | Admin notes
+  | Handoff links and admin notes: one save for all of them
   |----------------------------------------------------------------------
   */
 
-  const handleSaveNotes = async () => {
-    if (!order) {
-      return;
-    }
+  const [savingEdits, setSavingEdits] = useState(false);
+  const changed = {
+    delivery: Boolean(order) && deliveryLink.trim() !== (order.deliveryLink || ""),
+    invoice: Boolean(order) && (invoiceUrl.trim() !== (order.invoice?.url || "") || invoiceName.trim() !== (order.invoice?.name || "")),
+    notes: Boolean(order) && !staffMode && adminNotes !== (order.notes || ""),
+    assignee: Boolean(order) && !staffMode && assignee !== assigneeIdOf(order),
+    dueDate: Boolean(order) && !staffMode && dueDate !== dueDateOf(order),
+  };
+  const dirty = Object.values(changed).some(Boolean);
+  // Only admins can assign, so staff don't load the team list.
+  const loadTeam = useCallback(async () => (staffMode ? [] : (await adminOrderService.getAssignableStaff()).staff || []), [staffMode]);
+  const team = useAsyncResource(loadTeam, { initialData: [], errorMessage: "Unable to load the team." });
+  useLeaveWarning(dirty, "You have unsaved changes to this order. Leave without saving?");
 
-    try {
-      setNotesLoading(true);
-      setError("");
+  const discardEdits = () => populateOrderForm(order);
 
-      const data = await adminOrderService.updateAdminNotes(
-        order._id,
-        adminNotes,
-      );
-
-      const updatedNotes =
-        data.order?.notes !== undefined ? data.order.notes : adminNotes;
-
-      setOrder((currentOrder) => ({
-        ...currentOrder,
-        notes: updatedNotes,
-      }));
-
-      setAdminNotes(updatedNotes);
-
-      toast.success("Admin notes updated successfully.");
-    } catch (error) {
-      console.error("Update admin notes error:", error);
-
-      toast.error(
-        error.response?.data?.message || "Unable to update admin notes.",
-      );
-    } finally {
-      setNotesLoading(false);
-    }
+  const handleSaveEdits = async () => {
+    if (!order || !dirty || savingEdits) return;
+    setSavingEdits(true);
+    setError("");
+    const jobs = [];
+    if (changed.delivery) jobs.push(["delivery link", adminOrderService.updateDeliveryLink(order._id, deliveryLink.trim(), staffMode)]);
+    if (changed.invoice) jobs.push(["invoice", adminOrderService.updateInvoice(order._id, { url: invoiceUrl.trim(), name: invoiceName.trim() }, staffMode)]);
+    if (changed.notes) jobs.push(["notes", adminOrderService.updateAdminNotes(order._id, adminNotes)]);
+    if (changed.assignee || changed.dueDate) jobs.push(["assignment", adminOrderService.updateAssignment(order._id, {
+      ...(changed.assignee ? { assignedTo: assignee || null } : {}),
+      ...(changed.dueDate ? { dueDate: dueDate || null } : {}),
+    })]);
+    const results = await Promise.allSettled(jobs.map(([, job]) => job));
+    const failed = [];
+    results.forEach((result, index) => {
+      const [name] = jobs[index];
+      if (result.status === "rejected") { failed.push(result.reason?.response?.data?.message || `Unable to save the ${name}.`); return; }
+      const saved = result.value?.order || {};
+      if (name === "notes") {
+        const notes = saved.notes !== undefined ? saved.notes : adminNotes;
+        setOrder((current) => ({ ...current, notes }));
+        setAdminNotes(notes);
+      } else if (name === "assignment") {
+        setOrder((current) => ({ ...current, assignedTo: saved.assignedTo ?? null, dueDate: saved.dueDate ?? null }));
+        setAssignee(assigneeIdOf(saved));
+        setDueDate(dueDateOf(saved));
+      } else {
+        setOrder((current) => ({ ...current, ...saved }));
+        if (name === "delivery link") setDeliveryLink(saved.deliveryLink ?? deliveryLink.trim());
+        else { setInvoiceUrl(saved.invoice?.url ?? invoiceUrl.trim()); setInvoiceName(saved.invoice?.name ?? invoiceName.trim()); }
+      }
+    });
+    setSavingEdits(false);
+    if (failed.length < jobs.length) bumpActivity();
+    if (failed.length) failed.forEach((message) => toast.error(message));
+    else toast.success("Changes saved.");
   };
 
   /*
@@ -499,7 +480,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
         title={order?.orderNumber || "Order"}
         actions={<>
           {user?.role === "admin" && <OrderArchiveAction order={order} user={user} onUpdated={() => loadOrder()} />}
-          <RefreshButton onClick={() => loadOrder(true)} busy={refreshing || statusLoading || paymentLoading || notesLoading || codLoading} />
+          <RefreshButton onClick={() => { loadOrder(true); bumpActivity(); }} busy={refreshing || statusLoading || paymentLoading || savingEdits || codLoading} />
         </>}
       >
         <div className="dash-badges">
@@ -545,7 +526,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
 
         {/* Order and payment status share one card: the two choices an admin makes most. */}
         <div className="min-w-0">
-          <InfoCard title="Status" allowOverflow>
+          <InfoCard title="Status and team" allowOverflow>
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div className="min-w-0">
                 <CustomSelect label="Order status" disabled={statusLoading}
@@ -615,8 +596,33 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
             {(order?.paymentMethod === "month_end" || ["cod", "cheque"].includes(order?.paymentMethod)) && <p className="mt-2 text-xs leading-5 text-zinc-600">
               {order?.paymentMethod === "month_end"
                 ? "Due at month end. Mark Paid only after the money arrives."
-                : "Only the client can verify the PIN; that marks the payment Paid."}
+                : ["paid", "collected"].includes(order?.paymentStatus)
+                  ? "Locked: the client confirmed this payment with the PIN, so it can't be changed here."
+                  : "Paid and Collected are locked: only the client can verify the PIN, which marks the payment Paid."}
             </p>}
+            {/* Who is on the order and when it is due. Admins set them; staff see them. */}
+            <div className="mt-5 grid min-w-0 gap-4 border-t border-zinc-100 pt-5 sm:grid-cols-2">
+              {staffMode ? <>
+                <DetailItem label="Assigned to" value={order?.assignedTo ? order.assignedTo.name || `@${order.assignedTo.username}` : "Not assigned"} />
+                <DetailItem label="Due date" value={order?.dueDate ? formatDueDate(order.dueDate) : "No due date"} />
+              </> : <>
+                <div className="min-w-0">
+                  <CustomSelect label="Assigned to" value={assignee} onChange={setAssignee} disabled={team.loading || Boolean(team.error)}
+                    placeholder={team.loading ? "Loading team…" : "Not assigned"}
+                    options={[{ value: "", label: "Not assigned" }, ...team.data.map((person) => ({ value: String(person._id), label: person.name || `@${person.username}` })),
+                      // Keep a past assignee visible even if they no longer qualify for the list.
+                      ...(order?.assignedTo && !team.data.some((person) => String(person._id) === assigneeIdOf(order))
+                        ? [{ value: assigneeIdOf(order), label: `${order.assignedTo.name || `@${order.assignedTo.username}`} (no longer on the team list)` }] : [])]} />
+                  {team.error && <p role="alert" className="mt-1.5 text-xs text-red-700">{team.error}</p>}
+                  {!team.loading && !team.error && !team.data.length && <p className="mt-1.5 text-xs text-zinc-500">Staff with Content access appear here.</p>}
+                </div>
+                <div className="min-w-0">
+                  <label htmlFor="order-due-date" className="mb-2 block text-sm font-medium text-zinc-700">Due date</label>
+                  <DateField id="order-due-date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} placeholder="No due date"
+                    className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900" />
+                </div>
+              </>}
+            </div>
             <div className="mt-5 border-t border-zinc-100 pt-5">
               <OrderPaymentBreakdown order={order} formatCurrency={formatCurrency} />
             </div>
@@ -699,38 +705,6 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   "
                 />
 
-                <button
-                  type="button"
-                  onClick={handleSaveDelivery}
-                  disabled={deliveryLoading}
-                  className="dashboard-action dashboard-action--primary
-                    mt-3
-                    inline-flex
-                    max-w-full
-                    items-center
-                    justify-center
-                    gap-2
-                    rounded-xl
-                    bg-zinc-900
-                    px-4
-                    py-2.5
-                    text-sm
-                    font-medium
-                    text-white
-                    transition
-                    hover:bg-zinc-800
-                    disabled:cursor-not-allowed
-                    disabled:opacity-50
-                  "
-                >
-                  {deliveryLoading ? (
-                    <Loader2 size={15} className="animate-spin" />
-                  ) : (
-                    <Save size={15} />
-                  )}
-
-                  <span>Save delivery link</span>
-                </button>
 
                 {order?.orderStatus === "completed" && !deliveryLink && (
                   <p className="mt-3 break-words text-xs text-amber-700">
@@ -831,38 +805,6 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   "
                 />
 
-                <button
-                  type="button"
-                  onClick={handleSaveInvoice}
-                  disabled={invoiceLoading}
-                  className="dashboard-action dashboard-action--primary
-                    mt-3
-                    inline-flex
-                    max-w-full
-                    items-center
-                    justify-center
-                    gap-2
-                    rounded-xl
-                    bg-zinc-900
-                    px-4
-                    py-2.5
-                    text-sm
-                    font-medium
-                    text-white
-                    transition
-                    hover:bg-zinc-800
-                    disabled:cursor-not-allowed
-                    disabled:opacity-50
-                  "
-                >
-                  {invoiceLoading ? (
-                    <Loader2 size={15} className="animate-spin" />
-                  ) : (
-                    <Save size={15} />
-                  )}
-
-                  <span>Save invoice link</span>
-                </button>
 
                 {order?.orderStatus === "completed" && !invoiceUrl && (
                   <p className="mt-3 break-words text-xs text-amber-700">
@@ -1404,45 +1346,13 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 {adminNotes.length} characters
               </p>
 
-              <button
-                type="button"
-                onClick={handleSaveNotes}
-                disabled={notesLoading}
-                className="dashboard-action dashboard-action--primary
-                  inline-flex
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-xl
-                  bg-zinc-900
-                  px-4
-                  py-2.5
-                  text-sm
-                  font-medium
-                  text-white
-                  transition-all
-                  duration-200
-                  hover:bg-zinc-800
-                  disabled:cursor-not-allowed
-                  disabled:opacity-50
-                "
-              >
-                {notesLoading ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save size={16} />
-                    Save notes
-                  </>
-                )}
-              </button>
             </div>
           </InfoCard>
         )}
+
+        {order && <OrderActivity orderId={order._id} staffMode={staffMode} version={activityVersion} />}
       </div>
+      <SaveBar dirty={dirty} saving={savingEdits} onDiscard={discardEdits} onSave={handleSaveEdits} />
     </div>
   );
 };
@@ -1839,6 +1749,11 @@ const formatCodPinStatus = (status) => {
 
   return labels[status] || formatStatus(status);
 };
+
+const assigneeIdOf = (order) => (order?.assignedTo ? String(order.assignedTo._id || order.assignedTo) : "");
+// Due dates are stored as a calendar day (noon UTC), so the UTC date is the day that was chosen.
+const dueDateOf = (order) => (order?.dueDate ? new Date(order.dueDate).toISOString().slice(0, 10) : "");
+const formatDueDate = (value) => new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 const formatCurrency = (amount) => {
   if (amount === null || amount === undefined || amount === "") {

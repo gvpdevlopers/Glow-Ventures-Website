@@ -1,211 +1,60 @@
+import { Link } from "react-router-dom";
 import LegalHero from "../../components/public/legal/LegalHero";
 import LegalLayout from "../../components/public/legal/LegalLayout";
 import LegalSection from "../../components/public/legal/LegalSection";
 
-const RefundCancellation = () => {
-  return (
-    <>
-      {/* =====================================================
-          HERO
-      ====================================================== */}
-      <LegalHero
-        eyebrow="Refund & Cancellation"
-        title="A clear approach to"
-        description="This policy explains the general process for cancellations and refunds relating to services ordered through the Glow Ventures platform."
-        lastUpdated="September 2026"
-        policyType="Services & Orders"
-      />
+const RefundCancellation = () => (
+  <>
+    <LegalHero
+      eyebrow="Refund & Cancellation"
+      description="How cancellations and refunds work for services ordered through the Glow Ventures client platform, and when the money reaches you."
+      lastUpdated="December 2026"
+      policyType="Services & orders"
+    />
+    <LegalLayout>
+      <LegalSection number="01" title="Overview">
+        <p>We show clear service and order details before you submit an order. Please check the services, options, quantities, requirements and charges before you confirm.</p>
+        <p>If you have accepted our Billing &amp; Service Agreement, its cancellation, refund and advertising budget terms apply to your package alongside this policy.</p>
+      </LegalSection>
 
-      {/* =====================================================
-          LEGAL CONTENT
-      ====================================================== */}
-      <LegalLayout>
+      <LegalSection number="02" title="What we refund">
+        <ul>
+          <li><strong>Before any work starts:</strong> the full amount paid.</li>
+          <li><strong>After work has started:</strong> the amount paid, less the work already done and costs already committed, such as shoot bookings, third-party purchases and ad spend.</li>
+          <li><strong>After the work is delivered:</strong> no refund for delivered work. Tell us within 7 days if something is not as ordered, and we will put it right.</li>
+          <li><strong>A duplicate or incorrect payment:</strong> the full extra amount, once we confirm it.</li>
+        </ul>
+      </LegalSection>
 
-        {/* =================================================
-            01 - OVERVIEW
-        ================================================== */}
-        <LegalSection
-          number="01"
-          title="Overview"
-        >
-          <p>
-            Glow Ventures aims to provide clear service and order
-            information before an order is submitted. Clients should
-            review the selected service, options, quantities,
-            requirements, and applicable charges before confirming an
-            order.
-          </p>
-        </LegalSection>
+      <LegalSection number="03" title="How to cancel or ask for a refund">
+        <p>Email <a href="mailto:team@glowventures.org">team@glowventures.org</a> or use our <Link to="/contact">contact page</Link>. Include your order number, the email address on your account and the reason.</p>
+        <p>We reply with our decision within 5 working days.</p>
+      </LegalSection>
 
-        {/* =================================================
-            02 - CANCELLATION REQUESTS
-        ================================================== */}
-        <LegalSection
-          number="02"
-          title="Cancellation Requests"
-        >
-          <p>
-            Cancellation requests should be submitted as soon as
-            possible after placing an order.
-          </p>
+      <LegalSection number="04" title="When the money reaches you">
+        <ul>
+          <li><strong>Online payments:</strong> we start an approved refund within 7 working days, back to the original payment method through Razorpay. Your bank may take a few more working days to show it.</li>
+          <li><strong>Cash on delivery and cheque payments:</strong> we pay an approved refund by bank transfer or UPI, to an account you give us, within 7 working days.</li>
+        </ul>
+      </LegalSection>
 
-          <p>
-            Whether an order can be cancelled may depend on the
-            service selected, the stage of work, and whether
-            production or fulfilment has already started.
-          </p>
+      <LegalSection number="05" title="Ad budgets">
+        <p>Ad budget already spent on Meta, Google or another platform cannot be refunded. Unspent budget stays on your account as ad credit for future campaigns.</p>
+      </LegalSection>
 
-          <p>
-            Clients should contact Glow Ventures through the public
-            contact channel with their order details when requesting
-            a cancellation.
-          </p>
-        </LegalSection>
+      <LegalSection number="06" title="Service delivery">
+        <p>Our services are delivered online, as files, links, published posts, live campaigns or a website, as described in each order. Timelines are agreed in the order, and you can follow its progress in the client platform.</p>
+      </LegalSection>
 
-        {/* =================================================
-            03 - REFUND ELIGIBILITY
-        ================================================== */}
-        <LegalSection
-          number="03"
-          title="Refund Eligibility"
-        >
-          <p>
-            Refund eligibility may depend on the specific service,
-            order status, work already performed, and the applicable
-            commercial terms for that order.
-          </p>
+      <LegalSection number="07" title="Policy updates">
+        <p>We update this policy when our services, payment methods or processes change. The new version is published on this page with a new Last updated date.</p>
+      </LegalSection>
 
-          <p>
-            Services that have already entered production or
-            fulfilment may be subject to different cancellation or
-            refund conditions.
-          </p>
-        </LegalSection>
-
-        {/* =================================================
-            04 - ONLINE PAYMENTS
-        ================================================== */}
-        <LegalSection
-          number="04"
-          title="Online Payments"
-        >
-          <p>
-            Where an eligible refund is approved for an order paid
-            online, the refund will be processed using the applicable
-            payment process or payment provider.
-          </p>
-
-          <p>
-            The time taken for a refund to appear may depend on the
-            payment provider and the client’s bank or financial
-            institution.
-          </p>
-        </LegalSection>
-
-        {/* =================================================
-            05 - COD ORDERS
-        ================================================== */}
-        <LegalSection
-          number="05"
-          title="COD Orders"
-        >
-          <p>
-            Orders using a cash-on-delivery process may be subject to
-            separate verification and order-handling requirements.
-          </p>
-
-          <p>
-            Cancellation or refund treatment for COD orders may
-            depend on the order status and whether any service work
-            has already commenced.
-          </p>
-        </LegalSection>
-
-        {/* =================================================
-            06 - NON-REFUNDABLE WORK
-        ================================================== */}
-        <LegalSection
-          number="06"
-          title="Non-Refundable Work"
-        >
-          <p>
-            Where work has already been performed, production
-            resources have been committed, or a service has otherwise
-            progressed substantially, the applicable amount may not
-            be refundable depending on the specific commercial terms
-            of the order.
-          </p>
-        </LegalSection>
-
-        {/* =================================================
-            07 - DUPLICATE OR INCORRECT PAYMENTS
-        ================================================== */}
-        <LegalSection
-          number="07"
-          title="Duplicate or Incorrect Payments"
-        >
-          <p>
-            If you believe that you have been charged more than once
-            for the same transaction or that a payment was made in
-            error, please contact Glow Ventures with the relevant
-            order and transaction information so the payment can be
-            reviewed.
-          </p>
-        </LegalSection>
-
-        {/* =================================================
-            08 - REFUND OR CANCELLATION REQUEST
-        ================================================== */}
-        <LegalSection
-          number="08"
-          title="How to Request a Refund or Cancellation"
-        >
-          <p>
-            Requests should include the relevant order ID, the
-            client’s registered contact information, and a brief
-            explanation of the request.
-          </p>
-
-          <p>
-            Glow Ventures will review the request against the
-            applicable service and order conditions.
-          </p>
-        </LegalSection>
-
-        {/* =================================================
-            09 - POLICY UPDATES
-        ================================================== */}
-        <LegalSection
-          number="09"
-          title="Policy Updates"
-        >
-          <p>
-            This Refund & Cancellation Policy may be updated when
-            service processes, payment methods, or commercial
-            policies change.
-          </p>
-
-          <p>
-            The latest version will be published on this page.
-          </p>
-        </LegalSection>
-
-        {/* =================================================
-            10 - CONTACT
-        ================================================== */}
-        <LegalSection
-          number="10"
-          title="Contact"
-        >
-          <p>
-            For cancellation or refund-related questions, contact
-            Glow Ventures through the public contact page and include
-            your order details.
-          </p>
-        </LegalSection>
-      </LegalLayout>
-    </>
-  );
-};
+      <LegalSection number="08" title="Contact">
+        <p>For cancellation or refund questions, email <a href="mailto:team@glowventures.org">team@glowventures.org</a> or use our <Link to="/contact">contact page</Link>, and include your order number.</p>
+      </LegalSection>
+    </LegalLayout>
+  </>
+);
 
 export default RefundCancellation;

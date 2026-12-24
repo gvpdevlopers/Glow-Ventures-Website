@@ -3,8 +3,10 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronRight, LogOut, Menu, Monitor, Moon, Search, Sun, X } from "lucide-react";
 import CommandPalette from "./CommandPalette";
+import NotificationBell from "./NotificationBell";
 import { shortcutKeys, shortcutLabel } from "./shortcut";
 import { useDashboardTheme, useThemePreference } from "../../theme/hubTheme";
+import useDocumentTitle from "../../hooks/useDocumentTitle";
 import "../../styles/hub-theme.css";
 import "../../styles/hub-shell.css";
 
@@ -23,6 +25,7 @@ export default function HubShell({ sections, user, onLogout }) {
   const drawer = drawerAt === pathname;
   const setDrawer = (open) => setDrawerAt(open ? pathname : null);
   const crumbs = findCrumbs(sections, pathname);
+  useDocumentTitle(tabTitle(crumbs, user));
   const [palette, setPalette] = useState(false);
   // A module frame reports when it shows a dialog; the shell dims around it until the frame says it closed.
   // Tied to the page it was reported on, so leaving that page clears it.
@@ -63,6 +66,7 @@ export default function HubShell({ sections, user, onLogout }) {
           <button type="button" className="hub-jump" onClick={() => setPalette(true)} aria-haspopup="dialog" aria-keyshortcuts={shortcutKeys}>
             <Search size={15} aria-hidden="true" /><span className="hub-jump__text">Go to…</span><kbd>{shortcutLabel}</kbd>
           </button>
+          {["admin", "employee"].includes(user?.role) && <NotificationBell user={user} />}
           <ThemeToggle />
         </header>
         <CommandPalette sections={sections} open={palette} onOpenChange={setPalette} />
@@ -186,6 +190,13 @@ function UserMenu({ user, onLogout }) {
       <span className="hub-user__name"><strong>{user?.name || "Glow Ventures"}</strong><span>{roleLabel(user)}</span></span>
     </button>
   </div>;
+}
+
+/** The tab names the page first, like the module frames ("Relay Desk · Glow Hub"). */
+function tabTitle(crumbs, user) {
+  const area = ["admin", "employee"].includes(user?.role) ? "Glow Hub" : "Glow Ventures";
+  const parts = crumbs.filter((crumb) => crumb !== "Glow Hub").reverse();
+  return [...parts, area].join(" · ");
 }
 
 const roleLabel = (user) => (user?.isOwner ? "Owner" : user?.role === "admin" ? "Admin" : user?.role === "employee" ? "Team" : "Client");

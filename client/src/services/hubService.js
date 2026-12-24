@@ -9,6 +9,19 @@ const getModuleOverview = async () => (await api.get("/hub/admin/modules")).data
 
 const getActivity = async (params = {}) => (await api.get("/hub/admin/activity", { params })).data;
 
-const hubService = { getMyModules, getModuleOverview, getActivity };
+// Counts for the home "Needs attention" row, one small call per module.
+const getContentSummary = async () => (await api.get("/hub/summary/content")).data;
+const getRelaySummary = async () => (await api.get("/m/relay/summary")).data;
+const getCashbookSummary = async () => (await api.get("/m/cashbook/summary")).data;
+const getHrSummary = async () => (await api.get("/m/hr/summary")).data;
+
+// Order trends for Content › Overview, and the top-bar bell.
+const getContentInsights = async (days = 30) => (await api.get("/hub/insights/content", { params: { days } })).data;
+const getContentNotifications = async () => (await api.get("/hub/notifications/content")).data;
+const getRelayNotifications = async () => (await api.get("/m/relay/notifications")).data;
+const getHrNotifications = async () => (await api.get("/m/hr/notifications")).data;
+
+const hubService = { getMyModules, getModuleOverview, getActivity, getContentSummary, getRelaySummary, getCashbookSummary, getHrSummary,
+  getContentInsights, getContentNotifications, getRelayNotifications, getHrNotifications };
 
 export default hubService;

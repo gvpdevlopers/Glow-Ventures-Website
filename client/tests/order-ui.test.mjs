@@ -7,6 +7,7 @@ import react from "@vitejs/plugin-react";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { validResourceUrl, hasProjectDetails } from "../src/utils/orderResources.js";
@@ -16,7 +17,7 @@ let PackageForm, PackageConfig, AdCreditCheckout;
 let server, cacheDirectory, Progress, Delivery, Resource, Badge, PaymentBadge, Select, Filters, Feedback, Modal, Confirm, PinEmployee, AccessEditor, Role, PinActions, ClientPin;
 before(async () => {
   cacheDirectory = await mkdtemp(join(tmpdir(), "glow-ui-vite-"));
-  server = await createServer({ configFile: false, cacheDir: cacheDirectory, plugins: [react()], optimizeDeps: { noDiscovery: true, entries: [] }, resolve: { preserveSymlinks: true }, server: { middlewareMode: true }, appType: "custom" });
+  server = await createServer({ configFile: false, cacheDir: cacheDirectory, plugins: [react()], optimizeDeps: { noDiscovery: true, entries: [] }, resolve: { preserveSymlinks: true, alias: [{ find: "@", replacement: fileURLToPath(new URL("../src", import.meta.url)) }] }, server: { middlewareMode: true }, appType: "custom" });
   AdCreditCheckout = (await server.ssrLoadModule("/src/components/AdCreditCheckout.jsx")).default;
   PackageForm = (await server.ssrLoadModule("/src/pages/admin/AdminPackages.jsx")).default;
   PackageConfig = (await server.ssrLoadModule("/src/components/PackageServiceConfiguration.jsx")).default;
@@ -188,13 +189,18 @@ test("contact form reuses the accessible service select without changing submiss
   assert.match(html, /novalidate=""/i);
   assert.match(html, />Select a service</);
   assert.doesNotMatch(html, /<select/);
+  // Project details are optional: not flagged as required, and labelled "Optional".
+  const textarea = html.match(/<textarea[^>]*>/)?.[0] || "";
+  assert.match(textarea, /id="message"/);
+  assert.doesNotMatch(textarea, /aria-required/);
+  assert.match(html, /Project details(?:<!-- -->)? <span[^>]*>Optional<\/span>/);
 });
 
 
 test("payment badges distinguish pending, failed, refunded and settled payments across views", () => {
   for (const [status, label, color] of [
     ["paid", "Payment Done", "emerald"], ["collected", "Payment Done", "emerald"],
-    ["pending", "Pending", "amber"], ["processing", "Processing", "blue"],
+    ["pending", "Payment due", "orange"], ["processing", "Processing", "blue"],
     ["failed", "Failed", "red"], ["refunded", "Refunded", "blue"],
   ]) {
     const html = render(PaymentBadge, { status });

@@ -1,14 +1,14 @@
 import ServiceLanding from "./ServiceLanding";
 
 const needs = [
- {title:"A clear home for your business"},
- {title:"A better way to sell online"},
- {title:"An experience that works better"},
+ {title:"A website that brings in enquiries"},
+ {title:"An online store that’s easy to buy from"},
+ {title:"To fix or improve your current site"},
 ];
 const capabilities = [
- {title:"Business websites",subtitle:"Explain your offer. Make the next step clear.",description:"Plan and build a website that represents your business, organises your content and helps visitors find what they need.",includes:["Page structure and enquiry journey","Responsive interface design and development","Agreed forms and content management setup"]},
- {title:"Online stores",subtitle:"Make browsing and buying straightforward.",description:"Build a shopping experience around your products and operational requirements, from product information to checkout and order handling.",includes:["Product catalogue and category structure","Cart, checkout and payment integration","Agreed shipping and order management setup"]},
- {title:"Website improvements & integrations",subtitle:"Make your existing tools work together.",description:"Review the experience you have and define targeted changes. Connect suitable tools or add functionality where it solves a clear business need.",includes:["Usability and responsive layout improvements","Agreed third-party tool integrations","Performance and technical improvement priorities"]},
+ {title:"Business & project websites",subtitle:"Explain the offer. Make the next step clear.",description:"Websites that lead with what buyers need to know, with an enquiry or site-visit call to action on every screen.",includes:["Pages built around enquiries, such as site visits", "Galleries, amenities and FAQs", "Mobile-first layouts"]},
+ {title:"Shopify stores",subtitle:"Make browsing and buying easy.",description:"Stores organised by category and brand, so buyers can compare and buy quickly.",includes:["Category and brand navigation", "Product and collection pages"]},
+ {title:"Website improvements & integrations",subtitle:"Make the current site work harder.",description:"Targeted fixes for the site you already have, and connections to the tools you already use.",includes:["Speed and usability fixes", "Ongoing updates"]},
 ];
 const steps = [
  {title:"Define the experience",description:"Understand your visitors, content and required functionality. Agree the pages, responsibilities and technical scope before building.",output:"A clear website plan"},
@@ -16,10 +16,10 @@ const steps = [
  {title:"Check and launch",description:"Check key journeys, forms and layouts across screen sizes. Resolve agreed feedback and prepare access, launch and handover details.",output:"A considered handover"},
 ];
 const questions = [
- {question:"Can you improve our existing website?",answer:"Yes. Share the site and the problems you want to solve. We review the platform, access and requirements before recommending targeted improvements or a rebuild."},
- {question:"Can we update the website ourselves?",answer:"Where a content management system is included, we define which areas your team can edit and provide an agreed handover. Custom functionality and ongoing technical changes may require development support."},
- {question:"Are hosting and maintenance included?",answer:"Hosting, domain registration, paid tools, maintenance and post-launch support are clarified separately in the proposal. We agree who owns the accounts and who is responsible for updates, backups and ongoing support."},
- {question:"How long will the project take?",answer:"Timing depends on the pages, functionality, integrations and readiness of your content. We agree milestones after scoping the project. Content delivery, approvals and third-party access can affect the launch date."},
+ {question:"Can you improve our existing website?",answer:"Yes. Share the site and what you want to fix. We’ll review it and recommend targeted improvements or a rebuild."},
+ {question:"Can we update the website ourselves?",answer:"Yes, where the site includes a content management system. We agree which areas your team can edit and hand them over; bigger changes may need a developer."},
+ {question:"Are hosting and maintenance included?",answer:"They’re quoted separately in the proposal. We also agree who owns the accounts and who handles updates, backups and support after launch."},
+ {question:"How long will the project take?",answer:"It depends on the pages, the features and how ready your content is. We set milestones after scoping; content, approvals and third-party access can move the launch date."},
 ];
 
 const page = {
@@ -49,7 +49,7 @@ const page = {
   "faqDescription": "A few practical answers about content, editing, launch and ongoing support.",
   "ctaTitle": [
     "A better website?",
-    "Start with the brief."
+    "Let’s build it."
   ],
   "ctaDescription": "Tell us what your website needs to do, what you already have and what needs to work better. We can help define the next step."
 };

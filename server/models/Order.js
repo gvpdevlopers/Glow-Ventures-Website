@@ -1237,6 +1237,28 @@ const orderSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+
+    /*
+    |--------------------------------------------------------------------------
+    | Team workspace: who is on the order, when it is due, and what changed
+    |--------------------------------------------------------------------------
+    | Staff-only. The client order endpoints never return these fields.
+    */
+
+    assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    dueDate: { type: Date, default: null },
+    // Changes the status and payment histories don't already record. Appended with $push
+    // (utils/orderActivity.js) and capped, so it never needs loading to write.
+    activity: {
+      type: [new mongoose.Schema({
+        type: { type: String, required: true, enum: ["payment_status", "delivery_link", "invoice", "notes", "assigned", "due_date"] },
+        actor: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+        at: { type: Date, required: true },
+        details: { type: mongoose.Schema.Types.Mixed, default: undefined },
+      }, { _id: false })],
+      default: [],
+      select: false,
+    },
   },
   {
     timestamps: true,

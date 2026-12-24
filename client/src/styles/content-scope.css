@@ -17,12 +17,12 @@
 .gcc-detail li { position:relative; padding-left:16px; font-size:13px; line-height:1.7; color:#454545; }
 .gcc-detail li + li { margin-top:7px; }
 .gcc-detail li::before { content:""; position:absolute; width:4px; height:4px; left:0; top:.7em; background:#777; border-radius:50%; }
-.gcc-catalogue { display:inline-flex; min-height:44px; align-items:center; gap:16px; font-size:13px; font-weight:500; color:#191919; text-decoration:none; margin-top:20px; }
-.gcc-catalogue svg { transition:transform 350ms ease; }
-.gcc-item summary:focus-visible,.gcc-catalogue:focus-visible { outline:2px solid #191919; outline-offset:4px; }
-@media(hover:hover) { .gcc-item summary:hover { background:#eaeae5; } .gcc-catalogue:hover svg { transform:translate(2px,-2px); } }
+.gcc-catalogue { margin-top:28px; }
+.gcc-item summary:focus-visible { outline:2px solid #191919; outline-offset:4px; }
+@media(hover:hover) { .gcc-item summary:hover { background:#eaeae5; } }
+/* Tablets and phones: the heading and its notes stack, so the heading never sits under an empty gap. */
+@media(max-width:899px) { .gcc-heading { grid-template-columns:1fr; gap:20px; margin-bottom:28px; } }
 @media(max-width:767px) {
- .gcc-heading { grid-template-columns:1fr; gap:20px; margin-bottom:28px; }
  .gcc-heading > p, .gcc-aside > p { font-size:14px; }
  .gcc-item summary { grid-template-columns:20px minmax(0,1fr) 18px; gap:12px; padding:22px 0; }
  .gcc-subtitle { grid-column:2; grid-row:2; font-size:12px; }
@@ -31,9 +31,8 @@
  .gcc-detail { grid-template-columns:1fr; gap:16px; padding:0 0 24px 32px; }
  .gcc-detail > p { font-size:13px; }
  .gcc-detail li { font-size:12px; }
- .gcc-catalogue { font-size:12px; }
 }
-@media(prefers-reduced-motion:reduce) { .gcc-item summary,.gcc-item summary > svg,.gcc-catalogue svg { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .gcc-item summary,.gcc-item summary > svg { transition:none; } }
 
 /* Who the service suits (formerly its own "Sound familiar?" section), under the scope intro. */
 .gcc-fit { margin-top: 22px; padding-top: 18px; border-top: 1px solid #dededa; }

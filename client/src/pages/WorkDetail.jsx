@@ -32,7 +32,8 @@ export default function WorkDetail() {
   const index = caseStudies.indexOf(study);
   const next = caseStudies[(index + 1) % caseStudies.length];
   const gallery = study.gallery.filter(image => image.src !== study.cover.src);
-  const facts = [["Client", study.client], ["Sector", study.sector], ["Location", study.location], ["Services", study.services.join(", ")]];
+  // One facts row: who and where, the project's own facts, then the services (one per line).
+  const facts = [["Client", study.client], ["Sector", study.sector], ["Location", study.location], ...(study.facts || []), ["Services", study.services]];
 
   return <article className="gw-page gw-detail">
     <header className="gv-page-hero gw-detail__hero">
@@ -41,7 +42,7 @@ export default function WorkDetail() {
         <Reveal y={24}><h1 className="gv-page-hero__title gw-detail__title">{study.title}</h1></Reveal>
         <p className="gv-page-hero__lead">{study.summary}</p>
         <dl className="gw-facts">
-          {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{Array.isArray(value) ? value.map(line => <span key={line} className="gw-facts__line">{line}</span>) : value}</dd></div>)}
         </dl>
         {study.links?.length > 0 && <ul className="gw-links" aria-label="Project links">
           {study.links.map(link => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}<ArrowUpRight aria-hidden="true" /><span className="gv-sr-only"> (opens in a new tab)</span></a></li>)}
@@ -58,12 +59,6 @@ export default function WorkDetail() {
 
     <section className="gv-section gw-story" aria-label="Project story">
       <div className="gv-wrap">
-        {study.facts?.length > 0 && <div className="gw-story__row">
-          <h2 className="gw-story__label">At a glance</h2>
-          <dl className="gw-story__body gw-glance">
-            {study.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-          </dl>
-        </div>}
         <div className="gw-story__row">
           <h2 className="gw-story__label">The challenge</h2>
           <Reveal y={16} className="gw-story__body"><p className="gw-story__lead">{study.challenge}</p></Reveal>
@@ -98,7 +93,7 @@ export default function WorkDetail() {
 
     {gallery.length > 0 && <section className="gw-gallery" aria-label="Project images">
       <div className="gv-wrap gw-gallery__grid">
-        {gallery.map(image => <figure key={image.src} className="gv-photo-host"><div className="gv-photo"><img src={image.src} srcSet={image.srcSet} sizes="(min-width: 900px) 50vw, 100vw" width={image.width} height={image.height} alt={image.alt} loading="lazy" decoding="async" /></div></figure>)}
+        {gallery.map(image => <figure key={image.src}><div className="gv-photo"><img src={image.src} srcSet={image.srcSet} sizes="(min-width: 900px) 50vw, 100vw" width={image.width} height={image.height} alt={image.alt} loading="lazy" decoding="async" /></div>{image.stock && <figcaption className="gw-gallery__note">Stock photo</figcaption>}</figure>)}
       </div>
     </section>}
 
@@ -108,7 +103,7 @@ export default function WorkDetail() {
           <span className="gw-next__text">
             <span className="gv-eyebrow">Next project</span>
             <span className="gw-next__title">{next.title}</span>
-            <span className="gw-next__meta">{next.sector} / {next.client}</span>
+            <span className="gw-next__meta">{next.client}</span>
           </span>
           <span className="gw-next__media gv-photo"><img src={next.cover.srcSet ? next.cover.src.replace(".webp", "-800.webp") : next.cover.src} width={800} height={Math.round(800 * next.cover.height / next.cover.width)} alt="" loading="lazy" decoding="async" /></span>
           <span className="gw-next__arrow" aria-hidden="true"><ArrowRight /></span>

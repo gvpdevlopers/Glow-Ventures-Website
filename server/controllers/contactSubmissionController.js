@@ -14,11 +14,12 @@ const REQUIRED_LIMITS = {
   email: 254,
   phone: 30,
   service: 100,
-  message: 5000,
 };
 
+// Left out or blank, these are stored as empty text.
 const OPTIONAL_LIMITS = {
   company: 160,
+  message: 5000,
 };
 
 const getSubmissionInput = (body) => {
@@ -28,8 +29,8 @@ const getSubmissionInput = (body) => {
   for (const [field, maxLength] of Object.entries(values)) {
     const value = body[field];
 
-    if (value === undefined && field === "company") {
-      input.company = "";
+    if (value === undefined && Object.hasOwn(OPTIONAL_LIMITS, field)) {
+      input[field] = "";
       continue;
     }
 
@@ -73,12 +74,6 @@ const getSubmissionInput = (body) => {
   if (!/^[+()\d\s-]{7,30}$/.test(input.phone)) {
     return {
       error: "Please provide a valid phone number.",
-    };
-  }
-
-  if (input.message.length < 10) {
-    return {
-      error: "message must be at least 10 characters.",
     };
   }
 

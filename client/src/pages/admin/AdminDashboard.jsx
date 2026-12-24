@@ -8,6 +8,7 @@ import { ClipboardList } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { EmptyState, PageHeader, Panel, RefreshButton, SectionHeader, SkeletonRows, Stats } from "../../components/dash";
 import StatusBar from "../../components/dash/StatusBar";
+import OrderTrends from "../../components/dash/OrderTrends";
 
 import adminOrderService from "../../services/adminOrderService";
 import adminUserService from "../../services/adminUserService";
@@ -76,7 +77,7 @@ const AdminDashboard = () => {
 
   const pendingCodOrders = useMemo(() => {
     return normalizedOrders.filter((order) => {
-      if (order.normalizedPaymentMethod !== "cod") {
+      if (order.normalizedPaymentMethod !== "cod" || order.normalizedOrderStatus === "cancelled") {
         return false;
       }
 
@@ -128,6 +129,8 @@ const AdminDashboard = () => {
         { label: "In progress", value: inProgressOrders, to: "/admin/orders?status=in_progress" },
         { label: "COD pending", value: pendingCodOrders, to: "/admin/cod?filter=pending", tone: pendingCodOrders ? "warning" : undefined, hint: pendingCodOrders ? "Needs collecting" : undefined },
       ]} />
+
+      <OrderTrends />
 
       {(loading || totalOrders > 0) && <>
         <SectionHeader title="Orders by status" />

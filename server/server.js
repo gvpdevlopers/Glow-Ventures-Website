@@ -124,6 +124,31 @@ app.use("/api/m/relay", protect, requireModule("relay"), (req, res, next) =>
   app.use("/api/m/ctr", protect, requireModule("ctr"), ctrRouter);
 }
 
+// HR module. Needs the HR department's own database (MONGODB_URI_HR): without it
+// the module answers "not set up". The hiring process page and the Billing &
+// Service Agreement form are public: HR shares their links with candidates and
+// clients, who use them on the website without logging in. Billing responses are
+// also copied to a Google Sheet once HR connects one.
+{
+  const hr = require("./modules/hr");
+  const { createMongoStore } = require("./modules/hr/store");
+  const { createSheetBackup } = require("./modules/hr/sheetBackup");
+  const { getModuleConnection } = require("./db/connections");
+  const { logActivity } = require("./utils/activity");
+  const { moduleLevel } = require("./utils/moduleAccess");
+  const rateLimit = require("./middleware/rateLimit");
+  if (!ownsDatabase("hr")) console.warn("HR: MONGODB_URI_HR is not set; the module stays offline.");
+  const store = createMongoStore(() => (ownsDatabase("hr") ? getModuleConnection("hr") : null));
+  const backup = createSheetBackup({ store });
+  app.use("/api/m/hr/public/hiring-process", hr.publicHiringProcess(store));
+  app.use("/api/m/hr/public/billing-agreement", hr.publicBillingAgreement(store, {
+    backup,
+    limit: rateLimit({ name: "billing-form", limit: 12, message: "Too many attempts from this connection. Please try again in an hour, or contact us." }),
+  }));
+  app.use("/api/m/hr", protect, requireModule("hr"),
+    hr.createHrRouter({ store, logActivity, backup, levelOf: (user) => moduleLevel(user, "hr") }));
+}
+
 // Signature verification must receive the exact bytes sent by Razorpay.
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json" }),
   require("./controllers/paymentController").razorpayWebhook);

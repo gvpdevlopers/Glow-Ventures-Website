@@ -61,7 +61,7 @@ export default function AboutJourney() {
   const reveal = delay => ({ initial: reduced ? false : { opacity: 0, y: 14 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: .12 }, transition: { duration: reduced ? 0 : .55, delay: reduced ? 0 : delay, ease: [.22, 1, .36, 1] } });
   return <section className="gaj-section" aria-labelledby="gab-journey-title">
     <div className="gaj-inner">
-      <motion.div className="gaj-heading" {...reveal(0)}><div><p className="gaj-eyebrow">The customer journey</p><h2 id="gab-journey-title">Catch their attention.<br /><em>Earn their interest.</em></h2></div><p>People rarely decide at first sight. From the ad that stops a scroll to the answers that build confidence, each encounter should give them a reason to look closer.</p></motion.div>
+      <motion.div className="gaj-heading" {...reveal(0)}><div><p className="gv-eyebrow gaj-eyebrow">The customer journey</p><h2 id="gab-journey-title">Catch their attention.<br /><em>Earn their interest.</em></h2></div><p>People rarely decide at first sight. From the ad that stops a scroll to the answers that build confidence, each encounter should give them a reason to look closer.</p></motion.div>
       <motion.div ref={explorerRef} className="gaj-explorer" data-playing={playing} data-motion={motionEnabled} {...reveal(.06)}
         onPointerEnter={event => { if (event.pointerType === "mouse") setHovered(true); }}
         onPointerLeave={() => setHovered(false)}

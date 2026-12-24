@@ -1,4 +1,4 @@
-const legalSectionId = (number, title) => title === "Cookies and Similar Technologies" ? "cookies" : `policy-${number}`;
+import { legalSectionId } from "./legalSectionId";
 
 export default function LegalSection({ number, title, children }) {
  const id = legalSectionId(number, title);

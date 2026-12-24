@@ -48,7 +48,7 @@ function isolateEnvironment(directory, { mongoPort, apiPort, uiPort }) {
     NODE_ENV: "development", CI: "true", PORT: String(apiPort), CLIENT_URL: ui, AUTH_COOKIE_SAME_SITE: "lax",
     JWT_SECRET: randomBytes(32).toString("hex"), CTR_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
     MONGO_URI: db("e2e_core"), MONGODB_URI_RANKING: db("e2e_ranking"), MONGODB_URI_CASHBOOK: db("e2e_cashbook"),
-    MONGODB_URI_RELAY: db("e2e_relay"), MONGODB_URI_CTR: db("e2e_ctr"),
+    MONGODB_URI_RELAY: db("e2e_relay"), MONGODB_URI_CTR: db("e2e_ctr"), MONGODB_URI_HR: db("e2e_hr"),
     RAZORPAY_KEY_ID: "e2e_local_only", RAZORPAY_KEY_SECRET: "e2e_local_only", RAZORPAY_WEBHOOK_SECRET: "e2e_local_only",
     GLOW_DEV_API: "off", // the dev server must never start an API of its own here
     ENABLE_SCHEDULED_ACTIVATION: "false", GSC_SCHEDULER_ENABLED: "false", YOUTUBE_SCHEDULER_ENABLED: "false",

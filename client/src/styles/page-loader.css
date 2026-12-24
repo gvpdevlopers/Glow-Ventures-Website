@@ -11,7 +11,11 @@
   animation: page-loader-in 400ms cubic-bezier(.22, 1, .36, 1) 250ms forwards;
 }
 .page-loader--full { min-height: 100svh; background: var(--hub-page, #f7f7f8); }
+/* The site layout sets --page-loader-offset to its header's height. */
+.page-loader--page { min-height: calc(100svh - var(--page-loader-offset, 0px)); }
 .page-loader--overlay { position: absolute; inset: 0; z-index: 1; min-height: 0; pointer-events: none; }
+.page-loader--inline { min-height: 0; height: 100%; }
+.page-loader--inline .page-loader__mark { width: 48px; }
 
 .page-loader__mark { width: 76px; height: auto; overflow: visible; }
 .page-loader__base { fill: currentColor; opacity: .12; }

@@ -10,11 +10,16 @@ import security from '../../middleware/security.js';
 const { rejectUnsafeKeys } = security;
 import mongoose from './db/mongoose.js';
 import { RelayProfile } from './profile-model.js';
+import { SupportRequest } from './request-model.js';
 import { createRequestRouter } from './requests.js';
 import { createServiceRouter } from './services.js';
 import { createActivityRouter } from './activity.js';
 import { createSmmQualityRouter } from './smmquality.js';
 import { createTeamRouter } from './team.js';
+
+const TERMINAL = ['completed', 'rejected', 'made_partial', 'refunded', 'processed_manually'];
+const NOTE_TITLE = { created: 'New request', assigned: 'Assigned to you', raised: 'Raised again', checked: 'Check due again' };
+const TYPE_NAME = { refill: 'Refill', speedup: 'Speed-up', cancellation: 'Cancellation', marked_completed_without_done: 'Marked complete but not done' };
 
 const databaseReady = (req, res, next) => mongoose.connection.readyState === 1
   ? next()
@@ -73,6 +78,38 @@ export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfile
       // The hub session carries no email; the account list does.
       const email = (await everyone()).find((person) => person.id === String(req.user._id))?.email || '';
       res.json({ user: { id: String(req.user._id), name: req.user.name, email, role: req.user.role } });
+    } catch (error) { next(error); }
+  });
+  // Counts for the hub home: open requests, and those assigned to the signed-in person.
+  router.get('/summary', async (req, res, next) => {
+    try {
+      const open = { archivedAt: null, status: { $nin: TERMINAL } };
+      const [openCount, mine] = await Promise.all([
+        SupportRequest.countDocuments(open),
+        SupportRequest.countDocuments({ ...open, 'assignedTo.id': String(req.user._id) }),
+      ]);
+      res.set('Cache-Control', 'no-store').json({ open: openCount, mine });
+    } catch (error) { next(error); }
+  });
+  // The bell in the hub top bar: open requests assigned to the signed-in person,
+  // newest activity first. Read state is kept by the browser.
+  router.get('/notifications', async (req, res, next) => {
+    try {
+      const records = await SupportRequest.find({ archivedAt: null, status: { $nin: TERMINAL }, 'assignedTo.id': String(req.user._id) })
+        .sort({ createdAt: -1 }).limit(15).lean();
+      const items = records.map((record) => {
+        const last = record.history?.[record.history.length - 1];
+        return {
+          id: `relay:${record._id}:${last?.at || record.createdAt}`,
+          module: 'relay',
+          kind: 'request',
+          title: `${NOTE_TITLE[last?.kind] || last?.action || 'Request'} · order ${record.orderId}`,
+          detail: [TYPE_NAME[record.type] || record.type, record.service?.name].filter(Boolean).join(' · '),
+          at: last?.at || record.createdAt,
+          to: '/m/relay',
+        };
+      });
+      res.set('Cache-Control', 'no-store').json({ items });
     } catch (error) { next(error); }
   });
   router.use('/requests', createRequestRouter(people));

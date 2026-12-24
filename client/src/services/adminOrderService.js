@@ -101,6 +101,10 @@ const adminOrderService = {
     (await api.patch(`${getOrderRoot(staffMode)}/${orderId}/items/${itemId}/deliverables/${encodeURIComponent(key)}`, changes)).data,
   archiveOrder: async (id, confirmation, confirmProtected) => (await api.delete(`/orders/admin/${id}`, { data: { confirmation, confirmProtected } })).data,
   restoreOrder: async id => (await api.post(`/orders/admin/${id}/restore`)).data,
+  // Team workspace: activity list (admins and staff), assignment and due date (admins).
+  getOrderActivity: async (id, staffMode = false) => (await api.get(`${getOrderRoot(staffMode)}/${id}/activity`)).data,
+  getAssignableStaff: async () => (await api.get("/orders/admin/assignable-staff")).data,
+  updateAssignment: async (id, changes) => (await api.patch(`/orders/admin/${id}/assignment`, changes)).data,
   updateServiceDelivery,
   getAdminOrders,
   getAdminOrderById,

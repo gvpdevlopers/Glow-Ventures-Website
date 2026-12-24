@@ -1,14 +1,22 @@
-import useOrderStatusRefresh from "../../hooks/useOrderStatusRefresh";
+import useOrderStatusRefresh, { notifyOrderStatusChange } from "../../hooks/useOrderStatusRefresh";
 import OrderArchiveAction from "../../components/OrderArchiveAction";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import ActiveFilters from "../../components/ActiveFilters";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import PaymentStatusBadge from "../../components/PaymentStatusBadge";
 import StatusBadge from "../../components/OrderStatusBadge";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import {
+  ArrowDown,
   ArrowRight,
+  Bookmark,
+  BookmarkPlus,
+  ArrowUp,
+  ArrowUpDown,
   ClipboardList,
+  Download,
   Loader2,
   Search,
   X,
@@ -21,9 +29,21 @@ import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
 import { PageHeader, RefreshButton, Segmented } from "../../components/dash";
+import DateField from "../../components/dash/DateField";
 import Pagination from "../../components/dash/Pagination";
 import { showPage } from "../../components/dash/listMotion";
 import usePaged from "../../components/dash/usePaged";
+import { downloadCsv } from "../../utils/exportCsv";
+import Modal from "../../components/Modal";
+import { MAX_SAVED_VIEWS, MAX_VIEW_NAME, newViewId, readSavedViews, savedViewsKey, viewNameError, writeSavedViews } from "../../utils/savedViews";
+import {
+  DEFAULT_FILTERS, ORDER_EXPORT_COLUMNS, PAYMENT_OPTIONS, QUICK_VIEWS, RANGE_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS,
+  amountOf, applyOrderFilters, assigneeNameOf, clientNameOf, dueDayOf, exportFileName, filtersFromParams, filtersToParams, hasActiveFilters,
+  isOverdue, isViewActive, paymentMethodName, serviceNameOf, suggestViewName, viewFilters,
+} from "../../utils/orderListState";
+
+// Desktop grid: select box, order, client, service, amount, payment, status, actions.
+const ROW_GRID = "grid-cols-[2rem_minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_var(--orders-actions-width,56px)]";
 
 const AdminOrders = () => {
   const { user } = useAuth();
@@ -31,11 +51,15 @@ const AdminOrders = () => {
   const orderPath = staffMode ? "/staff/orders" : "/admin/orders";
 
   const [archived, setArchived] = useState(false);
-  const [search, setSearch] = useState("");
-  // A link such as /admin/orders?status=on_hold (from the overview) opens the list already filtered.
-  const [params] = useSearchParams();
-  const [statusFilter, setStatusFilter] = useState(() => params.get("status") || "all");
-  const [paymentFilter, setPaymentFilter] = useState(() => params.get("payment") || "all");
+  // Filters live in the address bar, so a filtered list can be bookmarked or sent to a teammate,
+  // and links such as /admin/orders?status=on_hold (from the overview) open already filtered.
+  const [params, setParams] = useSearchParams();
+  const [filters, setFilters] = useState(() => filtersFromParams(params));
+  const setFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value }));
+  useEffect(() => {
+    const next = filtersToParams(filters).toString();
+    if (next !== params.toString()) setParams(next, { replace: true });
+  }, [filters, params, setParams]);
 
   /* =====================================================
      LOAD ORDERS
@@ -43,8 +67,7 @@ const AdminOrders = () => {
 
   const readOrders = useCallback(async () => {
     const response = await adminOrderService.getAdminOrders(staffMode, archived);
-    return [...(Array.isArray(response?.orders) ? response.orders : [])].sort((a, b) =>
-      new Date(b?.createdAt || 0).getTime() - new Date(a?.createdAt || 0).getTime());
+    return Array.isArray(response?.orders) ? response.orders : [];
   }, [staffMode, archived]);
   const { data: orders, setData: setOrders, loading, refreshing, error, reload: loadOrders } = useAsyncResource(readOrders,
     { initialData: [], errorMessage: "Unable to load orders." });
@@ -59,77 +82,140 @@ const AdminOrders = () => {
   }, [hasActivePins, loadOrders]);
 
   /* =====================================================
-     FILTER ORDERS
+     FILTER, SORT, PAGE
   ====================================================== */
 
-  const filteredOrders = useMemo(() => {
-    const searchValue = search.trim().toLowerCase();
+  const context = useMemo(() => ({ userId: user?._id || user?.id }), [user]);
+  const filteredOrders = useMemo(() => applyOrderFilters(orders, filters, new Date(), context), [orders, filters, context]);
+  // "Assigned to me" only means something to staff; admins assign rather than take orders.
+  const quickViews = QUICK_VIEWS.filter((view) => staffMode || !view.staffOnly);
+  const hasFilters = hasActiveFilters(filters);
+  const paged = usePaged(filteredOrders, { size: 25, resetKey: `${archived}|${JSON.stringify(filters)}` });
+  const clearFilters = () => setFilters((current) => ({ ...DEFAULT_FILTERS, sort: current.sort }));
+  const applyView = (view) => setFilters((current) => ({ ...viewFilters(view), sort: current.sort }));
 
-    return orders.filter((order) => {
-      const orderNumber = String(order?.orderNumber || "").toLowerCase();
+  /* Saved views: the user's own named filter sets, kept in this browser and in step across tabs. */
+  const userId = user?._id || user?.id;
+  const [savedViews, setSavedViews] = useState(() => readSavedViews(userId));
+  const [saveDialog, setSaveDialog] = useState(null);
+  useEffect(() => {
+    const sync = (event) => { if (event.key === savedViewsKey(userId)) setSavedViews(readSavedViews(userId)); };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [userId]);
+  const currentParams = filtersToParams(filters).toString();
+  const matchingSaved = savedViews.find((view) => view.params === currentParams);
+  const storeViews = (next) => {
+    if (!writeSavedViews(userId, next)) { toast.error("This browser won't let the dashboard save views (private browsing or storage turned off)."); return false; }
+    setSavedViews(next);
+    return true;
+  };
+  const applySaved = (view) => setFilters(filtersFromParams(new URLSearchParams(view.params)));
+  const openSaveDialog = () => setSaveDialog({ name: suggestViewName(filters), error: "" });
+  const saveView = (event) => {
+    event.preventDefault();
+    const error = viewNameError(saveDialog.name, savedViews);
+    if (error) { setSaveDialog((current) => ({ ...current, error })); return; }
+    const view = { id: newViewId(), name: saveDialog.name.trim(), params: currentParams };
+    if (storeViews([...savedViews, view])) { setSaveDialog(null); toast.success(`Saved "${view.name}".`); }
+  };
+  const deleteView = (view) => {
+    const before = savedViews;
+    if (!storeViews(savedViews.filter((item) => item.id !== view.id))) return;
+    toast(`Deleted "${view.name}".`, { action: { label: "Undo", onClick: () => storeViews(before) } });
+  };
 
-      const clientName = String(
-        order?.client?.name ||
-          order?.client?.username ||
-          order?.client?.fullName ||
-          "",
-      ).toLowerCase();
-
-      const clientEmail = String(order?.client?.email || "").toLowerCase();
-
-      const serviceName = String(
-        order?.serviceSnapshot?.name || order?.service?.name || "",
-      ).toLowerCase();
-
-      const serviceSlug = String(
-        order?.serviceSnapshot?.slug || order?.service?.slug || "",
-      ).toLowerCase();
-
-      const paymentMethod = String(order?.paymentMethod || "").toLowerCase();
-
-      const paymentStatus = String(order?.paymentStatus || "").toLowerCase();
-
-      const matchesSearch =
-        !searchValue ||
-        orderNumber.includes(searchValue) ||
-        clientName.includes(searchValue) ||
-        clientEmail.includes(searchValue) ||
-        serviceName.includes(searchValue) ||
-        serviceSlug.includes(searchValue) ||
-        paymentMethod.includes(searchValue) ||
-        (paymentMethod === "month_end" && "pay on month-end".includes(searchValue)) ||
-        String(order?.chequeType || "").toLowerCase().includes(searchValue) ||
-        paymentStatus.includes(searchValue);
-
-      const matchesStatus =
-        statusFilter === "all" || order?.orderStatus === statusFilter;
-
-      const matchesPayment =
-        paymentFilter === "all" || order?.paymentStatus === paymentFilter;
-
-      return matchesSearch && matchesStatus && matchesPayment;
-    });
-  }, [orders, search, statusFilter, paymentFilter]);
+  const sortBy = (column) => setFilters((current) => {
+    const pairs = { date: ["newest", "oldest"], amount: ["amount_desc", "amount_asc"], client: ["client", "client"] };
+    const [first, second] = pairs[column];
+    return { ...current, sort: current.sort === first && first !== second ? second : first };
+  });
 
   /* =====================================================
-     FILTER STATE
+     SELECTION AND BULK ACTIONS
   ====================================================== */
 
-  const hasFilters =
-    Boolean(search.trim()) || statusFilter !== "all" || paymentFilter !== "all";
-  const paged = usePaged(filteredOrders, { size: 25, resetKey: `${archived}|${search}|${statusFilter}|${paymentFilter}` });
+  const [selected, setSelected] = useState(() => new Set());
+  // Only orders still in the filtered list count, so a hidden order is never changed by mistake.
+  const selectedOrders = useMemo(() => filteredOrders.filter((order) => selected.has(order._id)), [filteredOrders, selected]);
+  const pageIds = paged.pageItems.map((order) => order._id);
+  const pageSelected = pageIds.filter((id) => selected.has(id)).length;
+  const toggleOne = (id) => setSelected((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const togglePage = () => setSelected((current) => {
+    const next = new Set(current);
+    if (pageSelected === pageIds.length) pageIds.forEach((id) => next.delete(id));
+    else pageIds.forEach((id) => next.add(id));
+    return next;
+  });
+  const clearSelection = () => setSelected(new Set());
 
-  const clearFilters = () => {
-    setSearch("");
-    setStatusFilter("all");
-    setPaymentFilter("all");
+  const [bulkStatus, setBulkStatus] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState("");
+  const bulkLabel = STATUS_OPTIONS.find((option) => option.value === bulkStatus)?.label || "";
+  const bulkTargets = selectedOrders.filter((order) => order.orderStatus !== bulkStatus);
+  const completedTargets = bulkTargets.filter((order) => order.orderStatus === "completed").length;
+
+  const runBulkStatus = async () => {
+    if (!bulkStatus || bulkBusy) return;
+    setBulkBusy(true);
+    const failed = [];
+    let done = 0;
+    for (const order of bulkTargets) {
+      setBulkProgress(`Updating ${done + 1} of ${bulkTargets.length}…`);
+      try {
+        // One at a time, each checked against the status the list showed, so a change made
+        // meanwhile by someone else is reported instead of overwritten.
+        await adminOrderService.updateOrderStatus(order._id, bulkStatus, staffMode,
+          { expectedStatus: order.orderStatus, confirmCompleted: order.orderStatus === "completed" });
+        done += 1;
+      } catch (updateError) {
+        failed.push(`${order.orderNumber || order._id}: ${updateError.response?.data?.message || "could not be updated"}`);
+      }
+    }
+    setBulkBusy(false);
+    setBulkProgress("");
+    setBulkStatus("");
+    if (done) {
+      notifyOrderStatusChange();
+      toast.success(`${done} ${done === 1 ? "order" : "orders"} moved to ${bulkLabel}.`);
+    }
+    if (failed.length) toast.error(`${failed.length} not updated. ${failed.slice(0, 3).join(" · ")}${failed.length > 3 ? " …" : ""}`);
+    clearSelection();
+    loadOrders(true);
   };
+
+  const exportOrders = (list, prefix) => {
+    if (!list.length) return;
+    downloadCsv(exportFileName(prefix), ORDER_EXPORT_COLUMNS, list);
+    toast.success(`Exported ${list.length} ${list.length === 1 ? "order" : "orders"}.`);
+  };
+
+  const selectAllRef = useRef(null);
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = pageSelected > 0 && pageSelected < pageIds.length;
+  }, [pageSelected, pageIds.length]);
+
+  const statusLabel = STATUS_OPTIONS.find((option) => option.value === filters.status)?.label;
+  const paymentLabel = PAYMENT_OPTIONS.find((option) => option.value === filters.payment)?.label;
+  const rangeLabel = filters.range === "custom"
+    ? [filters.from, filters.to].filter(Boolean).join(" to ") || ""
+    : filters.range === "any" ? "" : RANGE_OPTIONS.find((option) => option.value === filters.range)?.label;
 
   return (
     <div style={{ "--orders-actions-width": user?.role === "admin" ? "104px" : "56px" }} className="mx-auto w-full min-w-0 max-w-[1500px]">
       <PageHeader title="Orders" actions={<>
-        {user?.role === "admin" && <Segmented label="Order archive view" value={archived} onChange={setArchived}
+        {user?.role === "admin" && <Segmented label="Order archive view" value={archived} onChange={(value) => { setArchived(value); clearSelection(); }}
           options={[{ value: false, label: "Active" }, { value: true, label: "Archived" }]} />}
+        <button type="button" className="dashboard-action dashboard-action--secondary" disabled={!filteredOrders.length}
+          onClick={() => exportOrders(filteredOrders, archived ? "archived-orders" : "orders")}
+          title={hasFilters ? "Download the orders that match your filters" : "Download every order in this list"}>
+          <Download size={15} aria-hidden="true" /><span className="max-sm:sr-only">Export</span>
+        </button>
         <RefreshButton onClick={() => loadOrders(true)} busy={loading || refreshing} />
       </>} />
 
@@ -138,262 +224,129 @@ const AdminOrders = () => {
       ====================================================== */}
 
       {error && (
-        <div role="alert"
-          className="
-            mb-6
-            flex
-            flex-col
-            gap-3
-            rounded-xl
-            border border-red-200
-            bg-red-50
-            p-5
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-          "
-        >
+        <div role="alert" className="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-red-600">{error}</p>
-
-          <button
-            type="button"
-            onClick={() => loadOrders()}
-            className="
-              self-start
-              text-sm
-              font-medium
-              text-red-600
-              underline
-              underline-offset-4
-              transition
-              hover:text-red-800
-              sm:self-auto
-            "
-          >
+          <button type="button" onClick={() => loadOrders()} className="self-start text-sm font-medium text-red-600 underline underline-offset-4 transition hover:text-red-800 sm:self-auto">
             Try again
           </button>
         </div>
       )}
 
       {/* =====================================================
+          QUICK VIEWS
+      ====================================================== */}
+
+      <div className="dash-views" role="group" aria-label="Quick views">
+        {quickViews.map((view) => {
+          const active = isViewActive(view, filters);
+          const count = view.key === "all" ? orders.length : applyOrderFilters(orders, { ...viewFilters(view), sort: "newest" }, new Date(), context).length;
+          return <button key={view.key} type="button" aria-pressed={active} onClick={() => applyView(view)} className="dash-view">
+            {view.label}<span className="dash-view__count">{loading ? "–" : count}</span>
+          </button>;
+        })}
+        {savedViews.map((view) => {
+          const active = view.params === currentParams;
+          const count = applyOrderFilters(orders, filtersFromParams(new URLSearchParams(view.params)), new Date(), context).length;
+          return <span key={view.id} className="dash-saved">
+            <button type="button" aria-pressed={active} onClick={() => applySaved(view)} className="dash-view" title="Your saved view">
+              <Bookmark size={13} aria-hidden="true" />{view.name}<span className="dash-view__count">{loading ? "–" : count}</span>
+            </button>
+            <button type="button" className="dash-saved__remove" aria-label={`Delete saved view ${view.name}`} onClick={() => deleteView(view)}><X size={13} aria-hidden="true" /></button>
+          </span>;
+        })}
+        {hasFilters && !matchingSaved && !quickViews.some((view) => isViewActive(view, filters)) && (
+          <button type="button" className="dash-view dash-view--add" onClick={openSaveDialog} disabled={savedViews.length >= MAX_SAVED_VIEWS}
+            title={savedViews.length >= MAX_SAVED_VIEWS ? `You can keep up to ${MAX_SAVED_VIEWS} views. Delete one to save another.` : "Save these filters as a view"}>
+            <BookmarkPlus size={14} aria-hidden="true" />Save view
+          </button>
+        )}
+      </div>
+
+      <Modal open={Boolean(saveDialog)} onClose={() => setSaveDialog(null)} titleId="save-view-title" descriptionId="save-view-description" className="max-w-md">
+        <form onSubmit={saveView} noValidate>
+          <h2 id="save-view-title" className="text-lg font-semibold text-zinc-950">Save view</h2>
+          <p id="save-view-description" className="mt-1 text-sm leading-6 text-zinc-600">Keeps these filters one click away, in this browser only.</p>
+          <label htmlFor="save-view-name" className="mt-5 block text-sm font-medium text-zinc-800">Name</label>
+          <input id="save-view-name" data-modal-initial-focus maxLength={MAX_VIEW_NAME} value={saveDialog?.name || ""} autoComplete="off"
+            onChange={(event) => setSaveDialog((current) => ({ ...current, name: event.target.value, error: "" }))}
+            aria-invalid={Boolean(saveDialog?.error) || undefined} aria-describedby={saveDialog?.error ? "save-view-error" : undefined}
+            className="mt-2 min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5" />
+          {saveDialog?.error && <p id="save-view-error" className="mt-2 text-sm text-red-700">{saveDialog.error}</p>}
+          <div className="modal-actions mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => setSaveDialog(null)}>Cancel</button>
+            <button type="submit" className="dashboard-action dashboard-action--primary">Save view</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* =====================================================
           FILTERS
       ====================================================== */}
 
-      <section
-        className="
-          mb-6
-          rounded-xl
-          border border-zinc-200
-          bg-white
-          p-4
-        "
-      >
-        <div
-          className="
-            grid
-            gap-3
-            sm:grid-cols-2
-            lg:flex
-            lg:flex-row
-            lg:items-center
-          "
-        >
-          {/* Search */}
-
-          <div className="relative flex-1 sm:col-span-2">
-            <Search
-              size={17}
-              className="
-                pointer-events-none
-                absolute
-                left-4
-                top-1/2
-                z-10
-                -translate-y-1/2
-                text-zinc-400
-              "
-            />
-
-            <input
-              type="text"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search orders, clients or services..."
-              className="
-                h-[50px]
-                w-full
-                rounded-xl
-                border border-zinc-200
-                bg-zinc-50
-                pl-11
-                pr-4
-                text-sm
-                text-zinc-900
-                outline-none
-                transition-all
-                duration-200
-                placeholder:text-zinc-400
-                hover:border-zinc-300
-                hover:bg-white
-                focus:border-zinc-400
-                focus:bg-white
-                focus:ring-2
-                focus:ring-zinc-900/5
-              "
-            />
+      <section className="mb-6 rounded-xl border border-zinc-200 bg-white p-4" aria-label="Filters">
+        {/* Phones: search on its own line, then the four menus two by two. */}
+        <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
+          <div className="relative col-span-2 flex-1">
+            <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-zinc-400" />
+            <input type="search" value={filters.q} onChange={(event) => setFilter("q", event.target.value)}
+              aria-label="Search orders" placeholder="Search orders, clients or services..."
+              className="h-[50px] w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-900 outline-none transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-300 hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5" />
           </div>
-
-          {/* Order Status */}
-
-          <div
-            className="
-              w-full
-              lg:w-[210px]
-              lg:shrink-0
-            "
-          >
-            <CustomSelect aria-label="Filter orders by status"
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={[
-                {
-                  value: "all",
-                  label: "All Statuses",
-                },
-                {
-                  value: "pending",
-                  label: "Pending",
-                },
-                {
-                  value: "processing",
-                  label: "Processing",
-                },
-                {
-                  value: "in_progress",
-                  label: "In Progress",
-                },
-                {
-                  value: "on_hold",
-                  label: "On Hold",
-                },
-                {
-                  value: "completed",
-                  label: "Completed",
-                },
-                {
-                  value: "delivered",
-                  label: "Delivered",
-                },
-                {
-                  value: "cancelled",
-                  label: "Cancelled",
-                },
-                {
-                  value: "rejected",
-                  label: "Rejected",
-                },
-              ]}
-            />
+          <div className="min-w-0 lg:w-[180px] lg:shrink-0">
+            <CustomSelect aria-label="Filter orders by status" value={filters.status} onChange={(value) => setFilter("status", value)}
+              options={[{ value: "all", label: "All Statuses" }, ...STATUS_OPTIONS]} />
           </div>
-
-          {/* Payment Status */}
-
-          <div
-            className="
-              w-full
-              lg:w-[210px]
-              lg:shrink-0
-            "
-          >
-            <CustomSelect aria-label="Filter orders by payment status"
-              value={paymentFilter}
-              onChange={setPaymentFilter}
-              options={[
-                {
-                  value: "all",
-                  label: "All Payments",
-                },
-                {
-                  value: "pending",
-                  label: "Payment Pending",
-                },
-                {
-                  value: "paid",
-                  label: "Paid",
-                },
-                {
-                  value: "collected",
-                  label: "Collected",
-                },
-                {
-                  value: "failed",
-                  label: "Failed",
-                },
-                {
-                  value: "refunded",
-                  label: "Refunded",
-                },
-              ]}
-            />
+          <div className="min-w-0 lg:w-[180px] lg:shrink-0">
+            <CustomSelect aria-label="Filter orders by payment status" value={filters.payment} onChange={(value) => setFilter("payment", value)}
+              options={[{ value: "all", label: "All Payments" }, ...PAYMENT_OPTIONS]} />
           </div>
-
-          {/* Clear */}
-
-
+          <div className="min-w-0 lg:w-[170px] lg:shrink-0">
+            <CustomSelect aria-label="Filter orders by date placed" value={filters.range} onChange={(value) => setFilter("range", value)}
+              options={RANGE_OPTIONS} />
+          </div>
+          {/* Phones and tablets have no column headers to sort by, so they get a sort menu. */}
+          <div className="min-w-0 lg:hidden">
+            <CustomSelect aria-label="Sort orders" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
+          </div>
         </div>
-        <ActiveFilters filters={[{ label: "Search", value: search.trim() }, { label: "Order status", value: statusFilter === "all" ? "" : statusFilter.replace(/_/g, " ") }, { label: "Payment", value: paymentFilter === "all" ? "" : paymentFilter }]} onClear={clearFilters} />
+        {filters.range === "custom" && (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:max-w-xl">
+            <div className="min-w-0">
+              <label htmlFor="orders-from" className="mb-1.5 block text-xs font-medium text-zinc-600">Placed from</label>
+              <DateField id="orders-from" value={filters.from} max={filters.to || undefined} onChange={(event) => setFilter("from", event.target.value)}
+                className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900" />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="orders-to" className="mb-1.5 block text-xs font-medium text-zinc-600">Placed to</label>
+              <DateField id="orders-to" value={filters.to} min={filters.from || undefined} onChange={(event) => setFilter("to", event.target.value)}
+                className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900" />
+            </div>
+          </div>
+        )}
+        <ActiveFilters filters={[
+          { label: "Search", value: filters.q.trim() },
+          { label: "Order status", value: filters.status === "all" ? "" : statusLabel },
+          { label: "Payment", value: filters.payment === "all" ? "" : paymentLabel },
+          { label: "Placed", value: rangeLabel },
+          { label: "Delivery link", value: filters.delivery === "missing" ? "missing" : "" },
+          { label: "Assigned", value: filters.assignee === "me" ? "to me" : filters.assignee === "none" ? "nobody" : "" },
+          { label: "Due", value: filters.due === "overdue" ? "overdue" : "" },
+        ]} onClear={clearFilters} />
       </section>
 
       {/* =====================================================
-          LOADING
+          LIST
       ====================================================== */}
 
       {loading ? (
-        <div role="status" aria-label="Loading orders"
-          className="
-            relative
-            flex
-            min-h-[350px]
-            items-center
-            justify-center
-            overflow-hidden
-            rounded-xl
-            border border-zinc-200
-            bg-white
-          "
-        >
-
-          <div
-            className="
-              relative
-              flex
-              flex-col
-              items-center
-              gap-4
-              text-center
-            "
-          >
-            <div
-              className="
-                flex h-12 w-12
-                items-center
-                justify-center
-                rounded-xl
-                border border-zinc-200
-                bg-zinc-50
-              "
-            >
+        <div role="status" aria-label="Loading orders" className="relative flex min-h-[350px] items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white">
+          <div className="relative flex flex-col items-center gap-4 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50">
               <Loader2 size={19} className="animate-spin text-zinc-400" />
             </div>
-
             <div>
-              <p className="text-sm font-medium text-zinc-700">
-                Loading orders
-              </p>
-
-              <p className="mt-1 text-xs text-zinc-400">
-                Fetching the latest order data...
-              </p>
+              <p className="text-sm font-medium text-zinc-700">Loading orders</p>
+              <p className="mt-1 text-xs text-zinc-500">Fetching the latest order data...</p>
             </div>
           </div>
         </div>
@@ -401,40 +354,17 @@ const AdminOrders = () => {
         <EmptyOrders hasFilters={hasFilters} onClear={clearFilters} />
       ) : (
         <div id="orders-list" className="scroll-mt-20">
-          {/* =================================================
-              DESKTOP
-          ================================================== */}
-
-          <div
-            className="
-              hidden
-              overflow-hidden
-              rounded-xl
-              border border-zinc-200
-              bg-white
-              lg:block
-            "
-          >
-            {/* Table Header */}
-
-            <div
-              className="
-                grid
-                grid-cols-[minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_var(--orders-actions-width,56px)]
-                border-b
-                border-zinc-200
-                bg-zinc-50
-                px-6
-                py-4
-                text-xs
-                font-medium
-                text-zinc-500
-              "
-            >
-              <span>Order</span>
-              <span>Client</span>
+          {/* Desktop */}
+          <div className="hidden overflow-hidden rounded-xl border border-zinc-200 bg-white lg:block">
+            <div className={`grid ${ROW_GRID} items-center border-b border-zinc-200 bg-zinc-50 px-6 py-3 text-xs font-medium text-zinc-500`}>
+              <span className="flex items-center">
+                <input ref={selectAllRef} type="checkbox" className="dash-check" checked={pageIds.length > 0 && pageSelected === pageIds.length}
+                  onChange={togglePage} aria-label="Select every order on this page" />
+              </span>
+              <SortHeader label="Order" column="date" sort={filters.sort} onSort={sortBy} />
+              <SortHeader label="Client" column="client" sort={filters.sort} onSort={sortBy} />
               <span>Service</span>
-              <span>Amount</span>
+              <SortHeader label="Amount" column="amount" sort={filters.sort} onSort={sortBy} />
               <span>Payment</span>
               <span>Status</span>
               <span />
@@ -447,6 +377,8 @@ const AdminOrders = () => {
                   order={order}
                   orderPath={orderPath}
                   user={user}
+                  selected={selected.has(order._id)}
+                  onToggle={() => toggleOne(order._id)}
                   onArchiveChanged={() => loadOrders(true)}
                   onUpdated={(update) => setOrders((current) => current.map((item) => item._id === order._id ? { ...item, ...update } : item))}
                 />
@@ -454,10 +386,7 @@ const AdminOrders = () => {
             </div>
           </div>
 
-          {/* =================================================
-              MOBILE
-          ================================================== */}
-
+          {/* Phones and tablets */}
           <div className="grid gap-3 md:grid-cols-2 lg:hidden">
             {paged.pageItems.map((order) => (
               <AdminOrderMobileCard
@@ -473,46 +402,93 @@ const AdminOrders = () => {
           <Pagination paged={paged} label="orders" onPage={() => showPage("orders-list")} />
         </div>
       )}
+
+      {/* =====================================================
+          BULK BAR: rises when orders are selected (desktop list)
+      ====================================================== */}
+
+      <div className="dash-savebar" data-visible={selectedOrders.length > 0 || undefined} aria-hidden={!selectedOrders.length}>
+        <p className="text-sm font-medium text-zinc-900" role="status">
+          {selectedOrders.length ? `${selectedOrders.length} selected` : ""}
+          {selectedOrders.length > pageSelected && pageSelected > 0 ? <span className="ml-1 font-normal text-zinc-500">(across pages)</span> : null}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-[200px]">
+            <CustomSelect aria-label="Change status of the selected orders" value={bulkStatus} onChange={setBulkStatus}
+              placeholder="Change status to…" disabled={!selectedOrders.length} options={STATUS_OPTIONS} />
+          </div>
+          <button type="button" className="dashboard-action dashboard-action--secondary" tabIndex={selectedOrders.length ? undefined : -1}
+            onClick={() => exportOrders(selectedOrders, "selected-orders")}>
+            <Download size={15} aria-hidden="true" />Export
+          </button>
+          <button type="button" className="dashboard-action dashboard-action--secondary" tabIndex={selectedOrders.length ? undefined : -1} onClick={clearSelection}>
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <ConfirmDialog open={Boolean(bulkStatus)} title={`Move ${bulkTargets.length} ${bulkTargets.length === 1 ? "order" : "orders"} to ${bulkLabel}?`}
+        description={bulkBusy ? bulkProgress : [
+          bulkTargets.length < selectedOrders.length ? `${selectedOrders.length - bulkTargets.length} already ${bulkLabel}, so they are skipped.` : "",
+          completedTargets ? `${completedTargets} ${completedTargets === 1 ? "is" : "are"} completed; payments, deliveries and order details are kept.` : "",
+          "Each client sees the new status on their order.",
+        ].filter(Boolean).join(" ")}
+        confirmLabel={`Move to ${bulkLabel}`}
+        loading={bulkBusy}
+        onCancel={() => { if (!bulkBusy) setBulkStatus(""); }}
+        onConfirm={bulkTargets.length ? runBulkStatus : () => setBulkStatus("")} />
     </div>
   );
+};
+
+/** A column heading that sorts the list; it says which way it is sorted. */
+const SortHeader = ({ label, column, sort, onSort }) => {
+  const state = { date: { newest: "descending", oldest: "ascending" }, amount: { amount_desc: "descending", amount_asc: "ascending" }, client: { client: "ascending" } }[column][sort];
+  const Icon = state === "descending" ? ArrowDown : state === "ascending" ? ArrowUp : ArrowUpDown;
+  // The list is a grid of links, not a table, so the sort state is spoken with the button instead of aria-sort.
+  const spoken = state ? `, sorted ${column === "client" ? "A to Z" : state === "descending" ? (column === "date" ? "newest first" : "high to low") : (column === "date" ? "oldest first" : "low to high")}` : ", sort";
+  return <span>
+    <button type="button" onClick={() => onSort(column)} className="dash-sort" data-active={state ? "" : undefined}>
+      {label}<span className="sr-only">{spoken}</span><Icon size={13} aria-hidden="true" />
+    </button>
+  </span>;
 };
 
 /* =========================================================
    DESKTOP ORDER ROW
 ========================================================= */
 
-const AdminOrderRow = ({ order, orderPath, user, onUpdated, onArchiveChanged }) => {
-  const serviceName =
-    order?.serviceSnapshot?.name || order?.service?.name || "Service";
-
-  const clientName =
-    order?.client?.name ||
-    order?.client?.username ||
-    order?.client?.fullName ||
-    order?.client?.email ||
-    "Unknown Client";
-
-  const amount =
-    order?.amount ?? order?.totalAmount ?? order?.pricing?.total ?? 0;
+const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onUpdated, onArchiveChanged }) => {
+  const serviceName = serviceNameOf(order);
+  const clientName = clientNameOf(order);
+  const amount = amountOf(order);
 
   return (
-    <div
-      className="relative isolate
+    <div data-selected={selected || undefined}
+      className={`relative isolate
         group
         grid
-        grid-cols-[minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_var(--orders-actions-width,56px)]
+        ${ROW_GRID}
         items-center
         border-b
         border-zinc-100
         px-6
-        py-5
+        py-3.5
         last:border-b-0
         transition
         duration-300
         hover:bg-zinc-50
-      "
+        data-[selected]:bg-zinc-50
+      `}
     >
       <Link to={`${orderPath}/${order._id}`} title="View order details" aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
+      {/* Select: above the row link, so ticking it never opens the order */}
+
+      <span className="relative z-[2] flex items-center">
+        <input type="checkbox" className="dash-check" checked={selected} onChange={onToggle}
+          aria-label={`Select order ${order.orderNumber || order._id}`} />
+      </span>
+
       {/* Order */}
 
       <div className="min-w-0">
@@ -520,7 +496,7 @@ const AdminOrderRow = ({ order, orderPath, user, onUpdated, onArchiveChanged }) 
           {order?.orderNumber || "—"}
         </p>
 
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-0.5 text-xs text-zinc-500">
           {formatDate(order?.createdAt)}
         </p>
       </div>
@@ -530,7 +506,7 @@ const AdminOrderRow = ({ order, orderPath, user, onUpdated, onArchiveChanged }) 
       <div className="min-w-0">
         <p className="truncate text-sm text-zinc-700">{clientName}</p>
 
-        <p className="mt-1 truncate text-xs text-zinc-400">
+        <p className="mt-0.5 truncate text-xs text-zinc-500">
           {order?.client?.email || "—"}
         </p>
       </div>
@@ -544,17 +520,18 @@ const AdminOrderRow = ({ order, orderPath, user, onUpdated, onArchiveChanged }) 
 
       {/* Amount */}
 
-      <p className="text-sm font-medium text-zinc-900">
-        ₹{Number(amount).toLocaleString("en-IN")}
-      </p>
+      {/* The payment method sits under the amount, so every row stays two lines tall. */}
+      <div className="min-w-0">
+        <p className="text-sm font-medium tabular-nums text-zinc-900">
+          ₹{Number(amount).toLocaleString("en-IN")}
+        </p>
+        <p className="mt-0.5 truncate text-xs text-zinc-500">{paymentMethodLabel(order?.paymentMethod)}</p>
+      </div>
 
       {/* Payment */}
 
       <div>
-        <PaymentBadge
-          method={order?.paymentMethod}
-          status={order?.paymentStatus}
-        />
+        <PaymentStatusBadge status={order?.paymentStatus} />
         {order?.paymentMethod === "cheque" && (
           <p className="mt-1 text-xs text-zinc-500">
             {order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}
@@ -565,9 +542,9 @@ const AdminOrderRow = ({ order, orderPath, user, onUpdated, onArchiveChanged }) 
 
       {/* Status */}
 
-      <div>
+      <div className="min-w-0">
         <StatusBadge status={order?.orderStatus} />
-
+        <TeamLine order={order} />
       </div>
 
       {/* Arrow */}
@@ -614,216 +591,38 @@ const OrderArtifactBadges = ({ order }) => {
 ========================================================= */
 
 const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChanged }) => {
-  const serviceName =
-    order?.serviceSnapshot?.name || order?.service?.name || "Service";
+  const serviceName = serviceNameOf(order);
+  const clientName = clientNameOf(order);
+  const amount = amountOf(order);
 
-  const clientName =
-    order?.client?.name ||
-    order?.client?.username ||
-    order?.client?.fullName ||
-    order?.client?.email ||
-    "Unknown Client";
-
-  const amount =
-    order?.amount ?? order?.totalAmount ?? order?.pricing?.total ?? 0;
-
+  // Phone card: what an admin scans for (number, status, client, service, money) in three short lines.
+  // The whole card opens the order; the menu sits above the link layer.
   return (
-    <div
-      className="relative isolate
-        group
-        block
-        w-full
-        min-w-0
-        text-left
-        focus-visible:outline-2
-        focus-visible:outline-offset-2
-        focus-visible:outline-slate-500
-        rounded-xl
-        border border-zinc-200
-        bg-white
-        p-5
-        transition-all
-        duration-300
-        hover:border-zinc-300
-        hover:bg-zinc-50
-      "
-    >
-      <Link to={`${orderPath}/${order._id}`} title="View order details" aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
-      {/* Header */}
-
-      <div
-        className="
-          flex
-          items-start
-          justify-between
-          gap-4
-        "
-      >
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-zinc-900">
-            {order?.orderNumber || "—"}
-          </p>
-
-          <p className="mt-1 text-xs text-zinc-400">
-            {formatDate(order?.createdAt)}
-          </p>
-        </div>
-
+    <div className="group relative isolate min-w-0 rounded-xl border border-zinc-200 bg-white p-4 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50">
+      <Link to={`${orderPath}/${order._id}`} aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 truncate text-sm font-medium text-zinc-900">
+          {order?.orderNumber || "—"}
+          <span className="ml-2 text-xs font-normal text-zinc-500">{formatDate(order?.createdAt)}</span>
+        </p>
         <StatusBadge status={order?.orderStatus} />
       </div>
-
-      {/* Information */}
-
-      <div
-        className="
-          mt-5
-          space-y-4
-          border-t
-          border-zinc-100
-          pt-4
-        "
-      >
-        {/* Client */}
-
-        <div>
-          <p
-            className="
-              text-xs
-              font-medium
-              text-zinc-500
-            "
-          >
-            Client
-          </p>
-
-          <p className="mt-1 text-sm text-zinc-700">{clientName}</p>
-
-          {order?.client?.email && (
-            <p className="mt-1 truncate text-xs text-zinc-400">
-              {order.client.email}
-            </p>
-          )}
+      <p className="mt-1.5 truncate text-sm text-zinc-700">
+        {clientName}<span className="text-zinc-400"> · </span><span className="text-zinc-600">{serviceName}</span>
+      </p>
+      <OrderArtifactBadges order={order} />
+      <TeamLine order={order} />
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="text-sm font-semibold tabular-nums text-zinc-900">₹{Number(amount).toLocaleString("en-IN")}</span>
+          <PaymentBadge method={order?.paymentMethod} status={order?.paymentStatus} />
+          {order?.paymentMethod === "cheque" && <span className="text-xs text-zinc-500">{order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}</span>}
         </div>
-
-        {/* Service */}
-
-        <div>
-          <p
-            className="
-              text-xs
-              font-medium
-              text-zinc-500
-            "
-          >
-            Service
-          </p>
-
-          <p className="mt-1 text-sm text-zinc-700">{serviceName}</p>
-          <OrderArtifactBadges order={order} />
-        </div>
-
-        {/* Amount + Payment */}
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p
-              className="
-                text-xs
-                font-medium
-                text-zinc-500
-              "
-            >
-              Amount
-            </p>
-
-            <p className="mt-1 text-sm font-medium text-zinc-900">
-              ₹{Number(amount).toLocaleString("en-IN")}
-            </p>
-          </div>
-
-          <div>
-            <p
-              className="
-                text-xs
-                font-medium
-                text-zinc-500
-              "
-            >
-              Payment
-            </p>
-
-            <div className="mt-1">
-              <PaymentBadge
-                method={order?.paymentMethod}
-                status={order?.paymentStatus}
-              />
-            </div>
-            {order?.paymentMethod === "cheque" && (
-              <p className="mt-1 text-xs text-zinc-500">
-                {order.chequeType === "with_gst"
-                  ? "With GST"
-                  : "Direct Collection"}
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <OrderPaymentPinActions order={order} user={user} onUpdated={onUpdated} />
-
-      {/* View Details */}
-
-      <div
-        className="
-          mt-5
-          flex
-          items-center
-          justify-between
-          border-t
-          border-zinc-100
-          pt-4
-        "
-      >
-        <span
-          className="
-            text-xs
-            text-zinc-400
-            transition
-            group-hover:text-zinc-700
-          "
-        >
-          View order details
-        </span>
-
         <div className="table-actions">
           <OrderArchiveAction iconOnly order={order} user={user} onUpdated={onArchiveChanged} />
-        <span
-          className="
-            table-action-indicator
-            items-center
-            justify-center
-            rounded-lg
-            border border-zinc-200
-            bg-white
-            text-zinc-400
-            transition-all
-            duration-300
-            group-hover:border-zinc-900
-            group-hover:bg-zinc-900
-            group-hover:text-white
-          "
-        >
-          <ArrowRight
-            size={16}
-            className="
-              transition-transform
-              duration-300
-              group-hover:translate-x-0.5
-            "
-          />
-        </span>
         </div>
       </div>
+      <OrderPaymentPinActions order={order} user={user} onUpdated={onUpdated} />
     </div>
   );
 };
@@ -832,27 +631,29 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChan
    PAYMENT BADGE
 ========================================================= */
 
-const PaymentBadge = ({ method, status }) => {
-  const methodLabel =
-    method === "month_end"
-      ? "Pay on Month-End"
-      : method === "cod"
-        ? "COD"
-        : method === "online"
-          ? "Online"
-          : method === "cheque"
-            ? "Cheque"
-            : method
-              ? formatStatus(method)
-              : "—";
+const paymentMethodLabel = paymentMethodName;
 
-  return (
-    <div className="min-w-0 space-y-1.5">
-      <p className="text-xs text-zinc-600">{methodLabel}</p>
-      <PaymentStatusBadge status={status} />
-    </div>
-  );
+const dueFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+/** "Due 31 Dec · Riya" under the status: red once the day has passed and the order is still open. */
+const TeamLine = ({ order }) => {
+  const day = dueDayOf(order);
+  const name = assigneeNameOf(order);
+  if (!day && !name) return null;
+  const overdue = isOverdue(order);
+  return <p className="mt-1 truncate text-xs text-zinc-500" title={[day && `Due ${day}`, name && `Assigned to ${name}`].filter(Boolean).join(" · ")}>
+    {day && <span className={overdue ? "font-medium text-red-700" : undefined}>{overdue ? "Overdue · " : "Due "}{dueFormat.format(new Date(`${day}T12:00:00Z`))}</span>}
+    {day && name && <span aria-hidden="true"> · </span>}
+    {name}
+  </p>;
 };
+
+// Phone cards: the status badge with the method beside it.
+const PaymentBadge = ({ method, status }) => (
+  <div className="flex min-w-0 items-center gap-2">
+    <PaymentStatusBadge status={status} />
+    <span className="text-xs text-zinc-500">{paymentMethodLabel(method)}</span>
+  </div>
+);
 /* =========================================================
    EMPTY STATE
 ========================================================= */
@@ -970,16 +771,6 @@ const formatDate = (date) => {
     month: "short",
     year: "numeric",
   });
-};
-
-const formatStatus = (status) => {
-  if (!status) {
-    return "Unknown";
-  }
-
-  return String(status)
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
 export default AdminOrders;

@@ -1,3 +1,4 @@
+const { recordOrderActivity } = require("../utils/orderActivity");
 const { outputDefinition, hydrateDeliverables, deliverableSummary, validateDeliverablePatch, deriveOrderStatus, inactiveStatuses, activateScheduledProgress } = require("../utils/serviceDeliverables");
 const { reduceCouponComponents } = require("../utils/couponStack");
 const { normalizeCouponCodes } = require("../utils/couponCodes");
@@ -3737,7 +3738,7 @@ const getOrderById = async (
 const toClientVisibleOrder = (order) => {
   const visibleOrder = toOrderWithServiceProgress(order);
   for (const field of ["statusHistory", "fulfillmentHistory", "monthEndPaymentHistory", "notes", "codPin", "codPinEmployee", "codPinVerifiedBy", "codPinAttempts", "razorpaySignature",
-    "submissionKey", "submissionHash"]) delete visibleOrder[field];
+    "submissionKey", "submissionHash", "assignedTo", "dueDate", "activity"]) delete visibleOrder[field];
 
   if (visibleOrder.orderStatus !== "completed") {
     delete visibleOrder.deliveryLink;
@@ -3771,6 +3772,7 @@ const getAdminOrders = async (
           "items.service",
           "name category",
         )
+        .populate("assignedTo", "name username")
         .sort({
           createdAt: -1,
         });
@@ -3826,7 +3828,8 @@ const getAdminOrderById = async (
         .populate(
           "items.service",
           "name category",
-        );
+        )
+        .populate("assignedTo", "name username");
 
     if (!order) {
       return res.status(404).json({
@@ -3863,6 +3866,7 @@ const getStaffOrders = async (req, res) => {
       .populate("client", "name email username")
       .populate("service", "name category")
       .populate("items.service", "name category")
+      .populate("assignedTo", "name username")
       .sort({ createdAt: -1 });
 
     for (const order of orders) {
@@ -3892,7 +3896,8 @@ const getStaffOrderById = async (req, res) => {
       .select("-codPin -notes")
       .populate("client", "name email username")
       .populate("service", "name category")
-      .populate("items.service", "name category");
+      .populate("items.service", "name category")
+      .populate("assignedTo", "name username");
 
     if (!order) {
       return res.status(404).json({
@@ -4214,6 +4219,7 @@ const updatePaymentStatus =
           message: "This order's ad credit was returned. Create a new order instead." });
       }
 
+      const previousPaymentStatus = order.paymentStatus;
       if (order.paymentMethod === "month_end") {
         if (!["admin", "employee"].includes(req.user?.role)) {
           return res.status(403).json({ success: false, message: "Order management access required." });
@@ -4249,6 +4255,10 @@ const updatePaymentStatus =
         if (paymentUpdate.matchedCount !== 1) return res.status(409).json({ success: false,
           message: "Payment changed. Refresh the order before updating its status." });
         order.paymentStatus = paymentStatus;
+      }
+      // Month-end changes already go to monthEndPaymentHistory; the rest are recorded here.
+      if (order.paymentMethod !== "month_end" && previousPaymentStatus !== paymentStatus) {
+        await recordOrderActivity(order._id, req.user?._id, "payment_status", { from: previousPaymentStatus, to: paymentStatus });
       }
 
       return res.status(200).json({
@@ -4442,8 +4452,12 @@ const updateDeliveryLink = async (req, res) => {
       });
     }
 
+    const previousDeliveryLink = order.deliveryLink || "";
     order.deliveryLink = deliveryLink;
     await order.save();
+    if (previousDeliveryLink !== deliveryLink) {
+      await recordOrderActivity(order._id, req.user?._id, "delivery_link", { action: !deliveryLink ? "removed" : previousDeliveryLink ? "changed" : "added" });
+    }
 
     return res.status(200).json({
       success: true,
@@ -4505,6 +4519,7 @@ const updateInvoice = async (req, res) => {
       });
     }
 
+    const previousInvoice = { url: order.invoice?.url || "", name: order.invoice?.name || "" };
     order.invoice = {
       url,
       type: "link",
@@ -4512,6 +4527,9 @@ const updateInvoice = async (req, res) => {
       uploadedAt: url ? new Date() : null,
     };
     await order.save();
+    if (previousInvoice.url !== url || previousInvoice.name !== name) {
+      await recordOrderActivity(order._id, req.user?._id, "invoice", { action: !url ? "removed" : previousInvoice.url ? "changed" : "added" });
+    }
 
     return res.status(200).json({
       success: true,
@@ -4570,12 +4588,14 @@ const updateAdminNotes =
         });
       }
 
+      const previousNotes = order.notes || "";
       order.notes =
         typeof notes === "string"
           ? notes.trim()
           : "";
 
       await order.save();
+      if (previousNotes !== order.notes) await recordOrderActivity(order._id, req.user?._id, "notes");
 
       return res.status(200).json({
         success: true,

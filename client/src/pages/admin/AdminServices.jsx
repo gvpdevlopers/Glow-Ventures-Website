@@ -5,9 +5,11 @@ import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle2,
+  Clapperboard,
+  Code2,
   Edit3,
-  Layers3,
   Plus,
+  TrendingUp,
   Power,
   RefreshCw,
   Search,
@@ -26,6 +28,13 @@ import { PageHeader, Stats } from "../../components/dash";
 // ============================================================
 // HELPERS
 // ============================================================
+
+// Each service group gets its own icon, so the list is easier to scan than one repeated mark.
+const GROUP_ICONS = { content: Clapperboard, seo: TrendingUp, development: Code2 };
+const ServiceGroupIcon = ({ group }) => {
+  const Icon = GROUP_ICONS[group] || GROUP_ICONS.content;
+  return <Icon className="icon-accent-blue" size={20} aria-hidden="true" />;
+};
 
 const getErrorMessage = (error, fallback = "Something went wrong.") => {
   return error?.response?.data?.message || error?.message || fallback;
@@ -225,11 +234,10 @@ const AdminServices = () => {
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6">
-      <PageHeader title="Services" actions={
-        // Creating services is switched off for now; the working button is kept commented out below.
-        <button type="button" disabled className="dashboard-action dashboard-action--secondary"><Plus size={16} aria-hidden="true" />Create service</button>
-      } />
-      {/* <button type="button" onClick={() => navigate("/admin/services/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} />Create service</button> */}
+      {/* Creating services is switched off for now, so the page says so instead of showing a dead button.
+          The working button is kept commented out below. */}
+      <PageHeader title="Services" description="What clients can order, with prices and the questions they answer." actions={
+        <button type="button" onClick={() => navigate("/admin/services/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New service</button>} />
 
       {/* ======================================================
           ERROR
@@ -378,43 +386,13 @@ const AdminServices = () => {
 
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-500">
             {services.length === 0
-              ? "Create your first service to start managing pricing and dynamic fields."
+              ? "Create your first service to start taking orders."
               : "Try changing your search, group or status filter."}
           </p>
 
           {services.length === 0 ? (
-            // <button
-            //   type="button"
-            //   onClick={() => navigate("/admin/services/new")}
-            //   className="dashboard-action dashboard-action--primary mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800"
-            // >
-            //   <Plus size={17} />
-            //   Create Service
-            // </button>
-            <button
-              type="button"
-              disabled
-              className="dashboard-action dashboard-action--secondary
-    inline-flex
-    h-11
-    shrink-0
-    cursor-not-allowed
-    items-center
-    justify-center
-    gap-2
-    rounded-xl
-    border
-    border-zinc-200
-    bg-zinc-100
-    px-5
-    text-sm
-    font-semibold
-    text-zinc-400
-    opacity-70
-  "
-            >
-              <Plus size={18} />
-              Create Service
+            <button type="button" onClick={() => navigate("/admin/services/new")} className="dashboard-action dashboard-action--primary mt-5">
+              <Plus size={16} aria-hidden="true" />New service
             </button>
           ) : (
             <button
@@ -492,7 +470,7 @@ const AdminServices = () => {
                       <td className="px-6 py-5">
                         <div className="flex items-center gap-3.5">
                           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500">
-                            <Layers3 className="icon-accent-blue" size={20} />
+                            <ServiceGroupIcon group={service.serviceGroup} />
                           </div>
 
                           <div className="min-w-0">
@@ -610,7 +588,7 @@ const AdminServices = () => {
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500">
-                      <Layers3 className="icon-accent-blue" size={20} />
+                      <ServiceGroupIcon group={service.serviceGroup} />
                     </div>
 
                     <div className="min-w-0">

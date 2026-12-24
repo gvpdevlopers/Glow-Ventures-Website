@@ -7,7 +7,7 @@ export const clientWork = [
     intro: "Music and film releases, national campaigns and local launches.",
     clients: [
       { name: "T-Series", work: "Song & film promotion", case: "entertainment-and-brand-pr" },
-      { name: "Amazon Prime Video", work: "Film & series promotion", case: "entertainment-and-brand-pr" },
+      { name: "Prime Video", work: "Film & series promotion", case: "entertainment-and-brand-pr" },
       { name: "MX Player", work: "Film & series promotion", case: "entertainment-and-brand-pr" },
       { name: "Gujarat Tourism", work: "Campaign promotion", case: "entertainment-and-brand-pr" },
       { name: "Kotak Mahindra Bank", work: "Brand PR", case: "entertainment-and-brand-pr" },

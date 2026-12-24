@@ -10,6 +10,7 @@ export default function PinEmployeeSelect({ assignment, disabled = false, compac
     {loading && <p role="status" className="text-xs text-zinc-500">Loading employees...</p>}
     {error && <p role="alert" className="text-sm text-red-700">{error} <button type="button" onClick={() => reload()} className="underline" disabled={disabled}>Retry</button></p>}
     {!loading && !error && !employees.length && <p role="status" className="text-xs text-amber-700">Create or activate an employee account before generating a PIN.</p>}
+    {compact && !loading && !error && employees.length > 0 && !employeeId && <p className="text-xs text-amber-700">Choose who is collecting to turn on Generate PIN.</p>}
     {!compact && <p className="text-xs leading-5 text-zinc-500">The employee sees this PIN and shares it after collecting. Only the client can verify it.</p>}
   </div>;
 }

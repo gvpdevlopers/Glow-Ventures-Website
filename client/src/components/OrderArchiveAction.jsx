@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArchiveRestore, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog from "./ConfirmDialog";
+import RowMenu from "./RowMenu";
 import adminOrderService from "../services/adminOrderService";
 
 export default function OrderArchiveAction({ order, user, onUpdated, iconOnly = false }) {
@@ -15,6 +16,7 @@ export default function OrderArchiveAction({ order, user, onUpdated, iconOnly = 
     ["processing", "in_progress", "completed"].includes(order.orderStatus) || order.codPinStatus === "active" ||
   ["active", "in_progress", "completed"].includes(order.serviceProgress?.status) ||
     (order.items || []).some(item => ["active", "in_progress", "completed"].includes(item.serviceProgress?.status));
+  const open = () => { setError(""); setStep(1); };
   const confirm = async () => {
     if (busy) return;
     if (!archived && protectedOrder && step === 1) { setStep(2); return; }
@@ -31,10 +33,15 @@ export default function OrderArchiveAction({ order, user, onUpdated, iconOnly = 
     } finally { setBusy(false); }
   };
   return <div className="relative z-[2]">
-    <button type="button" title={archived ? "Restore order" : "Delete order"} className={`dashboard-action ${iconOnly ? `dashboard-action--icon order-archive-icon ${!archived ? "order-archive-icon--delete" : ""}` : archived ? "dashboard-action--secondary" : "dashboard-action--destructive"}`} onClick={() => { setError(""); setStep(1); }} aria-label={`${archived ? "Restore" : "Delete"} order ${reference}`}>
-      {archived ? <ArchiveRestore size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
-      {!iconOnly && (archived ? "Restore" : "Delete")}
-    </button>
+    {iconOnly
+      // In lists the action sits behind "More", so a row never shows a delete button.
+      ? <RowMenu label={`More actions for order ${reference}`} items={[archived
+        ? { key: "restore", label: "Restore order", icon: ArchiveRestore, onSelect: open }
+        : { key: "delete", label: "Delete order", icon: Trash2, tone: "danger", onSelect: open }]} />
+      : <button type="button" title={archived ? "Restore order" : "Delete order"} className={`dashboard-action ${archived ? "dashboard-action--secondary" : "dashboard-action--destructive"}`} onClick={open} aria-label={`${archived ? "Restore" : "Delete"} order ${reference}`}>
+        {archived ? <ArchiveRestore size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
+        {archived ? "Restore" : "Delete"}
+      </button>}
     <ConfirmDialog open={step > 0} title={archived ? "Restore this order?" : step === 2 ? "Archive an order with payments or work?" : "Archive this order?"}
       description={archived ? `${reference} goes back to the active order list.` : step === 2 ? `${reference} has payments or work in progress. Archiving doesn't cancel work, payments or collections, and doesn't issue a refund.` : `${reference} moves to the archive, where you can restore it. Invoices, payments and client history are kept.`}
       confirmLabel={archived ? "Restore order" : step === 2 ? "Confirm and archive" : protectedOrder ? "Review additional warning" : "Move to archive"}

@@ -1,6 +1,7 @@
 import { Children, isValidElement, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { legalSectionId } from "./legalSectionId";
 
 const policies = [["/privacy-policy", "Privacy Policy"], ["/terms-conditions", "Terms & Conditions"], ["/refund-cancellation", "Refund & Cancellation"], ["/cookie-policy", "Cookie Policy"]];
 export default function LegalLayout({ children }) {
@@ -43,9 +44,18 @@ export default function LegalLayout({ children }) {
   target.scrollIntoView({ block: "start", behavior: reduced ? "instant" : "smooth" });
  };
  const sections = Children.toArray(children).filter(isValidElement);
+ const contents = <ol>{sections.map(({ props }) => {
+  const id = legalSectionId(props.number, props.title);
+  return <li key={props.number}><a onClick={scrollToSection} aria-current={activeId === id ? "location" : undefined} href={`#${id}`}><span>{props.number}</span>{props.title}</a></li>;
+ })}</ol>;
  return <div className="legal-body" id="policy-content">
   <div className="legal-document">
-   <aside className="legal-index"><nav aria-label="Policy contents"><p className="legal-label">On this page</p><ol>{sections.map(({ props }) => <li key={props.number}><a onClick={scrollToSection} aria-current={activeId === (props.title === "Cookies and Similar Technologies" ? "cookies" : `policy-${props.number}`) ? "location" : undefined} href={`#${props.title === "Cookies and Similar Technologies" ? "cookies" : `policy-${props.number}`}`}><span>{props.number}</span>{props.title}</a></li>)}</ol></nav><Link className="legal-help" to="/contact">Questions? Get in touch <ArrowUpRight size={16} aria-hidden="true" /></Link></aside>
+   <aside className="legal-index">
+    <nav className="legal-index__full" aria-label="Policy contents"><p className="legal-label">On this page</p>{contents}</nav>
+    {/* Phones: the contents list folds away so the policy starts near the top. */}
+    <details className="legal-index__compact"><summary><span className="legal-label">On this page</span><span className="legal-index__count">{sections.length} sections</span><ChevronDown size={18} aria-hidden="true" /></summary><nav aria-label="Policy contents">{contents}</nav></details>
+    <Link className="legal-help" to="/contact">Questions? Get in touch <ArrowUpRight size={16} aria-hidden="true" /></Link>
+   </aside>
    <article className="legal-article" aria-labelledby="legal-page-title">{children}</article>
   </div>
   <nav className="legal-related" aria-label="Other policies"><p className="legal-label">Our policies</p><div>{policies.map(([to,label]) => <Link key={to} to={to} aria-current={pathname === to ? "page" : undefined}>{label}<ArrowUpRight size={16} aria-hidden="true" /></Link>)}</div></nav>

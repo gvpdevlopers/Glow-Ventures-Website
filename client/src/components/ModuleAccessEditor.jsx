@@ -38,7 +38,7 @@ export default function ModuleAccessEditor({ value = [], onChange, role, disable
       const current = locked ? { key: module.key, level: "manage" } : entry(module.key);
       return <div key={module.key} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white p-3">
         <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-zinc-900" checked={Boolean(current)} disabled={locked}
+          <input type="checkbox" className="dash-check mt-0.5" checked={Boolean(current)} disabled={locked}
             onChange={() => toggle(module.key)} />
           <span className="min-w-0">
             <span className="block text-sm font-medium text-zinc-900">{module.name}</span>

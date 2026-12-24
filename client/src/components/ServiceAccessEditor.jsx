@@ -31,7 +31,7 @@ export default function ServiceAccessEditor({ value = defaultServiceAccess, onCh
       onChange={(mode) => onChange({ mode, groups: [], serviceIds: [] })}
       options={[{ value: "groups", label: "Service groups" }, { value: "selected", label: "Selected services only" }]} />
     {access.mode === "groups" ? <div className="flex flex-wrap gap-4">{groups.map(([id, name]) =>
-      <label key={id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={access.groups.includes(id)} onChange={() => toggle("groups", id)} />{name}{!loading && !error && <span className="text-xs text-zinc-500">({activeCount(id)} active)</span>}</label>)}</div>
+      <label key={id} className="flex items-center gap-2 text-sm"><input type="checkbox" className="dash-check" checked={access.groups.includes(id)} onChange={() => toggle("groups", id)} />{name}{!loading && !error && <span className="text-xs text-zinc-500">({activeCount(id)} active)</span>}</label>)}</div>
       : <div className="max-h-64 space-y-2 overflow-y-auto">
         {loading && <p role="status" className="text-sm">Loading services...</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error} <button type="button" className="underline" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>Retry</button></p>}
@@ -47,11 +47,11 @@ export default function ServiceAccessEditor({ value = defaultServiceAccess, onCh
           }))} />
         {access.serviceIds.length > 0 && <p className="pt-2 text-xs font-medium text-zinc-600">Selected services (uncheck to remove)</p>}
         {services.filter((service) => access.serviceIds.includes(String(service._id))).map((service) => <label key={service._id} className="flex items-center gap-2 text-sm">
-          <input type="checkbox" disabled={loading || Boolean(error)} checked onChange={() => toggle("serviceIds", String(service._id))} />
+          <input type="checkbox" className="dash-check" disabled={loading || Boolean(error)} checked onChange={() => toggle("serviceIds", String(service._id))} />
           {service.name} <span className="text-xs text-zinc-500">({service.serviceGroup || "content"}{service.isActive ? "" : " - inactive"})</span>
         </label>)}
         {!loading && !error && access.serviceIds.filter((id) => !services.some((service) => String(service._id) === id)).map((id) =>
-          <label key={id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked onChange={() => toggle("serviceIds", id)} />Unavailable service: {id}</label>)}
+          <label key={id} className="flex items-center gap-2 text-sm"><input type="checkbox" className="dash-check" checked onChange={() => toggle("serviceIds", id)} />Unavailable service: {id}</label>)}
       </div>}
     {access.mode === "groups" && loading && <p role="status" className="text-sm text-zinc-500">Checking available services...</p>}
     {access.mode === "groups" && error && <p role="alert" className="text-sm text-red-700">Unable to check available services. <button type="button" className="underline" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>Retry</button></p>}

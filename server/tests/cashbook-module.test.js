@@ -184,3 +184,25 @@ test("live updates go only to people who still have Cash Book access", async () 
     await bossStream.cancel();
   } finally { server.closeAllConnections?.(); await new Promise((resolve) => server.close(resolve)); }
 });
+
+test("the hub home summary counts cash in the box the way the app does", async () => {
+  const store = createMemoryStore({ txns: {
+    t1: { type: "client", amount: 5000 },
+    t2: { type: "client", amount: 1200.5 },
+    t3: { type: "in", source: "box", amount: 2000 },
+    t4: { type: "in", source: "boss", amount: 999 },
+    t5: { type: "client", amount: 700, deleted: true },
+    t6: { type: "in", source: "box", amount: 300, status: "rejected" },
+    t7: { type: "out", amount: 450 },
+  } });
+  const viewerApp = await buildApp(viewer, store);
+  const outsider = await buildApp(contentOnly, store);
+  try {
+    const response = await viewerApp.get("/summary");
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { collected: 6200.5, taken: 2000, left: 4200.5 });
+    assert.equal((await outsider.get("/summary")).status, 403);
+  } finally {
+    await Promise.all([viewerApp.close(), outsider.close()]);
+  }
+});

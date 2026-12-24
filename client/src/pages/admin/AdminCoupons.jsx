@@ -5,7 +5,6 @@ import FormFeedback from "../../components/FormFeedback";
 import CustomSelect from "../../components/CustomSelect";
 import { useCallback, useMemo, useState } from "react";
 import {
-  Check,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -20,7 +19,9 @@ import {
 import { toast } from "sonner";
 
 import couponService from "../../services/couponService";
-import { PageHeader, RefreshButton } from "../../components/dash";
+import { PageHeader, RefreshButton, SidePanel } from "../../components/dash";
+import DateField from "../../components/dash/DateField";
+import { formatRupees } from "../../utils/money";
 
 
 const emptyForm = {
@@ -59,6 +60,12 @@ const toDateInputValue = (value) => {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 };
 
+const todayIso = () => toDateInputValue(new Date()).slice(0, 10);
+const formatExpiryTime = (value) => {
+  const [hours, minutes] = (value.slice(11, 16) || "23:59").split(":").map(Number);
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "am" : "pm"}`;
+};
+
 const SERVICE_CATEGORY_TABS = [
   { key: "content", label: "Content & Ads" },
   { key: "seo", label: "SEO" },
@@ -82,7 +89,8 @@ const AdminCoupons = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [formError, setFormError] = useState("");
-  const [formSuccess, setFormSuccess] = useState("");
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [openedWith, setOpenedWith] = useState("");
   const [couponToDelete, setCouponToDelete] = useState(null);
   const [deletingId, setDeletingId] = useState("");
   const [togglingId, setTogglingId] = useState("");
@@ -131,17 +139,29 @@ const AdminCoupons = () => {
     return matchesSearch && matchesStatus;
   }), [coupons, search, statusFilter]);
 
-  const resetForm = () => {
+  const blankForm = () => ({
+    ...emptyForm,
+    serviceDiscounts: sortedServices.map((service) => ({
+      serviceId: String(service._id),
+      discountPercent: "0",
+    })),
+  });
+
+  /* Opens the side panel on a form, remembering it so closing with edits can ask first. */
+  const openPanel = (nextForm, id = "") => {
+    setForm(nextForm);
+    setOpenedWith(JSON.stringify(nextForm));
+    setEditingId(id);
     setFormError("");
-    setFormSuccess("");
-    setForm({
-      ...emptyForm,
-      serviceDiscounts: sortedServices.map((service) => ({
-        serviceId: String(service._id),
-        discountPercent: "0",
-      })),
-    });
+    setPanelOpen(true);
+  };
+
+  const closePanel = () => {
+    if (saving) return;
+    if (JSON.stringify(form) !== openedWith && !window.confirm("Discard your changes to this coupon?")) return;
+    setPanelOpen(false);
     setEditingId("");
+    setFormError("");
   };
 
   const changeDiscount = (serviceId, patch) => {
@@ -156,10 +176,7 @@ const AdminCoupons = () => {
   };
 
   const startEditing = (coupon) => {
-    setEditingId(coupon._id);
-    setFormError("");
-    setFormSuccess("");
-    setForm({
+    openPanel({
       scope: coupon.scope || "service",
       discountType: coupon.discountType || "percentage",
       discountValue: coupon.discountValue ?? "0",
@@ -179,8 +196,7 @@ const AdminCoupons = () => {
       perClientUsageLimit: coupon.perClientUsageLimit ?? "",
       minimumOrderAmount: String(coupon.minimumOrderAmount ?? 0),
       isActive: coupon.isActive !== false,
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    }, coupon._id);
   };
 
   const saveCoupon = async (event) => {
@@ -188,7 +204,6 @@ const AdminCoupons = () => {
     if (saving) return;
     setSaving(true);
     setFormError("");
-    setFormSuccess("");
     try {
       const payload = {
         ...form,
@@ -211,8 +226,8 @@ const AdminCoupons = () => {
         ? await couponService.updateCoupon(editingId, payload)
         : await couponService.createCoupon(payload);
       toast.success(response.message || "Coupon saved.");
-      resetForm();
-      setFormSuccess(response.message || "Coupon saved successfully.");
+      setPanelOpen(false);
+      setEditingId("");
       await loadData();
     } catch (error) {
       setFormError(errorMessage(error));
@@ -297,40 +312,35 @@ const AdminCoupons = () => {
 
   return (
     <div className="mx-auto max-w-[1500px] space-y-6">
-      <PageHeader title="Coupons" actions={<RefreshButton onClick={() => loadData()} busy={loading} />} />
+      <PageHeader title="Coupons" description="Discount codes clients enter at checkout." actions={<>
+        <RefreshButton onClick={() => loadData()} busy={loading} />
+        <button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || sortedServices.length === 0} onClick={() => openPanel(blankForm())}>
+          <Plus size={16} aria-hidden="true" />New coupon
+        </button>
+      </>} />
 
+      <SidePanel open={panelOpen} onClose={closePanel} busy={saving}
+        title={editingId ? `Edit ${form.code || "coupon"}` : "New coupon"}
+        description="Choose eligible services or options, then set a percentage or fixed discount."
+        footer={<>
+          <button type="button" onClick={closePanel} disabled={saving} className="dashboard-action dashboard-action--secondary">Cancel</button>
+          <button type="submit" form="coupon-form" disabled={saving || loading || sortedServices.length === 0} className="dashboard-action dashboard-action--primary">
+            {saving && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
+            {saving ? "Saving…" : editingId ? "Save changes" : "Create coupon"}
+          </button>
+        </>}>
       <form
+        id="coupon-form"
         onSubmit={saveCoupon}
         aria-busy={saving}
         onInvalid={() => setFormError("Please complete the highlighted fields before saving.")}
-        className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7"
       >
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-zinc-900">
-              {editingId ? "Edit coupon" : "Create a coupon"}
-            </h2>
-            <p className="mt-1 text-xs text-zinc-500">
-              Choose eligible services or options, then set a percentage or fixed discount. Leave unused service discounts at zero.
-            </p>
-          </div>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="dashboard-action--icon dashboard-action dashboard-action--tertiary rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
-              aria-label="Cancel editing"
-            >
-              <X size={18} />
-            </button>
-          )}
-        </div>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-xs font-medium text-zinc-600">
             Coupon code
             <input
               required
+              data-modal-initial-focus
               maxLength={40}
               value={form.code}
               onChange={(event) =>
@@ -343,20 +353,21 @@ const AdminCoupons = () => {
               className={inputClass}
             />
           </label>
-          <label className="text-xs font-medium text-zinc-600">
-            Expiry date (optional)
-            <input
-              type="datetime-local"
-              value={form.expiresAt}
-              onChange={(event) =>
+          {/* Date only: a new expiry ends at 11:59 pm that day; an edited coupon keeps its saved time. */}
+          <div className="text-xs font-medium text-zinc-600">
+            <label htmlFor="coupon-expiry">Expiry date (optional)</label>
+            <DateField id="coupon-expiry" value={form.expiresAt.slice(0, 10)} min={todayIso()}
+              placeholder="No expiry"
+              onChange={(event) => {
+                const day = event.target.value;
                 setForm((current) => ({
                   ...current,
-                  expiresAt: event.target.value,
-                }))
-              }
-              className={inputClass}
-            />
-          </label>
+                  expiresAt: day ? `${day}T${current.expiresAt.slice(11, 16) || "23:59"}` : "",
+                }));
+              }}
+              className={inputClass} />
+            {form.expiresAt && <span className="mt-1 block font-normal text-zinc-500">Ends at {formatExpiryTime(form.expiresAt)} that day</span>}
+          </div>
           <label className="text-xs font-medium text-zinc-600">
             Total uses (optional)
             <input
@@ -417,15 +428,15 @@ const AdminCoupons = () => {
                   isActive: event.target.checked,
                 }))
               }
-              className="h-4 w-4 accent-zinc-900"
+              className="dash-check"
             />
             Coupon is active
           </label>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          <CustomSelect label="Discount scope" value={form.scope} onChange={scope => setForm(current => ({ ...current, scope }))}
-            options={[{ value: "all", label: "All services" }, { value: "service", label: "Individual service" }, { value: "options", label: "Specific service options / add-ons" }]} />
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2"><CustomSelect label="Discount scope" value={form.scope} onChange={scope => setForm(current => ({ ...current, scope }))}
+            options={[{ value: "all", label: "All services" }, { value: "service", label: "Individual service" }, { value: "options", label: "Specific service options / add-ons" }]} /></div>
           {form.scope === "all" && <>
             <CustomSelect label="Discount type" value={form.discountType} onChange={discountType => setForm(current => ({ ...current, discountType }))}
               options={[{ value: "percentage", label: "Percentage" }, { value: "fixed", label: "Fixed amount (INR)" }]} />
@@ -461,7 +472,7 @@ const AdminCoupons = () => {
               );
             })}
           </div>
-          <div className="mt-3 grid gap-2 md:grid-cols-2" role="tabpanel">
+          <div className="mt-3 grid gap-2" role="tabpanel">
             {visibleDiscountServices.map((service) => {
               const discount = form.serviceDiscounts.find(
                 (entry) => String(entry.serviceId) === String(service._id),
@@ -496,7 +507,7 @@ const AdminCoupons = () => {
               );
             })}
             {visibleDiscountServices.length === 0 && (
-              <p className="rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-sm text-zinc-500 md:col-span-2">
+              <p className="rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-sm text-zinc-500">
                 No services in this category.
               </p>
             )}
@@ -504,33 +515,8 @@ const AdminCoupons = () => {
         </fieldset>}
 
         <FormFeedback message={formError} />
-        <FormFeedback message={formSuccess} tone="success" />
-        <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-zinc-100 pt-5">
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="dashboard-action dashboard-action--secondary rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50"
-            >
-              Cancel
-            </button>
-          )}
-          <button
-            type="submit"
-            disabled={saving || loading || sortedServices.length === 0}
-            className="dashboard-action dashboard-action--primary inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-700 disabled:cursor-wait disabled:opacity-60"
-          >
-            {saving ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : editingId ? (
-              <Check size={15} />
-            ) : (
-              <Plus size={15} />
-            )}
-            {saving ? "Saving..." : editingId ? "Save changes" : "Create coupon"}
-          </button>
-        </div>
       </form>
+      </SidePanel>
 
       <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
         <div className="border-b border-zinc-100 px-5 py-4 sm:px-6">
@@ -565,7 +551,7 @@ const AdminCoupons = () => {
               {coupons.length ? "No matching coupons" : "No coupons yet"}
             </p>
             <p className="mt-1 text-xs text-zinc-400">
-              {coupons.length ? "Change your search or clear the active filters." : "Create your first coupon using the form above."}
+              {coupons.length ? "Change your search or clear the active filters." : "Use New coupon to create your first one."}
             </p>
           </div>
         ) : (
@@ -592,11 +578,11 @@ const AdminCoupons = () => {
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-zinc-500">
-                        {coupon.scope === "all" ? `All services: ${coupon.discountValue}${coupon.discountType === "fixed" ? " INR" : "%"}` : (coupon.serviceDiscounts || [])
+                        {coupon.scope === "all" ? `All services: ${coupon.discountType === "fixed" ? formatRupees(coupon.discountValue) : `${coupon.discountValue}%`}` : (coupon.serviceDiscounts || [])
                           .filter((entry) => Number(entry.discountValue ?? entry.discountPercent) > 0)
                           .map(
                             (entry) =>
-                              `${entry.serviceName}: ${entry.discountValue ?? entry.discountPercent}${entry.discountType === "fixed" ? " INR" : "%"}${coupon.scope === "options" ? ` (${entry.targets?.length || 0} options)` : ""}`,
+                              `${entry.serviceName}: ${entry.discountType === "fixed" ? formatRupees(entry.discountValue ?? entry.discountPercent) : `${entry.discountValue ?? entry.discountPercent}%`}${coupon.scope === "options" ? ` (${entry.targets?.length || 0} options)` : ""}`,
                           )
                           .join(" · ") || "No service discounts"}
                       </p>

@@ -132,6 +132,26 @@ test("contact form: the hidden field silently drops bots, real enquiries are sto
   assert.equal(created[0].website, undefined);
 });
 
+test("contact form: project details are optional, but must be text when sent", async () => {
+  const created = [];
+  const { createContactSubmission } = load("controllers/contactSubmissionController.js", {
+    "../models/ContactSubmission": { create: async (doc) => { created.push(doc); return doc; } },
+  });
+  const enquiry = { name: "Asha Rao", email: "asha@example.com", phone: "+91 98765 43210", service: "SEO" };
+  const send = async (body) => { const res = response(); await createContactSubmission({ body }, res); return res.statusCode; };
+
+  // Left out, blank, or short: all accepted, with no minimum length.
+  for (const body of [enquiry, { ...enquiry, message: "" }, { ...enquiry, message: "   " }, { ...enquiry, message: "SEO help" }]) {
+    assert.equal(await send(body), 201);
+  }
+  assert.deepEqual(created.map((doc) => doc.message), ["", "", "", "SEO help"]);
+
+  assert.equal(await send({ ...enquiry, message: { $gt: "" } }), 400);
+  assert.equal(await send({ ...enquiry, message: "x".repeat(5001) }), 400);
+  assert.equal(await send({ ...enquiry, name: "" }), 400);
+  assert.equal(created.length, 4);
+});
+
 test("contact form is limited to 8 enquiries an hour per address", async () => {
   const counts = new Map();
   const contactLimit = load("middleware/contactLimit.js", {

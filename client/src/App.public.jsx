@@ -14,6 +14,8 @@ const CookiePolicy = lazy(() => import("./pages/legal/CookiePolicy"));
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
 const TermsConditions = lazy(() => import("./pages/legal/TermsConditions"));
 const RefundCancellation = lazy(() => import("./pages/legal/RefundCancellation"));
+const HiringProcess = lazy(() => import("./pages/HiringProcess"));
+const BillingAgreement = lazy(() => import("./pages/BillingAgreement"));
 
 export default function PublicApp() {
   return (
@@ -38,6 +40,8 @@ export default function PublicApp() {
           <Route path="/terms-conditions" element={<TermsConditions />} />
           <Route path="/terms" element={<TermsConditions />} />
           <Route path="/refund-cancellation" element={<RefundCancellation />} />
+          <Route path="/hiring-process" element={<HiringProcess />} />
+          <Route path="/billing-agreement" element={<BillingAgreement />} />
           <Route path="*" element={
             <section className="mx-auto max-w-5xl px-6 py-24 sm:py-32">
               <p className="text-xs uppercase tracking-widest text-slate-500">404</p>

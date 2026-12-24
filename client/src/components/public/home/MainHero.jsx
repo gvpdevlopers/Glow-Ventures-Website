@@ -14,7 +14,7 @@ export default function MainHero() {
     <HeroPreloader />
     <InfinityLogo />
     <div className="main-hero-content">
-      <p className="gh-hero__eyebrow gx-enter" style={enter(0, 8).style}><span>Marketing, PR &amp; digital</span></p>
+      <p className="gh-hero__eyebrow gx-enter" style={enter(0, 8).style}><span>Digital marketing &amp; PR agency</span></p>
       <h1 id="main-hero-title"><span {...enter(.05)}>Good ideas.</span>{" "}<em {...enter(.14)}>Made to move.</em></h1>
       <p className="main-hero-description gx-enter" style={enter(.24, 10).style}>Based in Ahmedabad and Palanpur, we run your ads, content, search and website as one team, so every channel pulls in the same direction.</p>
       <div className="main-hero-actions gx-enter" style={enter(.34, 12).style}>

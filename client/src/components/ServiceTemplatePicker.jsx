@@ -3,6 +3,7 @@ import CustomSelect from "./CustomSelect";
 import ConfirmDialog from "./ConfirmDialog";
 import FormFeedback from "./FormFeedback";
 import serviceService from "../services/serviceService";
+import { formatRupees } from "../utils/money";
 
 export default function ServiceTemplatePicker({ onApply, hasChanges, disabled }) {
   const [templates, setTemplates] = useState([]);
@@ -38,7 +39,7 @@ export default function ServiceTemplatePicker({ onApply, hasChanges, disabled })
     </div>
     <FormFeedback message={error} />
     {error && <button type="button" disabled={disabled || loading} className="text-sm underline" onClick={() => { setLoading(true); setAttempt((value) => value + 1); }}>Retry loading templates</button>}
-    {template && <p className="text-xs leading-5 text-zinc-600">{template.description} Sample price: INR {template.basePrice.toLocaleString("en-IN")} per {template.unit}.</p>}
+    {template && <p className="text-xs leading-5 text-zinc-600">{template.description} Sample price: {formatRupees(template.basePrice)} per {template.unit}.</p>}
     <ConfirmDialog open={confirming} title="Replace this unsaved configuration?"
       description="The selected template will replace the service fields and pricing currently in this form. Existing saved services will not be changed."
       confirmLabel="Replace configuration" onConfirm={apply} onCancel={() => setConfirming(false)} />

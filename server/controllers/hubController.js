@@ -2,6 +2,7 @@ const fs = require("fs/promises");
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const ActivityLog = require("../models/ActivityLog");
+const Order = require("../models/Order");
 const { MODULES } = require("../modules/registry");
 const { describeModules, effectiveModules } = require("../utils/moduleAccess");
 const { canManageAdmins } = require("../utils/ownerRules");
@@ -108,4 +109,112 @@ const getActivity = async (req, res) => {
   }
 };
 
-module.exports = { getMyModules, getModuleOverview, getActivity };
+// GET /api/hub/summary/content — counts for the hub home. Pending orders for
+// anyone with Content; cash-on-delivery still to collect for admins, who own
+// the COD page.
+const getContentSummary = async (req, res) => {
+  try {
+    const live = { archivedAt: null };
+    const [pendingOrders, codToCollect] = await Promise.all([
+      Order.countDocuments({ ...live, orderStatus: "pending" }),
+      req.user.role === "admin"
+        ? Order.countDocuments({ ...live, paymentMethod: "cod", paymentStatus: { $nin: ["paid", "collected"] }, orderStatus: { $ne: "cancelled" } })
+        : null,
+    ]);
+    res.set("Cache-Control", "no-store");
+    return res.json({ success: true, pendingOrders, codToCollect });
+  } catch (error) {
+    console.error("Content summary error:", error);
+    return res.status(500).json({ success: false, message: "Unable to load the order summary." });
+  }
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const TIME_ZONE = "Asia/Kolkata";
+const INSIGHT_DAYS = new Set([7, 30, 90]);
+const dayKey = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+
+// GET /api/hub/insights/content?days=30 — orders and order value per day for the
+// period, with the period before it for comparison. Cancelled orders are left
+// out of value; "collected" counts paid or collected orders only.
+const getContentInsights = async (req, res) => {
+  try {
+    const days = INSIGHT_DAYS.has(Number(req.query.days)) ? Number(req.query.days) : 30;
+    const now = new Date();
+    const start = new Date(now.getTime() - days * DAY_MS);
+    const previousStart = new Date(start.getTime() - days * DAY_MS);
+    const live = { archivedAt: null };
+    const valueOf = { $cond: [{ $eq: ["$orderStatus", "cancelled"] }, 0, "$amount"] };
+    const collectedOf = { $cond: [{ $in: ["$paymentStatus", ["paid", "collected"]] }, "$amount", 0] };
+
+    const [daily, previous] = await Promise.all([
+      Order.aggregate([
+        { $match: { ...live, createdAt: { $gte: start, $lte: now } } },
+        { $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: TIME_ZONE } },
+          orders: { $sum: 1 }, value: { $sum: valueOf }, collected: { $sum: collectedOf },
+          completed: { $sum: { $cond: [{ $eq: ["$orderStatus", "completed"] }, 1, 0] } },
+        } },
+      ]),
+      Order.aggregate([
+        { $match: { ...live, createdAt: { $gte: previousStart, $lt: start } } },
+        { $group: { _id: null, orders: { $sum: 1 }, value: { $sum: valueOf }, collected: { $sum: collectedOf },
+          completed: { $sum: { $cond: [{ $eq: ["$orderStatus", "completed"] }, 1, 0] } } } },
+      ]),
+    ]);
+
+    // Every day of the period appears, so a chart never skips quiet days.
+    const byDay = new Map(daily.map((row) => [row._id, row]));
+    const series = [];
+    for (let i = days - 1; i >= 0; i -= 1) {
+      const date = dayKey(new Date(now.getTime() - i * DAY_MS));
+      const row = byDay.get(date);
+      series.push({ date, orders: row?.orders || 0, value: row?.value || 0, collected: row?.collected || 0 });
+    }
+    const sum = (key) => daily.reduce((total, row) => total + (row[key] || 0), 0);
+    const current = { orders: sum("orders"), value: sum("value"), collected: sum("collected"), completed: sum("completed") };
+    const before = previous[0] || { orders: 0, value: 0, collected: 0, completed: 0 };
+
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      success: true, days, series,
+      totals: current,
+      previous: { orders: before.orders, value: before.value, collected: before.collected, completed: before.completed },
+    });
+  } catch (error) {
+    console.error("Content insights error:", error);
+    return res.status(500).json({ success: false, message: "Unable to load order insights." });
+  }
+};
+
+// GET /api/hub/notifications/content — the newest orders of the last 14 days,
+// for the bell in the top bar. Read state is kept by the browser.
+const getContentNotifications = async (req, res) => {
+  try {
+    const since = new Date(Date.now() - 14 * DAY_MS);
+    const orders = await Order.find({ archivedAt: null, createdAt: { $gte: since } })
+      .sort({ createdAt: -1 }).limit(15)
+      .select("_id orderNumber amount paymentMethod createdAt client")
+      .populate("client", "name username")
+      .lean();
+    const base = req.user.role === "admin" ? "/admin/orders" : "/staff/orders";
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      success: true,
+      items: orders.map((order) => ({
+        id: `order:${order._id}`,
+        module: "content",
+        kind: "order",
+        title: `New order ${order.orderNumber}`,
+        detail: `${order.client?.name || order.client?.username || "A client"} · ₹${Number(order.amount || 0).toLocaleString("en-IN")}${order.paymentMethod === "cod" ? " · COD" : ""}`,
+        at: order.createdAt,
+        to: `${base}/${order._id}`,
+      })),
+    });
+  } catch (error) {
+    console.error("Content notifications error:", error);
+    return res.status(500).json({ success: false, message: "Unable to load notifications." });
+  }
+};
+
+module.exports = { getMyModules, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentNotifications };

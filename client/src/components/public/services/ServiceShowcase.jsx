@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import Reveal from "../home/HomeReveal";
+import ArrowLink from "../ArrowLink";
 import { serviceDetails } from "./serviceDetails";
 import { caseStudies } from "../../../data/caseStudies";
 import "../../../styles/service-showcase.css";
@@ -45,8 +46,8 @@ export default function ServiceShowcase() {
     <div className="gv-wrap">
       <header className="gv-section-head">
         <Reveal y={14}>
-          <p className="gv-eyebrow">Four areas</p>
-          <h2 id="gss-title" className="gv-h2">One team. <span className="gv-soft">Four ways in.</span></h2>
+          <p className="gv-eyebrow">Our capabilities</p>
+          <h2 id="gss-title" className="gv-h2">Every discipline. <span className="gv-soft">One team.</span></h2>
         </Reveal>
         <Reveal y={12} delay={.08} className="gv-section-head__aside">
           <p className="gv-lead">Start with the one that matters most now. The others work from the same brief when you need them.</p>
@@ -75,6 +76,7 @@ export default function ServiceShowcase() {
           </Link>
         </Reveal>)}
       </div>
+      <ArrowLink className="gss__more" to="/services?category=all#service-catalogue">Browse all services &amp; starting prices</ArrowLink>
     </div>
   </section>;
 }

@@ -10,6 +10,7 @@ const MODULE_OPTIONS = [
   { value: "", label: "All modules" },
   { value: "core", label: "Hub (people and access)" },
   { value: "content", label: "Content Manager" },
+  { value: "hr", label: "HR" },
 ];
 
 const formatWhen = (value) => new Date(value).toLocaleString("en-IN", {

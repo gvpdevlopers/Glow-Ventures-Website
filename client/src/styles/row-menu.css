@@ -1,0 +1,67 @@
+/* RowMenu: a quiet "More" trigger and its small menu (components/RowMenu.jsx). */
+.dashboard-ui .dashboard-action.row-menu__trigger {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text-secondary);
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-ui .dashboard-action.row-menu__trigger:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+    border-color: var(--color-border);
+    color: var(--color-text-primary);
+  }
+}
+
+.dashboard-ui .dashboard-action.row-menu__trigger[data-open] {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.row-menu {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-dropdown);
+  transform-origin: top right;
+  animation: row-menu-in 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.row-menu[data-above] { transform-origin: bottom right; }
+
+.row-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  text-align: left;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.row-menu__item:hover:not(:disabled),
+.row-menu__item:focus-visible {
+  background: var(--color-surface-hover);
+  outline: none;
+}
+
+.row-menu__item[data-tone="danger"] { color: var(--color-red-700); }
+.row-menu__item:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@keyframes row-menu-in {
+  from { opacity: 0; transform: scale(0.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-menu { animation: none; }
+}

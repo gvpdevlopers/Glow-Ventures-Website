@@ -22,6 +22,9 @@ import { Link, useParams } from "react-router-dom";
 import adminUserService from "../../services/adminUserService";
 import { toast } from "sonner";
 import { BackLink, PageHeader, Stats } from "../../components/dash";
+import Pagination from "../../components/dash/Pagination";
+import usePaged from "../../components/dash/usePaged";
+import { showPage } from "../../components/dash/listMotion";
 
 const AdminUserDetails = () => {
   const { id } = useParams();
@@ -57,6 +60,7 @@ const AdminUserDetailsContent = ({ id }) => {
   }, [id, client]);
   const { data: orders, loading: ordersLoading, error: ordersError, reload: loadOrders } = useAsyncResource(readOrders,
     { initialData: [], errorMessage: "Unable to load user orders." });
+  const pagedOrders = usePaged(orders || [], { size: 10 });
 
   /* =====================================================
      USER STATUS
@@ -404,7 +408,7 @@ const AdminUserDetailsContent = ({ id }) => {
               checked={monthEndAllowed}
               onChange={(event) => setMonthEndAllowed(event.target.checked)}
               disabled={savingPaymentPermission}
-              className="mt-0.5 h-4 w-4 accent-zinc-900"
+              className="dash-check mt-0.5"
             />
             <span>
               <span className="block text-sm font-medium text-zinc-900">Allow pay at month end</span>
@@ -465,7 +469,7 @@ const AdminUserDetailsContent = ({ id }) => {
       ====================================================== */}
 
       {user.role === "client" && (
-      <section className="dash-section mt-6">
+      <section id="user-orders" className="dash-section mt-6 scroll-mt-20">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-zinc-900">Orders</h2>
           <span className="text-sm text-zinc-500">{orders.length}</span>
@@ -533,6 +537,7 @@ const AdminUserDetailsContent = ({ id }) => {
         ) : orders.length === 0 ? (
           <EmptyOrders />
         ) : (
+          <>
           <div
             className="
               mt-6
@@ -567,7 +572,7 @@ const AdminUserDetailsContent = ({ id }) => {
                 <span />
               </div>
 
-              {orders.map(
+              {pagedOrders.pageItems.map(
                 (order) => (
                   <AdminOrderRow
                     key={order._id}
@@ -587,7 +592,7 @@ const AdminUserDetailsContent = ({ id }) => {
                 md:hidden
               "
             >
-              {orders.map(
+              {pagedOrders.pageItems.map(
                 (order) => (
                   <AdminOrderMobileCard
                     key={order._id}
@@ -598,6 +603,8 @@ const AdminUserDetailsContent = ({ id }) => {
             </div>
 
           </div>
+          <Pagination paged={pagedOrders} label="orders" onPage={() => showPage("user-orders")} />
+          </>
         )}
 
       </section>

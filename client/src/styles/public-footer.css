@@ -125,7 +125,7 @@
  .public-page .gv-footer .gv-footer-socials a { width:36px; height:36px; border-radius:10px; }
  .public-page .gv-footer .gv-footer-socials svg { width:16px; height:16px; }
  .public-page .gv-footer .gv-footer-brand p { grid-column:1/-1; margin:0; max-width:430px; font-size:12px; line-height:1.7; }
- .public-page .gv-footer h2.gv-footer-label { font-size:10px; letter-spacing:.16em; }
+ .public-page .gv-footer h2.gv-footer-label { font-size:11px; letter-spacing:.16em; }
  .public-page .gv-footer .gv-footer-nav ul { margin-top:10px; }
  .public-page .gv-footer .gv-footer-nav li > :is(a,span) { min-height:34px; font-size:12px; line-height:1.5; }
  .public-page .gv-footer .gv-footer-contact { display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px 16px; padding-top:16px; border-top:1px solid #353535; }

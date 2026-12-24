@@ -4,7 +4,8 @@ import { useChangeCue } from "../hooks/useChangeCue";
 const statuses = {
   paid: ["Payment Done", CheckCircle2, "border-emerald-200 bg-emerald-50 text-emerald-700"],
   collected: ["Payment Done", CheckCircle2, "border-emerald-200 bg-emerald-50 text-emerald-700"],
-  pending: ["Pending", Clock3, "border-amber-200 bg-amber-50 text-amber-700"],
+  // "Payment due" in orange so it never reads as the amber order status "Pending".
+  pending: ["Payment due", Clock3, "border-orange-200 bg-orange-50 text-orange-700"],
   processing: ["Processing", Loader2, "border-blue-200 bg-blue-50 text-blue-700"],
   failed: ["Failed", XCircle, "border-red-200 bg-red-50 text-red-700"],
   refunded: ["Refunded", RotateCcw, "border-blue-200 bg-blue-50 text-blue-700"],

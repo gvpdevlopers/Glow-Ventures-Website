@@ -5,12 +5,11 @@ import { useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
-  Loader2,
-  Send,
 } from "lucide-react";
 
 import Reveal from "../Reveal";
-import PublicButton from "../PublicButton";
+import { ButtonWithIcon } from "../../ui/button-witn-icon";
+import { whatsappUrl } from "../contactLinks";
 import contactSubmissionService from "../../../services/contactSubmissionService";
 import { useOnlineStatus } from "../../../hooks/useOnlineStatus";
 import useHydrated from "../useHydrated";
@@ -57,6 +56,7 @@ export default function ContactForm() {
   const [touched, setTouched] = useState({});
   const [status, setStatus] = useState("idle");
   const [submissionError, setSubmissionError] = useState("");
+  const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const isOnline = useOnlineStatus();
   const submitLockRef = useRef(false);
@@ -109,17 +109,7 @@ export default function ContactForm() {
 
         return "";
 
-      case "message":
-        if (!trimmedValue) {
-          return "Please tell us a little about your requirement.";
-        }
-
-        if (trimmedValue.length < 10) {
-          return "Please provide a little more detail.";
-        }
-
-        return "";
-
+      // Company and project details are optional.
       default:
         return "";
     }
@@ -234,6 +224,7 @@ export default function ContactForm() {
       return;
     }
 
+    setSubmitAttempted(true);
     if (!validateForm()) {
       setStatus("idle");
       const firstInvalid = Object.entries(formData).find(([name, value]) => validateField(name, value));
@@ -271,6 +262,7 @@ export default function ContactForm() {
     setFormData(initialForm);
     setErrors({});
     setTouched({});
+    setSubmitAttempted(false);
   };
 
   /* ==========================================================
@@ -395,7 +387,6 @@ export default function ContactForm() {
           leading-5
           text-red-600
         "
-        role="alert"
       >
         <AlertCircle
           size={13}
@@ -433,44 +424,10 @@ export default function ContactForm() {
           {/* ==================================================
               HEADER
           =================================================== */}
-          <div>
-            <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500 sm:text-xs">
-              <Send
-                size={13}
-                strokeWidth={1.7}
-                aria-hidden="true"
-              />
-
-              <span>Or write to us</span>
-            </div>
-
-            <h2
-              className="
-                mt-5
-                text-3xl
-                font-semibold
-                tracking-[-0.055em]
-                text-zinc-950
-                sm:text-3xl
-              "
-            >
-              A few details is all we need.
-            </h2>
-
-            <p
-              className="
-                mt-2
-                max-w-xl
-                text-sm
-                leading-6
-                text-zinc-500
-                sm:text-base
-                sm:leading-7
-              "
-            >
-              Share a few details about your project and our team
-              will get back to you.
-            </p>
+          <div className="gvc-form__head">
+            <p className="gv-eyebrow">Send an enquiry</p>
+            <h2 className="gvc-heading">Tell us about your project.</h2>
+            <p className="gvc-form__lead">Two or three lines are enough. The more you share, the more useful our first reply.</p>
           </div>
 
           {/* ==================================================
@@ -530,8 +487,12 @@ export default function ContactForm() {
                   text-zinc-600
                 "
               >
-                Thank you for reaching out. Our team will review your
-                message and get back to you soon.
+                Thank you for reaching out. We’ll reply within one working day.
+              </p>
+
+              <p className="gvc-success__alt">
+                Need us sooner? Call <a href="tel:+919499555444">+91 94995 55444</a> or{" "}
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">message us on WhatsApp<span className="gv-sr-only"> (opens in a new tab)</span></a>.
               </p>
 
               <button
@@ -578,12 +539,13 @@ export default function ContactForm() {
                     "
                   >
                     Name{" "}
-                    <span className="text-red-500">*</span>
+                    <span className="text-red-500" aria-hidden="true">*</span>
                   </label>
 
                   <input
                     id="name"
                     name="name"
+                    aria-required="true"
                     type="text"
                     value={formData.name}
                     onChange={handleChange}
@@ -621,12 +583,13 @@ export default function ContactForm() {
                     "
                   >
                     Email{" "}
-                    <span className="text-red-500">*</span>
+                    <span className="text-red-500" aria-hidden="true">*</span>
                   </label>
 
                   <input
                     id="email"
                     name="email"
+                    aria-required="true"
                     type="email"
                     value={formData.email}
                     onChange={handleChange}
@@ -664,12 +627,13 @@ export default function ContactForm() {
                     "
                   >
                     Phone{" "}
-                    <span className="text-red-500">*</span>
+                    <span className="text-red-500" aria-hidden="true">*</span>
                   </label>
 
                   <input
                     id="phone"
                     name="phone"
+                    aria-required="true"
                     type="tel"
                     value={formData.phone}
                     onChange={handleChange}
@@ -706,17 +670,8 @@ export default function ContactForm() {
                       text-zinc-700
                     "
                   >
-                    Company
-
-                    <span
-                      className="
-                        ml-1
-                        font-normal
-                        text-zinc-500
-                      "
-                    >
-                      Optional
-                    </span>
+                    Company{" "}
+                    <span className="font-normal text-zinc-500">Optional</span>
                   </label>
 
                   <input
@@ -747,7 +702,7 @@ export default function ContactForm() {
                   "
                 >
                   Service{" "}
-                  <span className="text-red-500">*</span>
+                  <span className="text-red-500" aria-hidden="true">*</span>
                 </label>
 
                 <CustomSelect
@@ -787,7 +742,7 @@ export default function ContactForm() {
                   "
                 >
                   Project details{" "}
-                  <span className="text-red-500">*</span>
+                  <span className="font-normal text-zinc-500">Optional</span>
                 </label>
 
                 <textarea
@@ -796,36 +751,15 @@ export default function ContactForm() {
                   value={formData.message}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  placeholder="Tell us about your project, goals, timeline, or requirements..."
-                  aria-invalid={
-                    touched.message &&
-                    Boolean(errors.message)
-                  }
-                  aria-describedby={
-                    touched.message && errors.message
-                      ? "message-error"
-                      : undefined
-                  }
+                  placeholder="Your goals, timeline and anything else we should know…"
                   className={getTextareaClasses("message")}
                 />
-
-                {errors.message && touched.message && (
-                  <div id="message-error">
-                    {renderError("message")}
-                  </div>
-                )}
-
-                <div className="mt-2 flex justify-end">
-                  <span className="text-[10px] font-medium text-zinc-500">
-                    {formData.message.length} characters
-                  </span>
-                </div>
               </div>
 
               {/* =================================================
                   VALIDATION SUMMARY
               ================================================== */}
-              {hasValidationErrors && (
+              {submitAttempted && hasValidationErrors && (
                 <div
                   className="
                     mt-6
@@ -882,43 +816,13 @@ export default function ContactForm() {
                   SUBMIT
               ================================================== */}
               <div className="mt-7">
-                <PublicButton
-                  type="submit"
-                  variant="primary"
-                  className="
-                    w-full
-                    sm:w-auto
-                    sm:min-w-[180px]
-                  "
-                  showArrow={status !== "submitting"}
-                  disabled={status === "submitting"}
-                >
-                  {status === "submitting" ? (
-                    <>
-                      <Loader2
-                        size={16}
-                        className="animate-spin"
-                        aria-hidden="true"
-                      />
-
-                      <span>Sending...</span>
-                    </>
-                  ) : (
-                    "Send Enquiry"
-                  )}
-                </PublicButton>
+                <ButtonWithIcon type="submit" className="gvc-submit" disabled={status === "submitting"} aria-busy={status === "submitting" || undefined}>
+                  {status === "submitting" ? "Sending…" : "Send enquiry"}
+                </ButtonWithIcon>
               </div>
 
-              <p
-                className="
-                  mt-4
-                  text-[11px]
-                  leading-5
-                  text-zinc-500
-                "
-              >
-                By submitting this form, you agree to be
-                contacted regarding your enquiry. Read our <Link to="/privacy-policy">Privacy Policy</Link>.
+              <p className="gvc-form__note mt-4">
+                By sending this form, you agree that we use these details only to reply to your enquiry. Read our <Link to="/privacy-policy">Privacy Policy</Link>.
               </p>
             </form>
           )}

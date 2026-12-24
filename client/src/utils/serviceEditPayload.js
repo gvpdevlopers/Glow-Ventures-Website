@@ -17,7 +17,8 @@ const cleanFieldForPayload = (field, index = 0) => {
     includeValueInPrice:
       field.type === "number" && Boolean(field.includeValueInPrice),
 
-    order: Number.isFinite(Number(field.order)) ? Number(field.order) : index,
+    // The editor's up/down arrows reorder the list, so the position is the order.
+    order: index,
   };
 
   if (isOptionFieldType(cleaned.type)) {
@@ -90,10 +91,7 @@ const cleanPricingOptionForPayload = (option, index = 0) => {
         )
       : [],
 
-    order:
-      option.order === "" || option.order === null || option.order === undefined
-        ? index
-        : Number(option.order),
+    order: index,
   };
 
   if (

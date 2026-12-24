@@ -13,6 +13,12 @@ const ACTIONS = Object.freeze({
   "user.month_end_changed": "Changed month-end payment",
   "user.invite_created": "Created an invite link",
   "user.invite_accepted": "Set a password from an invite",
+  "hr.hiring_process_updated": "Updated the hiring process page",
+  "hr.billing_form_updated": "Updated the billing form",
+  "hr.billing_response_updated": "Edited a billing response",
+  "hr.billing_response_deleted": "Deleted a billing response",
+  "hr.billing_exported": "Downloaded the billing responses",
+  "hr.billing_backup_changed": "Changed the billing backup sheet",
 });
 
 /**

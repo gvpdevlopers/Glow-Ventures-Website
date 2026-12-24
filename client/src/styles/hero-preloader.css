@@ -12,3 +12,6 @@
 
 .hero-loader:focus { outline:none; }
 
+
+/* The whole intro is a skip target: a tap or click ends it. */
+.hero-loader { cursor: pointer; }

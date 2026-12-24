@@ -2,15 +2,18 @@ import { useEffect, useId, useState } from "react";
 import { AlertCircle, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import authService from "../services/authService";
+import useDocumentTitle from "../hooks/useDocumentTitle";
 import { ButtonWithIcon } from "../components/ui/button-witn-icon";
 import { infinityPaths, infinityViewBox } from "../assets/glow-infinity-paths";
 import "../styles/public-fonts.css";
 import "../styles/login.css";
 
-const WEBSITE_URL = "https://content.glowventures.org/";
+// The website's home: the website and this sign-in page are served from the same domain.
+const WEBSITE_URL = "/";
 const INVALID = "This invite link is invalid or has expired. Ask your admin for a new one.";
 
 const AcceptInvite = () => {
+  useDocumentTitle("Accept your invite · Glow Hub");
   const [params] = useSearchParams();
   const token = params.get("token") || "";
   const markId = useId();

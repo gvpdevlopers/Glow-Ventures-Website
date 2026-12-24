@@ -3,14 +3,17 @@ import { AlertCircle, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authSessionContext";
 import { homePathFor } from "../utils/hubAccess";
+import useDocumentTitle from "../hooks/useDocumentTitle";
 import { ButtonWithIcon } from "../components/ui/button-witn-icon";
 import { infinityPaths, infinityViewBox } from "../assets/glow-infinity-paths";
 import "../styles/public-fonts.css";
 import "../styles/login.css";
 
-const WEBSITE_URL = "https://content.glowventures.org/";
+// The website's home: the website and this sign-in page are served from the same domain.
+const WEBSITE_URL = "/";
 
 const Login = () => {
+  useDocumentTitle("Log in · Glow Ventures");
   const navigate = useNavigate();
   const { login } = useAuth();
   const markId = useId();

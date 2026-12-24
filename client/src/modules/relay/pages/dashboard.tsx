@@ -14,7 +14,6 @@ import usePaged from "../../../components/dash/usePaged";
 import { showPage } from "../../../components/dash/listMotion";
 import { Button } from "@relay/components/ui/button";
 import { Input } from "@relay/components/ui/input";
-import { Label } from "@relay/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -249,76 +248,27 @@ function Home({ user }: { user: AppUser }) {
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 className="mt-1 text-lg font-semibold tracking-tight">Requests</h3></div><p className="text-sm text-muted">{list.length} {list.length === 1 ? "request" : "requests"} shown</p></div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="queue-type">Type of request</Label>
-            <Select
-              value={typeFilter}
-              onValueChange={(v) => setTypeFilter(v as RequestType | "all")}
-            >
-              <SelectTrigger id="queue-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                {REQUEST_TYPES.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {TYPE_LABEL[t]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="queue-status">Status</Label>
-            <Select
-              value={statusFilter}
-              onValueChange={(v) => {
-                const next = v as Status | "all";
-                setStatusFilter(next);
-                if (next !== "all") setFilter("all");
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold tracking-tight">Requests</h3>
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-muted">{list.length} {list.length === 1 ? "request" : "requests"} shown</p>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                downloadCsv(`relay-desk-${filter}.csv`, requestsToCsv(exportRows));
+                toast.success(
+                  `Exported ${exportRows.length} row${exportRows.length === 1 ? "" : "s"}`,
+                );
               }}
             >
-              <SelectTrigger id="queue-status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                {STATUSES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {STATUS_LABEL[s]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="queue-service">Service</Label>
-            <Select value={serviceFilter ?? "all"} onValueChange={(value) => setServiceFilter(value === "all" ? null : value)}>
-              <SelectTrigger id="queue-service" aria-label="Filter by service"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="all">All services</SelectItem>{serviceOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="queue-filter">Queue</Label>
-            <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger id="queue-filter">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {QUEUE_FILTERS.map((f) => (
-                  <SelectItem key={f.id} value={f.id}>
-                    {f.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <Download />
+              {selected.size > 0 ? `Export ${selected.size}` : "Export CSV"}
+            </Button>
           </div>
         </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative min-w-0 flex-1">
+        {/* One filter panel, laid out like Content's order filters: search first, then unlabelled selects. */}
+        <div className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+          <div className="relative min-w-0 sm:col-span-2 lg:col-span-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
             <Input
               ref={searchRef}
@@ -329,18 +279,58 @@ function Home({ user }: { user: AppUser }) {
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              downloadCsv(`relay-desk-${filter}.csv`, requestsToCsv(exportRows));
-              toast.success(
-                `Exported ${exportRows.length} row${exportRows.length === 1 ? "" : "s"}`,
-              );
+          <Select
+            value={typeFilter}
+            onValueChange={(v) => setTypeFilter(v as RequestType | "all")}
+          >
+            <SelectTrigger aria-label="Filter by type of request">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All types</SelectItem>
+              {REQUEST_TYPES.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {TYPE_LABEL[t]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => {
+              const next = v as Status | "all";
+              setStatusFilter(next);
+              if (next !== "all") setFilter("all");
             }}
           >
-            <Download />
-            {selected.size > 0 ? `Export ${selected.size}` : "Export CSV"}
-          </Button>
+            <SelectTrigger aria-label="Filter by status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              {STATUSES.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {STATUS_LABEL[s]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={serviceFilter ?? "all"} onValueChange={(value) => setServiceFilter(value === "all" ? null : value)}>
+            <SelectTrigger aria-label="Filter by service"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">All services</SelectItem>{serviceOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={filter} onValueChange={setFilter}>
+            <SelectTrigger aria-label="Queue">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {QUEUE_FILTERS.map((f) => (
+                <SelectItem key={f.id} value={f.id}>
+                  {f.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div id="request-list" className="scroll-mt-4">

@@ -113,7 +113,7 @@ const CodManagement = () => {
 
       <Stats loading={loading} items={[
           { label: "COD and cheque orders", value: stats.total },
-          { label: "Payment pending", value: stats.pending, tone: stats.pending ? "warning" : undefined, hint: stats.pending ? "Waiting for collection" : undefined },
+          { label: "Payment due", value: stats.pending, tone: stats.pending ? "warning" : undefined, hint: stats.pending ? "Waiting for collection" : undefined },
           { label: "PIN active", value: stats.active },
           { label: "Collected", value: stats.collected },
         ]} />
@@ -129,7 +129,7 @@ const CodManagement = () => {
         <CustomSelect aria-label="Filter payment collections" value={filter} onChange={setFilter}
           options={[
             { value: "all", label: "All orders" },
-            { value: "pending", label: "Payment pending" },
+            { value: "pending", label: "Payment due" },
             { value: "active", label: "PIN active" },
             { value: "collected", label: "Payment done" },
           ]} />

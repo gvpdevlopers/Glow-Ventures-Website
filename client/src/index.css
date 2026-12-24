@@ -877,6 +877,10 @@ button:disabled {
 }
 :is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), textarea, select, .custom-select-trigger):is([aria-invalid="true"], :user-invalid) { border-color: var(--color-red-700); }
 :is(.dashboard-ui, .public-page, .app-modal) :is(input, textarea, select, .custom-select-trigger):is([aria-invalid="true"], :user-invalid):focus { box-shadow: 0 0 0 4px rgb(185 28 28 / 0.08); }
+/* Invalid text fields: repeated with the same field list as the base rule, so they outweigh it and the hover/focus
+   rules (the #id exclusion sets their weight); otherwise the red border never shows. */
+:is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="submit"]):not([type="button"]):not(.sr-only):not(#order-coupon-code), textarea, select, .custom-select-trigger):is([aria-invalid="true"], :user-invalid) { border-color: var(--color-red-700); }
+:is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="submit"]):not([type="button"]):not(.sr-only):not(#order-coupon-code), textarea, select, .custom-select-trigger):is([aria-invalid="true"], :user-invalid):focus { box-shadow: 0 0 0 4px rgb(185 28 28 / 0.08); }
 :is(.dashboard-ui, .public-page, .app-modal) :is(input, textarea, select, .custom-select-trigger):focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
 :is(.dashboard-ui, .public-page, .app-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), textarea, select, .custom-select-trigger):disabled { cursor: not-allowed; opacity: 0.6; box-shadow: none; }
 @media (forced-colors: active) {

@@ -1,14 +1,14 @@
 import ServiceLanding from "./ServiceLanding";
 
 const needs = [
- {title:"Something new to share"},
- {title:"A feed that feels like you"},
- {title:"A story made for motion"},
+ {title:"A steady flow of posts and reels"},
+ {title:"Shoots that cover weeks of content"},
+ {title:"Festival and offer creatives on time"},
 ];
 const capabilities = [
- {title:"Social media grid posts",subtitle:"A consistent presence, post by post.",description:"Static posts and coordinated grids that give your message a clear visual direction across your social feed.",includes:["Creative direction and post design","Copy shaped around the message","Assets prepared for agreed social formats"]},
- {title:"Festival stories & animated graphics",subtitle:"Give your announcements some movement.",description:"Animated festival stories that carry your greetings and brand style through each frame.",includes:["A clear message and visual concept","Graphic animation and transitions","Exports for agreed placements"]},
- {title:"Reels & short-form video",subtitle:"A focused story, made for the screen.",description:"Short-form concepts and edits that turn your footage or an agreed production brief into a clear, watchable story.",includes:["Concept and scripting direction","Editing, pacing and on-screen text","Final video in agreed formats"]},
+ {title:"Shoots & reels",subtitle:"One shoot day, weeks of content.",description:"Monthly shoot plans, so one shoot day produces reels, posts and stories for weeks.",includes:["Monthly shoot plans", "Reels shot and edited", "Photos for posts and the website"]},
+ {title:"Social posts & festival creatives",subtitle:"On brand, on time.",description:"Posts, stories and graphics for offers, festivals and announcements, in your brand’s style.",includes:["Grid posts and stories", "Offer, festival and announcement designs", "Animated graphics"]},
+ {title:"Brand & campaign design",subtitle:"One look everywhere.",description:"One positioning and visual style, used across the website, reels and ads.",includes:["Launch creative", "Visual style for posts and ads"]},
 ];
 const steps = [
  {title:"Understand the brief",description:"Start with your audience, message and channels. Share your brand assets, required formats and timing so we can agree the scope.",output:"An agreed direction"},
@@ -16,10 +16,10 @@ const steps = [
  {title:"Create, refine, deliver",description:"Build the content, gather your feedback and make the agreed revisions. Prepare the approved files for the formats and channels in your brief.",output:"Content ready to use"},
 ];
 const questions = [
- {question:"What do you need from us to get started?",answer:"Your goal, audience and the message you want to share are a useful start. Send any brand guidelines, logos, existing content and preferred formats. We can help shape the brief if the direction is still taking form."},
- {question:"Can you work with our existing photos and footage?",answer:"Yes. Share the files so we can check their quality, suitability and available usage rights. We then agree what can be created from them and whether additional assets or production are needed."},
- {question:"Is filming included with reels?",answer:"Filming is agreed separately for each brief. A reel may use your existing footage, supplied assets or a planned shoot. We confirm production responsibilities and any additional costs before starting."},
- {question:"How do feedback and revisions work?",answer:"The proposal sets out review stages and revision rounds. You review the work and share consolidated feedback, then we make the agreed changes. New concepts or deliverables outside the original brief are discussed before proceeding."},
+ {question:"What do you need from us to get started?",answer:"Your goal, your audience and what you want to say, plus any brand guidelines, logos and existing content. If the brief is still taking shape, we’ll help you shape it."},
+ {question:"Can you work with our existing photos and footage?",answer:"Yes. Send them over and we’ll check their quality and usage rights, then agree what we can make from them and whether a shoot is needed."},
+ {question:"Is filming included with reels?",answer:"It’s agreed for each brief. A reel can use your footage, supplied assets or a planned shoot, and we confirm any extra costs before starting."},
+ {question:"How do feedback and revisions work?",answer:"The proposal sets the review stages and revision rounds. You send combined feedback at each stage and we make the agreed changes; anything new is discussed first."},
 ];
 
 const page = {

@@ -19,6 +19,7 @@ import { Link, useNavigate } from "react-router-dom";
 import adminUserService from "../../services/adminUserService";
 import CustomSelect from "../../components/CustomSelect";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import RowMenu from "../../components/RowMenu";
 import { toast } from "sonner";
 import { PageHeader, RefreshButton, Stats } from "../../components/dash";
 
@@ -691,22 +692,9 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
           />
         </Link>
         <UserStatusAction user={user} onStatusChange={onStatusChange} iconOnly disabled={deleting} />
-        {user.role !== "admin" && (
-          <button
-            type="button"
-            onClick={() => onDelete(user)}
-            disabled={deleting}
-            aria-label={`Delete ${user.name || "user"}`}
-            title="Delete user"
-            className="dashboard-action dashboard-action--destructive dashboard-action--icon"
-          >
-            {deleting ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <Trash2 size={15} />
-            )}
-          </button>
-        )}
+        {user.role !== "admin" && (deleting
+          ? <span className="dashboard-action dashboard-action--icon row-menu__trigger" aria-label="Deleting"><Loader2 size={15} className="animate-spin" aria-hidden="true" /></span>
+          : <RowMenu label={`More actions for ${user.name || "user"}`} items={[{ key: "delete", label: "Delete user", icon: Trash2, tone: "danger", onSelect: () => onDelete(user) }]} />)}
       </div>
     </div>
   );
@@ -896,22 +884,9 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
 
         <UserStatusAction user={user} onStatusChange={onStatusChange} disabled={deleting} />
 
-        {user.role !== "admin" && (
-          <button
-            type="button"
-            onClick={() => onDelete(user)}
-            disabled={deleting}
-            className="dashboard-action dashboard-action--destructive flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-            title="Delete user" aria-label={`Delete ${user.name || "user"}`}
-          >
-            {deleting ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <Trash2 size={16} aria-hidden="true" />
-            )}
-            Delete
-          </button>
-        )}
+        {user.role !== "admin" && (deleting
+          ? <span className="dashboard-action dashboard-action--icon row-menu__trigger" aria-label="Deleting"><Loader2 size={15} className="animate-spin" aria-hidden="true" /></span>
+          : <RowMenu label={`More actions for ${user.name || "user"}`} items={[{ key: "delete", label: "Delete user", icon: Trash2, tone: "danger", onSelect: () => onDelete(user) }]} />)}
       </div>
     </div>
   );

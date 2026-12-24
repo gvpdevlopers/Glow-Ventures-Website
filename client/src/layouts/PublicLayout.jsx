@@ -28,7 +28,7 @@ const PublicLayout = () => {
 
         <main id="site-main" tabIndex={-1}>
           <PageTransition>
-            <Suspense fallback={<PageLoader />}>
+            <Suspense fallback={<PageLoader page />}>
               <Outlet />
             </Suspense>
           </PageTransition>

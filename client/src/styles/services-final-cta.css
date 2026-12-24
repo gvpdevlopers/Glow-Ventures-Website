@@ -1,7 +1,1 @@
-.services-final-cta { background:#f4f4f3; --home-section-space:clamp(56px,6vw,88px); --home-gutter:clamp(22px,5vw,80px); }
-.services-final-cta .final-cta-content p { max-width:54ch; font-size:clamp(16px,calc(15px + .25vw),20px); line-height:1.7; }
-@media(max-width:639px) {
- .services-final-cta .final-cta-grid { padding-block:56px; }
- .services-final-cta .final-cta-content p { font-size:14px; line-height:1.75; }
- .services-final-cta .final-cta-actions .gv-icon-button { --cta-height:44px; font-size:12px; }
-}
+/* The services closing box uses the shared .gh-cta styles, on the same white background as every other page. */

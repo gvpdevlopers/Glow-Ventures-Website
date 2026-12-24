@@ -1,8 +1,9 @@
 const express = require("express");
 
-const { getMyModules, getModuleOverview, getActivity } = require("../controllers/hubController");
+const { getMyModules, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentNotifications } = require("../controllers/hubController");
 const protect = require("../middleware/auth");
 const adminOnly = require("../middleware/admin");
+const orderStaff = require("../middleware/orderStaff");
 
 const router = express.Router();
 
@@ -12,6 +13,10 @@ router.get("/modules", protect, (req, res, next) => (
     ? next()
     : res.status(403).json({ success: false, message: "Hub access is for team members." })
 ), getMyModules);
+
+router.get("/summary/content", protect, orderStaff, getContentSummary);
+router.get("/insights/content", protect, orderStaff, getContentInsights);
+router.get("/notifications/content", protect, orderStaff, getContentNotifications);
 
 router.get("/admin/modules", protect, adminOnly, getModuleOverview);
 router.get("/admin/activity", protect, adminOnly, getActivity);

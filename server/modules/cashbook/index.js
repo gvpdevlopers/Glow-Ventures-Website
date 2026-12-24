@@ -104,6 +104,25 @@ function createCashbookRouter({ store, listPeople }) {
     }
   });
 
+  // Cash in the box for the hub home, worked out as the app's boxState() does:
+  // client payments in, minus cash the team took from the box.
+  router.get("/summary", async (req, res, next) => {
+    try {
+      let collected = 0;
+      let taken = 0;
+      for (const t of Object.values(await store.all("txns") || {})) {
+        if (!t || t.deleted || t.status === "rejected") continue;
+        const amount = Number(t.amount) || 0;
+        if (t.type === "client") collected += amount;
+        else if (t.type === "in" && t.source === "box") taken += amount;
+      }
+      const round = (n) => Math.round(n * 100) / 100;
+      res.set("Cache-Control", "no-store").json({ collected: round(collected), taken: round(taken), left: round(collected - taken) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   router.post("/write", async (req, res, next) => {
     try {
       if (!req.is("application/json")) throw new CashbookError(415, "JSON only.");

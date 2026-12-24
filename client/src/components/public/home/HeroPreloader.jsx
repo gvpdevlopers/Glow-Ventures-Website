@@ -140,6 +140,19 @@ export default function HeroPreloader() {
     media.addEventListener("change", finish);
     const escape = event => { if (event.key === "Escape") finish(); };
     document.addEventListener("keydown", escape);
+    // A tap or click anywhere skips the intro too (phones have no Escape key): a short fade, then the hero.
+    let skipping = false;
+    const skip = () => {
+      if (finished || skipping) return;
+      skipping = true;
+      releaseHero();
+      const fade = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: "ease-out", fill: "forwards" });
+      animations.push(fade);
+      // Keep it hidden once the fade ends, so finish() cancelling the fade can't flash it back for a frame.
+      const done = () => { overlay.style.opacity = "0"; finish(); };
+      fade.finished.then(done, done);
+    };
+    overlay.addEventListener("pointerdown", skip);
     return () => {
       disposed = true;
       releaseTimer = setTimeout(releaseHero, 0);
@@ -150,6 +163,7 @@ export default function HeroPreloader() {
       animations.forEach(animation => animation.cancel());
       media.removeEventListener("change", finish);
       document.removeEventListener("keydown", escape);
+      overlay.removeEventListener("pointerdown", skip);
       if (app) app.inert = previousInert;
       document.documentElement.style.overflow = previousRootOverflow;
       document.body.style.overflow = previousOverflow;
@@ -159,7 +173,7 @@ export default function HeroPreloader() {
 
   if (!visible) return null;
   return createPortal(<div ref={rootRef} className="hero-loader" role="dialog" aria-modal="true" aria-label="Welcome to Glow Ventures" tabIndex={-1}>
-    <p className="hero-loader__sr" role="status">Loading Glow Ventures. Press Escape to continue.</p>
+    <p className="hero-loader__sr" role="status">Loading Glow Ventures. Press Escape, or tap anywhere, to continue.</p>
     <svg className="hero-loader__mark" viewBox={infinityViewBox} aria-hidden="true">
       <defs>
         <clipPath id={`loader-clip-${id}`}><path d={infinityPaths.join(" ")} fillRule="evenodd" clipRule="evenodd" /></clipPath>

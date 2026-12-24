@@ -391,7 +391,7 @@ const AdminCreateUser = () => {
               checked={sendInvite}
               onChange={(event) => setSendInvite(event.target.checked)}
               disabled={loading}
-              className="mt-0.5 h-4 w-4 accent-zinc-900"
+              className="dash-check mt-0.5"
             />
             <span>
               <span className="block text-sm font-medium text-zinc-900">Send an invite link instead of a password</span>
@@ -410,7 +410,7 @@ const AdminCreateUser = () => {
                 checked={formData.allowMonthEndPayment}
                 onChange={(event) => setFormData((current) => ({ ...current, allowMonthEndPayment: event.target.checked }))}
                 disabled={loading}
-                className="mt-0.5 h-4 w-4 accent-zinc-900"
+                className="dash-check mt-0.5"
               />
               <span>
                 <span className="block text-sm font-medium text-zinc-900">Allow pay at month end</span>

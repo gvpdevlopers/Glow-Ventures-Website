@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Save, X, Plus, Loader2, Settings2, Trash2 } from "lucide-react";
+import { X, Plus, Loader2, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import packageService from "../../services/packageService";
 import serviceService from "../../services/serviceService";
 import CustomSelect from "../../components/CustomSelect";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import PackageServiceConfiguration from "../../components/PackageServiceConfiguration";
-import { PageHeader } from "../../components/dash";
+import { PageHeader, SidePanel } from "../../components/dash";
 
 const blank = () => ({ name: "", slug: "", description: "", price: "", pricingMode: "fixed", visibility: "all", clients: [], services: [], isActive: true });
 const input = "mt-2 min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 disabled:bg-zinc-50";
@@ -35,6 +35,8 @@ export default function AdminPackages() {
   const [previewError, setPreviewError] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [openedWith, setOpenedWith] = useState("");
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -79,7 +81,14 @@ export default function AdminPackages() {
     return () => { active = false; clearTimeout(timer); };
   }, [form.services]);
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
-  const reset = () => { setEditing(null); setForm(blank()); setExpanded({}); setServiceId(""); };
+  const reset = () => { setEditing(null); setForm(blank()); setExpanded({}); setServiceId(""); setPanelOpen(false); };
+  /* Opens the side panel on a form, remembering it so closing with edits can ask first. */
+  const openPanel = (next, id = null) => { setEditing(id); setForm(next); setOpenedWith(JSON.stringify(next)); setExpanded({}); setServiceId(""); setPanelOpen(true); };
+  const closePanel = () => {
+    if (saving) return;
+    if (JSON.stringify(form) !== openedWith && !window.confirm("Discard your changes to this package?")) return;
+    reset();
+  };
   const add = () => {
     const service = services.find((item) => String(item._id) === serviceId);
     if (!service || service.isActive !== true || form.services.some((entry) => entry.serviceId === serviceId)) return;
@@ -98,9 +107,7 @@ export default function AdminPackages() {
     finally { setSaving(false); }
   };
   const edit = (item) => {
-    setEditing(item._id);
-    setForm({ ...blank(), ...item, services: item.services.map((entry) => ({ serviceId: String(entry.service?._id || entry.service), quantity: entry.quantity, pricingOptionId: entry.pricingOptionId || "", formData: entry.formData || {} })), clients: item.clients?.map((client) => String(client._id || client)) || [] });
-    setExpanded({}); window.scrollTo({ top: 0, behavior: "smooth" });
+    openPanel({ ...blank(), ...item, services: item.services.map((entry) => ({ serviceId: String(entry.service?._id || entry.service), quantity: entry.quantity, pricingOptionId: entry.pricingOptionId || "", formData: entry.formData || {} })), clients: item.clients?.map((client) => String(client._id || client)) || [] }, item._id);
   };
   const toggleActive = async (item) => {
     setSaving(true);
@@ -112,6 +119,7 @@ export default function AdminPackages() {
     } catch (error) { toast.error(error.response?.data?.message || "Unable to change package status."); }
     finally { setSaving(false); }
   };
+  const canSave = !saving && !loading && !errors.services && form.services.length > 0 && !previewLoading && !previewError && !(form.visibility === "selected" && (clientLoading || Boolean(clientError) || !form.clients.length));
   const available = services.filter((service) => service.isActive === true && (service.serviceGroup || "content") === category && !form.services.some((entry) => entry.serviceId === String(service._id)));
   const removePackage = async () => {
     if (!deleteTarget || saving) return;
@@ -125,12 +133,20 @@ export default function AdminPackages() {
     finally { setSaving(false); }
   };
   return <div className="mx-auto w-full max-w-[1500px]">
-    <PageHeader title="Packages" description="Ready-made bundles of services for eligible clients." />
+    <PageHeader title="Packages" description="Ready-made bundles of services for eligible clients." actions={
+      <button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || Boolean(errors.services)} onClick={() => openPanel(blank())}><Plus size={16} aria-hidden="true" />New package</button>} />
     {Object.values(errors).length > 0 && <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{Object.values(errors).map((message) => <p key={message}>{message}</p>)}<button type="button" className="dashboard-action dashboard-action--secondary mt-3" onClick={() => setRetry((value) => value + 1)}>Retry loading</button></div>}
-    <form onSubmit={save} className="space-y-6 [&_.custom-select-trigger]:min-h-11 [&_.custom-select-trigger]:py-2.5 rounded-xl border border-zinc-200 bg-white p-5 sm:p-7">
+    <SidePanel open={panelOpen} onClose={closePanel} busy={saving} size="lg"
+      title={editing ? `Edit ${packages.find((item) => item._id === editing)?.name || "package"}` : "New package"}
+      description="Pick the services, set the price and choose who can see it."
+      footer={<>
+        <button type="button" onClick={closePanel} disabled={saving} className="dashboard-action dashboard-action--secondary">Cancel</button>
+        <button type="submit" form="package-form" disabled={!canSave} className="dashboard-action dashboard-action--primary">{saving && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}{saving ? "Saving…" : editing ? "Save changes" : "Create package"}</button>
+      </>}>
+    <form id="package-form" onSubmit={save} className="space-y-6 [&_.custom-select-trigger]:min-h-11 [&_.custom-select-trigger]:py-2.5">
       <fieldset disabled={saving} className="space-y-6 disabled:opacity-70">
         <section aria-labelledby="package-basic"><h2 id="package-basic" className="text-base font-semibold text-zinc-900">1. Basic information</h2><div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-zinc-700">Package name<input required maxLength={120} value={form.name} onChange={(event) => { const name = event.target.value; setForm((current) => ({ ...current, name, slug: !editing && (!current.slug || current.slug === slugify(current.name)) ? slugify(name) : current.slug })); }} className={input} /></label>
+          <label className="text-sm font-medium text-zinc-700">Package name<input required data-modal-initial-focus maxLength={120} value={form.name} onChange={(event) => { const name = event.target.value; setForm((current) => ({ ...current, name, slug: !editing && (!current.slug || current.slug === slugify(current.name)) ? slugify(name) : current.slug })); }} className={input} /></label>
           <label className="text-sm font-medium text-zinc-700">Slug<input required maxLength={160} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Lowercase letters, numbers and hyphens" value={form.slug} onChange={(event) => update("slug", event.target.value)} className={input} /></label>
           <label className="text-sm font-medium text-zinc-700 sm:col-span-2">Description<textarea maxLength={1000} value={form.description} onChange={(event) => update("description", event.target.value)} className={input} rows={2} /></label>
         </div></section>
@@ -160,12 +176,12 @@ export default function AdminPackages() {
             {form.clients.length > 0 && <button type="button" className="dashboard-action dashboard-action--tertiary dashboard-action--compact" onClick={() => update("clients", [])}>Clear selection</button>}
             {!form.clients.length && <p className="text-xs text-zinc-500">Select at least one eligible client to save.</p>}
           </div>}
-          <label className="mt-4 flex items-center gap-2 text-sm text-zinc-700"><input type="checkbox" checked={form.isActive} onChange={(event) => update("isActive", event.target.checked)} />Active: available in the client package catalogue</label>
+          <label className="mt-4 flex items-center gap-2 text-sm text-zinc-700"><input type="checkbox" className="dash-check" checked={form.isActive} onChange={(event) => update("isActive", event.target.checked)} />Active: available in the client package catalogue</label>
         </section>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-zinc-100 pt-5"><button type="button" onClick={reset} className="dashboard-action dashboard-action--secondary">{editing ? "Cancel" : "Reset"}</button><button type="submit" disabled={saving || loading || Boolean(errors.services) || !form.services.length || previewLoading || Boolean(previewError) || form.visibility === "selected" && (clientLoading || Boolean(clientError) || !form.clients.length)} className="dashboard-action dashboard-action--primary">{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}{saving ? "Saving..." : editing ? "Save changes" : "Create package"}</button></div>
       </fieldset>
     </form>
-    <section aria-label="Existing packages" className="mt-8 space-y-3">{loading && <p role="status" className="text-sm text-zinc-500">Loading packages and services...</p>}{packages.map((item) => <article key={item._id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-5"><div><div className="flex items-center gap-2"><h2 className="font-semibold text-zinc-900">{item.name}</h2><span className={`rounded-full border px-2 py-1 text-xs ${item.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-zinc-200 bg-zinc-100 text-zinc-500"}`}>{item.isActive ? "Active" : "Inactive"}</span></div><p className="mt-1 text-sm text-zinc-500">{item.services?.length || 0} services &middot; {currency(item.price)}{item.pricingMode === "calculated" ? " estimated" : ""} &middot; {item.visibility === "selected" ? `${item.clients?.length || 0} selected clients` : "All eligible clients"}</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={saving || loading} onClick={() => edit(item)} className="dashboard-action dashboard-action--secondary">Edit</button><button type="button" disabled={saving || loading} onClick={() => toggleActive(item)} className={`dashboard-action ${item.isActive ? "dashboard-action--destructive" : "dashboard-action--secondary"}`}>{item.isActive ? "Deactivate" : "Activate"}</button><button type="button" disabled={saving || loading} aria-label={`Delete ${item.name}`} title="Delete package" onClick={() => { setDeleteError(""); setDeleteTarget(item); }} className="dashboard-action dashboard-action--destructive dashboard-action--icon"><Trash2 size={16} aria-hidden="true" /></button></div></article>)}{!loading && !errors.packages && !packages.length && <p className="rounded-xl border border-dashed border-zinc-200 p-8 text-center text-sm text-zinc-500">No packages yet.</p>}</section>
+    </SidePanel>
+    <section aria-label="Existing packages" className="mt-5 space-y-3">{loading && <p role="status" className="text-sm text-zinc-500">Loading packages and services...</p>}{packages.map((item) => <article key={item._id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-5"><div><div className="flex items-center gap-2"><h2 className="font-semibold text-zinc-900">{item.name}</h2><span className={`rounded-full border px-2 py-1 text-xs ${item.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-zinc-200 bg-zinc-100 text-zinc-500"}`}>{item.isActive ? "Active" : "Inactive"}</span></div><p className="mt-1 text-sm text-zinc-500">{item.services?.length || 0} services &middot; {currency(item.price)}{item.pricingMode === "calculated" ? " estimated" : ""} &middot; {item.visibility === "selected" ? `${item.clients?.length || 0} selected clients` : "All eligible clients"}</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={saving || loading} onClick={() => edit(item)} className="dashboard-action dashboard-action--secondary">Edit</button><button type="button" disabled={saving || loading} onClick={() => toggleActive(item)} className={`dashboard-action ${item.isActive ? "dashboard-action--destructive" : "dashboard-action--secondary"}`}>{item.isActive ? "Deactivate" : "Activate"}</button><button type="button" disabled={saving || loading} aria-label={`Delete ${item.name}`} title="Delete package" onClick={() => { setDeleteError(""); setDeleteTarget(item); }} className="dashboard-action dashboard-action--destructive dashboard-action--icon"><Trash2 size={16} aria-hidden="true" /></button></div></article>)}{!loading && !errors.packages && !packages.length && <p className="rounded-xl border border-dashed border-zinc-200 p-8 text-center text-sm text-zinc-500">No packages yet. Use New package to bundle services for clients.</p>}</section>
     <ConfirmDialog open={Boolean(deleteTarget)} title="Delete package?" description={`Permanently delete "${deleteTarget?.name || "this package"}"? It will no longer be available for new orders. Existing orders are preserved. This cannot be undone.`} confirmLabel="Delete package" destructive loading={saving} error={deleteError} onConfirm={removePackage} onCancel={() => { if (!saving) { setDeleteTarget(null); setDeleteError(""); } }} />
   </div>;
 }

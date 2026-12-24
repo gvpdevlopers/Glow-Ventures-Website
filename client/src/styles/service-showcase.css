@@ -1,6 +1,7 @@
 /* Services: the four areas as large rows, with a floating project preview on a desktop mouse. */
 .gss { overflow-x: clip; }
 .gss__list { position: relative; border-bottom: 1px solid var(--gv-line); }
+.gss__more { margin-top: 28px; }
 
 .gss__row {
   display: grid;

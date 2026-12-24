@@ -26,10 +26,11 @@ export default function CaseCard({ study, size = "default", headingLevel = 3, ea
         <span className="gw-case__view" aria-hidden="true">View case <ArrowUpRight aria-hidden="true" /></span>
       </div>
       <div className="gw-case__body">
-        <p className="gw-case__meta"><span>{study.sector}</span><span>{study.client}</span></p>
+        <p className="gw-case__meta"><span>{study.client}</span></p>
         <Heading id={`case-${study.slug}`} className="gw-case__title">{study.title}</Heading>
         {study.outcomes?.[0] && <p className="gw-case__result"><strong>{study.outcomes[0].value}</strong> {study.outcomes[0].label}</p>}
-        <p className="gw-case__services">{study.services.join(" · ")}</p>
+        {/* Short labels (Web · SEO · Ads); each stays on one line, and lines break only between them. */}
+        <p className="gw-case__services">{(study.tags || study.services).map((tag, index) => <span key={tag}>{index > 0 && " · "}<span className="gw-case__service">{tag}</span></span>)}</p>
       </div>
     </Link>
   </article>;

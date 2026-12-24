@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 
 import serviceService from "../services/serviceService";
 import ServiceShowcase from "../components/public/services/ServiceShowcase";
 import ServicesHero from "../components/public/services/ServicesHero";
 import { catalogueGroups, getCatalogueGroup, resolveCatalogueCategory } from "../components/public/services/serviceCatalogue";
 import ServicesCTA from "../components/public/services/ServicesCTA";
-import Section from "../components/public/Section";
-import Reveal from "../components/public/Reveal";
-import Stagger, { StaggerItem } from "../components/public/Stagger";
+import ArrowLink from "../components/public/ArrowLink";
+import "../styles/service-catalogue.css";
 import ServicesFAQ from "../components/public/services/ServicesFAQ";
 import {
   formatStartingPrice,
@@ -26,38 +25,16 @@ const getActiveOptions = (service) =>
     : [];
 
 const ServiceOptions = ({ options }) => {
-  if (!options.length) {
-    return null;
-  }
-
-  return (
-    <details className="group/options mt-5 text-left">
-      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 border-b border-zinc-300 py-2 text-sm font-medium text-zinc-700 outline-none transition-colors hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-zinc-500">
-        Explore available options
-        <span
-          className="transition-transform group-open/options:rotate-45"
-          aria-hidden="true"
-        >
-          +
-        </span>
-      </summary>
-      <ul className="mt-4 grid max-w-2xl gap-x-8 gap-y-2 border-l border-zinc-300 pl-4 sm:grid-cols-2">
-        {options.map((option, index) => (
-          <li
-            key={option._id || `${option.name}-${index}`}
-            className="flex min-w-0 items-baseline justify-between gap-3 py-1 text-sm"
-          >
-            <span className="min-w-0 break-words text-zinc-700">{option.name}</span>
-            {Number.isFinite(Number(option.price)) && (
-              <span className="shrink-0 text-xs text-zinc-500">
-                {formatStartingPrice(Number(option.price))}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
+  if (!options.length) return null;
+  return <details className="gsc-options">
+    <summary>{options.length} {options.length === 1 ? "option" : "options"}<Plus aria-hidden="true" /></summary>
+    <ul>
+      {options.map((option, index) => <li key={option._id || `${option.name}-${index}`}>
+        <span>{option.name}</span>
+        {Number.isFinite(Number(option.price)) && <span className="gsc-options__price">{formatStartingPrice(Number(option.price))}</span>}
+      </li>)}
+    </ul>
+  </details>;
 };
 
 const Services = () => {
@@ -133,150 +110,77 @@ const Services = () => {
     document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [loading, services]);
 
-  const visibleServices = services;
-
   return (
     <>
       <ServicesHero />
       <ServiceShowcase />
-      {requestedCategory && <>
-      {!loading && !error && <nav aria-label="Filter services by capability" className="mx-auto flex max-w-6xl flex-wrap gap-3 px-6 pt-8">
-        {[{ key: null, name: "All services", count: allServices.length }, ...availableGroups].map(group => <Link
-          key={group.key || "all"} to={group.key ? `/services?category=${group.key}` : "/services"}
-          aria-current={category === group.key ? "page" : undefined}
-          className="gv-chip">
-          {group.name}<span className="text-xs opacity-70">{group.count}</span>
-        </Link>)}
-      </nav>}
-      {!loading && !error && <p role="status" className="mx-auto max-w-6xl px-6 pt-5 text-sm text-zinc-600">
-        {requestedCategory && !category ? "That category is unavailable. Showing all services." : `Showing ${services.length} ${categoryNames[category] || "available"} service${services.length === 1 ? "" : "s"}.`}
-      </p>}
+      {requestedCategory && <section id="service-catalogue" className="gv-section gsc" aria-labelledby="gsc-title">
+        <div className="gv-wrap">
+          <header className="gv-section-head">
+            <div>
+              <p className="gv-eyebrow">Services & prices</p>
+              <h2 id="gsc-title" className="gv-h2">Available <span className="gv-soft">services.</span></h2>
+            </div>
+            <div className="gv-section-head__aside">
+              <p className="gv-lead">Published services and starting prices. For a different scope, <Link to="/contact">tell us what you need</Link>.</p>
+            </div>
+          </header>
 
-      <Section id="service-catalogue" className="bg-white !pt-16 !pb-10 sm:!pt-24 sm:!pb-14 lg:!pt-32">
-        <Reveal className="mx-auto max-w-4xl text-center"><h2 className="text-3xl font-semibold tracking-tight text-zinc-950">Available services</h2><p className="mt-4 text-sm leading-7 text-zinc-600">Browse published services and options, or contact us to discuss a different scope.</p></Reveal>
-
-        {loading && (
-          <div
-            className="mx-auto mt-16 max-w-6xl border-t border-zinc-200"
-            aria-label="Loading services"
-          >
-            {[0, 1, 2, 3, 4, 5].map((item) => (
-              <div
-                key={item}
-                className="h-36 animate-pulse border-b border-zinc-200 bg-zinc-50/50"
-              />
-            ))}
-          </div>
-        )}
-
-        {!loading && error && (
-          <div
-            className="mx-auto mt-12 max-w-xl border-y border-red-200 py-6"
-            role="alert"
-          >
-            <p className="text-sm text-red-800">{error}</p>
-            <button
-              type="button"
-              onClick={() => setReloadKey((current) => current + 1)}
-              className="button-action button-action--ghost mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-zinc-900 underline underline-offset-4"
-            >
-              <RefreshCw size={15} aria-hidden="true" />
-              Try again
-            </button>
-          </div>
-        )}
-
-        {!loading && !error && services.length > 0 && (
-          <div className="mx-auto mt-14 max-w-6xl sm:mt-20">
-            <nav
-              aria-label="Browse services"
-              className="flex flex-wrap gap-x-5 gap-y-3 border-y border-zinc-200 py-4"
-            >
-              {visibleServices.map((service, index) => (
-                <a
-                  key={getServiceId(service, index)}
-                  href={`#${getServiceId(service, index)}`}
-                  className="public-service-nav-link inline-flex min-h-10 max-w-full items-baseline gap-2 text-xs font-medium text-zinc-500 transition-colors duration-300 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500"
-                >
-                  <span className="text-[10px] font-semibold tracking-[0.12em] text-zinc-400">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="min-w-0 break-words">{service.name}</span>
-                </a>
-              ))}
+          {!loading && !error && <>
+            <nav aria-label="Filter services by area" className="gsc-filters">
+              {[{ key: null, name: "All services", count: allServices.length }, ...availableGroups].map(group => <Link
+                key={group.key || "all"} to={group.key ? `/services?category=${group.key}#service-catalogue` : "/services?category=all#service-catalogue"}
+                aria-current={category === group.key ? "page" : undefined}
+                className="gv-chip">
+                {group.name}<span>{group.count}</span>
+              </Link>)}
             </nav>
+            <p role="status" className="gsc-status">
+              {requestedCategory && !category && requestedCategory !== "all" ? "That area is unavailable, so all services are shown." : `${services.length} ${categoryNames[category] || ""} service${services.length === 1 ? "" : "s"}`.replace(/\s+/g, " ")}
+            </p>
+          </>}
 
-            <Stagger className="mt-16">
-              {services.map((service, index) => {
-                const serviceId = getServiceId(service, index);
-                const startingPrice = getServiceStartingPrice(service);
-                const options = getActiveOptions(service);
+          {loading && <div className="gsc-loading" aria-label="Loading services">
+            {[0, 1, 2, 3].map(item => <div key={item} />)}
+          </div>}
 
-                return (
-                  <StaggerItem key={serviceId}>
-                    <article
-                      id={serviceId}
-                      className="public-service-row relative scroll-mt-24 border-b border-zinc-200 py-7 transition-colors duration-500 sm:py-9"
-                    >
-                      <div className="grid min-w-0 gap-5 sm:grid-cols-[52px_minmax(0,1fr)_minmax(155px,0.38fr)] sm:items-start sm:gap-6 lg:grid-cols-[72px_minmax(0,1fr)_minmax(190px,0.42fr)] lg:gap-8">
-                        <p className="pt-1 text-[10px] font-semibold tracking-[0.18em] text-zinc-400 sm:text-xs">
-                          {String(index + 1).padStart(2, "0")}
-                        </p>
-                        <div className="min-w-0">
-                          <h3 className="public-service-row__title break-words text-2xl font-medium leading-tight tracking-[-0.05em] text-zinc-950 sm:text-3xl lg:text-4xl">
-                            {service.name}
-                          </h3>
-                          {service.category && (
-                            <p className="mt-2 text-xs font-medium text-zinc-500 sm:text-sm">
-                              {service.category}
-                            </p>
-                          )}
-                        </div>
-                        <div className="sm:pt-1">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-zinc-400">
-                            Investment
-                          </p>
-                          <p className="public-service-row__price mt-2 text-sm font-medium text-zinc-900 sm:text-base">
-                            {startingPrice !== null
-                              ? `Starting from ${formatStartingPrice(startingPrice)}`
-                              : "Custom pricing"}
-                          </p>
-                          {service.isActive === false ? <Link to="/contact" className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold underline underline-offset-4">Discuss this service</Link> : <Link
-                            to={`/contact?service=${encodeURIComponent(service.name)}#contact-form`}
-                            className="group mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-zinc-800 transition-colors duration-300 hover:text-zinc-500"
-                          >
-                            Enquire about this service
-                            <ArrowUpRight
-                              size={15}
-                              className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                              aria-hidden="true"
-                            />
-                          </Link>}
-                        </div>
-                      </div>
-                      <div className="sm:ml-[76px] lg:ml-[104px]">
-                        {service.description && <p className="mt-4 max-w-2xl whitespace-pre-line break-words text-sm leading-7 text-zinc-600 sm:text-base">{service.description}</p>}
-                        {service.slug && service.slug !== serviceId && <span id={service.slug} className="block scroll-mt-24" aria-hidden="true" />}
-                        <ServiceOptions options={options} />
-                      </div>
-                    </article>
-                  </StaggerItem>
-                );
-              })}
-            </Stagger>
-          </div>
-        )}
+          {!loading && error && <div className="gsc-error" role="alert">
+            <p>{error}</p>
+            <button type="button" onClick={() => setReloadKey(current => current + 1)}><RefreshCw aria-hidden="true" /> Try again</button>
+          </div>}
 
-        {!loading && !error && services.length === 0 && (
-          <p className="mt-12 text-center text-sm text-zinc-500">
-            {category ? "No services are currently published in this area." : "No services are currently published."}{" "}
-            <Link to="/contact" className="font-medium underline underline-offset-4">Discuss your project with our team</Link>
-            {category && <> or <Link to="/services" className="font-medium underline underline-offset-4">view all services</Link></>}.
-          </p>
-        )}
-      </Section>
+          {!loading && !error && services.length > 0 && <ol className="gsc-list">
+            {services.map((service, index) => {
+              const serviceId = getServiceId(service, index);
+              const startingPrice = getServiceStartingPrice(service);
+              const options = getActiveOptions(service);
+              return <li key={serviceId} id={serviceId} className="gsc-row">
+                <span className="gsc-n" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <div className="gsc-main">
+                  <h3 className="gsc-name">{service.name}</h3>
+                  {service.category && <p className="gsc-category">{service.category}</p>}
+                  {service.description && <p className="gsc-desc">{service.description}</p>}
+                  {service.slug && service.slug !== serviceId && <span id={service.slug} className="gsc-anchor" aria-hidden="true" />}
+                  <ServiceOptions options={options} />
+                </div>
+                <div className="gsc-price">
+                  <p className="gsc-price__label">Starting price</p>
+                  <p className="gsc-price__value">{startingPrice !== null ? formatStartingPrice(startingPrice) : "On request"}</p>
+                  <ArrowLink to={service.isActive === false ? "/contact" : `/contact?service=${encodeURIComponent(service.name)}#contact-form`}>
+                    {service.isActive === false ? "Discuss this service" : "Enquire"}<span className="gv-sr-only"> about {service.name}</span>
+                  </ArrowLink>
+                </div>
+              </li>;
+            })}
+          </ol>}
 
-      </>}
+          {!loading && !error && services.length === 0 && <p className="gsc-empty">
+            {category ? "No services are published in this area yet." : "No services are published yet."}{" "}
+            <Link to="/contact">Tell us what you need</Link>
+            {category && <> or <Link to="/services?category=all#service-catalogue">see all services</Link></>}.
+          </p>}
+        </div>
+      </section>}
 
       <ServicesFAQ />
 

@@ -54,6 +54,16 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
       // Login and the dashboard call VITE_API_URL in every mode, the website-only commands included.
       viteApiUrl: env.VITE_API_URL,
     }),
+    // `npm run dev`: a website page opens with its own tab title, as the prerendered site does,
+    // instead of the plain default until PublicSEO runs. Dashboard paths keep the default.
+    command === "serve" && !publicWebsite && {
+      name: "glow-dev-page-title",
+      transformIndexHtml(html, ctx) {
+        const path = (ctx.originalUrl || ctx.path || "/").split(/[?#]/)[0].replace(/(.)\/+$/, "$1");
+        const title = publicPages[path]?.title;
+        return title ? html.replace(/<title>[^<]*<\/title>/, `<title>${title.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</title>`) : html;
+      },
+    },
     // `npm run preview:public`: Login and the other dashboard paths open the built dashboard, as in production.
     publicWebsite && previewDashboard({ dashboardDir: fileURLToPath(new URL("./dist-dashboard", import.meta.url)) }),
     publicHtmlBuild && {
@@ -75,7 +85,7 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
           return html
             .replace('/src/main.jsx', '/src/main.public.jsx')
             .replace(/\s*<script src="https:\/\/checkout\.razorpay\.com\/v1\/checkout\.js"><\/script>/, "")
-            .replace('<title>Glow Ventures - Content Dashboard</title>', renderPublicHead(getPublicMetadata("/", siteUrl)))
+            .replace(/<title>[^<]*<\/title>/, renderPublicHead(getPublicMetadata("/", siteUrl)))
             .replace('type="image/svg+xml" href="/icon.png"', 'type="image/png" href="/icon.png"')
             .replace('</head>', '<link rel="preload" href="/fonts/inter/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin />\n    <link rel="preload" href="/fonts/inter/InterVariable-Italic-latin.woff2" as="font" type="font/woff2" crossorigin />\n  </head>');
         },
@@ -142,7 +152,9 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
             this.emitFile({ type: "asset", fileName: `${path.slice(1)}/index.html`, source });
             this.emitFile({ type: "asset", fileName: `${path.slice(1)}.html`, source });
           }
-          const urls = Object.keys(publicPages).map(path => `<url><loc>${siteUrl}${path}</loc></url>`).join("\n");
+          // Pages marked noindex (shared by link only) stay out of the sitemap.
+          const urls = Object.keys(publicPages).filter(path => !/noindex/.test(publicPages[path].robots || ""))
+            .map(path => `<url><loc>${siteUrl}${path}</loc></url>`).join("\n");
           this.emitFile({ type: "asset", fileName: "sitemap.xml", source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` });
           this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /login\nDisallow: /dashboard\nDisallow: /dashboard-app/\nDisallow: /admin\nDisallow: /staff\nDisallow: /hub\nDisallow: /m/\nDisallow: /hub-apps/\nDisallow: /accept-invite\n\nSitemap: ${siteUrl}/sitemap.xml\n` });
         },
@@ -211,10 +223,10 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
         navigateFallback: publicWebsite ? "/app-shell.html" : "/index.html",
         navigateFallbackAllowlist: publicWebsite ? [
           /^\/$/,
-          /^\/(?:services(?:\/[^/]+)?|work(?:\/[^/]+)?|about|contact|home-2|home-3|home-4|privacy|terms|cookie-policy|privacy-policy|terms-conditions|refund-cancellation)\/?$/,
+          /^\/(?:services(?:\/[^/]+)?|work(?:\/[^/]+)?|about|contact|home-2|home-3|home-4|privacy|terms|cookie-policy|privacy-policy|terms-conditions|refund-cancellation|hiring-process|billing-agreement)\/?$/,
         ] : [
           /^\/$/,
-          /^\/(?:services|work(?:\/[^/]+)?|about|contact|home-2|home-3|home-4|privacy|terms|cookie-policy|privacy-policy|terms-conditions)\/?$/,
+          /^\/(?:services|work(?:\/[^/]+)?|about|contact|home-2|home-3|home-4|privacy|terms|cookie-policy|privacy-policy|terms-conditions|hiring-process|billing-agreement)\/?$/,
           /^\/(?:login|accept-invite|hub|m|dashboard|admin|staff)(?:\/|$)/,
         ],
         navigateFallbackDenylist: publicWebsite ? [/^\/(?:api|login|accept-invite|hub|hub-apps|m|dashboard|admin|staff)(?:\/|$)/] : [/^\/api(?:\/|$)/],

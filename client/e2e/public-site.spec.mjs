@@ -99,14 +99,17 @@ test("contact form: checks fields, then sends an enquiry the team can see", asyn
   await page.locator("#phone").fill("+91 98765 43210");
   await page.locator("#service").click();
   await page.getByRole("option", { name: "SEO & Search Visibility" }).click();
-  await page.locator("#message").fill(`${stamp}: we would like help with search rankings.`);
+  // Project details are optional, so this enquiry leaves them blank.
+  await page.locator("#company").fill(stamp);
   await form.getByRole("button", { name: /send enquiry/i }).click();
   await expect(page.getByText(/thank you for reaching out/i)).toBeVisible();
 
   const owner = await playwrightRequest.newContext({ storageState: { cookies: [{ ...sessionCookie("owner"), expires: -1, secure: false }], origins: [] } });
   const api = process.env.E2E_API_URL.replace(/\/$/, "");
   const list = await (await owner.get(`${api}/contact-submissions`)).json();
-  expect(JSON.stringify(list)).toContain(stamp);
+  const sent = list.submissions.find((item) => item.company === stamp);
+  expect(sent).toBeTruthy();
+  expect(sent.message).toBe("");
   await owner.dispose();
 });
 

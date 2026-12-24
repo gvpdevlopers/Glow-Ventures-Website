@@ -11,6 +11,6 @@ export default function ServicesHero() {
     highlight="We’ll connect the rest."
     description="Strategy, ads, PR, influencers, content, branding, SEO and websites. Start with one, or let one team bring them together."
     detail="Free first consultation"
-    actions={<ButtonWithIcon asChild><Link to="/contact">Request a free consultation</Link></ButtonWithIcon>}
+    actions={<><ButtonWithIcon asChild><Link to="/contact">Request a free consultation</Link></ButtonWithIcon><ButtonWithIcon asChild className="gv-icon-button--secondary"><Link to="/services?category=all#service-catalogue">See services &amp; prices</Link></ButtonWithIcon></>}
   />;
 }

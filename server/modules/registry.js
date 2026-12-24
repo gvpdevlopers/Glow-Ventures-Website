@@ -61,6 +61,16 @@ const MODULES = Object.freeze([
     dbEnv: "MONGODB_URI_CTR",
     paths: { staff: "/m/ctr", admin: "/m/ctr" },
   },
+  {
+    key: "hr",
+    name: "HR",
+    description: "The hiring process page for candidates, and the billing & service agreement clients fill in.",
+    status: "active",
+    phase: 5,
+    // Needs the HR department's own database: without MONGODB_URI_HR the module stays offline.
+    dbEnv: "MONGODB_URI_HR",
+    paths: { staff: "/m/hr", admin: "/m/hr" },
+  },
   { key: "tasks", name: "Team Tasks", description: "Team task management.", status: "planned", phase: 5, dbEnv: "MONGODB_URI_TASKS" },
   { key: "email", name: "Email", description: "Email dashboard.", status: "planned", phase: 5, dbEnv: "MONGODB_URI_EMAIL" },
 ].map((module) => Object.freeze(module)));

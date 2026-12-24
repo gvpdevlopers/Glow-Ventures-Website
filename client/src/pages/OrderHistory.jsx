@@ -155,7 +155,7 @@ const OrderHistory = () => {
               MOBILE CARDS
           ================================================== */}
 
-          <div className="grid gap-4 md:grid-cols-2 lg:hidden">
+          <div className="grid gap-3 md:grid-cols-2 lg:hidden">
             {paged.pageItems.map((order) => (
               <OrderMobileCard key={order._id || order.id} order={order} onEnterPin={user?.role === "client" ? openPin : undefined} />
             ))}
@@ -246,7 +246,7 @@ const OrderTableRow = ({ order, onEnterPin }) => {
         border-b
         border-zinc-100
         px-6
-        py-5
+        py-3.5
         transition
         duration-200
         last:border-b-0
@@ -334,172 +334,46 @@ const OrderMobileCard = ({ order, onEnterPin }) => {
   const serviceName = getServiceName(order);
   const paymentDone = isPaymentCompleted(order);
 
+  // Phone card: number, status, service and money in three short lines; the rest is under "Details".
   return (
-    <div
-      className="
-        group
-        relative
-        overflow-hidden
-        rounded-xl
-        border border-zinc-200
-        bg-white
-        p-5
-        transition
-        duration-200
-        hover:border-zinc-300
-      "
-    >
-
-      <div className="relative">
-        {/* Top */}
-
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-zinc-900">
-              {order.orderNumber || "—"}
-            </p>
-
-            <p className="mt-1 text-xs text-zinc-400">
-              {formatDate(order.createdAt)}
-            </p>
-          </div>
-
-          <StatusBadge status={order.orderStatus} />
-        </div>
-
-        {/* Service */}
-
-        <div
-          className="
-            mt-5
-            rounded-xl
-            border
-            border-zinc-100
-            bg-zinc-50/70
-            p-4
-          "
-        >
-          <p
-            className="
-              text-xs
-              font-medium
-              text-zinc-500
-            "
-          >
-            Service
-          </p>
-
-          <p className="mt-1 text-sm font-medium text-zinc-800">
-            {serviceName}
-          </p>
-
-          {order.service?.category && (
-            <p className="mt-1 text-xs text-zinc-400">
-              {order.service.category}
-            </p>
-          )}
-          <OrderArtifactIndicator order={order} />
-        </div>
-
-        {/* Details */}
-
-        <div
-          className="
-            mt-5
-            grid
-            grid-cols-2
-            gap-x-5
-            gap-y-5
-            border-t
-            border-zinc-100
-            pt-5
-          "
-        >
-          <MobileDetail
-            label="Quantity"
-            value={formatQuantity(order.quantity)}
-          />
-
-          <MobileDetail label="Amount" value={formatCurrency(order.amount)} />
-          {order.paymentMethod === "cheque" && (
-            <>
-              <MobileDetail
-                label="Subtotal"
-                value={formatCurrency(order.subtotal)}
-              />
-              <MobileDetail
-                label={`GST (${Number(order.gstRate || 0)}%)`}
-                value={formatCurrency(order.gstAmount)}
-              />
-            </>
-          )}
-
-          <MobileDetail
-            label="Payment"
-            value={
-              paymentMethodLabel(order)
-            }
-          />
-
-          <MobileDetail
-            label="Payment Status"
-            value={
-              <span className="inline-flex flex-col items-start gap-2">
-                <PaymentStatusBadge status={paymentDone ? "paid" : order.paymentStatus} />
-                <EnterPaymentPinAction order={order} onEnterPin={onEnterPin} />
-              </span>
-            }
-            paymentDone={paymentDone}
-          />
-        </div>
-
-        {/* View Order */}
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <InvoiceAction order={order} />
-          <button type="button" aria-expanded={expanded} aria-controls={detailsId}
-            aria-label={`${expanded ? "Collapse" : "Expand"} ${order.orderNumber || "order"} details`}
-            onClick={() => setExpanded((current) => !current)}
-            className="dashboard-action dashboard-action--secondary ml-auto inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500">
-            {expanded ? "Hide details" : "Show details"}
-            {expanded ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
-          </button>
-        </div>
-        <div id={detailsId} hidden={!expanded} className="min-w-0">
-          {expanded && <div className="mt-5 border-t border-zinc-100 pt-5"><ExpandedOrder order={order} /></div>}
-        </div>
+    <div className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 transition-colors duration-200 hover:border-zinc-300">
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 truncate text-sm font-medium text-zinc-900">
+          {order.orderNumber || "—"}
+          <span className="ml-2 text-xs font-normal text-zinc-500">{formatDate(order.createdAt)}</span>
+        </p>
+        <StatusBadge status={order.orderStatus} />
       </div>
-    </div>
-  );
-};
-
-/* ============================================================
-   MOBILE DETAIL
-============================================================ */
-
-const MobileDetail = ({ label, value, paymentDone = false }) => {
-  return (
-    <div className="min-w-0">
-      <p
-        className="
-          text-xs
-          font-medium
-          text-zinc-500
-        "
-      >
-        {label}
+      <p className="mt-1.5 truncate text-sm text-zinc-700">
+        {serviceName}
+        {order.service?.category && <span className="text-zinc-500"> · {order.service.category}</span>}
+        {Number(order.quantity) > 1 && <span className="text-zinc-500"> · Qty {formatQuantity(order.quantity)}</span>}
       </p>
-
-      <p
-        className={`
-          mt-1
-          truncate
-          text-sm
-          ${paymentDone ? "font-medium text-emerald-600" : "text-zinc-600"}
-        `}
-      >
-        {value || "—"}
-      </p>
+      <OrderArtifactIndicator order={order} />
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="text-sm font-semibold tabular-nums text-zinc-900">{formatCurrency(order.amount)}</span>
+          <PaymentStatusBadge status={paymentDone ? "paid" : order.paymentStatus} />
+          <span className="text-xs text-zinc-500">{paymentMethodLabel(order)}</span>
+        </div>
+        <button type="button" aria-expanded={expanded} aria-controls={detailsId}
+          aria-label={`${expanded ? "Hide" : "Show"} ${order.orderNumber || "order"} details`}
+          onClick={() => setExpanded((current) => !current)}
+          className="dashboard-action dashboard-action--secondary dashboard-action--compact inline-flex shrink-0 items-center gap-1.5">
+          {expanded ? "Hide" : "Details"}
+          {expanded ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+        </button>
+      </div>
+      {order.paymentMethod === "cheque" && (
+        <p className="mt-1 text-xs text-zinc-500">
+          Subtotal {formatCurrency(order.subtotal)} · GST ({Number(order.gstRate || 0)}%) {formatCurrency(order.gstAmount)}
+        </p>
+      )}
+      <EnterPaymentPinAction order={order} onEnterPin={onEnterPin} />
+      {validResourceUrl(order.invoice?.url) && <div className="mt-3"><InvoiceAction order={order} /></div>}
+      <div id={detailsId} hidden={!expanded} className="min-w-0">
+        {expanded && <div className="mt-4 border-t border-zinc-100 pt-4"><ExpandedOrder order={order} /></div>}
+      </div>
     </div>
   );
 };

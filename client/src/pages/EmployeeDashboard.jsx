@@ -10,10 +10,14 @@ import AssignedPaymentPins from "../components/AssignedPaymentPins";
 import PaymentStatusBadge from "../components/PaymentStatusBadge";
 import StatusBadge from "../components/OrderStatusBadge";
 import { EmptyState, PageHeader, Panel, SectionHeader, SkeletonRows, Stats } from "../components/dash";
+import OrderTrends from "../components/dash/OrderTrends";
 import useAsyncResource from "../hooks/useAsyncResource";
 import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
+import { useAuth } from "../context/authSessionContext";
+import { applyOrderFilters, DEFAULT_FILTERS } from "../utils/orderListState";
 
 const EmployeeDashboard = () => {
+  const { user } = useAuth();
   const readOrders = useCallback(async () => {
     const data = await adminOrderService.getAdminOrders(true);
     return Array.isArray(data?.orders) ? data.orders : [];
@@ -34,8 +38,13 @@ const EmployeeDashboard = () => {
 
       completed: orders.filter((order) => order.orderStatus === "completed")
         .length,
+
+      // Open orders an admin assigned to this person, and how many of them are past due.
+      mine: applyOrderFilters(orders.filter((order) => !["completed", "cancelled"].includes(order.orderStatus)),
+        { ...DEFAULT_FILTERS, assignee: "me" }, new Date(), { userId: user?._id || user?.id }).length,
+      mineOverdue: applyOrderFilters(orders, { ...DEFAULT_FILTERS, assignee: "me", due: "overdue" }, new Date(), { userId: user?._id || user?.id }).length,
     }),
-    [orders],
+    [orders, user],
   );
 
   const recentOrders = useMemo(() => {
@@ -50,7 +59,7 @@ const EmployeeDashboard = () => {
 
   return (
     <div className="mx-auto w-full max-w-[1500px]">
-      <PageHeader title="Orders" />
+      <PageHeader title="Overview" />
       <AssignedPaymentPins />
 
       {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
@@ -59,10 +68,13 @@ const EmployeeDashboard = () => {
       </div>}
 
       <Stats loading={loading} items={[
+        { label: "Assigned to you", value: counts.mine, to: "/staff/orders?assignee=me", tone: counts.mineOverdue ? "danger" : undefined, hint: counts.mineOverdue ? `${counts.mineOverdue} overdue` : undefined },
         { label: "Active", value: counts.active, to: "/staff/orders" },
-        { label: "Awaiting delivery", value: counts.awaitingDelivery, to: "/staff/orders", tone: counts.awaitingDelivery ? "warning" : undefined, hint: counts.awaitingDelivery ? "Add the delivery link" : undefined },
-        { label: "Completed", value: counts.completed, to: "/staff/orders" },
+        { label: "Awaiting delivery", value: counts.awaitingDelivery, to: "/staff/orders?status=completed&delivery=missing", tone: counts.awaitingDelivery ? "warning" : undefined, hint: counts.awaitingDelivery ? "Add the delivery link" : undefined },
+        { label: "Completed", value: counts.completed, to: "/staff/orders?status=completed" },
       ]} />
+
+      <OrderTrends />
 
       <SectionHeader title="Recent orders" to="/staff/orders" />
       {loading ? <SkeletonRows rows={5} label="Loading recent orders" />

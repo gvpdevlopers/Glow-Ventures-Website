@@ -5,7 +5,7 @@ import Reveal from "./HomeReveal";
 const steps = [
   { label: "Discover", title: "Understand what moves your business.", description: "We learn your offer, your customers and your competition, and look at what has and hasn’t worked so far." },
   { label: "Plan", title: "Build one plan with a clear direction.", description: "One brief that sets the message, the channels, the budget split and how we’ll judge progress." },
-  { label: "Make", title: "Turn the plan into real work.", description: "Campaigns, content, PR and websites, made by one team against the same brief." },
+  { label: "Make", title: "Turn the plan into real work.", description: "Campaigns, content, PR and websites, built and launched against the plan." },
   { label: "Improve", title: "Review, learn and refine.", description: "Regular reviews of what the results show, and a clear decision on what to do next." },
 ];
 

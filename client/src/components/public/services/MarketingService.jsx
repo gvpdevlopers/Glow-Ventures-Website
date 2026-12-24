@@ -1,14 +1,14 @@
 import ServiceLanding from "./ServiceLanding";
 
 const needs = [
- {title:"Introduce something new"},
- {title:"Build a consistent presence"},
- {title:"Give your story a wider reach"},
+ {title:"More enquiries from Meta and Google"},
+ {title:"A launch people talk about"},
+ {title:"A social presence that stays active"},
 ];
 const capabilities = [
- {title:"Paid advertising",subtitle:"Put your offer in front of relevant audiences.",description:"Plan campaigns around a defined offer and audience, with creative, placements and measurement selected to suit the brief.",includes:["Campaign objectives and audience planning","Creative requirements and channel selection","Performance review and agreed adjustments"]},
- {title:"Social media management",subtitle:"Give your channels a clear direction.",description:"Build a practical plan for what your business shares, how often it appears and how that activity supports your wider marketing.",includes:["Content themes and publishing plans","Coordination of agreed posts and assets","Channel review and reporting priorities"]},
- {title:"Public relations & outreach",subtitle:"Find the story behind your business.",description:"Shape relevant stories and identify publications, creators or partners whose audiences fit your message. Outreach is planned around relevance and timing.",includes:["Story angles and key messages","Media or creator research and outreach","Coordination of agreed communications"]},
+ {title:"Meta & Google Ads",subtitle:"Campaigns that turn attention into enquiries.",description:"Campaigns that send each audience to the product, project or offer it was looking for, not just the home page.",includes:["Audience and offer planning", "Ad creative for each placement", "Performance reviews and adjustments"]},
+ {title:"Social media management",subtitle:"An active, consistent presence.",description:"A plan for what you share and how often, so your channels stay active between launches.",includes:["Monthly content plans", "Scheduling and posting", "Reviews of what’s working"]},
+ {title:"PR & influencer outreach",subtitle:"Get your launch talked about.",description:"Story angles, media and influencer outreach planned around your launch or release date.",includes:["Story angles timed to the launch or release", "Media, influencer and page outreach", "Local PR alongside national campaigns"]},
 ];
 const steps = [
  {title:"Understand the business",description:"Start with your offer, audience and priorities. Review existing activity and agree what the work should support.",output:"A focused brief"},
@@ -16,10 +16,10 @@ const steps = [
  {title:"Launch, review, refine",description:"Put the plan into action, review the available results and use what we learn to guide the next priorities.",output:"Clear next steps"},
 ];
 const questions = [
- {question:"Can we start with just one service?",answer:"Yes. We can discuss a focused campaign, social media support or a PR brief. Additional services are recommended where they support your priorities and budget."},
- {question:"Is advertising spend included?",answer:"Advertising spend is separate from service fees unless the proposal explicitly says otherwise. We clarify media budgets, creative production and any third-party fees before work begins."},
- {question:"Do you guarantee leads, sales or media coverage?",answer:"No. Campaign outcomes depend on your offer, audience, budget and customer experience. Editorial coverage and creator participation also depend on third parties. We agree suitable objectives and review the work against them."},
- {question:"How will we know what is working?",answer:"Before launch, we agree which measures are relevant and what data is available. Reviews may cover campaign response, relevant traffic, enquiries or communications activity, depending on the brief. Reporting frequency is defined in the proposal."},
+ {question:"Can we start with just one service?",answer:"Yes. Start with a focused campaign, social media or a PR brief. We’ll only suggest more where it helps your goal and budget."},
+ {question:"Is advertising spend included?",answer:"No. Ad spend is paid separately from our fees unless the proposal says otherwise, and we confirm media budgets, production and any third-party costs before work begins."},
+ {question:"Do you guarantee leads, sales or media coverage?",answer:"No. Results depend on your offer, audience, budget and customer experience, and coverage depends on publishers and creators. We agree clear goals up front and review the work against them."},
+ {question:"How will we know what is working?",answer:"Before launch, we agree what to measure, such as responses, traffic or enquiries. Reports follow the schedule set in the proposal."},
 ];
 
 const page = {

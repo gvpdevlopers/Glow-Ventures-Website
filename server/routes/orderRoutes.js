@@ -31,6 +31,12 @@ const orderStaff = require("../middleware/orderStaff");
 const router = express.Router();
 router.param("id", objectIdParam("order"));
 const { archiveOrder, restoreOrder } = require("../controllers/orderArchiveController");
+const workspace = require("../controllers/orderWorkspaceController");
+// Team workspace: activity list for admins and staff; assignment for admins. Before /admin/:id.
+router.get("/admin/assignable-staff", protect, adminOnly, workspace.getAssignableStaff);
+router.get("/admin/:id/activity", protect, adminOnly, workspace.getOrderActivity);
+router.get("/staff/:id/activity", protect, orderStaff, workspace.getOrderActivity);
+router.patch("/admin/:id/assignment", protect, adminOnly, workspace.updateOrderAssignment);
 router.delete("/admin/:id", protect, adminOnly, archiveOrder);
 router.post("/admin/:id/restore", protect, adminOnly, restoreOrder);
 const adCredit = require("../controllers/adCreditController");

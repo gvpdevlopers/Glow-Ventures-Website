@@ -26,7 +26,7 @@ export default function AdCreditCheckout({ platform, data, error, budgets, selec
         <label className="mt-2 flex items-start gap-2 text-xs text-zinc-600">
           <input type="checkbox" checked={applied} disabled={disabled || applicable <= 0 || !data}
             onChange={(event) => onSelect((current) => ({ ...current, [platform]: event.target.checked }))}
-            className="mt-0.5" />
+            className="dash-check mt-0.5" />
           <span>{applicable > 0 ? `Use available credit (up to ${money(applicable)}).` : "Available credit can cover this platform's ad spend only."}
             {applied && <span className="mt-1 block font-medium text-emerald-700">Ad credit applied: {money(amount)}</span>}
           </span>

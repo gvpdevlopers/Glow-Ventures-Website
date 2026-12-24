@@ -197,7 +197,7 @@ const PublicHeader = () => {
         </nav>
         <div className="gv-menu-bottom">
           <ButtonWithIcon asChild fullWidth><Link to="/contact" onClick={closeMenu}>Let&apos;s talk</Link></ButtonWithIcon>
-          <AccountLink to="/login" onClick={closeMenu} className="gv-menu-login">Client login</AccountLink>
+          <AccountLink to="/login" onClick={closeMenu} className="gv-menu-login">Login</AccountLink>
         </div>
       </div>
     </dialog>
@@ -223,7 +223,7 @@ const PublicHeader = () => {
             ))}
           </nav>
           <div className="gv-header-actions">
-            <ButtonWithIcon asChild><Link to="/contact">Let’s talk</Link></ButtonWithIcon>
+            <ButtonWithIcon asChild><AccountLink to="/login">Login</AccountLink></ButtonWithIcon>
             <button ref={triggerRef} type="button" className="gv-menu-trigger" aria-label="Open menu" aria-expanded={isMenuOpen} aria-controls="gv-public-menu" onClick={openMenu}>
               <span>Menu</span><span className="gv-menu-lines" aria-hidden="true"><i /><i /></span>
             </button>

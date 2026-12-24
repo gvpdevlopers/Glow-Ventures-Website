@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { animate, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2, RefreshCw, X } from "lucide-react";
+import Modal from "../Modal";
 import "./dash.css";
 
 // The few building blocks every dashboard page shares. The top bar already names the
@@ -107,6 +108,43 @@ export function RefreshButton({ onClick, busy = false, label = "Refresh" }) {
     {label}
     <span className="sr-only" role="status">{done ? "Updated" : ""}</span>
   </button>;
+}
+
+/**
+ * The bar that rises into view when a page has unsaved edits: one place to save or discard them.
+ * Inside a <form> the Save button submits it; outside one, pass `onSave`.
+ */
+export function SaveBar({ dirty, saving, onDiscard, onSave, label, saveLabel = "Save changes" }) {
+  const shown = dirty || saving;
+  return <div className="dash-savebar" data-visible={shown || undefined} aria-hidden={!shown}>
+    <p className="text-sm font-medium text-zinc-900" role="status">{saving ? "Saving…" : shown ? (label || "Unsaved changes") : ""}</p>
+    <div className="flex gap-2">
+      <button type="button" className="dashboard-action dashboard-action--secondary" disabled={saving} tabIndex={dirty ? undefined : -1} onClick={onDiscard}>Discard</button>
+      <button type={onSave ? "button" : "submit"} onClick={onSave} className="dashboard-action dashboard-action--primary" disabled={saving || !dirty} tabIndex={dirty ? undefined : -1}>
+        {saving && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}{saving ? "Saving" : saveLabel}
+      </button>
+    </div>
+  </div>;
+}
+
+/**
+ * A panel that slides in from the right for creating or editing one item without leaving its list.
+ * Built on Modal, so focus stays inside, Escape and the backdrop close it, and the page behind does not scroll.
+ * Put `data-modal-initial-focus` on the first field; `footer` holds the actions and stays in view.
+ */
+export function SidePanel({ open, title, description, onClose, busy = false, footer, size = "md", children }) {
+  const id = useId();
+  return <Modal open={open} busy={busy} onClose={onClose} titleId={`${id}-title`} descriptionId={description ? `${id}-description` : undefined} className={`dash-panel dash-panel--${size}`}>
+    <div className="dash-panel__head">
+      <div className="min-w-0">
+        <h2 id={`${id}-title`}>{title}</h2>
+        {description && <p id={`${id}-description`}>{description}</p>}
+      </div>
+      <button type="button" className="dash-panel__close" aria-label="Close" disabled={busy} onClick={onClose}><X size={18} aria-hidden="true" /></button>
+    </div>
+    <div className="dash-panel__body">{children}</div>
+    {footer && <div className="dash-panel__foot">{footer}</div>}
+  </Modal>;
 }
 
 /** Two to four mutually exclusive views, with a pill that slides to the chosen one. */

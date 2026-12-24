@@ -355,9 +355,11 @@ const AdminContactSubmissions = () => {
                   View details
                 </button>
               </div>
-              <p className="mt-4 line-clamp-2 whitespace-pre-line break-words text-sm leading-6 text-zinc-600">
-                {submission.message}
-              </p>
+              {submission.message && (
+                <p className="mt-4 line-clamp-2 whitespace-pre-line break-words text-sm leading-6 text-zinc-600">
+                  {submission.message}
+                </p>
+              )}
               {submission.company && (
                 <p className="mt-3 inline-flex items-center gap-2 text-xs text-zinc-400">
                   <Building2 size={14} aria-hidden="true" />
@@ -464,14 +466,17 @@ const AdminContactSubmissions = () => {
                   />
                 </div>
 
-                <div className="mt-5">
-                  <h3 className="text-xs font-semibold text-zinc-400">
-                    Project details
-                  </h3>
-                  <p className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-zinc-50 p-4 text-sm leading-7 text-zinc-700">
-                    {selectedSubmission.message}
-                  </p>
-                </div>
+                {/* Project details are optional on the enquiry form. */}
+                {selectedSubmission.message && (
+                  <div className="mt-5">
+                    <h3 className="text-xs font-semibold text-zinc-400">
+                      Project details
+                    </h3>
+                    <p className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-zinc-50 p-4 text-sm leading-7 text-zinc-700">
+                      {selectedSubmission.message}
+                    </p>
+                  </div>
+                )}
 
                 <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                   <div>

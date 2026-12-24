@@ -43,9 +43,9 @@ const contactSubmissionSchema = new mongoose.Schema(
     },
     message: {
       type: String,
-      required: true,
       trim: true,
       maxlength: 5000,
+      default: "",
     },
     status: {
       type: String,

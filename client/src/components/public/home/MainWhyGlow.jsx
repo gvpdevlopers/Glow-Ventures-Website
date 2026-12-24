@@ -1,5 +1,6 @@
 import Reveal from "./HomeReveal";
 import ArrowLink from "../ArrowLink";
+import FounderLink from "../FounderLink";
 
 const reasons = [
   { title: "One team, one brief", text: "Brief us once. No juggling separate agencies or repeating yourself." },
@@ -13,12 +14,12 @@ export default function MainWhyGlow() {
     <div className="gv-wrap gh-why__layout">
       <header className="gh-why__intro">
         <Reveal y={14}>
-          <p className="gv-eyebrow">Why Glow</p>
+          <p className="gv-eyebrow">Why Glow Ventures</p>
           <h2 id="main-why-glow-title" className="gv-h2">A partner that stays <span className="gv-soft">close to the work.</span></h2>
         </Reveal>
         <Reveal y={12} delay={.08} className="gh-why__founder">
           <span className="gh-why__monogram" aria-hidden="true">KC</span>
-          <p><strong>Founded in 2017 by Karan Chelani</strong>Today the team works from Ahmedabad and Palanpur.</p>
+          <p><strong>Founded in 2017 by <FounderLink /></strong>Today the team works from Ahmedabad and Palanpur.</p>
         </Reveal>
         <Reveal y={10} delay={.12}><ArrowLink to="/about">Our story</ArrowLink></Reveal>
       </header>

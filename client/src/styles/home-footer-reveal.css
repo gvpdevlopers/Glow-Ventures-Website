@@ -6,6 +6,12 @@
  position:sticky;
  bottom:min(0px,calc(100dvh - var(--gv-footer-height)));
 }
+/* While a page is still loading, its loader fills the screen below the header and the footer
+   stays hidden, so no strip of footer shows under the loading mark. */
+.public-page { --page-loader-offset:75px; }
+.public-page--main-home { --page-loader-offset:0px; } /* the home header sits over the hero */
+@media(max-width:639px) { .public-page:not(.public-page--main-home) { --page-loader-offset:64px; } }
+.public-page:has(#site-main .page-loader--page) .gv-footer { display:none; } /* re-measured by useFooterReveal when it returns */
 @media(prefers-reduced-motion:reduce) {
  .public-page--footer-reveal .gv-footer--reveal[data-reveal-ready="true"] { position:relative; bottom:auto; }
  .public-page--footer-reveal > #site-main { box-shadow:none; }

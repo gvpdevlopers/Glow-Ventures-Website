@@ -4,9 +4,10 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import adCreditService from "../services/adCreditService";
 import useAsyncResource from "../hooks/useAsyncResource";
+import { formatRupees } from "../utils/money";
 
 const platforms = { metaAds: "Meta Ads", googleAds: "Google Ads" };
-const money = value => `INR ${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const money = formatRupees;
 
 export default function AdCreditWallet() {
   const [page, setPage] = useState(1);

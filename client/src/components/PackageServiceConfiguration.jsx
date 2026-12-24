@@ -1,6 +1,7 @@
 import { useId } from "react";
 import CustomSelect from "./CustomSelect";
 import { Plus, X } from "lucide-react";
+import { formatRupees } from "../utils/money";
 
 const input = "min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-100";
 const activeOptions = (service) => (service.pricingOptions || []).filter((option) => option.isActive !== false);
@@ -10,7 +11,7 @@ function Field({ field, value, onChange }) {
   const fieldId = useId();
   return <div className="space-y-2"><label htmlFor={fieldId} className="block text-sm font-medium text-zinc-700">{field.label}{field.required && <span className="ml-1 text-zinc-400">*</span>}</label>
     {["select", "radio", "checkbox"].includes(field.type) && field.options?.length ? <CustomSelect id={fieldId} searchable multiple={field.type === "checkbox"} value={value ?? (field.type === "checkbox" ? [] : "")} onChange={onChange} placeholder="Client completes at checkout" options={(field.type === "checkbox" ? [] : [{ value: "", label: "Client completes at checkout" }]).concat(field.options.map((option) => ({ value: option.value, label: option.label })))} />
-      : field.type === "checkbox" ? <input id={fieldId} type="checkbox" checked={value === true} onChange={(event) => onChange(event.target.checked)} />
+      : field.type === "checkbox" ? <input id={fieldId} type="checkbox" className="dash-check" checked={value === true} onChange={(event) => onChange(event.target.checked)} />
       : field.type === "textarea" ? <textarea id={fieldId} value={value ?? ""} onChange={(event) => onChange(event.target.value)} rows={2} className={input} placeholder={field.placeholder || "Client completes at checkout"} />
       : <input id={fieldId} type={field.type || "text"} value={value ?? ""} onChange={(event) => onChange(event.target.value)} min={field.min} max={field.max} step={field.step ?? "any"} className={input} placeholder={field.placeholder || "Client completes at checkout"} />}
     {field.helpText && <p className="text-xs text-zinc-500">{field.helpText}</p>}
@@ -21,7 +22,7 @@ function PricingGroups({ service, groups, selections, quantities, onChange }) {
   return groups.map((group) => {
     const options = activeOptions(service).filter((option) => option.group === group);
     const selected = options.find((option) => String(option._id) === String(selections[group]));
-    return <div key={group} className="grid gap-3 sm:grid-cols-[1fr_120px]"><CustomSelect label={group} searchable value={selections[group] || ""} onChange={(value) => onChange({ ...selections, [group]: value }, { ...quantities, [group]: options.find((option) => String(option._id) === value)?.minQuantity || 1 })} placeholder="Client chooses at checkout" options={[{ value: "", label: "Client chooses at checkout" }, ...options.map((option) => ({ value: String(option._id), label: `${option.name} | INR ${option.price}` }))]} />
+    return <div key={group} className="grid gap-3 sm:grid-cols-[1fr_120px]"><CustomSelect label={group} searchable value={selections[group] || ""} onChange={(value) => onChange({ ...selections, [group]: value }, { ...quantities, [group]: options.find((option) => String(option._id) === value)?.minQuantity || 1 })} placeholder="Client chooses at checkout" options={[{ value: "", label: "Client chooses at checkout" }, ...options.map((option) => ({ value: String(option._id), label: `${option.name} | ${formatRupees(option.price)}` }))]} />
       {selected && <label className="text-sm text-zinc-600">Quantity<input type="number" min={selected.minQuantity || 1} max={selected.maxQuantity || 100} step="1" className={`${input} mt-2`} value={quantities[group] ?? selected.minQuantity ?? 1} onChange={(event) => onChange(selections, { ...quantities, [group]: event.target.value })} /></label>}</div>;
   });
 }
@@ -50,7 +51,7 @@ export default function PackageServiceConfiguration({ service, entry, onChange }
         const nextData = { ...data }; const valid = new Set(fieldsFor(service.fields || [], options.filter((option) => String(option._id) === value)).map((field) => field.name));
         for (const field of options.flatMap((option) => option.fields || [])) if (!valid.has(field.name)) delete nextData[field.name];
         onChange({ ...entry, pricingOptionId: value, quantity: options.find((option) => String(option._id) === value)?.minQuantity || service.minQuantity || 1, formData: nextData });
-      }} options={[{ value: "", label: "Client chooses at checkout" }, ...options.filter((option) => !option.group).map((option) => ({ value: String(option._id), label: `${option.name} | INR ${option.price}` }))]} />}
+      }} options={[{ value: "", label: "Client chooses at checkout" }, ...options.filter((option) => !option.group).map((option) => ({ value: String(option._id), label: `${option.name} | ${formatRupees(option.price)}` }))]} />}
       {service.pricingModes?.length > 0 && <CustomSelect label="Service pricing mode" value={data.pricingMode || ""} onChange={(value) => setField("pricingMode", value)} options={[{ value: "", label: "Client chooses at checkout" }, ...service.pricingModes.map((mode) => ({ value: mode.key, label: mode.label || mode.key }))]} />}
     </div>
     <PricingGroups service={service} groups={groups} selections={data} quantities={data.pricingQuantities || {}} onChange={changePricing} />

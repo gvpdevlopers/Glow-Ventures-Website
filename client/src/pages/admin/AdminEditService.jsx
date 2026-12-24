@@ -1,19 +1,28 @@
-import { BackLink, PageHeader } from "../../components/dash";
+import { BackLink, PageHeader, SaveBar } from "../../components/dash";
+import ServiceClientPreview from "../../components/ServiceClientPreview";
+import ServiceTemplatePicker from "../../components/ServiceTemplatePicker";
+import useLeaveWarning from "../../hooks/useLeaveWarning";
 import { buildServiceEditPayload } from "../../utils/serviceEditPayload";
 import FormFeedback from "../../components/FormFeedback";
 import CustomSelect from "../../components/CustomSelect";
 import { useEffect, useMemo, useState } from "react";
+
+const SECTIONS = [
+  { id: "svc-basics", label: "Basics" },
+  { id: "svc-pricing", label: "Pricing" },
+  { id: "svc-fields", label: "Client questions" },
+  { id: "svc-options", label: "Pricing options" },
+];
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowDown,
   ArrowUp,
-  Check,
+  ChevronDown,
   Copy,
   Layers3,
   Loader2,
   Plus,
-  Save,
   Settings2,
   Trash2,
   X,
@@ -131,6 +140,13 @@ const toInputValue = (value, fallback = "") => {
    Hydration
 ========================================================= */
 
+/* Clients see fields and options sorted by `order`, so the editor lists them the same way. */
+const byOrder = (items) =>
+  items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => (Number(a.item?.order) || 0) - (Number(b.item?.order) || 0) || a.index - b.index)
+    .map(({ item }) => item);
+
 const hydrateField = (field = {}, index = 0) => ({
   name: toInputValue(field.name),
   label: toInputValue(field.label),
@@ -197,7 +213,7 @@ const hydratePricingOption = (option = {}, index = 0) => ({
    * Preserve nested pricing-option fields.
    */
   fields: Array.isArray(option.fields)
-    ? option.fields.map((field, fieldIndex) => hydrateField(field, fieldIndex))
+    ? byOrder(option.fields).map((field, fieldIndex) => hydrateField(field, fieldIndex))
     : [],
 
   order:
@@ -232,13 +248,13 @@ const hydrateService = (service) => ({
       : service.maxQuantity,
 
   pricingOptions: Array.isArray(service.pricingOptions)
-    ? service.pricingOptions.map((option, index) =>
+    ? byOrder(service.pricingOptions).map((option, index) =>
         hydratePricingOption(option, index),
       )
     : [],
 
   fields: Array.isArray(service.fields)
-    ? service.fields.map((field, index) => hydrateField(field, index))
+    ? byOrder(service.fields).map((field, index) => hydrateField(field, index))
     : [],
 
   serviceGroup: service.serviceGroup ?? "content",
@@ -1415,14 +1431,18 @@ const PricingOptionEditor = ({
    Main Component
 ========================================================= */
 
+const slugify = (value) => String(value || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+/* One editor for new and existing services: /admin/services/new creates, /admin/services/:id/edit edits. */
 const AdminEditService = () => {
   const { id } = useParams();
+  const isNew = !id;
 
   const navigate = useNavigate();
 
   const [form, setForm] = useState(emptyService);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(id));
 
   const [saving, setSaving] = useState(false);
 
@@ -1431,6 +1451,8 @@ const AdminEditService = () => {
 
 
   const [serviceNotFound, setServiceNotFound] = useState(false);
+  const [savedForm, setSavedForm] = useState(emptyService);
+  const [currentSection, setCurrentSection] = useState(SECTIONS[0].id);
 
   /* -------------------------------------------------------
      Load service
@@ -1440,14 +1462,7 @@ const AdminEditService = () => {
     let mounted = true;
 
     const loadService = async () => {
-      if (!id) {
-        if (mounted) {
-          setError("Service ID is missing.");
-          setLoading(false);
-        }
-
-        return;
-      }
+      if (!id) return;
 
       try {
         setLoading(true);
@@ -1475,7 +1490,9 @@ const AdminEditService = () => {
          *   └── fields[]
          *       └── options[]
          */
-        setForm(hydrateService(response.service));
+        const hydrated = hydrateService(response.service);
+        setForm(hydrated);
+        setSavedForm(hydrated);
       } catch (requestError) {
         if (!mounted) {
           return;
@@ -1515,6 +1532,41 @@ const AdminEditService = () => {
   ------------------------------------------------------- */
 
   const serviceFieldCount = form.fields.length;
+
+  const savedKey = useMemo(() => JSON.stringify(buildServiceEditPayload(savedForm)), [savedForm]);
+  const dirty = !loading && JSON.stringify(buildServiceEditPayload(form)) !== savedKey;
+  useLeaveWarning(dirty && !saving);
+
+  /* Marks the section in view in the jump row: the last one whose top has passed under the row, or the last section at the very bottom of the page. */
+  useEffect(() => {
+    if (loading || serviceNotFound) return undefined;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      let current = SECTIONS[0].id;
+      for (const { id: sectionId } of SECTIONS) {
+        const node = document.getElementById(sectionId);
+        if (node && node.getBoundingClientRect().top <= 160) current = sectionId;
+      }
+      setCurrentSection(atBottom ? SECTIONS[SECTIONS.length - 1].id : current);
+    };
+    const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (frame) window.cancelAnimationFrame(frame); };
+  }, [loading, serviceNotFound]);
+
+  const jumpTo = (sectionId) => {
+    setCurrentSection(sectionId);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
+
+  const discardChanges = () => {
+    setForm(savedForm);
+    setError("");
+    setFieldErrors({});
+  };
 
   const pricingOptionFieldCount = useMemo(
     () =>
@@ -1776,13 +1828,15 @@ const AdminEditService = () => {
     try {
       setSaving(true);
 
-      const response = await serviceService.updateService(id, payload);
+      const response = isNew
+        ? await serviceService.createService(payload)
+        : await serviceService.updateService(id, payload);
 
       if (!response?.success) {
-        throw new Error(response?.message || "Unable to update service.");
+        throw new Error(response?.message || (isNew ? "Unable to create service." : "Unable to update service."));
       }
 
-      toast.success(response.message || "Service updated successfully.");
+      toast.success(response.message || (isNew ? "Service created." : "Service updated successfully."));
 
       /*
        * Reload the exact server response.
@@ -1792,7 +1846,11 @@ const AdminEditService = () => {
        * the backend-normalized document.
        */
       if (response.service) {
-        setForm(hydrateService(response.service));
+        const hydrated = hydrateService(response.service);
+        setForm(hydrated);
+        setSavedForm(hydrated);
+      } else {
+        setSavedForm(form);
       }
 
       window.scrollTo({
@@ -1807,7 +1865,7 @@ const AdminEditService = () => {
       const message =
         requestError?.response?.data?.message ||
           requestError?.message ||
-          "Unable to update service.";
+          (isNew ? "Unable to create service." : "Unable to update service.");
       setError(message);
       toast.error(message);
 
@@ -1886,13 +1944,7 @@ const AdminEditService = () => {
   return (
     <div className="mx-auto max-w-[1500px]">
       <BackLink to="/admin/services">Services</BackLink>
-      <PageHeader title={form.name || "Edit service"} actions={<>
-        <Link to="/admin/services" className="dashboard-action dashboard-action--secondary">Cancel</Link>
-        <button type="submit" form="edit-service-form" disabled={saving} className="dashboard-action dashboard-action--primary">
-          {saving ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}
-          {saving ? "Saving…" : "Save changes"}
-        </button>
-      </>}>
+      <PageHeader title={isNew ? "New service" : savedForm.name || "Edit service"}>
         <div className="dash-badges"><span className="dash-chip">{form.isActive ? "Active" : "Inactive"}</span></div>
       </PageHeader>
 
@@ -1910,13 +1962,35 @@ const AdminEditService = () => {
         id="edit-service-form"
         aria-busy={saving}
         onSubmit={handleSubmit}
-        className="mt-5 space-y-5"
+        className="mt-5"
       >
+        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6">
+        <div className="min-w-0 space-y-5">
+        {isNew && <ServiceTemplatePicker disabled={saving} hasChanges={dirty}
+          onApply={(template) => {
+            setForm(hydrateService(template));
+            setFieldErrors({});
+            setError("");
+            toast.success("Starter loaded. Review the sample pricing and scope before saving.");
+          }} />}
+        <nav aria-label="Form sections" className="dash-views svc-nav">
+          {SECTIONS.map((section) => <button key={section.id} type="button" className="dash-view" aria-current={currentSection === section.id ? "true" : undefined} onClick={() => jumpTo(section.id)}>
+            {section.label}
+            {section.id === "svc-fields" && serviceFieldCount > 0 && <span className="dash-view__count">{serviceFieldCount}</span>}
+            {section.id === "svc-options" && form.pricingOptions.length > 0 && <span className="dash-view__count">{form.pricingOptions.length}</span>}
+          </button>)}
+        </nav>
+
+        <details className="svc-preview-toggle xl:hidden">
+          <summary>Client preview<ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="px-4 pb-4"><ServiceClientPreview service={form} /></div>
+        </details>
+
         {/* ===================================================
             BASIC INFORMATION
         ==================================================== */}
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
+        <section id="svc-basics" className="svc-section rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <SectionHeader
             icon={Layers3}
             eyebrow="Step 1"
@@ -1930,11 +2004,12 @@ const AdminEditService = () => {
               required
               value={form.name}
               error={fieldErrors.name}
-              onChange={(event) =>
-                updateForm({
-                  name: event.target.value,
-                })
-              }
+              onChange={(event) => {
+                const name = event.target.value;
+                // A new service's slug follows its name until someone edits the slug by hand.
+                const followSlug = isNew && (!form.slug || form.slug === slugify(form.name));
+                updateForm(followSlug ? { name, slug: slugify(name) } : { name });
+              }}
               placeholder="e.g. Social Media Management"
             />
 
@@ -1995,12 +2070,9 @@ const AdminEditService = () => {
           </div>
 
           <div className="mt-5 space-y-4">
-            <label className="block text-sm font-medium">Service group
-              <select className="mt-2 w-full rounded-lg border border-zinc-200 bg-white p-3" value={form.serviceGroup} onChange={(event) => updateForm({ serviceGroup: event.target.value })}>
-                <option value="content">Content</option><option value="seo">SEO</option><option value="development">Development</option>
-              </select>
-            </label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isPublic} onChange={(event) => updateForm({ isPublic: event.target.checked })} />Visible on public website</label>
+            <CustomSelect label="Service group" value={form.serviceGroup} onChange={(value) => updateForm({ serviceGroup: value })}
+              options={[{ value: "content", label: "Content" }, { value: "seo", label: "SEO" }, { value: "development", label: "Development" }]} />
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="dash-check" checked={form.isPublic} onChange={(event) => updateForm({ isPublic: event.target.checked })} />Visible on public website</label>
             <p className="text-xs text-zinc-500">Public visibility is for marketing. Ordering also requires an active service and client permission.</p>
           </div>
 
@@ -2022,7 +2094,7 @@ const AdminEditService = () => {
             PRICING
         ==================================================== */}
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
+        <section id="svc-pricing" className="svc-section rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <SectionHeader
             icon={Settings2}
             eyebrow="Step 2"
@@ -2105,13 +2177,13 @@ const AdminEditService = () => {
             SERVICE FIELDS
         ==================================================== */}
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
+        <section id="svc-fields" className="svc-section rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <SectionHeader
               icon={Settings2}
               eyebrow="Step 3"
-              title="Service fields"
-              description="Fields the client fills in when ordering."
+              title="Client questions"
+              description="What the client fills in when ordering this service."
             />
 
             <button
@@ -2179,7 +2251,7 @@ const AdminEditService = () => {
             PRICING OPTIONS
         ==================================================== */}
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
+        <section id="svc-options" className="svc-section rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <SectionHeader
               icon={Settings2}
@@ -2258,33 +2330,16 @@ const AdminEditService = () => {
           )}
         </section>
 
-        {/* ===================================================
-            BOTTOM ACTIONS
-        ==================================================== */}
-
-        <div className="flex flex-col-reverse gap-3 pb-8 sm:flex-row sm:items-center sm:justify-between">
-          <Link
-            to="/admin/services"
-            className="dashboard-action dashboard-action--secondary inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:border-zinc-300 hover:text-zinc-900"
-          >
-            <ArrowLeft size={16} />
-            Back to services
-          </Link>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="dashboard-action dashboard-action--primary inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {saving ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Check size={16} />
-            )}
-
-            {saving ? "Saving Changes..." : "Update Service"}
-          </button>
         </div>
+
+        <aside className="svc-aside hidden xl:block" aria-labelledby="svc-preview-title">
+          <h2 id="svc-preview-title" className="mb-3 text-sm font-semibold text-zinc-900">Client preview</h2>
+          <ServiceClientPreview service={form} />
+        </aside>
+        </div>
+
+        <SaveBar dirty={dirty} saving={saving} onDiscard={discardChanges}
+          label={isNew ? "New service, not saved yet" : undefined} saveLabel={isNew ? "Create service" : undefined} />
       </form>
     </div>
   );
