@@ -646,6 +646,8 @@ const Select = ({
 const Toggle = ({ checked, onChange, label, description }) => (
   <button
     type="button"
+    role="switch"
+    aria-checked={checked}
     onClick={() => onChange(!checked)}
     className="flex w-full items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 text-left transition hover:border-zinc-300"
   >
@@ -653,7 +655,7 @@ const Toggle = ({ checked, onChange, label, description }) => (
       <p className="text-sm font-medium text-zinc-800">{label}</p>
 
       {description && (
-        <p className="mt-1 text-xs leading-5 text-zinc-400">{description}</p>
+        <p className="mt-1 text-xs leading-5 text-zinc-500">{description}</p>
       )}
     </div>
 

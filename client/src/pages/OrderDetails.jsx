@@ -371,10 +371,11 @@ const OrderDetailsContent = ({ id }) => {
         </InfoCard>
       </div>
 
-      {order.orderStatus === "completed" && (
+      {/* An order reopened for changes keeps the delivery and invoice it already had. */}
+      {(order.orderStatus === "completed" || order.deliveryLink || order.invoice?.url) && (
         <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-6 sm:p-7">
           <p className="text-xs font-medium text-zinc-400">
-            Completed order
+            {order.orderStatus === "completed" ? "Completed order" : "Reopened for changes"}
           </p>
 
           <h2 className="mt-1 text-lg font-medium text-zinc-900">

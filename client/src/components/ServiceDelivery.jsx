@@ -18,13 +18,15 @@ function DeliverableReview({ itemId, deliverable, onSave, onReview, inactive }) 
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  if (deliverable.status !== "completed") return null;
   const review = deliverable.review;
+  const completed = deliverable.status === "completed";
+  // Asking for changes reopens the deliverable: the request stays visible while the team works.
+  if (!completed && review?.status !== "changes_requested") return null;
   const team = Boolean(onSave);
-  const canReview = Boolean(onReview) && !inactive;
+  const canReview = Boolean(onReview) && !inactive && completed;
   const date = review?.at ? reviewDate.format(new Date(review.at)) : "";
 
-  if (team && !review) return <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500"><Clock3 size={13} aria-hidden="true" />Waiting for the client's review.</p>;
+  if (team && !review && completed) return <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500"><Clock3 size={13} aria-hidden="true" />Waiting for the client's review.</p>;
   if (!team && !review && !canReview) return null;
 
   const submit = async (decision) => {
@@ -41,7 +43,8 @@ function DeliverableReview({ itemId, deliverable, onSave, onReview, inactive }) 
 
   const status = review?.status === "approved"
     ? (team ? `The client approved this on ${date}.` : `You approved this on ${date}.`)
-    : review ? (team ? `The client asked for changes on ${date}.` : `You asked for changes on ${date}. The team will update this deliverable.`)
+    : review ? (team ? `The client asked for changes on ${date}.`
+      : completed ? `You asked for changes on ${date}.` : `You asked for changes on ${date}. The team is working on them.`)
     : "Is this ready? Approve it, or tell the team what to change.";
   const Icon = review?.status === "approved" ? CircleCheck : review ? CircleAlert : Clock3;
 

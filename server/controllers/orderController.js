@@ -3737,10 +3737,12 @@ const getOrderById = async (
 
 const toClientVisibleOrder = (order) => {
   const visibleOrder = toOrderWithServiceProgress(order);
+  // An order reopened for changes keeps showing the invoice and delivery link it already had.
+  const completedBefore = (visibleOrder.statusHistory || []).some((entry) => entry.newStatus === "completed");
   for (const field of ["statusHistory", "fulfillmentHistory", "monthEndPaymentHistory", "notes", "codPin", "codPinEmployee", "codPinVerifiedBy", "codPinAttempts", "razorpaySignature",
     "submissionKey", "submissionHash", "assignedTo", "dueDate", "activity"]) delete visibleOrder[field];
 
-  if (visibleOrder.orderStatus !== "completed") {
+  if (visibleOrder.orderStatus !== "completed" && !completedBefore) {
     delete visibleOrder.deliveryLink;
     delete visibleOrder.invoice;
   }
@@ -4377,8 +4379,9 @@ const updateDeliverable = async (req, res) => {
   }
 };
 
-// The client approves a completed deliverable or asks for changes. The order status and
-// the deliverable's own status stay as they are: the team sees the answer and acts on it.
+// The client approves a completed deliverable or asks for changes. Asking for changes
+// reopens the deliverable (In progress), so the order moves back to In progress by the
+// usual rule; when the team completes it again with new work the review clears.
 const REVIEW_DECISIONS = ["approved", "changes_requested"];
 const reviewDeliverable = async (req, res) => {
   const { id, itemId, deliverableKey } = req.params;
@@ -4413,14 +4416,21 @@ const reviewDeliverable = async (req, res) => {
       return res.status(409).json({ success: false, message: "The team just updated this deliverable. Refresh the page to see the latest version." });
     }
     const now = new Date();
+    const fromStatus = deliverable.status;
     deliverable.review = { status: body.decision, note, at: now, by: req.user._id };
+    if (body.decision === "changes_requested") {
+      deliverable.status = "in_progress";
+      deliverable.completedAt = null;
+      deliverable.updatedAt = new Date(Math.max(now.getTime(), new Date(deliverable.updatedAt || 0).getTime() + 1));
+    }
     for (const entry of progress.deliverables) {
       entry.createdAt ||= order.createdAt || now;
       entry.updatedAt ||= entry.createdAt;
     }
     progress.deliveryVersion = 1;
+    if (progress.type === "quantity_based") progress.status = deliverableSummary(progress.deliverables).displayStatus;
     const saved = await persistServiceProgress(order, item, progress, req.user._id, {
-      deliverableKey, fromStatus: deliverable.status, toStatus: deliverable.status, changedFields: [], review: body.decision,
+      deliverableKey, fromStatus, toStatus: deliverable.status, changedFields: [], review: body.decision,
     });
     if (!saved) return res.status(409).json({ success: false, message: "The order changed. Refresh and try again." });
     const updated = await Order.findById(id).select("-codPin").populate("service", "name category").populate("items.service", "name category");

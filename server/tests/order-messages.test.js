@@ -82,3 +82,13 @@ test('client message and review routes are scoped to the signed-in client', () =
   assert.match(review, /Order\.findOne\(\{ _id: id, client: req\.user\._id \}\)/);
   assert.match(review, /toClientVisibleOrder\(updated\)/);
 });
+
+test('asking for changes reopens the deliverable; a reopened order keeps its invoice for the client', () => {
+  const orders = fs.readFileSync(path.resolve(__dirname, '../controllers/orderController.js'), 'utf8');
+  const review = orders.slice(orders.indexOf('const reviewDeliverable'), orders.indexOf('const updateServiceDelivery'));
+  assert.match(review, /if \(body\.decision === "changes_requested"\) \{\s*deliverable\.status = "in_progress";\s*deliverable\.completedAt = null;/);
+  assert.match(review, /fromStatus, toStatus: deliverable\.status/);
+  const visible = orders.slice(orders.indexOf('const toClientVisibleOrder'), orders.indexOf('const toClientVisibleOrder') + 900);
+  assert.match(visible, /entry\.newStatus === "completed"/);
+  assert.match(visible, /orderStatus !== "completed" && !completedBefore/);
+});

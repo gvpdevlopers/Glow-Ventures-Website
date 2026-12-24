@@ -6280,7 +6280,7 @@ const NewOrder = () => {
                           }
                         }}
                         placeholder="Enter coupon code"
-                        className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm !text-zinc-900 caret-white outline-none placeholder:normal-case placeholder:text-zinc-400 focus:border-zinc-400 disabled:opacity-60"
+                        className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm !text-zinc-900 caret-current outline-none placeholder:normal-case placeholder:text-zinc-400 focus:border-zinc-400 disabled:opacity-60"
                       />
                       <button type="button" disabled={!couponInput.trim() || !orderItems.length || currentCouponLoading || submitting}
                         onClick={addCoupon} className="dashboard-action dashboard-action--primary shrink-0">
