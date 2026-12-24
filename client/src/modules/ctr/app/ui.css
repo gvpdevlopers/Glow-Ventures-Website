@@ -146,3 +146,7 @@
 .dark .ctr-result-inactive{background:#313843;color:#e0e5ed}
 .ctr-field textarea.ctr-plain{font-family:inherit;min-height:110px}
 .app-content .ctr-btn-icon{min-width:32px;padding:6px}
+/* A screen fades in when you move to it, and lists and empty states fade in once they load. */
+@keyframes ctr-enter{from{opacity:0}}
+.ctr-enter,.app-content :is(.ctr-empty,.table-wrap,table){animation:ctr-enter 200ms cubic-bezier(.2,0,0,1)}
+@media(prefers-reduced-motion:reduce){.ctr-enter,.app-content :is(.ctr-empty,.table-wrap,table){animation:none}}

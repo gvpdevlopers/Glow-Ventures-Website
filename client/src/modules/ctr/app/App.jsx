@@ -43,8 +43,10 @@ function ReportPath() {
 
 function Area({ role }) {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   if (user.role !== role) return <Navigate to={homeFor(user)} replace />;
-  return <div className="app-shell ctr-frame"><div className="app-main"><main className="app-content"><Outlet /></main></div></div>;
+  // Each screen fades in when you move between them, as Glow Hub's pages do.
+  return <div className="app-shell ctr-frame"><div className="app-main"><main className="app-content"><div key={pathname} className="ctr-enter"><Outlet /></div></main></div></div>;
 }
 
 function App() {

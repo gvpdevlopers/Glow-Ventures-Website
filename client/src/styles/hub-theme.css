@@ -91,9 +91,23 @@
   animation: hub-shimmer 1.4s linear infinite;
 }
 
+/* Lists, tables and "nothing here" messages fade in when they replace a loading placeholder
+   (or a filter brings them back), instead of popping in. */
+.hub-shell :is(.dash-empty, .table-wrap, .dash-table) { animation: hub-enter var(--hub-base) var(--hub-ease); }
+
+/* Disclosures open and close smoothly where the browser supports animating their content;
+   elsewhere they open at once, as before. */
+.hub-shell details::details-content {
+  block-size: 0; overflow: hidden; opacity: 0;
+  transition: block-size 280ms var(--hub-ease), opacity 200ms ease, content-visibility 280ms allow-discrete;
+}
+.hub-shell details[open]::details-content { block-size: auto; opacity: 1; }
+.hub-shell details { interpolate-size: allow-keywords; }
+
 @media (prefers-reduced-motion: reduce) {
   .dashboard-ui :is(button, [role="button"], .dashboard-action):active { transform: none; }
-  .hub-enter, .hub-skeleton { animation: none; }
+  .hub-enter, .hub-skeleton, .hub-shell :is(.dash-empty, .table-wrap, .dash-table) { animation: none; }
+  .hub-shell details::details-content { transition: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
 

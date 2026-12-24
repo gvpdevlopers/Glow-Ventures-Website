@@ -26,7 +26,7 @@ export function Stats({ items, loading = false, facts = false }) {
       // A link tile stays a valid list item: the link sits on the label and its ::after covers the tile.
       const body = <>
         <dt>{item.to ? <Link to={item.to} className="dash-stats__cover">{item.label}</Link> : item.label}</dt>
-        <dd>{loading ? <span className="hub-skeleton dash-stats__skeleton" aria-label="Loading" /> : <AnimatedValue value={item.value} />}</dd>
+        <dd>{loading ? <span className="hub-skeleton dash-stats__skeleton" role="img" aria-label="Loading" /> : <AnimatedValue value={item.value} />}</dd>
         {item.hint && !loading && <dd className="dash-stats__hint" data-tone={item.tone}>{item.hint}</dd>}
       </>;
       return item.to

@@ -7,7 +7,7 @@ import useAsyncResource from "../../hooks/useAsyncResource";
 import { hasModule } from "../../utils/hubAccess";
 import hrService from "./hrService";
 import { ConflictBanner, Field, IconButton, SaveBar, ShareCard } from "./editorKit";
-import { focusSoon, formatWhen, move, newKey } from "./editorUtils";
+import { focusSoon, glide, formatWhen, move, newKey } from "./editorUtils";
 import { useLeaveWarning } from "./editorHooks";
 
 // HR edits the hiring process page here; candidates read it at /hiring-process
@@ -79,14 +79,16 @@ export default function HiringProcessEditor() {
   };
   const removeStep = (index) => {
     const removed = draft.steps[index];
+    glide();
     updateSteps((steps) => steps.filter((_, i) => i !== index));
     toast(`Step ${index + 1} removed`, {
       description: removed.title || undefined,
-      action: { label: "Undo", onClick: () => updateSteps((steps) => [...steps.slice(0, index), removed, ...steps.slice(index)]) },
+      action: { label: "Undo", onClick: () => { glide(); updateSteps((steps) => [...steps.slice(0, index), removed, ...steps.slice(index)]); } },
     });
   };
   const moveStep = (index, to) => {
     const { key } = draft.steps[index];
+    glide();
     updateSteps((steps) => move(steps, index, to));
     const atEdge = to === 0 || to === draft.steps.length - 1;
     focusSoon(`${key}-${(to < index) !== atEdge ? "up" : "down"}`);
@@ -98,10 +100,11 @@ export default function HiringProcessEditor() {
   };
   const updatePoint = (stepIndex, pointIndex, field, value) =>
     updateStep(stepIndex, (step) => ({ points: step.points.map((point, i) => (i === pointIndex ? { ...point, [field]: value } : point)) }));
-  const removePoint = (stepIndex, pointIndex) => updateStep(stepIndex, (step) => ({ points: step.points.filter((_, i) => i !== pointIndex) }));
+  const removePoint = (stepIndex, pointIndex) => { glide(); updateStep(stepIndex, (step) => ({ points: step.points.filter((_, i) => i !== pointIndex) })); };
   const movePoint = (stepIndex, pointIndex, to) => {
     const step = draft.steps[stepIndex];
     const { key } = step.points[pointIndex];
+    glide();
     updateStep(stepIndex, (current) => ({ points: move(current.points, pointIndex, to) }));
     const atEdge = to === 0 || to === step.points.length - 1;
     focusSoon(`${key}-${(to < pointIndex) !== atEdge ? "up" : "down"}`);
@@ -185,7 +188,7 @@ export default function HiringProcessEditor() {
 
             {draft.steps.map((step, index) => {
               const number = index + 1;
-              return <section key={step.key} id={step.key} aria-labelledby={`${step.key}-heading`} className="hr-card hr-step space-y-5">
+              return <section key={step.key} id={step.key} data-glide={step.key} aria-labelledby={`${step.key}-heading`} className="hr-card hr-step space-y-5">
                 <div className="flex items-center justify-between gap-3">
                   <h3 id={`${step.key}-heading`} className="hr-step__label">Step {number}</h3>
                   {canEdit && <div className="flex gap-1.5">
@@ -206,7 +209,7 @@ export default function HiringProcessEditor() {
                   <ol className="mt-3 space-y-3">
                     {step.points.map((point, pointIndex) => {
                       const where = `point ${pointIndex + 1} of step ${number}`;
-                      return <li key={point.key} className="hr-point">
+                      return <li key={point.key} data-glide={point.key} className="hr-point">
                         <div className="flex items-center justify-between gap-3">
                           <p className="text-xs font-medium text-zinc-500">Point {pointIndex + 1}</p>
                           {canEdit && <div className="flex gap-1.5">

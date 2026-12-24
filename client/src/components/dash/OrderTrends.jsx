@@ -44,7 +44,7 @@ function TrendPanel({ title, total, data, dataKey, format, kind, loading }) {
       </div>
       <Segmented label={`${title} view`} value={view} onChange={setView} options={[{ value: "chart", label: "Chart" }, { value: "table", label: "Table" }]} />
     </div>
-    {loading ? <div className="dash-trend__plot hub-skeleton" aria-label="Loading chart" />
+    {loading ? <div className="dash-trend__plot hub-skeleton" role="img" aria-label="Loading chart" />
       : view === "table" ? <div className="dash-trend__table" tabIndex={0} role="region" aria-label={`${title} by day`}>
         <table className="dash-table">
           <thead><tr><th>Day</th><th className="text-right">{title}</th></tr></thead>

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/authSessionContext";
 import { hasModule } from "../../utils/hubAccess";
 import PageLoader from "../../components/PageLoader";
@@ -13,9 +13,11 @@ const BillingFormEditor = lazy(() => import("./BillingFormEditor"));
 // Everything under /m/hr. Paths here are relative to that prefix.
 export default function HrModule() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   if (!hasModule(user, "hr")) return <Navigate to="/hub" replace />;
+  // Each screen fades in when you move between them, as the hub's own pages do.
   return <div className="hr-module">
-    <Suspense fallback={<PageLoader />}>
+    <div key={pathname} className="hub-enter"><Suspense fallback={<PageLoader />}>
       <Routes>
         <Route index element={<HiringProcessEditor />} />
         <Route path="billing" element={<BillingResponses />} />
@@ -23,6 +25,6 @@ export default function HrModule() {
         <Route path="billing-form" element={<BillingFormEditor />} />
         <Route path="*" element={<Navigate to="/m/hr" replace />} />
       </Routes>
-    </Suspense>
+    </Suspense></div>
   </div>;
 }

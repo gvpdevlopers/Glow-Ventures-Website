@@ -17,7 +17,7 @@ function RankList({ title, rows, empty, loading }) {
   const max = Math.max(1, ...rows.map((row) => row.value));
   return <section className="dash-panel dash-rank" aria-label={title}>
     <h3>{title}</h3>
-    {loading ? <div className="hub-skeleton dash-rank__skeleton" aria-label="Loading" />
+    {loading ? <div className="hub-skeleton dash-rank__skeleton" role="img" aria-label="Loading" />
       : rows.length === 0 ? <p className="dash-rank__empty">{empty}</p>
       : <ol>{rows.map((row) => <li key={row.key}>
         <div className="dash-rank__line">
@@ -61,7 +61,7 @@ export default function OrderInsights({ days }) {
         rows={(data?.topClients || []).map((row) => ({ key: row.id, name: row.name, value: row.value, display: rupees(row.value), note: plural(row.orders, "order"), tag: row.returning ? "Returning" : null }))} />
       <section className="dash-panel dash-rank" aria-label="Open work by person">
         <h3>Open work by person</h3>
-        {loading ? <div className="hub-skeleton dash-rank__skeleton" aria-label="Loading" />
+        {loading ? <div className="hub-skeleton dash-rank__skeleton" role="img" aria-label="Loading" />
           : workload.people.length === 0 && !workload.unassigned ? <p className="dash-rank__empty">No open orders.</p>
           : <ol>
             {workload.people.map((person) => {

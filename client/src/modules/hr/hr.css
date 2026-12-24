@@ -394,3 +394,11 @@
   .hr-module .hr-response__reference { grid-column: 1 / -1; }
   .hr-module .hr-search { max-width: none; }
 }
+
+/* Motion: a new question, term, step or point fades in where it is added, and the response
+   list and details fade in when they replace the loading placeholder. Moves and removals
+   glide (glide() in editorUtils.js). */
+.hr-module :is([data-glide], .hr-responses, .hr-details) { animation: hub-enter var(--hub-base, 200ms) var(--hub-ease, cubic-bezier(0.2, 0, 0, 1)); }
+@media (prefers-reduced-motion: reduce) {
+  .hr-module :is([data-glide], .hr-responses, .hr-details) { animation: none; }
+}

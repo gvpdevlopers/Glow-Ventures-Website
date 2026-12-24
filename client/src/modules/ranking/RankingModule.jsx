@@ -47,8 +47,9 @@ export default function RankingModule() {
   // A screen that needs more than the person's level explains why instead of failing on save.
   const level = levelFor(pageFor(pathname))
   if (!hasModule(user, 'ranking', level)) return <div className="ranking-module"><NoAccess level={level}/></div>
+  // Each screen fades in when you move between them, as the hub's own pages do.
   return <div className="ranking-module">
-    <Suspense fallback={loading}>
+    <div key={pathname} className="hub-enter"><Suspense fallback={loading}>
       <Routes>
         {Object.entries(screens).map(([path, element]) => path
           ? <Route key={path} path={path} element={element} />
@@ -56,7 +57,7 @@ export default function RankingModule() {
         <Route path="youtube-history/:platform/:keywordId/:videoId" element={<YouTubeHistory />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </Suspense>
+    </Suspense></div>
   </div>
 }
 

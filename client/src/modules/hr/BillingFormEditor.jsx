@@ -7,7 +7,7 @@ import useAsyncResource from "../../hooks/useAsyncResource";
 import { hasModule } from "../../utils/hubAccess";
 import hrService from "./hrService";
 import { ConflictBanner, Field, IconButton, SaveBar, ShareCard } from "./editorKit";
-import { focusSoon, formatWhen, inputClass, move, newKey } from "./editorUtils";
+import { focusSoon, glide, formatWhen, inputClass, move, newKey } from "./editorUtils";
 import { useLeaveWarning } from "./editorHooks";
 
 // HR edits the Billing & Service Agreement form here; clients fill it in at
@@ -95,16 +95,18 @@ export default function BillingFormEditor() {
 
   const moveItem = (list, index, to) => {
     const { key } = draft[list][index];
+    glide();
     updateList(list, (items) => move(items, index, to));
     const atEdge = to === 0 || to === draft[list].length - 1;
     focusSoon(`${key}-${(to < index) !== atEdge ? "up" : "down"}`);
   };
   const removeItem = (list, index, message) => {
     const removed = draft[list][index];
+    glide();
     updateList(list, (items) => items.filter((_, i) => i !== index));
     toast(message, {
       description: list === "fields" ? "Answers clients already sent for it stay in their responses." : removed.title || undefined,
-      action: { label: "Undo", onClick: () => updateList(list, (items) => [...items.slice(0, index), removed, ...items.slice(index)]) },
+      action: { label: "Undo", onClick: () => { glide(); updateList(list, (items) => [...items.slice(0, index), removed, ...items.slice(index)]); } },
     });
   };
 
@@ -213,7 +215,7 @@ export default function BillingFormEditor() {
 
             {draft.fields.map((field, index) => {
               const number = index + 1;
-              return <section key={field.key} id={field.key} aria-labelledby={`${field.key}-heading`} className="hr-card hr-step space-y-4">
+              return <section key={field.key} id={field.key} data-glide={field.key} aria-labelledby={`${field.key}-heading`} className="hr-card hr-step space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <h3 id={`${field.key}-heading`} className="hr-step__label">Question {number}</h3>
                   {canEdit && <div className="flex gap-1.5">
@@ -288,7 +290,7 @@ export default function BillingFormEditor() {
 
             {draft.terms.map((term, index) => {
               const number = index + 1;
-              return <section key={term.key} id={term.key} aria-labelledby={`${term.key}-heading`} className="hr-card hr-step space-y-4">
+              return <section key={term.key} id={term.key} data-glide={term.key} aria-labelledby={`${term.key}-heading`} className="hr-card hr-step space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <h3 id={`${term.key}-heading`} className="hr-step__label">Term {number}</h3>
                   {canEdit && <div className="flex gap-1.5">
