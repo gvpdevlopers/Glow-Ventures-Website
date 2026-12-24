@@ -32,6 +32,7 @@ import { useAuth } from "../../context/authSessionContext";
 import OrderItemsOverview from "../../components/OrderItemsOverview";
 import OrderAdCredit from "../../components/OrderAdCredit";
 import OrderActivity from "../../components/OrderActivity";
+import OrderMessages from "../../components/OrderMessages";
 import DateField from "../../components/dash/DateField";
 import { toast } from "sonner";
 import { BackLink, PageHeader, RefreshButton, SaveBar, Stats } from "../../components/dash";
@@ -1350,6 +1351,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
           </InfoCard>
         )}
 
+        {order && <OrderMessages orderId={order._id} audience="team"
+          load={(orderId) => adminOrderService.getOrderMessages(orderId, staffMode)}
+          send={(orderId, message) => adminOrderService.sendOrderMessage(orderId, message, staffMode)} />}
         {order && <OrderActivity orderId={order._id} staffMode={staffMode} version={activityVersion} />}
       </div>
       <SaveBar dirty={dirty} saving={savingEdits} onDiscard={discardEdits} onSave={handleSaveEdits} />

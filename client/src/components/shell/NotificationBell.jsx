@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Activity, Bell, CheckCheck, CreditCard, FileSignature, Inbox, LifeBuoy, ListChecks, PackageCheck, ShoppingBag } from "lucide-react";
+import { Activity, Bell, CheckCheck, ClipboardCheck, CreditCard, FileSignature, Inbox, LifeBuoy, ListChecks, MessageSquare, PackageCheck, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import hubService from "../../services/hubService";
 import orderService from "../../services/orderService";
@@ -10,7 +10,7 @@ import "../../styles/notifications.css";
 const POLL_MS = 60_000;
 const ICONS = { content: ShoppingBag, relay: LifeBuoy, hr: FileSignature };
 // Client items say what changed on their order, so the icon follows the kind of change.
-const KIND_ICONS = { status: Activity, payment: CreditCard, delivery: PackageCheck, deliverable: ListChecks };
+const KIND_ICONS = { status: Activity, payment: CreditCard, delivery: PackageCheck, deliverable: ListChecks, message: MessageSquare, review: ClipboardCheck };
 const CLIENT_SOURCES = [{ key: "orders", load: orderService.getMyNotifications }];
 const SOURCES = [
   { key: "content", load: hubService.getContentNotifications },

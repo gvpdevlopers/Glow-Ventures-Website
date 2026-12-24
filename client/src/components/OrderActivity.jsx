@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Archive, CircleDot, IndianRupee, Link2, ListChecks, ShoppingBag, StickyNote, UserRound } from "lucide-react";
+import { Archive, CircleDot, ClipboardCheck, IndianRupee, Link2, ListChecks, ShoppingBag, StickyNote, UserRound } from "lucide-react";
 import adminOrderService from "../services/adminOrderService";
 import useAsyncResource from "../hooks/useAsyncResource";
 
 // The order's history in one list, newest first: who changed what, and when.
 // `version` changes after a save on the page, which reloads the list quietly.
 
-const ICONS = { created: ShoppingBag, status: CircleDot, payment: IndianRupee, delivery: Link2, notes: StickyNote, team: UserRound, archive: Archive, deliverable: ListChecks };
+const ICONS = { created: ShoppingBag, status: CircleDot, payment: IndianRupee, delivery: Link2, notes: StickyNote, team: UserRound, archive: Archive, deliverable: ListChecks, review: ClipboardCheck };
 const SHOWN = 8;
 
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });

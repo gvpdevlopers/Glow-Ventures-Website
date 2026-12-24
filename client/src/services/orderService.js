@@ -72,6 +72,14 @@ const getMyNotifications = async () => {
   return response.data;
 };
 
+// Messages with the team on one order. Files are shared as links.
+const getMessages = async (orderId) => (await api.get(`/orders/${orderId}/messages`)).data;
+const sendMessage = async (orderId, message) => (await api.post(`/orders/${orderId}/messages`, message)).data;
+
+/** Approve a completed deliverable, or ask for changes with a note. */
+const reviewDeliverable = async (orderId, itemId, key, review) =>
+  (await api.post(`/orders/${orderId}/items/${itemId}/deliverables/${encodeURIComponent(key)}/review`, review)).data;
+
 const getOrderById = async (orderId) => {
   if (!/^[a-f\d]{24}$/i.test(String(orderId || ""))) {
     throw new Error("A valid order ID is required to open this order.");
@@ -90,6 +98,9 @@ const orderService = {
   getMyOrders,
   getLatestMyOrder,
   getMyNotifications,
+  getMessages,
+  sendMessage,
+  reviewDeliverable,
   getOrderById,
 };
 

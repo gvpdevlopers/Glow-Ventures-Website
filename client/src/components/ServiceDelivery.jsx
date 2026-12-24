@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock3, Plus, Trash2 } from "lucide-react";
 import { validResourceUrl } from "../utils/orderResources";
 import CustomSelect from "./CustomSelect";
 import OrderStatusBadge from "./OrderStatusBadge";
@@ -8,7 +8,72 @@ import OrderResourceAction from "./OrderResourceAction";
 const inputClass = "min-h-11 w-full min-w-0 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200 disabled:opacity-60";
 const statusOptions = [{ value: "pending", label: "Pending" }, { value: "in_progress", label: "In Progress" }, { value: "completed", label: "Completed" }];
 
-function DeliverableRow({ itemId, deliverable, onSave, inactive }) {
+const reviewDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
+
+// The client's answer to a completed deliverable. The team (onSave) reads it; the client
+// gives it (onReview), or reads their own answer where the page offers no review.
+function DeliverableReview({ itemId, deliverable, onSave, onReview, inactive }) {
+  const id = useId();
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  if (deliverable.status !== "completed") return null;
+  const review = deliverable.review;
+  const team = Boolean(onSave);
+  const canReview = Boolean(onReview) && !inactive;
+  const date = review?.at ? reviewDate.format(new Date(review.at)) : "";
+
+  if (team && !review) return <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500"><Clock3 size={13} aria-hidden="true" />Waiting for the client's review.</p>;
+  if (!team && !review && !canReview) return null;
+
+  const submit = async (decision) => {
+    if (busy) return;
+    if (decision === "changes_requested" && note.trim().length < 3) { setError("Tell the team what to change."); return; }
+    setBusy(decision); setError("");
+    try {
+      await onReview(itemId, deliverable.key, { decision, note: decision === "changes_requested" ? note.trim() : "", updatedAt: deliverable.updatedAt || null });
+      setAsking(false); setNote("");
+    } catch (reviewError) {
+      setError(reviewError.response?.data?.message || "Your answer wasn't saved. Please try again.");
+    } finally { setBusy(""); }
+  };
+
+  const status = review?.status === "approved"
+    ? (team ? `The client approved this on ${date}.` : `You approved this on ${date}.`)
+    : review ? (team ? `The client asked for changes on ${date}.` : `You asked for changes on ${date}. The team will update this deliverable.`)
+    : "Is this ready? Approve it, or tell the team what to change.";
+  const Icon = review?.status === "approved" ? CircleCheck : review ? CircleAlert : Clock3;
+
+  return <div className="deliv-review" data-status={review?.status || "open"}>
+    <p className="deliv-review__status"><Icon size={15} aria-hidden="true" /><span>{status}</span></p>
+    {review?.note && <p className="deliv-review__note">{review.note}</p>}
+    {canReview && (asking ? <div className="mt-3 space-y-2">
+      <label htmlFor={`${id}-note`} className="block text-xs font-medium text-zinc-700">What should the team change?</label>
+      <textarea id={`${id}-note`} rows={3} maxLength={2000} value={note} disabled={Boolean(busy)} autoFocus
+        aria-invalid={error ? "true" : undefined} aria-describedby={error ? `${id}-error` : undefined}
+        className={inputClass} onChange={(event) => setNote(event.target.value)} />
+      {error && <p id={`${id}-error`} role="alert" className="text-sm text-red-700">{error}</p>}
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" className="dashboard-action dashboard-action--secondary min-h-11" disabled={Boolean(busy)} onClick={() => { setAsking(false); setError(""); }}>Cancel</button>
+        <button type="button" className="dashboard-action dashboard-action--primary min-h-11" disabled={Boolean(busy)} onClick={() => submit("changes_requested")}>
+          {busy ? "Sending…" : "Send to the team"}</button>
+      </div>
+    </div> : <>
+      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+      <div className="deliv-review__actions">
+        {review?.status !== "approved" && <button type="button" className="dashboard-action dashboard-action--primary min-h-11" disabled={Boolean(busy)}
+          aria-label={`Approve ${deliverable.name}`} onClick={() => submit("approved")}>
+          <CircleCheck size={15} aria-hidden="true" />{busy === "approved" ? "Approving…" : review ? "Approve instead" : "Approve"}</button>}
+        <button type="button" className="dashboard-action dashboard-action--secondary min-h-11" disabled={Boolean(busy)}
+          aria-label={`Ask for changes to ${deliverable.name}`} onClick={() => { setAsking(true); setNote(review?.status === "changes_requested" ? review.note || "" : ""); }}>
+          {review?.status === "changes_requested" ? "Edit your request" : "Ask for changes"}</button>
+      </div>
+    </>)}
+  </div>;
+}
+
+function DeliverableRow({ itemId, deliverable, onSave, onReview, inactive }) {
   const id = useId();
   const nextLinkId = useRef(0);
   const createLinkId = () => `${id}-link-${nextLinkId.current++}`;
@@ -82,12 +147,13 @@ function DeliverableRow({ itemId, deliverable, onSave, inactive }) {
           label={link.label || `Open delivery ${index + 1}`} ariaLabel={`Open ${link.label || `delivery ${index + 1}`} for ${deliverable.name}`} />)}
       </div>
       {!deliverable.links?.length && <p className="mt-2 text-xs text-zinc-500">No delivery links yet.</p>}
+      <DeliverableReview itemId={itemId} deliverable={deliverable} onSave={onSave} onReview={onReview} inactive={inactive} />
     </>}
     {message && <p role="status" className="mt-2 text-xs text-emerald-700">{message}</p>}
   </article>;
 }
 
-export default function ServiceDelivery({ item, onSave, inactive = false }) {
+export default function ServiceDelivery({ item, onSave, onReview, inactive = false }) {
   const deliverables = item.serviceProgress?.deliverables || [];
   if (!deliverables.length) {
     // Read-only fallback for responses from an older server during rollout.
@@ -97,7 +163,7 @@ export default function ServiceDelivery({ item, onSave, inactive = false }) {
     <h4 className="mb-4 text-sm font-semibold text-zinc-800">Service deliverables</h4>
     <div className="divide-y divide-zinc-100">
       {deliverables.map(deliverable => <DeliverableRow key={deliverable.key} itemId={item._id} deliverable={deliverable}
-        onSave={onSave} inactive={inactive} />)}
+        onSave={onSave} onReview={onReview} inactive={inactive} />)}
     </div>
   </section>;
 }

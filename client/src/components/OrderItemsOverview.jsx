@@ -35,6 +35,7 @@ const OrderItemsOverview = ({
   onProgressUpdate,
   renderServiceExtras,
   onDeliverySave,
+  onDeliverableReview,
   compact = false,
 }) => {
   const items =
@@ -237,7 +238,7 @@ const OrderItemsOverview = ({
             })}
 
             {renderServiceExtras?.(item)}
-            <ServiceDelivery item={item} onSave={onDeliverySave} inactive={["cancelled", "rejected", "failed"].includes(order?.orderStatus)} />
+            <ServiceDelivery item={item} onSave={onDeliverySave} onReview={onDeliverableReview} inactive={["cancelled", "rejected", "failed"].includes(order?.orderStatus)} />
 
             <ServiceProgress
               item={item}

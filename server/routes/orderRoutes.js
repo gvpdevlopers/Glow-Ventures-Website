@@ -16,6 +16,7 @@ const {
   updateServiceProgress,
   updateServiceDelivery,
   updateDeliverable,
+  reviewDeliverable,
   updateOrderStatus,
   updatePaymentStatus,
   updateDeliveryLink,
@@ -25,6 +26,7 @@ const {
 } = require("../controllers/orderController");
 
 const { getMyOrderNotifications } = require("../controllers/clientNotificationsController");
+const messages = require("../controllers/orderMessagesController");
 const protect = require("../middleware/auth");
 const adminOnly = require("../middleware/admin");
 const orderStaff = require("../middleware/orderStaff");
@@ -197,6 +199,11 @@ router.patch(
 
 router.patch("/admin/:id/items/:itemId/deliverables/:deliverableKey", protect, adminOnly, updateDeliverable);
 router.patch("/staff/:id/items/:itemId/deliverables/:deliverableKey", protect, orderStaff, updateDeliverable);
+// Messages with the client: the same thread for admins and staff.
+router.get("/admin/:id/messages", protect, adminOnly, messages.listTeamOrderMessages);
+router.post("/admin/:id/messages", protect, adminOnly, messages.postTeamOrderMessage);
+router.get("/staff/:id/messages", protect, orderStaff, messages.listTeamOrderMessages);
+router.post("/staff/:id/messages", protect, orderStaff, messages.postTeamOrderMessage);
 router.patch("/admin/:id/items/:itemId/delivery", protect, adminOnly, updateServiceDelivery);
 router.patch("/staff/:id/items/:itemId/delivery", protect, orderStaff, updateServiceDelivery);
 
@@ -226,6 +233,11 @@ router.get(
   protect,
   getOrderById
 );
+
+// The client's side of the order: messages with the team, and approving deliverables.
+router.get("/:id/messages", protect, messages.listMyOrderMessages);
+router.post("/:id/messages", protect, messages.postMyOrderMessage);
+router.post("/:id/items/:itemId/deliverables/:deliverableKey/review", protect, reviewDeliverable);
 
 router.post(
   "/",

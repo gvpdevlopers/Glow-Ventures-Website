@@ -576,6 +576,17 @@ const serviceDeliverableProgressSchema = new mongoose.Schema({
     url: { type: String, required: true, maxlength: 2048, validate: require("../utils/serviceDeliverables").validDeliveryUrl },
   }, { _id: false })], default: [], validate: value => value.length <= 20 },
   notes: { type: String, maxlength: 4000, default: "" },
+  // The client's answer to a completed deliverable. Cleared when the team changes its
+  // status or links, so a reworked deliverable can be reviewed again.
+  review: {
+    type: new mongoose.Schema({
+      status: { type: String, enum: ["approved", "changes_requested"], required: true },
+      note: { type: String, trim: true, maxlength: 2000, default: "" },
+      at: { type: Date, required: true },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    }, { _id: false }),
+    default: undefined,
+  },
   createdAt: { type: Date, default: null },
   updatedAt: { type: Date, default: null },
   completedAt: { type: Date, default: null },
@@ -1163,6 +1174,7 @@ const orderSchema = new mongoose.Schema(
         actor: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
         at: { type: Date, required: true },
         itemId: String, deliverableKey: String,
+        review: { type: String, enum: ["approved", "changes_requested"], default: undefined },
         fromStatus: String, toStatus: String,
         orderStatusBefore: String, orderStatusAfter: String,
         changedFields: [String],

@@ -103,6 +103,8 @@ const adminOrderService = {
   restoreOrder: async id => (await api.post(`/orders/admin/${id}/restore`)).data,
   // Team workspace: activity list (admins and staff), assignment and due date (admins).
   getOrderActivity: async (id, staffMode = false) => (await api.get(`${getOrderRoot(staffMode)}/${id}/activity`)).data,
+  getOrderMessages: async (id, staffMode = false) => (await api.get(`${getOrderRoot(staffMode)}/${id}/messages`)).data,
+  sendOrderMessage: async (id, message, staffMode = false) => (await api.post(`${getOrderRoot(staffMode)}/${id}/messages`, message)).data,
   getAssignableStaff: async () => (await api.get("/orders/admin/assignable-staff")).data,
   updateAssignment: async (id, changes) => (await api.patch(`/orders/admin/${id}/assignment`, changes)).data,
   updateServiceDelivery,

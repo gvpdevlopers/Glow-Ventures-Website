@@ -38,7 +38,10 @@ function buildOrderTimeline(order, { includeInternal = true, limit = 200 } = {})
     add(entry.at, "archive", entry.action === "restore" ? "Order restored from the archive" : "Order moved to the archive", entry.actor);
   }
   for (const entry of order.fulfillmentHistory || []) {
-    if (entry.fromStatus && entry.toStatus && entry.fromStatus !== entry.toStatus) {
+    if (entry.review) {
+      add(entry.at, "review", entry.review === "approved" ? "Client approved a deliverable" : "Client asked for changes", entry.actor,
+        entry.deliverableKey ? `Deliverable ${entry.deliverableKey}` : undefined);
+    } else if (entry.fromStatus && entry.toStatus && entry.fromStatus !== entry.toStatus) {
       add(entry.at, "deliverable", `Deliverable ${label(DELIVERABLE, entry.toStatus).toLowerCase()}`, entry.actor,
         `${entry.deliverableKey ? `${entry.deliverableKey}: ` : ""}from ${label(DELIVERABLE, entry.fromStatus).toLowerCase()}`);
     } else if ((entry.changedFields || []).length) {

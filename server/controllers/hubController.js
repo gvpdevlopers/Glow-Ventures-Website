@@ -3,6 +3,8 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const ActivityLog = require("../models/ActivityLog");
 const Order = require("../models/Order");
+const OrderMessage = require("../models/OrderMessage");
+const { messageNotificationItems } = require("./clientNotificationsController");
 const { MODULES } = require("../modules/registry");
 const { describeModules, effectiveModules } = require("../utils/moduleAccess");
 const { canManageAdmins } = require("../utils/ownerRules");
@@ -223,16 +225,43 @@ const getContentBreakdown = async (req, res) => {
 const getContentNotifications = async (req, res) => {
   try {
     const since = new Date(Date.now() - 14 * DAY_MS);
-    const orders = await Order.find({ archivedAt: null, createdAt: { $gte: since } })
-      .sort({ createdAt: -1 }).limit(15)
-      .select("_id orderNumber amount paymentMethod createdAt client")
-      .populate("client", "name username")
-      .lean();
+    const [orders, messages, reviewed] = await Promise.all([
+      Order.find({ archivedAt: null, createdAt: { $gte: since } })
+        .sort({ createdAt: -1 }).limit(15)
+        .select("_id orderNumber amount paymentMethod createdAt client")
+        .populate("client", "name username")
+        .lean(),
+      // Client messages and deliverable reviews: things the team needs to answer.
+      OrderMessage.find({ fromTeam: false, createdAt: { $gte: since } })
+        .sort({ createdAt: -1 }).limit(15)
+        .select("order author body links createdAt").populate("author", "name username").lean(),
+      Order.find({ archivedAt: null, updatedAt: { $gte: since }, "fulfillmentHistory.review": { $exists: true } })
+        .sort({ updatedAt: -1 }).limit(15)
+        .select("_id orderNumber client +fulfillmentHistory").populate("client", "name username").lean(),
+    ]);
     const base = req.user.role === "admin" ? "/admin/orders" : "/staff/orders";
+    const numberIds = [...new Set(messages.map((message) => String(message.order)))];
+    const numbers = new Map((numberIds.length ? await Order.find({ _id: { $in: numberIds } }).select("orderNumber").lean() : [])
+      .map((order) => [String(order._id), order.orderNumber]));
+    const who = (user) => user?.name || user?.username || "A client";
+    const reviews = reviewed.flatMap((order) => (order.fulfillmentHistory || [])
+      .filter((entry) => entry.review && new Date(entry.at) >= since)
+      .map((entry) => ({
+        id: `review:${order._id}:${entry.deliverableKey}:${new Date(entry.at).toISOString()}`,
+        module: "content",
+        kind: "review",
+        title: entry.review === "approved" ? `${who(order.client)} approved a deliverable` : `${who(order.client)} asked for changes`,
+        detail: `Order ${order.orderNumber}${entry.deliverableKey ? ` · deliverable ${entry.deliverableKey}` : ""}`,
+        at: new Date(entry.at).toISOString(),
+        to: `${base}/${order._id}`,
+      })));
     res.set("Cache-Control", "no-store");
     return res.json({
       success: true,
-      items: orders.map((order) => ({
+      items: [...messageNotificationItems(messages, numbers, {
+        title: (message) => `${who(message.author)} sent a message`,
+        to: (id) => `${base}/${id}#messages`,
+      }), ...reviews, ...orders.map((order) => ({
         id: `order:${order._id}`,
         module: "content",
         kind: "order",
@@ -240,7 +269,7 @@ const getContentNotifications = async (req, res) => {
         detail: `${order.client?.name || order.client?.username || "A client"} · ₹${Number(order.amount || 0).toLocaleString("en-IN")}${order.paymentMethod === "cod" ? " · COD" : ""}`,
         at: order.createdAt,
         to: `${base}/${order._id}`,
-      })),
+      }))].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30),
     });
   } catch (error) {
     console.error("Content notifications error:", error);

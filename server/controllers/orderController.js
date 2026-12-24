@@ -4345,6 +4345,7 @@ const updateDeliverable = async (req, res) => {
       return res.status(409).json({ success: false, message: "This deliverable changed. Refresh the order before editing again." });
     }
     const fromStatus = deliverable.status;
+    const fromLinks = JSON.stringify((deliverable.links || []).map(link => [link.label || "", link.url]));
     const now = new Date();
     if (Object.hasOwn(req.body, "status")) {
       deliverable.status = req.body.status;
@@ -4352,6 +4353,9 @@ const updateDeliverable = async (req, res) => {
     }
     if (Object.hasOwn(req.body, "links")) deliverable.links = req.body.links.map(link => ({ label: (link.label || "").trim(), url: link.url.trim() }));
     if (Object.hasOwn(req.body, "notes")) deliverable.notes = req.body.notes.trim();
+    // New work or a reopened deliverable needs the client's review again.
+    if (deliverable.review && (deliverable.status !== fromStatus ||
+        JSON.stringify((deliverable.links || []).map(link => [link.label || "", link.url])) !== fromLinks)) delete deliverable.review;
     deliverable.updatedAt = new Date(Math.max(now.getTime(), new Date(deliverable.updatedAt || 0).getTime() + 1));
     for (const entry of progress.deliverables) {
       entry.createdAt ||= order.createdAt || now;
@@ -4370,6 +4374,61 @@ const updateDeliverable = async (req, res) => {
   } catch (error) {
     console.error("Update deliverable error:", error);
     return res.status(error.name === "ValidationError" ? 400 : 500).json({ success: false, message: "Unable to save the deliverable." });
+  }
+};
+
+// The client approves a completed deliverable or asks for changes. The order status and
+// the deliverable's own status stay as they are: the team sees the answer and acts on it.
+const REVIEW_DECISIONS = ["approved", "changes_requested"];
+const reviewDeliverable = async (req, res) => {
+  const { id, itemId, deliverableKey } = req.params;
+  if (!mongoose.isValidObjectId(id) || (itemId !== "legacy" && !mongoose.isValidObjectId(itemId)) ||
+      typeof deliverableKey !== "string" || !deliverableKey || deliverableKey.length > 100) {
+    return res.status(400).json({ success: false, message: "Invalid order deliverable reference." });
+  }
+  const body = req.body;
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some(key => !["decision", "note", "updatedAt"].includes(key)) || !REVIEW_DECISIONS.includes(body.decision)) {
+    return res.status(400).json({ success: false, message: "Choose Approve or Ask for changes." });
+  }
+  if (body.note !== undefined && (typeof body.note !== "string" || body.note.length > 2000)) {
+    return res.status(400).json({ success: false, message: "Your note can be up to 2,000 characters." });
+  }
+  const note = (body.note || "").trim();
+  if (body.decision === "changes_requested" && note.length < 3) {
+    return res.status(400).json({ success: false, message: "Tell the team what to change." });
+  }
+  try {
+    const order = await Order.findOne({ _id: id, client: req.user._id });
+    if (!order) return res.status(404).json({ success: false, message: "Order not found." });
+    if (inactiveStatuses.includes(order.orderStatus) || order.adCreditReleased) return res.status(409).json({ success: false, message: "This order is closed, so its deliverables can't be reviewed." });
+    const item = itemId === "legacy" ? null : order.items.id(itemId);
+    if (!item && (itemId !== "legacy" || order.items.length)) return res.status(404).json({ success: false, message: "Order service was not found." });
+    const progress = getOrderItemServiceProgress(item || order);
+    const deliverable = progress?.deliverables?.find(entry => entry.key === deliverableKey);
+    if (!deliverable) return res.status(404).json({ success: false, message: "Deliverable was not found." });
+    if (deliverable.status !== "completed") return res.status(409).json({ success: false, message: "You can review this once the team marks it completed." });
+    if (!Object.hasOwn(body, "updatedAt") ||
+        (body.updatedAt ? new Date(body.updatedAt).getTime() : 0) !== (deliverable.updatedAt ? new Date(deliverable.updatedAt).getTime() : 0)) {
+      return res.status(409).json({ success: false, message: "The team just updated this deliverable. Refresh the page to see the latest version." });
+    }
+    const now = new Date();
+    deliverable.review = { status: body.decision, note, at: now, by: req.user._id };
+    for (const entry of progress.deliverables) {
+      entry.createdAt ||= order.createdAt || now;
+      entry.updatedAt ||= entry.createdAt;
+    }
+    progress.deliveryVersion = 1;
+    const saved = await persistServiceProgress(order, item, progress, req.user._id, {
+      deliverableKey, fromStatus: deliverable.status, toStatus: deliverable.status, changedFields: [], review: body.decision,
+    });
+    if (!saved) return res.status(409).json({ success: false, message: "The order changed. Refresh and try again." });
+    const updated = await Order.findById(id).select("-codPin").populate("service", "name category").populate("items.service", "name category");
+    return res.json({ success: true, message: body.decision === "approved" ? "Thanks, you approved this deliverable." : "Thanks, the team will work on your changes.",
+      order: toClientVisibleOrder(updated) });
+  } catch (error) {
+    console.error("Review deliverable error:", error);
+    return res.status(error.name === "ValidationError" ? 400 : 500).json({ success: false, message: "Unable to save your review." });
   }
 };
 
@@ -4680,6 +4739,7 @@ module.exports = {
   validateFieldValue, resolvePricingSelections, getApplicableFields, resolveGroupedPricingQuantities, validateQuantityRules, validateRepeatableGroups, calculateFieldOptionsAmount, calculateRepeatableGroupsAmount, calculateOrderAmount,
   updateServiceDelivery,
   updateDeliverable,
+  reviewDeliverable,
   getPaymentPricing,
   getCouponQuote,
   getOrderQuote,

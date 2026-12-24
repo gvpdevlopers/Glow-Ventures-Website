@@ -26,6 +26,7 @@ import { Link, useParams } from "react-router-dom";
 import orderService from "../services/orderService";
 
 import OrderItemsOverview from "../components/OrderItemsOverview";
+import OrderMessages from "../components/OrderMessages";
 import RetryOnlinePayment from "../components/RetryOnlinePayment";
 import AdCreditBreakdown from "../components/AdCreditBreakdown";
 import { toast } from "sonner";
@@ -245,7 +246,11 @@ const OrderDetailsContent = ({ id }) => {
       <ClientPaymentPinSection order={order} user={user} onVerified={(update) => { setOrder((current) => ({ ...current, ...update })); toast.success("Payment marked as Paid."); }} />
       {(order.items?.length > 0 || order.serviceProgress) && (
         <div className="mt-6">
-          <OrderItemsOverview order={order} />
+          <OrderItemsOverview order={order} onDeliverableReview={async (itemId, key, review) => {
+            const data = await orderService.reviewDeliverable(order._id, itemId, key, review);
+            setOrder(data.order);
+            toast.success(data.message);
+          }} />
         </div>
       )}
 
@@ -508,6 +513,10 @@ const OrderDetailsContent = ({ id }) => {
         </div>
       </div>
       )}
+
+      <div className="mt-6">
+        <OrderMessages orderId={order._id} load={orderService.getMessages} send={orderService.sendMessage} audience="client" />
+      </div>
     </div>
   );
 };
