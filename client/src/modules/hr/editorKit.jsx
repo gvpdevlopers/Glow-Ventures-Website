@@ -12,7 +12,7 @@ export function Field({ id, label, hint, value, onChange, max, multiline = false
       <label htmlFor={id} className="text-sm font-medium text-zinc-800">{label}</label>
       {onRemove
         ? <button type="button" onClick={onRemove} aria-label={removeLabel} className="hr-remove-link">Remove</button>
-        : !required && <span className="text-xs text-zinc-400">Optional</span>}
+        : !required && <span className="text-xs text-zinc-500">Optional</span>}
     </div>
     {hint && <p id={`${id}-hint`} className="mt-1 text-xs leading-5 text-zinc-500">{hint}</p>}
     <Control id={id} value={value} onChange={(event) => onChange(event.target.value)} maxLength={max} required={required}

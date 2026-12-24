@@ -54,7 +54,7 @@ function DetailRow({ field, response, copied, onCopy }) {
     </dt>
     <dd>
       <div className="hr-detail__value">
-        <span className={value ? "" : "text-zinc-400"}>{value || "Not answered"}</span>
+        <span className={value ? "" : "text-zinc-500"}>{value || "Not answered"}</span>
         {value && <button type="button" className="hr-copy-button" onClick={() => onCopy(value, field.id)} aria-label={`Copy ${field.label}`}>
           {copied === field.id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
         </button>}

@@ -185,6 +185,8 @@
   .ba-fields, .ba-review { grid-template-columns: minmax(0, 1fr); }
   .ba-stepper [data-state]:not([data-state="current"]) .ba-stepper__label { display: none; }
   .ba-stepper li:not(:last-child)::after { margin: 0 10px; }
+  /* Only the current step shows its name on a phone, so it gets the room to show all of it. */
+  .ba-stepper li[data-state="current"] { flex: 1 0 auto; }
   .ba-term { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .ba-receipt { grid-template-columns: minmax(0, 1fr); }
   .ba-receipt > div + div { border-left: 0; border-top: 1px solid var(--gv-line); }

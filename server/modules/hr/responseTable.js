@@ -48,7 +48,8 @@ function responseTable(form, responses) {
     response.agreementRevision ? String(response.agreementRevision) : "",
     response.notes || "",
     ist(response.editedAt),
-    response.editedBy || "",
+    // Stored as { id, name }; older test data may hold the name alone.
+    (typeof response.editedBy === "string" ? response.editedBy : response.editedBy?.name) || "",
   ]);
   return [header, ...rows];
 }

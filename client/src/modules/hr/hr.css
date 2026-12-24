@@ -124,7 +124,7 @@
 .hr-module .hr-outline__number {
   flex: none;
   font-size: 0.6875rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   font-variant-numeric: tabular-nums;
 }
 

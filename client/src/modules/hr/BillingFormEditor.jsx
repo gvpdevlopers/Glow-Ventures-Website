@@ -184,8 +184,8 @@ export default function BillingFormEditor() {
                 <button type="button" onClick={() => jump(id)} className="hr-outline__link">
                   <span className="hr-outline__number">{String(index + 1).padStart(2, "0")}</span>
                   <span className="truncate">{label}</span>
-                  {id === "hr-form-questions" && <span className="ml-auto text-xs text-zinc-400">{draft.fields.length}</span>}
-                  {id === "hr-form-terms" && <span className="ml-auto text-xs text-zinc-400">{draft.terms.length}</span>}
+                  {id === "hr-form-questions" && <span className="ml-auto text-xs text-zinc-500">{draft.fields.length}</span>}
+                  {id === "hr-form-terms" && <span className="ml-auto text-xs text-zinc-500">{draft.terms.length}</span>}
                 </button>
               </li>)}
             </ol>

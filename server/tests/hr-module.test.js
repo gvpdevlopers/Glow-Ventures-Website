@@ -427,6 +427,15 @@ test("the Excel download and the sheet share one table, removed fields included"
   assert.equal(second[header.indexOf("Real estate project name (removed from the form)")], "");
   assert.match(first[1], /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
 
+  // An edited response names the person who edited it, not "[object Object]".
+  const [edited] = (await (await app.get("/billing/responses")).json()).responses;
+  assert.equal((await app.send("PATCH", `/billing/responses/${edited.id}`, { version: edited.version, notes: "Checked." })).status, 200);
+  assert.equal((await app.send("PATCH", `/billing/responses/${edited.id}`, { version: edited.version + 1, answers: { phone: "+91 90000 22222" } })).status, 200);
+  const table = responseTable(formOf(app.store.data.get("billing-form")), await app.store.allResponses());
+  const editedRow = table.find((row) => row[0] === edited.reference);
+  assert.equal(editedRow[table[0].indexOf("Last edited by")], "Priya Desai");
+  assert.ok(!table.flat().some((value) => String(value).includes("[object")));
+
   const file = await app.get("/billing/responses/export");
   assert.equal(file.status, 200);
   assert.match(file.headers.get("content-type"), /spreadsheetml/);
