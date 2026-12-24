@@ -14,6 +14,16 @@ const getContentSummary = async () => (await api.get("/hub/summary/content")).da
 const getRelaySummary = async () => (await api.get("/m/relay/summary")).data;
 const getCashbookSummary = async () => (await api.get("/m/cashbook/summary")).data;
 const getHrSummary = async () => (await api.get("/m/hr/summary")).data;
+// Ranking: keywords tracked and how many sit in the top 10 (the module's own overview).
+const getRankingSummary = async () => (await api.get("/m/ranking/overview")).data?.summary || null;
+// CTR Monitor (managers only): today's Instagram and Quora checks, added together.
+const getCtrToday = async () => {
+  const results = await Promise.allSettled([api.get("/m/ctr/admin/instagram/dashboard"), api.get("/m/ctr/admin/quora/dashboard")]);
+  const summaries = results.filter((result) => result.status === "fulfilled" && result.value.data?.summary).map((result) => result.value.data.summary);
+  if (!summaries.length) throw new Error("No CTR summary");
+  const add = (key) => summaries.reduce((total, summary) => total + (Number(summary[key]) || 0), 0);
+  return { total: add("total"), done: add("done"), pending: add("pending"), problems: add("not_done") + add("suspicious") };
+};
 
 // Order trends for Content › Overview, and the top-bar bell.
 const getContentInsights = async (days = 30) => (await api.get("/hub/insights/content", { params: { days } })).data;
@@ -22,7 +32,7 @@ const getContentNotifications = async () => (await api.get("/hub/notifications/c
 const getRelayNotifications = async () => (await api.get("/m/relay/notifications")).data;
 const getHrNotifications = async () => (await api.get("/m/hr/notifications")).data;
 
-const hubService = { getMyModules, getModuleOverview, getActivity, getContentSummary, getRelaySummary, getCashbookSummary, getHrSummary,
+const hubService = { getMyModules, getModuleOverview, getActivity, getContentSummary, getRelaySummary, getCashbookSummary, getHrSummary, getRankingSummary, getCtrToday,
   getContentInsights, getContentBreakdown, getContentNotifications, getRelayNotifications, getHrNotifications };
 
 export default hubService;
