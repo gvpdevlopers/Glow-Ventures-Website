@@ -1,137 +1,109 @@
 const InstagramAccount = require("../models/InstagramAccount");
-const json2csv = require("json2csv").parse;
+const { sendCsv, personName, dateOnly } = require("../utils/csv");
+const { InputError, isId, text, secret, httpUrl, accountStatus, answerError } = require("../utils/validate");
 
-// ✅ EMPLOYEE / ADMIN — CREATE SINGLE ACCOUNT
+// Shared Instagram accounts: everyone with edit access adds, edits and marks
+// them; deleting one is for managers (routes/instagramAccountRoutes.js).
+const READERS = {
+  name: (value) => text(value, "Name", { max: 120 }),
+  username: (value) => text(value, "Username", { max: 120 }),
+  userId: (value) => {
+    const clean = text(value, "User ID", { max: 20 });
+    if (!/^\d+$/.test(clean) || !Number.isSafeInteger(Number(clean))) throw new InputError("Instagram user ID must be a number.");
+    return Number(clean);
+  },
+  password: (value) => secret(value, "Password"),
+  link: (value) => httpUrl(value, "Profile link"),
+  status: (value) => accountStatus(value),
+};
+
+/** The fields present in `body`, checked. `required` lists the ones that must be there. */
+function readFields(body, required = []) {
+  const values = {};
+  for (const [key, read] of Object.entries(READERS)) {
+    if (body?.[key] === undefined) {
+      if (required.includes(key)) read(undefined);
+      continue;
+    }
+    values[key] = read(body[key]);
+  }
+  return values;
+}
+
+async function assertFreeUserId(userId, exceptId) {
+  if (userId === undefined) return;
+  if (await InstagramAccount.exists({ userId, ...(exceptId ? { _id: { $ne: exceptId } } : {}) })) {
+    throw new InputError(`Another Instagram account already uses user ID ${userId}.`, 409);
+  }
+}
+
 exports.createInstagramAccount = async (req, res) => {
   try {
-    const { name, username, userId, password, link } = req.body;
-
-    const account = await InstagramAccount.create({
-      ownedBy: req.user._id,
-      name,
-      username,
-      userId,
-      password,
-      link,
-    });
-
+    const values = readFields(req.body, ["name", "username", "userId", "password", "link"]);
+    delete values.status;
+    await assertFreeUserId(values.userId);
+    const account = await InstagramAccount.create({ ...values, ownedBy: req.user._id });
     res.status(201).json(account);
   } catch (error) {
-    res.status(500).json({ message: "Failed to create account" });
+    answerError(res, error, "Could not add the Instagram account");
   }
 };
 
-//  EMPLOYEE — GET OWN ACCOUNTS
-// exports.getMyInstagramAccounts = async (req, res) => {
-//   try {
-//     const accounts = await InstagramAccount.find({
-//       ownedBy: req.user._id,
-//     }).sort({ createdAt: -1 });
-
-//     res.json(accounts);
-//   } catch {
-//     res.status(500).json({ message: "Fetch failed" });
-//   }
-// };
-// ✅ ADMIN + EMPLOYEE — GET ALL ACCOUNTS (GLOBAL)
+// Oldest first, the order the team has always seen.
 exports.getAllInstagramAccounts = async (req, res) => {
   try {
-    const accounts = await InstagramAccount.find()
-      .populate("ownedBy", "fullName username role")
-      .sort({ createdAt: -1 });
-
+    const accounts = await InstagramAccount.find().populate("ownedBy", "fullName username role").sort({ createdAt: 1, _id: 1 });
     res.json(accounts);
-  } catch {
-    res.status(500).json({ message: "Fetch failed" });
+  } catch (error) {
+    answerError(res, error, "Could not load Instagram accounts");
   }
 };
 
-// ✅ ADMIN — GET ALL ACCOUNTS
-exports.getAllInstagramAccounts = async (req, res) => {
-  try {
-    const accounts = await InstagramAccount.find().populate(
-      "ownedBy",
-      "fullName username"
-    );
-
-    res.json(accounts);
-  } catch {
-    res.status(500).json({ message: "Fetch failed" });
-  }
-};
-
-// ✅ EMPLOYEE / ADMIN — INLINE UPDATE (FIXED)
 exports.updateInstagramAccount = async (req, res) => {
   try {
-    const allowedFields = ["name", "username","userId", "password", "link", "status"];
-
-    const updates = {};
-    for (const key of allowedFields) {
-      if (req.body[key] !== undefined) {
-        updates[key] = req.body[key];
-      }
-    }
-
-    const updated = await InstagramAccount.findByIdAndUpdate(
-      req.params.id,
-      { $set: updates },
-      { returnDocument: "after", runValidators: true }
-    );
-
-    if (!updated) {
-      return res.status(404).json({ message: "Account not found" });
-    }
-
+    if (!isId(req.params.id)) return res.status(404).json({ message: "Account not found" });
+    const updates = readFields(req.body);
+    if (!Object.keys(updates).length) return res.status(400).json({ message: "Nothing to change." });
+    await assertFreeUserId(updates.userId, req.params.id);
+    const updated = await InstagramAccount.findByIdAndUpdate(req.params.id, { $set: updates }, { returnDocument: "after", runValidators: true });
+    if (!updated) return res.status(404).json({ message: "Account not found" });
     res.json(updated);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Update failed" });
+  } catch (error) {
+    answerError(res, error, "Could not save the Instagram account");
   }
 };
 
-// ✅ TOGGLE STATUS
 exports.toggleInstagramStatus = async (req, res) => {
-  const { status } = req.body;
-
-  if (!["working", "suspicious", "not_working"].includes(status)) {
-    return res.status(400).json({ message: "Invalid account status" });
+  try {
+    const status = accountStatus(req.body?.status, "Account status");
+    if (!isId(req.params.id)) return res.status(404).json({ message: "Account not found" });
+    const updated = await InstagramAccount.findByIdAndUpdate(req.params.id, { $set: { status } }, { returnDocument: "after", runValidators: true });
+    if (!updated) return res.status(404).json({ message: "Account not found" });
+    res.json(updated);
+  } catch (error) {
+    answerError(res, error, "Could not change the account status");
   }
-
-  const updated = await InstagramAccount.findByIdAndUpdate(
-    req.params.id,
-    { status },
-    { returnDocument: "after", runValidators: true }
-  );
-
-  if (!updated) return res.status(404).json({ message: "Account not found" });
-
-  res.json(updated);
 };
 
-// ✅ DELETE
 exports.deleteInstagramAccount = async (req, res) => {
   try {
-    await InstagramAccount.findByIdAndDelete(req.params.id);
-    res.json({ message: "Deleted" });
-  } catch {
-    res.status(500).json({ message: "Delete failed" });
+    if (!isId(req.params.id)) return res.status(404).json({ message: "Account not found" });
+    const deleted = await InstagramAccount.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Account not found" });
+    res.json({ message: "Account deleted." });
+  } catch (error) {
+    answerError(res, error, "Could not delete the Instagram account");
   }
 };
 
-// ✅ ADMIN — CSV EXPORT
 exports.exportInstagramCSV = async (req, res) => {
   try {
-    const accounts = await InstagramAccount.find().populate(
-      "ownedBy",
-      "fullName"
-    );
-
-    const csv = json2csv(accounts.map((account) => account.toJSON()));
-
-    res.header("Content-Type", "text/csv");
-    res.attachment("instagram_accounts.csv");
-    res.send(csv);
-  } catch {
-    res.status(500).json({ message: "CSV export failed" });
+    const accounts = await InstagramAccount.find().populate("ownedBy", "fullName username").sort({ userId: 1 }).lean();
+    sendCsv(res, "instagram_accounts.csv", [
+      ["User ID", (a) => a.userId], ["Name", (a) => a.name], ["Username", (a) => a.username], ["Password", (a) => a.password],
+      ["Profile link", (a) => a.link], ["Status", (a) => a.status], ["Added by", (a) => personName(a.ownedBy)], ["Added on", (a) => dateOnly(a.createdAt)],
+    ], accounts);
+  } catch (error) {
+    answerError(res, error, "Could not export Instagram accounts");
   }
 };

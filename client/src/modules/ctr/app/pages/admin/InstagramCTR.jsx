@@ -1,251 +1,91 @@
-import StatusSelect from "../../components/StatusSelect";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Clock3 } from "lucide-react";
 import API from "../../services/api";
 import useVerificationRun from "../../hooks/useVerificationRun";
+import { Metrics, Notice } from "../../components/ui";
+import { MonitorFilters, MonitorHeader, ResultBadge, RetryButton, RunPanel, TableHead, VerifyDialog } from "../../components/Monitor";
+import { errorText, formatDateTime, todayIST, verifyBlock } from "../../utils/format";
+
+const labels = { done: "Done", suspicious: "Needs review", not_done: "Not done", pending: "Pending", unavailable: "Unavailable" };
+const filters = [["all", "All results"], ["done", "Done"], ["suspicious", "Needs review"], ["not_done", "Not done"], ["pending", "Pending"], ["unavailable", "Unavailable"]];
+const change = (value) => (value > 0 ? `+${value}` : String(value));
+
+/** A count change, or why there is none yet. */
+function Delta({ row, value }) {
+  if (row.status === "pending") return <span className="ctr-muted">Awaiting check</span>;
+  if (value == null) return <span className="ctr-muted">Not available</span>;
+  return <span className="ctr-num">{change(value)}</span>;
+}
 
 export default function InstagramCTR() {
+  const today = todayIST();
+  const [date, setDate] = useState(today);
   const [rows, setRows] = useState([]);
-  const [summary, setSummary] = useState({
-    total: 0,
-    done: 0,
-    suspicious: 0,
-    not_done: 0,
-    pending: 0,
-    unavailable: 0,
-  });
-
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const { run, error: runError, starting, start: startVerification, refresh: refreshRun } = useVerificationRun("/admin/instagram/verification-status", "/admin/instagram/verify-now", () => fetchInstagramCTR());
-  const verifyNow = () => { if (window.confirm("Verify Instagram CTR now?")) startVerification(); };
+  const [filter, setFilter] = useState("all");
+  const [confirming, setConfirming] = useState(false);
+  const request = useRef(0);
 
-  /* =========================
-     FETCH DATA
-  ========================= */
-  const fetchInstagramCTR = async () => {
+  const fetchResults = useCallback(async () => {
+    const current = ++request.current;
+    setLoading(true); setLoadError("");
     try {
-      setLoading(true);
-      setLoadError("");
-      const res = await API.get("/admin/instagram/dashboard");
-      setRows(res.data.rows || []);
-      setSummary(res.data.summary || {});
-    } catch (err) {
-      console.error("Failed to load Instagram CTR data", err);
-      setLoadError("Unable to load Instagram results. Please try again.");
+      const { data } = await API.get("/admin/instagram/dashboard", { params: { date } });
+      if (current === request.current) setRows(data.rows || []);
+    } catch (error) {
+      if (current === request.current) { setRows([]); setLoadError(errorText(error, "Unable to load Instagram results. Please try again.")); }
     } finally {
-      setLoading(false);
+      if (current === request.current) setLoading(false);
     }
-  };
+  }, [date]);
+  const { run, error: runError, starting, start, refresh } = useVerificationRun("/admin/instagram/verification-status", "/admin/instagram/verify-now", fetchResults);
+  useEffect(() => { fetchResults(); }, [fetchResults]);
 
-  useEffect(() => {
-    fetchInstagramCTR();
-  }, []);
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((row) => (!q || `${row.username} ${row.ctrDoneBy}`.toLowerCase().includes(q)) && (filter === "all" || row.status === filter));
+  }, [rows, search, filter]);
+  const counts = useMemo(() => shown.reduce((all, row) => ({ ...all, [row.status]: (all[row.status] || 0) + 1 }), {}), [shown]);
+  const block = starting ? "Starting verification…" : verifyBlock(run, runError);
 
-
-
-  /* =========================
-     FILTER LOGIC
-  ========================= */
-  const filteredRows = rows.filter((row) => {
-    const q = search.toLowerCase();
-
-    const matchesSearch =
-      row.username?.toLowerCase().includes(q) ||
-      row.ctrDoneBy?.toLowerCase().includes(q);
-
-    const matchesStatus = statusFilter === "all" || row.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
-  });
-
-  /* =========================
-     STATUS STYLES
-  ========================= */
-  const statusStyles = {
-    done: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
-    suspicious:
-      "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300",
-    not_done: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
-    pending: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100",
-    unavailable: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* HEADER */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-gray-800 dark:text-gray-100">
-          Instagram CTR Monitor
-        </h1>
-
-        <div>
-          <button
-            onClick={fetchInstagramCTR}
-            className="px-4 py-2 mr-2 rounded bg-gray-600 text-white cursor-pointer"
-          >
-            Refresh
-          </button>
-          <button
-            onClick={verifyNow}
-            disabled={starting || run.status === "running" || run.status === "loading" || !!runError}
-            className="px-4 py-2 rounded bg-blue-600 text-white cursor-pointer"
-          >
-            Verify Now
-          </button>
-        </div>
-      </div>
-
-      {loadError && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-200">{loadError} <button type="button" onClick={fetchInstagramCTR} className="underline">Retry</button></div>}
-      <div role="status" className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
-        {runError ? <span>{runError} <button type="button" className="underline" onClick={refreshRun}>Retry</button></span> : run.status === "running" ? "Verification is running. Results will refresh when it finishes." : run.status === "completed" ? "The last verification run finished. Review each account's result below." : run.status === "failed" ? (run.error || "The last verification run failed.") : run.status === "loading" ? "Checking verification status..." : "No verification run has started since the server restarted."}
-      </div>
-      <p className="text-sm text-gray-600 dark:text-gray-300">Automatic verification runs at 11:00 PM IST. Verify Now checks pending claims and retries unavailable results after 15 minutes; completed checks are skipped.</p>
-
-      {/* SUMMARY */}
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
-        <SummaryCard label="Total" value={summary.total} />
-        <SummaryCard label="Done" value={summary.done} color="green" />
-        <SummaryCard
-          label="Suspicious"
-          value={summary.suspicious}
-          color="yellow"
-        />
-        <SummaryCard label="Not Done" value={summary.not_done} color="red" />
-        <SummaryCard label="Pending" value={summary.pending} />
-        <SummaryCard label="Unavailable" value={summary.unavailable} />
-      </div>
-
-      {/* FILTERS */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <input
-          type="text"
-          placeholder="Search username or employee..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full md:w-1/3 px-4 py-2 rounded-lg border 
-             bg-white text-gray-900 
-             dark:bg-gray-900 dark:text-gray-100 
-             dark:border-gray-700"
-        />
-
-        <StatusSelect
-          aria-label="Verification status filter"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-full md:w-1/4 px-4 py-2 rounded-lg border 
-             bg-white text-gray-900 
-             dark:bg-gray-900 dark:text-gray-100 
-             dark:border-gray-700"
-        >
-          <option value="all">All Status</option>
-          <option value="done">Done</option>
-          <option value="suspicious">Suspicious</option>
-          <option value="not_done">Not Done</option>
-          <option value="pending">Pending</option>
-          <option value="unavailable">Unavailable</option>
-        </StatusSelect>
-      </div>
-
-      {/* TABLE */}
-      <div className="overflow-x-auto rounded-lg border dark:border-gray-700">
-        <table className="min-w-full text-sm">
-          <thead className="bg-gray-200 dark:bg-gray-800 text-gray-900 dark:text-gray-100">
-            <tr>
-              <th className="px-4 py-3">Sr</th>
-              <th className="px-4 py-3">Username</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-center">Following (24h)</th>
-              <th className="px-4 py-3 text-center">Posts (15d)</th>
-              <th className="px-4 py-3">CTR Done By</th>
-              <th className="px-4 py-3">Marked at</th>
-              <th className="px-4 py-3">Verified at</th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y dark:divide-gray-700 text-gray-700 dark:text-gray-200">
-            {loading ? (
-              <tr>
-                <td colSpan="8" className="text-center py-6">
-                  Loading...
-                </td>
-              </tr>
-            ) : filteredRows.length === 0 ? (
-              <tr>
-                <td colSpan="8" className="text-center py-10 text-gray-500">
-                  No records found
-                </td>
-              </tr>
-            ) : (
-              filteredRows.map((row, index) => (
-                <tr
-                  key={row._id || index}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-800"
-                >
-                  <td className="px-4 py-3">{index + 1}</td>
-                  <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">
-                    {row.username}
-                  </td>
-
-                  {/* STATUS + REASONS */}
-                  <td className="px-4 py-3">
-                    <span
-                      className={`relative group inline-flex whitespace-nowrap px-3 py-1 rounded-full text-xs font-semibold ${
-                        statusStyles[row.status]
-                      }`}
-                    >
-                      {row.status.replaceAll("_", " ").toUpperCase()}
-
-
-                    </span>
-                    {row.failureReasons?.length > 0 && <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">{row.failureReasons.join(", ")}</p>}
-                  </td>
-
-                  {/* <td className="px-4 py-3 text-center">{row.following}</td> */}
-                  <td className="px-4 py-3 text-center">
-                    {row.following == null ? "?" : row.following > 0 ? `+${row.following}` : row.following}
-                  </td>
-                  <td className="px-4 py-3 text-center">{row.posts ?? "?"}</td>
-
-                  <td className="px-4 py-3">{row.ctrDoneBy || "—"}</td>
-
-                  <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-300">{row.markedAt ? new Date(row.markedAt).toLocaleString() : "?"}</td>
-                  <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-300">
-                    {row.verifiedAt
-                      ? new Date(row.verifiedAt).toLocaleString()
-                      : "—"}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+  return <div className="ctr-page">
+    {confirming && <VerifyDialog platform="Instagram" busy={starting} onClose={() => setConfirming(false)} onConfirm={async () => { await start(); setConfirming(false); }} />}
+    <MonitorHeader platform="Instagram" title="Instagram CTR monitor" description="Each marked account is checked against its public profile: new follows in 24 hours and posts in 15 days." loading={loading} onRefresh={() => { fetchResults(); refresh(); }} onVerify={() => setConfirming(true)} block={block} />
+    {loadError && <Notice onRetry={fetchResults}>{loadError}</Notice>}
+    {runError && <Notice onRetry={refresh}>{runError}</Notice>}
+    <RunPanel run={run} />
+    <Metrics compact label="Results in this view" loading={loading} items={[
+      { label: "Marked accounts", value: shown.length },
+      { label: "Done", value: counts.done, tone: "good" },
+      { label: "Needs review", value: counts.suspicious, tone: "warning" },
+      { label: "Not done", value: counts.not_done, tone: "bad" },
+      { label: "Pending", value: counts.pending, tone: "info" },
+      { label: "Unavailable", value: counts.unavailable },
+    ]} />
+    <MonitorFilters search={search} onSearch={setSearch} searchLabel="Search username or team member" filter={filter} onFilter={setFilter} options={filters} date={date} onDate={setDate} today={today} />
+    <TableHead title="Account results" shown={shown.length} total={rows.length} date={date} loading={loading}>
+      {date === today && counts.unavailable > 0 && <RetryButton onClick={() => setConfirming(true)} disabled={Boolean(block)} />}
+    </TableHead>
+    <div className="ctr-results" role="region" tabIndex={0} aria-label="Instagram results; scroll to see more">
+      <table>
+        <thead><tr><th scope="col">Account</th><th scope="col">Result</th><th scope="col">Following · 24h</th><th scope="col">Posts · 15d</th><th scope="col">Marked by</th><th scope="col">Marked at · IST</th><th scope="col">Verified at · IST</th></tr></thead>
+        <tbody>
+          {loading ? <tr><td colSpan="7" className="ctr-empty">Loading results…</td></tr>
+            : !shown.length ? <tr><td colSpan="7" className="ctr-empty">{rows.length ? "No results match these filters." : date === today ? "No Instagram account has been marked today yet." : "No Instagram accounts were marked on this day."}</td></tr>
+            : shown.map((row) => <tr key={row.accountId || row.username}>
+              <td><strong>{row.username || "—"}</strong></td>
+              <td><ResultBadge status={row.status} labels={labels} />{row.failureReasons?.filter(Boolean).map((reason) => <span key={reason} className={row.status === "pending" ? "ctr-muted" : "ctr-result-error"}>{reason}</span>)}</td>
+              <td><Delta row={row} value={row.following} /></td>
+              <td><Delta row={row} value={row.posts} /></td>
+              <td>{row.ctrDoneBy || "—"}</td>
+              <td className="ctr-num">{formatDateTime(row.markedAt)}</td>
+              <td className="ctr-num">{formatDateTime(row.verifiedAt)}</td>
+            </tr>)}
+        </tbody>
+      </table>
     </div>
-  );
-}
-
-/* =========================
-   SMALL COMPONENT
-========================= */
-function SummaryCard({ label, value, color }) {
-  const colors = {
-    green: "text-green-600 dark:text-green-400",
-    yellow: "text-yellow-600 dark:text-yellow-400",
-    red: "text-red-600 dark:text-red-400",
-  };
-
-  return (
-    <div className="p-4 rounded-lg bg-white dark:bg-gray-900 border dark:border-gray-700">
-      <p className="text-sm text-gray-600 dark:text-gray-400">{label}</p>
-      <p
-        className={`text-2xl font-semibold ${
-          colors[color] || "text-gray-900 dark:text-gray-100"
-        }`}
-      >
-        {value ?? 0}
-      </p>
-    </div>
-  );
+    <p className="ctr-footnote"><Clock3 size={15} aria-hidden="true" /> Changes are worked out from public counts between snapshots, so they show what the profile shows, not exactly when the work happened.</p>
+  </div>;
 }

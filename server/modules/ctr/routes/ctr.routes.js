@@ -1,16 +1,33 @@
 const { businessDate, claimDateRange } = require("../utils/businessDate");
 const express = require("express");
+const mongoose = require("../db/mongoose");
 const TaskExecution = require("../models/TaskExecution");
+const RedditCTRCheck = require("../models/RedditCTRCheck");
 const { protect } = require("../middlewares/authMiddleware");
 const BHWCTRCheck = require("../models/BhwCTRCheck");
 const { markSharedClaim } = require("../services/dailyClaim.service");
 const { undoSharedClaim } = require("../services/undoSharedClaim.service");
-
+const { markCTRDone } = require("../controllers/redditCTR.controller");
 
 const router = express.Router();
 
+/** Who made a claim, or null when it cannot be found (undoSharedClaim then answers). */
+async function claimOwner(platform, claimId) {
+  if (!mongoose.isValidObjectId(claimId)) return null;
+  const claim = platform === "reddit"
+    ? await RedditCTRCheck.findById(claimId).select("employeeId").lean()
+    : await TaskExecution.findById(claimId).select("employeeId").lean();
+  return claim?.employeeId ? String(claim.employeeId) : null;
+}
+
+// A mark can be undone by the person who made it, or by a manager.
 router.post("/undo-done", protect, async (req, res) => {
   try {
+    const { claimId, platform } = req.body || {};
+    if (req.user.role !== "admin" && ["instagram", "quora", "reddit"].includes(platform)) {
+      const owner = await claimOwner(platform, claimId);
+      if (owner && owner !== String(req.user._id)) return res.status(403).json({ message: "Only the person who marked this account, or a manager, can undo the mark." });
+    }
     const result = await undoSharedClaim(req.body || {});
     return res.status(result.status).json({ message: result.message });
   } catch (error) {
@@ -23,115 +40,70 @@ router.post("/undo-done", protect, async (req, res) => {
 });
 
 /* =========================
-   MARK CTR DONE (EMPLOYEE)
+   MARK CTR DONE
+   Instagram and Quora: one shared claim per account (or profile) and day.
+   Reddit: the same claim as POST /reddit/ctr-done, so the monitor sees it.
 ========================= */
 router.post("/mark-done", protect, async (req, res) => {
   try {
-    const { accountId, platform, profile } = req.body;
+    const { accountId, platform, profile } = req.body || {};
     const employeeId = req.user._id;
-    console.log("CTR MARK DONE BODY:", req.body);
 
-
-    if (!accountId) {
-      return res.status(400).json({ message: "Missing accountId" });
-    }
-
-    if (!platform) {
-      return res.status(400).json({ message: "Missing platform" });
-    }
-
-    if (!["instagram", "reddit", "quora", "bhw"].includes(platform)) {
-  return res.status(400).json({ message: "Invalid platform" });
-}
-
+    if (!accountId) return res.status(400).json({ message: "Missing accountId" });
+    if (!platform) return res.status(400).json({ message: "Missing platform" });
+    if (!["instagram", "reddit", "quora", "bhw"].includes(platform)) return res.status(400).json({ message: "Invalid platform" });
 
     if (["instagram", "quora"].includes(platform)) {
       const claim = await markSharedClaim({ accountId, platform, employeeId, profile });
       return res.json({ success: true, markedBy: claim.employeeId });
     }
 
+    if (platform === "reddit") {
+      req.body = { redditAccountId: accountId };
+      return markCTRDone(req, res);
+    }
+
+    // BlackHatWorld (switched off in the screens; see config/platforms.js).
+    if (!mongoose.isValidObjectId(accountId)) return res.status(400).json({ message: "Invalid account" });
     const taskId = "daily_ctr";
-
-    const taskDate = new Date(new Date().toLocaleDateString("en-CA"));
-
-    console.log("📝 CTR Marked:", {
-      employeeId,
-      accountId,
-      platform,
-      taskDate,
-    });
-
+    const taskDate = claimDateRange(businessDate()).start;
     await TaskExecution.findOneAndUpdate(
       { employeeId, accountId, taskId, taskDate },
-      {
-        $set: {
-          employeeId,
-          accountId,
-          taskId,
-          platform,
-          taskDate,
-          markedDoneAt: new Date(),
-        },
-      },
+      { $set: { employeeId, accountId, taskId, platform, taskDate, markedDoneAt: new Date() } },
       { upsert: true, returnDocument: "after" }
     );
-
-if (platform === "bhw") {
-  const today = new Date().toISOString().slice(0, 10);
-
-
-  await BHWCTRCheck.findOneAndUpdate(
-    { bhwAccountId: accountId, date: today },
-    {
-      status: "done_manual",
-      meta: {
-        fetchedAt: new Date(),
-        source: "employee",
-        error: null,
-      },
-    },
-    { upsert: true }
-  );
-}
-
-    
+    await BHWCTRCheck.findOneAndUpdate(
+      { bhwAccountId: accountId, date: new Date().toISOString().slice(0, 10) },
+      { status: "done_manual", meta: { fetchedAt: new Date(), source: "employee", error: null } },
+      { upsert: true }
+    );
     return res.json({ success: true });
   } catch (err) {
-    console.error("❌ MARK DONE ERROR:", err);
+    if (!err.status) console.error("CTR mark failed:", err.message);
     return res.status(err.status || 500).json({ message: err.status ? err.message : "CTR failed" });
   }
 });
 
 /* =========================
-   RESET TODAY (DEV / ADMIN)
+   RESET TODAY: removes the caller's own non-shared marks for today.
 ========================= */
 router.delete("/reset-today", protect, async (req, res) => {
   try {
-    const employeeId = req.user._id;
-
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-
-    const end = new Date();
-    end.setHours(23, 59, 59, 999);
-
+    const { start, end } = claimDateRange(businessDate());
     await TaskExecution.deleteMany({
-      employeeId,
+      employeeId: req.user._id,
       platform: { $nin: ["instagram", "quora"] },
-      taskDate: { $gte: start, $lte: end },
+      taskDate: { $gte: start, $lt: end },
     });
-
-    console.log("🔁 CTR Reset for employee:", employeeId);
-
     return res.json({ success: true });
   } catch (err) {
-    console.error("RESET CTR ERROR:", err);
+    console.error("CTR reset failed:", err.message);
     return res.status(500).json({ message: "Reset failed" });
   }
 });
 
 /* =========================
-   FETCH TODAY (EMPLOYEE)
+   TODAY'S MARKS (shared Instagram and Quora claims, plus the caller's own others)
 ========================= */
 router.get("/today", protect, async (req, res) => {
   try {
@@ -149,7 +121,7 @@ router.get("/today", protect, async (req, res) => {
 
     return res.json(executions);
   } catch (err) {
-    console.error("❌ FETCH TODAY ERROR:", err);
+    console.error("CTR today failed:", err.message);
     return res.status(500).json({ message: "Failed to fetch executions" });
   }
 });

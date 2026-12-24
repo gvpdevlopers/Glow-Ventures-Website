@@ -3,7 +3,6 @@ const router = express.Router();
 
 const {
   createQuoraAccount,
-  getMyQuoraAccounts,
   getAllQuoraAccounts,
   updateQuoraAccount,
   toggleQuoraStatus,
@@ -15,8 +14,8 @@ const {
 
 const { protect, isAdmin } = require("../middlewares/authMiddleware");
 
-// ADMIN ONLY (STATIC FIRST)
-router.get("/export/csv", protect, exportQuoraCSV);
+// Exports hold every password: managers only. Static paths before /:id.
+router.get("/export/csv", protect, isAdmin, exportQuoraCSV);
 router.get("/archive", protect, getQuoraArchive);
 router.post("/bulk", protect, bulkQuoraAccounts);
 
@@ -24,9 +23,9 @@ router.post("/bulk", protect, bulkQuoraAccounts);
 router.get("/", protect, getAllQuoraAccounts);
 router.post("/", protect, createQuoraAccount);
 
-// ADMIN ONLY (DYNAMIC LAST)
 router.put("/:id", protect, updateQuoraAccount);
 router.patch("/:id/toggle", protect, toggleQuoraStatus);
-router.delete("/:id", protect, deleteQuoraAccount);
+// Removing accounts is for managers (bulk "delete" checks the same).
+router.delete("/:id", protect, isAdmin, deleteQuoraAccount);
 
 module.exports = router;

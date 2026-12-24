@@ -3,7 +3,8 @@ import { Archive, RotateCcw, Trash2, X } from "lucide-react";
 import API from "../services/api";
 
 // A selection always represents whole user records, including both profiles.
-export default function QuoraBulkActions({ selected, onCompleted, onClear, showRestore = false }) {
+// Deleting needs manage access (the server checks too); archiving can be undone.
+export default function QuoraBulkActions({ selected, onCompleted, onClear, showRestore = false, canDelete = false }) {
   const [action, setAction] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,9 +32,9 @@ export default function QuoraBulkActions({ selected, onCompleted, onClear, showR
     <div className="quora-bulk-bar" aria-live="polite">
       <span><strong>{selected.length}</strong> User {selected.length === 1 ? "ID" : "IDs"} selected <small>(each includes both profiles)</small></span>
       <div className="employee-account-actions quora-bulk-buttons">
-        <button type="button" disabled={!selected.length || !!archivedCount} onClick={() => { setError(""); setAction("archive"); }}><Archive size={15} /> Move to archive</button>
+        <button type="button" disabled={!selected.length || !!archivedCount} onClick={() => { setError(""); setMessage(""); setAction("archive"); }}><Archive size={15} /> Move to archive</button>
         {showRestore && <button type="button" disabled={!selected.length || !!activeCount} onClick={() => { setError(""); setAction("restore"); }}><RotateCcw size={15} /> Restore</button>}
-        <button type="button" className="employee-account-delete" disabled={!selected.length} onClick={() => { setError(""); setAction("delete"); }}><Trash2 size={15} /> Delete</button>
+        {canDelete && <button type="button" className="employee-account-delete" disabled={!selected.length} onClick={() => { setError(""); setAction("delete"); }}><Trash2 size={15} /> Delete</button>}
         {selected.length > 0 && <button type="button" onClick={onClear}>Clear</button>}
       </div>
     </div>
@@ -43,7 +44,7 @@ export default function QuoraBulkActions({ selected, onCompleted, onClear, showR
         <h2>{labels[action]}?</h2><p>{description}</p><p><strong>{selected.length} User {selected.length === 1 ? "ID" : "IDs"} selected.</strong> This applies to the whole User ID, including both profiles.</p>
         {action === "archive" && <label className="quora-archive-reason">Reason or note (optional)<input value={reason} onChange={event => setReason(event.target.value)} maxLength={500} placeholder="For example, blocked" /></label>}
         {error && <p role="alert" className="reset-error">{error}</p>}
-        <div className="reset-dialog-actions"><button type="button" disabled={busy} onClick={() => setAction(null)}>Cancel</button><button type="submit" disabled={busy}>{busy ? "Please wait..." : labels[action]}</button></div>
+        <div className="reset-dialog-actions"><button type="button" disabled={busy} onClick={() => setAction(null)}>Cancel</button><button type="submit" disabled={busy}>{busy ? "Please wait…" : labels[action]}</button></div>
       </form>
     </dialog>}
   </>;

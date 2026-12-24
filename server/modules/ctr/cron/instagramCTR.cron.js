@@ -5,6 +5,7 @@ const { startRun, getRecoveryTarget, getRecoveryObservedAt } = require("../servi
 const TaskExecution = require("../models/TaskExecution");
 const InstagramCTRCheck = require("../models/InstagramCTRCheck");
 const { fetchInstagramProfile } = require("../services/instagramApify.service");
+const { apifySetupProblem } = require("../services/apifySetup");
 const { shouldVerify } = require("../services/verificationEligibility");
 
 /* =========================
@@ -211,6 +212,8 @@ const postValid = mergedPosts.some(
 function startInstagramCTRCron() {
   return cron.schedule("0 23 * * *", async () => {
     try {
+      const setup = apifySetupProblem("instagram");
+      if (setup) return console.warn(`Scheduled Instagram verification skipped: ${setup}`);
       if (!(await startRun("instagram", () => runInstagramCTRVerification()))) {
         console.log("Instagram verification already running; scheduled run skipped");
       }

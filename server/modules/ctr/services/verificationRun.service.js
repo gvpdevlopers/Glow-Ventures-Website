@@ -19,7 +19,11 @@ async function getRun(platform) {
   return run;
 }
 
-async function startRun(platform, work, { operation = "verification", date = null, source = "manual" } = {}) {
+// Takes the platform lease and starts `work`. Resolves to { started: false } when
+// another run holds the lease, else to { started: true, done }, where `done`
+// settles with the work only after its outcome is recorded, so the lease is
+// free again by the time anyone hears the result.
+async function launchRun(platform, work, { operation = "verification", date = null, source = "manual" } = {}) {
   const now = new Date();
   const runId = randomUUID();
   const previous = await VerificationRun.findById(platform).lean();
@@ -38,7 +42,7 @@ async function startRun(platform, work, { operation = "verification", date = nul
     let actor;
     try { actor = await new ApifyClient({ token: process.env.APIFY_TOKEN }).run(previous.actorRunId).get(); }
     catch { throw new Error("Cannot check the previous Apify run; verification was not restarted"); }
-    if (!actor || !["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(actor.status)) return false;
+    if (!actor || !["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(actor.status)) return { started: false };
     previous.actorFinishedAt = actor.finishedAt || previous.actorFinishedAt;
   }
   try {
@@ -48,33 +52,39 @@ async function startRun(platform, work, { operation = "verification", date = nul
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     );
   } catch (error) {
-    if (error.code === 11000) return false;
+    if (error.code === 11000) return { started: false };
     throw error;
   }
   const heartbeat = setInterval(() => {
     VerificationRun.updateOne({ _id: platform, runId, status: "running" }, { $set: { leaseUntil: new Date(Date.now() + LEASE_MS) } }).catch((error) => console.error("Verification lease renewal failed:", error.message));
   }, HEARTBEAT_MS);
   heartbeat.unref();
-  Promise.resolve().then(() => runContext.run({ platform, runId, operation, date: date || businessDate(now), recovery: previous }, work)).then(async (result) => {
-    await VerificationRun.updateOne({ _id: platform, runId }, { $set: { status: "completed", finishedAt: new Date(), result } });
-  }).catch(async (error) => {
-    console.error(`${platform} verification failed:`, error);
-    await VerificationRun.updateOne({ _id: platform, runId }, { $set: { status: "failed", finishedAt: new Date(), error: "Verification failed. Check server logs." } });
-  }).catch((error) => console.error("Failed to persist verification outcome:", error)).finally(() => clearInterval(heartbeat));
+  const persist = (outcome) => VerificationRun.updateOne({ _id: platform, runId }, { $set: { finishedAt: new Date(), ...outcome } })
+    .catch((error) => console.error("Failed to persist verification outcome:", error));
+  const done = Promise.resolve().then(() => runContext.run({ platform, runId, operation, date: date || businessDate(now), recovery: previous }, work)).then(async (result) => {
+    await persist({ status: "completed", result });
+    return result;
+  }, async (error) => {
+    console.error(`${platform} ${operation} failed:`, error);
+    await persist({ status: "failed", error: operation === "verification" ? "Verification failed. Check server logs." : "Check server logs for the reason." });
+    throw error;
+  }).finally(() => clearInterval(heartbeat));
+  return { started: true, done };
+}
+
+// Starts work in the background; its outcome is kept on the run record.
+async function startRun(platform, work, options) {
+  const run = await launchRun(platform, work, options);
+  if (!run.started) return false;
+  run.done.catch(() => {});
   return true;
 }
 
 // Synchronous callers (such as baseline capture) use the same platform lease.
 async function runWithLock(platform, work, options) {
-  let resolveWork;
-  let rejectWork;
-  const finished = new Promise((resolve, reject) => { resolveWork = resolve; rejectWork = reject; });
-  const started = await startRun(platform, async () => {
-    try { const result = await work(); resolveWork(result); return result; }
-    catch (error) { rejectWork(error); throw error; }
-  }, options);
-  if (!started) return { started: false };
-  return { started: true, result: await finished };
+  const run = await launchRun(platform, work, options);
+  if (!run.started) return { started: false };
+  return { started: true, result: await run.done };
 }
 async function recordActorRun(actorRunId, actorStatus, actorUsageUsd = null, actorTarget = null, finishedAt = null) {
   const context = runContext.getStore();

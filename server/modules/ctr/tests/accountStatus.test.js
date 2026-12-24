@@ -16,26 +16,26 @@ test("Quora saves the requested status, including suspicious", async (t) => {
     return { status: update.$set.status };
   });
   const res = response();
-  await quora.toggleQuoraStatus({ params: { id: "account" }, body: { status: "suspicious" } }, res);
+  await quora.toggleQuoraStatus({ params: { id: "6b2cf78db2f074a0b854fd13" }, body: { status: "suspicious" } }, res);
   assert.equal(res.body.status, "suspicious");
 });
 
 test("Quora rejects invalid status and missing accounts", async (t) => {
   t.mock.method(QuoraAccount, "findOneAndUpdate", async () => null);
   const invalid = response();
-  await quora.toggleQuoraStatus({ params: { id: "account" }, body: { status: "invalid" } }, invalid);
+  await quora.toggleQuoraStatus({ params: { id: "6b2cf78db2f074a0b854fd13" }, body: { status: "invalid" } }, invalid);
   assert.equal(invalid.code, 400);
   const missing = response();
-  await quora.toggleQuoraStatus({ params: { id: "account" }, body: { status: "working" } }, missing);
+  await quora.toggleQuoraStatus({ params: { id: "6b2cf78db2f074a0b854fd13" }, body: { status: "working" } }, missing);
   assert.equal(missing.code, 404);
 });
 
 test("Instagram validates status and detects missing accounts", async (t) => {
   t.mock.method(InstagramAccount, "findByIdAndUpdate", async () => null);
   const invalid = response();
-  await instagram.toggleInstagramStatus({ params: { id: "account" }, body: { status: "invalid" } }, invalid);
+  await instagram.toggleInstagramStatus({ params: { id: "6b2cf78db2f074a0b854fd13" }, body: { status: "invalid" } }, invalid);
   assert.equal(invalid.code, 400);
   const missing = response();
-  await instagram.toggleInstagramStatus({ params: { id: "account" }, body: { status: "working" } }, missing);
+  await instagram.toggleInstagramStatus({ params: { id: "6b2cf78db2f074a0b854fd13" }, body: { status: "working" } }, missing);
   assert.equal(missing.code, 404);
 });

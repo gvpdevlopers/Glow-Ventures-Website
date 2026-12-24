@@ -1,10 +1,8 @@
 const { runQuoraVerification } = require("../services/quoraVerificationRun.service");
 const { startRun, getRun } = require("../services/verificationRun.service");
+const { apifySetupProblem, answerStart } = require("../services/apifySetup");
 
-exports.verifyQuoraNow = async (req, res) => {
-  const started = await startRun("quora", runQuoraVerification);
-  if (!started) return res.status(409).json({ message: "Quora verification is already running." });
-  return res.status(202).json({ message: "Quora verification started." });
-};
+exports.verifyQuoraNow = (req, res) => answerStart(res, "quora", "Quora", () => startRun("quora", runQuoraVerification));
 
-exports.getQuoraVerificationStatus = async (req, res) => res.json(await getRun("quora"));
+// setup: why a run cannot start on this server, or null.
+exports.getQuoraVerificationStatus = async (req, res) => res.json({ ...(await getRun("quora")), setup: apifySetupProblem("quora") });

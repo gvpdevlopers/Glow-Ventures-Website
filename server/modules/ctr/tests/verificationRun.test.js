@@ -54,3 +54,26 @@ test("claim undo cannot overwrite an interrupted verification checkpoint", async
   t.mock.method(VerificationRun, "findById", () => ({ lean: async () => ({ status: "failed", actorOperation: "verification", actorRunId: "saved-run", actorStatus: "SUCCEEDED" }) }));
   await assert.rejects(startRun("quora", () => {}, { operation: "claim_undo" }), /recovered before managing accounts/);
 });
+
+test("a locked account change records its finish before the caller gets the result", async t => {
+  const steps = [];
+  t.mock.method(VerificationRun, "findById", () => ({ lean: async () => null }));
+  t.mock.method(VerificationRun, "findOneAndUpdate", async () => ({}));
+  t.mock.method(VerificationRun, "updateOne", async (_filter, update) => { await new Promise((resolve) => setTimeout(resolve, 20)); steps.push(update.$set.status); return { matchedCount: 1 }; });
+  const run = await runWithLock("quora", async () => "created", { operation: "archive" });
+  steps.push("answered");
+  assert.deepEqual(run, { started: true, result: "created" });
+  assert.deepEqual(steps, ["completed", "answered"]);
+});
+
+test("a failed locked change is recorded, then its error reaches the caller", async t => {
+  const steps = [];
+  t.mock.method(console, "error", () => {});
+  t.mock.method(VerificationRun, "findById", () => ({ lean: async () => null }));
+  t.mock.method(VerificationRun, "findOneAndUpdate", async () => ({}));
+  t.mock.method(VerificationRun, "updateOne", async (_filter, update) => { steps.push(update.$set); return { matchedCount: 1 }; });
+  await assert.rejects(runWithLock("quora", async () => { throw new Error("bad row"); }, { operation: "archive" }), /bad row/);
+  assert.equal(steps.length, 1);
+  assert.equal(steps[0].status, "failed");
+  assert.equal(steps[0].error, "Check server logs for the reason.");
+});

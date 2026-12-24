@@ -165,12 +165,62 @@ test("full flow on a throwaway database", { skip: !TEST_URI && "set CTR_TEST_MON
     assert.match(refused.body.message, /Glow Hub/);
   }
 
-  // Daily task marks are stored against the hub person.
+  // Daily marks are stored against the hub person. The older /ctr/mark-done
+  // path writes the same Reddit claim the monitor reads.
   const marked = await apps.staff.call("/ctr/mark-done", "POST", { accountId: String(raw._id), platform: "reddit" });
   assert.equal(marked.status, 200);
-  const today = (await apps.staff.call("/ctr/today")).body;
+  const today = (await apps.staff.call("/reddit/ctr/my-today")).body;
   assert.equal(today.length, 1);
   assert.equal(today[0].employeeId.fullName, "Sam Staff");
+  const monitor = (await apps.admin.call("/admin/reddit/ctr-status")).body;
+  assert.equal(monitor.summary.total, 1);
+  assert.equal((await apps.admin.call("/admin/reddit/ctr-status?date=2999-01-01")).status, 400);
+  assert.equal((await apps.staff.call("/admin/instagram/dashboard")).status, 403);
+
+  // Shared Instagram accounts: checked input, unique user IDs, managers delete.
+  const igBase = { name: "Glow", username: "glow_ig", password: "-p@ss", link: "https://www.instagram.com/glow_ig" };
+  assert.equal((await apps.staff.call("/instagram-accounts", "POST", { ...igBase, userId: "12ab" })).status, 400);
+  assert.equal((await apps.staff.call("/instagram-accounts", "POST", { ...igBase, userId: "77", link: "javascript:alert(1)" })).status, 400);
+  const ig = await apps.staff.call("/instagram-accounts", "POST", { ...igBase, userId: "77" });
+  assert.equal(ig.status, 201);
+  assert.equal((await apps.staff.call("/instagram-accounts", "POST", { ...igBase, userId: "77" })).status, 409);
+  assert.equal((await apps.staff.call("/instagram-accounts/not-an-id/toggle", "PATCH", { status: "working" })).status, 404);
+  assert.equal((await apps.staff.call(`/instagram-accounts/${ig.body._id}`, "PUT", { ownedBy: ids.admin, status: "nope" })).status, 400);
+
+  // A mark is undone by the person who made it, or by a manager.
+  assert.equal((await apps.admin.call("/ctr/mark-done", "POST", { accountId: ig.body._id, platform: "instagram" })).status, 200);
+  const claim = (await apps.staff.call("/ctr/today")).body.find((row) => row.platform === "instagram");
+  assert.equal(claim.employeeId.fullName, "Riya Admin");
+  const undo = { claimId: claim._id, accountId: ig.body._id, platform: "instagram" };
+  assert.equal((await apps.staff.call("/ctr/undo-done", "POST", undo)).status, 403);
+  assert.equal((await apps.admin.call("/ctr/undo-done", "POST", undo)).status, 200);
+
+  assert.equal((await apps.staff.call(`/instagram-accounts/${ig.body._id}`, "DELETE")).status, 403);
+  assert.equal((await apps.admin.call(`/instagram-accounts/${ig.body._id}`, "DELETE")).status, 200);
+  assert.equal((await apps.admin.call(`/instagram-accounts/${ig.body._id}`, "DELETE")).status, 404);
+
+  // Keywords and daily tasks: managers add one or many, duplicates are skipped, exports work.
+  assert.equal((await apps.admin.call("/keywords", "POST", { keyword: "x", platform: "myspace" })).status, 400);
+  assert.equal((await apps.admin.call("/keywords", "POST", { keyword: "Reels tips", platform: "instagram" })).status, 201);
+  assert.equal((await apps.admin.call("/keywords", "POST", { keyword: "reels TIPS", platform: "instagram" })).status, 409);
+  assert.deepEqual((await apps.admin.call("/keywords", "POST", { keywords: ["reels tips", "=cmd()", "=cmd()", "growth"], platform: "instagram" })).body, { added: 2, skipped: 2 });
+  assert.equal((await apps.staff.call("/keywords", "POST", { keyword: "y", platform: "instagram" })).status, 403);
+  const keywordCsv = await apps.admin.call("/keywords/export/csv");
+  assert.equal(keywordCsv.status, 200);
+  assert.match(keywordCsv.body, /"Keyword","Platform","Added on"/);
+  assert.ok(keywordCsv.body.includes(`"'=cmd()","Instagram"`)); // formulas are written as text
+  assert.equal((await apps.staff.call("/keywords/export/csv")).status, 403);
+  assert.deepEqual((await apps.admin.call("/platform-tasks", "POST", { tasks: ["Follow 5 accounts", "follow 5 accounts"], platform: "reddit" })).body, { added: 1, skipped: 1 });
+  const taskCsv = await apps.admin.call("/platform-tasks/export/csv");
+  assert.equal(taskCsv.status, 200);
+  assert.match(taskCsv.body, /"Follow 5 accounts","Reddit"/);
+  assert.equal((await apps.admin.call("/keywords/000000000000000000000000", "DELETE")).status, 404);
+
+  // "My accounts" never keeps a password.
+  const mine = await apps.staff.call("/platform-accounts", "POST", { platform: "instagram", username: "me", profileLink: "https://www.instagram.com/me", devPlatformPasswordEncrypted: "plain" });
+  assert.equal(mine.status, 201);
+  assert.equal((await mongoose.connection.db.collection("platformaccounts").findOne({})).devPlatformPasswordEncrypted ?? null, null);
+  assert.equal((await apps.staff.call("/platform-accounts", "POST", { platform: "instagram", username: "me" })).status, 400);
 
   // BHW checks had no sign-in check in the old app; here they need manage.
   assert.equal((await apps.staff.call("/admin/bhw/status")).status, 403);

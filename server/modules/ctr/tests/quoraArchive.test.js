@@ -7,7 +7,7 @@ const mockLock = t => t.mock.method(runService, "runWithLock", async (_platform,
 const id1 = "64a000000000000000000001";
 const id2 = "64a000000000000000000002";
 const response = () => ({ statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
-const request = (action, ids) => ({ body: { action, ids }, user: { _id: id1 } });
+const request = (action, ids, role = "admin") => ({ body: { action, ids }, user: { _id: id1, role } });
 const selected = rows => ({ select() { return this; }, async lean() { return rows; } });
 
 test("bulk archive changes only selected active accounts", async t => {
@@ -75,6 +75,16 @@ test("delete hides records without removing history", async t => {
   assert.equal(res.statusCode, 200);
   assert.ok(update.$set.deletedAt instanceof Date);
   assert.equal(update.$set.deletedBy, id1);
+});
+
+test("only managers can delete accounts; the team can still archive", async t => {
+  mockLock(t);
+  let touched = false;
+  t.mock.method(Account, "updateMany", async () => { touched = true; return { modifiedCount: 1 }; });
+  const res = response();
+  await controller.bulkQuoraAccounts(request("delete", [id1], "employee"), res);
+  assert.equal(res.statusCode, 403);
+  assert.equal(touched, false);
 });
 
 test("rejects invalid and repeated IDs before accessing data", async () => {

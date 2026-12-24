@@ -9,9 +9,17 @@ async function fetchInstagramProfile(username) {
   const target = username.trim().toLowerCase();
   const recoveredId = getRecoveryActor(target);
   if (!recoveredId) await recordActorStartIntent(target);
-  const started = recoveredId ? await client.run(recoveredId).get() : await client.actor("apify/instagram-profile-scraper").start({
-    usernames: [username],
-  }, { timeout: 120 });
+  let started;
+  try {
+    started = recoveredId ? await client.run(recoveredId).get() : await client.actor("apify/instagram-profile-scraper").start({
+      usernames: [username],
+    }, { timeout: 120 });
+  } catch (error) {
+    // Apify refused the start (bad token, no credit, no permission), so no actor
+    // run exists. Timeouts and lost responses stay in STARTING for manual review.
+    if (!recoveredId && [401, 402, 403].includes(error?.statusCode)) await recordActorRun(null, "FAILED");
+    throw error;
+  }
   if (!started) throw new Error("Previous Instagram actor run was not found");
   await recordActorRun(started.id, started.status, started.usageTotalUsd ?? null, target);
   const run = await client.run(started.id).waitForFinish({ waitSecs: 150 });

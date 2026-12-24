@@ -1,6 +1,7 @@
 const QuoraAccount = require("../models/QuoraAccount");
-const { parse } = require("json2csv");
 const mongoose = require("../db/mongoose");
+const { sendCsv, personName, dateOnly } = require("../utils/csv");
+const { answerError } = require("../utils/validate");
 const verificationRunService = require("../services/verificationRun.service");
 const activeAccount = { archivedAt: null, deletedAt: null };
 
@@ -36,48 +37,17 @@ exports.createQuoraAccount = async (req, res) => {
     if (!locked.result) return res.status(409).json({ message: "This user ID already has a Quora account. Refresh the account list to edit it." });
     res.status(201).json(locked.result);
   } catch (error) {
-    res.status(500).json({ message: "Failed to create Quora account" });
+    answerError(res, error, "Could not add the Quora account");
   }
 };
 
-// ✅ EMPLOYEE — GET OWN
-// exports.getMyQuoraAccounts = async (req, res) => {
-//   try {
-//     const accounts = await QuoraAccount.find({
-//       ownerEmployeeId: req.user._id,
-//     }).sort({ createdAt: -1 });
-
-//     res.json(accounts);
-//   } catch {
-//     res.status(500).json({ message: "Fetch failed" });
-//   }
-// };
-
-// ✅ ADMIN + EMPLOYEE — GET ALL (GLOBAL)
+// Active accounts only (archived ones are on the archive screen).
 exports.getAllQuoraAccounts = async (req, res) => {
   try {
-    const accounts = await QuoraAccount.find()
-      .populate("ownerEmployeeId", "fullName username role")
-      .sort({ createdAt: -1 });
-
+    const accounts = await QuoraAccount.find(activeAccount).populate("ownerEmployeeId", "fullName username").sort({ createdAt: 1, _id: 1 });
     res.json(accounts);
-  } catch (err) {
-    console.error("Quora GET error:", err);
-    res.status(500).json({ message: "Fetch failed" });
-  }
-};
-
-// ✅ ADMIN — GET ALL
-exports.getAllQuoraAccounts = async (req, res) => {
-  try {
-    const accounts = await QuoraAccount.find(activeAccount).populate(
-      "ownerEmployeeId",
-      "fullName username"
-    );
-
-    res.json(accounts);
-  } catch {
-    res.status(500).json({ message: "Fetch failed" });
+  } catch (error) {
+    answerError(res, error, "Could not load Quora accounts");
   }
 };
 
@@ -96,6 +66,8 @@ exports.bulkQuoraAccounts = async (req, res) => {
   if (!["archive", "restore", "delete"].includes(action) || !Array.isArray(ids) || !ids.length || ids.length > 500 || ids.some(id => typeof id !== "string" || !mongoose.isValidObjectId(id)) || new Set(ids).size !== ids.length) {
     return res.status(400).json({ message: "Choose an action and between 1 and 500 distinct valid accounts." });
   }
+  // Archiving can be undone from the archive; removing accounts cannot, so it is for managers.
+  if (action === "delete" && req.user?.role !== "admin") return res.status(403).json({ message: "Deleting accounts needs manage access to CTR Monitor. Archive them instead, or ask a manager." });
   if (reason != null && (typeof reason !== "string" || reason.length > 500)) return res.status(400).json({ message: "Archive reason must be at most 500 characters." });
   try {
     const locked = await verificationRunService.runWithLock("quora", async () => {
@@ -128,8 +100,15 @@ exports.bulkQuoraAccounts = async (req, res) => {
 exports.updateQuoraAccount = async (req, res) => {
   try {
     const fields = ["userId", "name1", "email1", "password1", "name2", "email2", "password2", "profileUrl", "profileUrl2", "status", "profileStatus1", "profileStatus2", "resetBaseline"];
-    const updates = req.user?.role === "employee" ? Object.fromEntries(Object.entries(req.body).filter(([key]) => fields.includes(key))) : { ...req.body };
-    for (const key of ["archivedAt", "archivedBy", "archiveReason", "deletedAt", "deletedBy"]) delete updates[key];
+    // Managers and the team change the same fields; nothing else is written.
+    const updates = Object.fromEntries(Object.entries(req.body || {}).filter(([key]) => fields.includes(key)));
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Account not found" });
+    for (const key of ["userId", "name1", "email1", "password1", "name2", "email2", "password2"]) {
+      if (updates[key] !== undefined && (typeof updates[key] !== "string" || updates[key].length > 200)) return res.status(400).json({ message: "Check the account details and try again." });
+    }
+    for (const key of ["status", "profileStatus1", "profileStatus2"]) {
+      if (updates[key] !== undefined && !["working", "suspicious", "not_working"].includes(updates[key])) return res.status(400).json({ message: "Status must be working, suspicious or not working." });
+    }
     if (updates.userId !== undefined) {
       updates.userId = String(updates.userId).trim();
       if (!updates.userId) return res.status(400).json({ message: "User ID is required." });
@@ -178,18 +157,19 @@ exports.updateQuoraAccount = async (req, res) => {
 
     if (!updated) return res.status(404).json({ message: "Account not found" });
     res.json(updated);
-  } catch {
-    res.status(500).json({ message: "Update failed" });
+  } catch (error) {
+    answerError(res, error, "Could not save the Quora account");
   }
 };
 
 // ✅ TOGGLE STATUS
 exports.toggleQuoraStatus = async (req, res) => {
   try {
-    const { status } = req.body;
+    const { status } = req.body || {};
     if (!["working", "suspicious", "not_working"].includes(status)) {
       return res.status(400).json({ message: "Invalid account status" });
     }
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Active account not found" });
     const acc = await QuoraAccount.findOneAndUpdate({ _id: req.params.id, ...activeAccount }, { $set: { status } }, { returnDocument: "after" });
     if (!acc) return res.status(404).json({ message: "Active account not found" });
 
@@ -205,20 +185,19 @@ exports.deleteQuoraAccount = async (req, res) => {
   return exports.bulkQuoraAccounts(req, res);
 };
 
-// ✅ ADMIN — CSV EXPORT
+// Managers only (routes): the file holds every password.
 exports.exportQuoraCSV = async (req, res) => {
   try {
-    const accounts = await QuoraAccount.find(activeAccount).populate(
-      "ownerEmployeeId",
-      "fullName"
-    );
-
-    const csv = parse(accounts.map((account) => account.toJSON()));
-
-    res.header("Content-Type", "text/csv");
-    res.attachment("quora_accounts.csv");
-    res.send(csv);
-  } catch {
-    res.status(500).json({ message: "CSV export failed" });
+    const accounts = await QuoraAccount.find(activeAccount).populate("ownerEmployeeId", "fullName username").lean();
+    accounts.sort((a, b) => String(a.userId).localeCompare(String(b.userId), undefined, { numeric: true }));
+    const status = (account, number) => account[`profileStatus${number}`] || account.status;
+    sendCsv(res, "quora_accounts.csv", [
+      ["User ID", (a) => a.userId],
+      ["Name 1", (a) => a.name1], ["Email 1", (a) => a.email1], ["Password 1", (a) => a.password1], ["Profile URL 1", (a) => a.profileUrl], ["Status 1", (a) => status(a, 1)],
+      ["Name 2", (a) => a.name2], ["Email 2", (a) => a.email2], ["Password 2", (a) => a.password2], ["Profile URL 2", (a) => a.profileUrl2], ["Status 2", (a) => (a.name2 || a.email2 || a.profileUrl2 ? status(a, 2) : "")],
+      ["Added by", (a) => personName(a.ownerEmployeeId)], ["Added on", (a) => dateOnly(a.createdAt)],
+    ], accounts);
+  } catch (error) {
+    answerError(res, error, "Could not export Quora accounts");
   }
 };

@@ -35,7 +35,7 @@ exports.markCTRDone = async (req, res) => {
 
 exports.getMyTodayCTR = async (req, res) => {
   try {
-    const records = await RedditCTRCheck.find({ date: businessDate() }).select("redditAccountId employeeId status").populate("employeeId", "fullName username").lean();
+    const records = await RedditCTRCheck.find({ date: businessDate() }).select("redditAccountId employeeId status createdAt").populate("employeeId", "fullName username").lean();
     return res.json(records);
   } catch (error) {
     console.error("Reddit CTR claims fetch failed:", error.message);

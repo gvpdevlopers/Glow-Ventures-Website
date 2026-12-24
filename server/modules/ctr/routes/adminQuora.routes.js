@@ -4,6 +4,8 @@ const { fetchQuoraProfileData } = require("../services/quoraApify.service");
 const { protect, isAdmin } = require("../middlewares/authMiddleware");
 const { verifyQuoraNow, getQuoraVerificationStatus } = require("../controllers/adminQuoraCTR.controller");
 const { runWithLock } = require("../services/verificationRun.service");
+const { apifySetupProblem } = require("../services/apifySetup");
+const mongoose = require("../db/mongoose");
 
 const router = express.Router();
 
@@ -27,6 +29,9 @@ router.post(
       if (force === "true" && req.user.role !== "admin") {
         return res.status(403).json({ message: "Only an admin can overwrite an existing baseline." });
       }
+      if (!mongoose.isValidObjectId(id)) return res.status(404).json({ message: "Quora account not found" });
+      const setup = apifySetupProblem("quora");
+      if (setup) return res.status(503).json({ success: false, message: setup.replace("Quora verification", "Baseline capture").replace("Verification", "Baseline capture") });
 
       const account = await QuoraAccount.findById(id);
 

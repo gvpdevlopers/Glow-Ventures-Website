@@ -4,6 +4,7 @@ import { HashRouter } from "react-router-dom";
 import App from "./App";
 import { hubSettings } from "./services/api";
 import "./index.css";
+import "./ui.css";
 import { followHubTheme } from "../../../theme/frameTheme";
 import { forwardHubShortcut, reportFrameModals } from "../../../theme/frameShortcut";
 

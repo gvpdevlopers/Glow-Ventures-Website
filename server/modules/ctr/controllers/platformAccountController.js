@@ -1,115 +1,74 @@
 const PlatformAccount = require("../models/PlatformAccount");
+const { isId, text, httpUrl, platform: readPlatform, answerError, InputError } = require("../utils/validate");
 
-// ✅ EMPLOYEE: Add new platform account
+// "My accounts": each person's own platform profiles. No passwords are kept
+// here (the old app had a development-only plain-text field; the hub drops it,
+// see utils/ctrImport.js).
+const ACCOUNT_STATES = ["active", "not_active"];
+
+function readState(value) {
+  if (value === undefined) return undefined;
+  if (!ACCOUNT_STATES.includes(value)) throw new InputError("Status must be active or not active.");
+  return value;
+}
+
 exports.addPlatformAccount = async (req, res) => {
   try {
-    const {
-      platform,
-      username,
-      profileLink,
-      devPlatformPasswordEncrypted,
-      status,
-    } = req.body;
-
     const account = await PlatformAccount.create({
-      ownerUserId: req.user._id, // employee
-      platform,
-      username,
-      profileLink,
-      devPlatformPasswordEncrypted:
-        process.env.APP_ENV === "development"
-          ? devPlatformPasswordEncrypted
-          : null,
-      status: status || "active",
+      ownerUserId: req.user._id,
+      platform: readPlatform(req.body?.platform),
+      username: text(req.body?.username, "Username", { max: 120 }),
+      profileLink: httpUrl(req.body?.profileLink, "Profile link"),
+      status: readState(req.body?.status) || "active",
     });
-
-    res.status(201).json({
-      message: "Platform account added successfully",
-      account,
-    });
+    res.status(201).json({ message: "Platform account added successfully", account });
   } catch (error) {
-    res.status(500).json({ message: "Failed to add platform account" });
+    answerError(res, error, "Failed to add platform account");
   }
 };
 
-// ✅ EMPLOYEE: Get own platform accounts
 exports.getMyPlatformAccounts = async (req, res) => {
   try {
-    const accounts = await PlatformAccount.find({
-      ownerUserId: req.user._id,
-    });
-
+    const accounts = await PlatformAccount.find({ ownerUserId: req.user._id }).select("-devPlatformPasswordEncrypted").sort({ createdAt: 1, _id: 1 });
     res.json(accounts);
   } catch (error) {
-    res.status(500).json({ message: "Failed to fetch accounts" });
+    answerError(res, error, "Failed to fetch accounts");
   }
 };
 
-// ✅ EMPLOYEE: Update own platform account
 exports.updateMyPlatformAccount = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    const account = await PlatformAccount.findOne({
-      _id: id,
-      ownerUserId: req.user._id,
-    });
-
-    if (!account) {
-      return res.status(404).json({ message: "Account not found" });
-    }
-
-    const { username, profileLink, status, devPlatformPasswordEncrypted } =
-      req.body;
-
-    if (username) account.username = username;
-    if (profileLink) account.profileLink = profileLink;
-    if (status) account.status = status;
-
-    if (process.env.APP_ENV === "development" && devPlatformPasswordEncrypted) {
-      account.devPlatformPasswordEncrypted = devPlatformPasswordEncrypted;
-    }
-
-    await account.save();
-
+    if (!isId(req.params.id)) return res.status(404).json({ message: "Account not found" });
+    const updates = {};
+    if (req.body?.username !== undefined) updates.username = text(req.body.username, "Username", { max: 120 });
+    if (req.body?.profileLink !== undefined) updates.profileLink = httpUrl(req.body.profileLink, "Profile link");
+    if (req.body?.status !== undefined) updates.status = readState(req.body.status);
+    if (!Object.keys(updates).length) return res.status(400).json({ message: "Nothing to change." });
+    const account = await PlatformAccount.findOneAndUpdate({ _id: req.params.id, ownerUserId: req.user._id }, { $set: updates }, { returnDocument: "after", runValidators: true }).select("-devPlatformPasswordEncrypted");
+    if (!account) return res.status(404).json({ message: "Account not found" });
     res.json({ message: "Platform account updated successfully", account });
   } catch (error) {
-    res.status(500).json({ message: "Failed to update platform account" });
+    answerError(res, error, "Failed to update platform account");
   }
 };
 
-// ✅ EMPLOYEE: Delete own account
 exports.deleteMyPlatformAccount = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    const account = await PlatformAccount.findOne({
-      _id: id,
-      ownerUserId: req.user._id,
-    });
-
-    if (!account) {
-      return res.status(404).json({ message: "Account not found" });
-    }
-
-    await account.deleteOne();
-
+    if (!isId(req.params.id)) return res.status(404).json({ message: "Account not found" });
+    const deleted = await PlatformAccount.findOneAndDelete({ _id: req.params.id, ownerUserId: req.user._id });
+    if (!deleted) return res.status(404).json({ message: "Account not found" });
     res.json({ message: "Platform account deleted successfully" });
   } catch (error) {
-    res.status(500).json({ message: "Failed to delete platform account" });
+    answerError(res, error, "Failed to delete platform account");
   }
 };
 
-// ✅ ADMIN: Get ALL platform accounts (all employees)
+// Managers: everyone's accounts.
 exports.getAllPlatformAccounts = async (req, res) => {
   try {
-    const accounts = await PlatformAccount.find().populate(
-      "ownerUserId",
-      "fullName username role"
-    );
-
+    const accounts = await PlatformAccount.find().select("-devPlatformPasswordEncrypted").populate("ownerUserId", "fullName username role");
     res.json(accounts);
   } catch (error) {
-    res.status(500).json({ message: "Failed to fetch all platform accounts" });
+    answerError(res, error, "Failed to fetch all platform accounts");
   }
 };

@@ -289,6 +289,7 @@
 .employee-account-refresh:hover, .employee-account-actions button:hover { background:var(--canvas); }
 .employee-account-actions { display:flex; gap:6px; }
 .employee-account-actions .employee-account-delete { color:#bd4545; }
+.dark .employee-account-actions .employee-account-delete { color:#fda29b; }
 .employee-account-dialog { width:min(620px,calc(100vw - 32px)); }
 .employee-account-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:18px; }
 .employee-account-fields label { margin:0; }
@@ -299,6 +300,7 @@
 
 .employee-account-link { color:var(--ink); text-decoration:underline; text-underline-offset:2px; overflow-wrap:anywhere; }
 .employee-account-dialog .reset-error { display:block; margin-top:4px; color:#b4534c; }
+.dark .reset-dialog .reset-error, .dark .employee-account-dialog .reset-error { color:#fda29b; }
 
 /* Employee account sheets: keep navigation available while browsing long lists. */
 .account-sheet-page .employee-sheet-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--muted); font-size:12px; }

@@ -9,7 +9,7 @@ const {
 const { protect, isAdmin } = require("../middlewares/authMiddleware");
 
 
-router.get("/dashboard", protect, getAdminInstagramDashboard);
+router.get("/dashboard", protect, isAdmin, getAdminInstagramDashboard);
 router.post("/verify-now", protect,isAdmin, verifyInstagramNow);
 router.get("/verification-status", protect, isAdmin, getInstagramVerificationStatus);
 

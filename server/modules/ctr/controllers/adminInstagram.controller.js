@@ -1,27 +1,20 @@
-const { businessDate } = require("../utils/businessDate");
+const { businessDate, claimDateRange } = require("../utils/businessDate");
 const { startRun, getRun } = require("../services/verificationRun.service");
 const TaskExecution = require("../models/TaskExecution");
-const { claimDateRange } = require("../utils/businessDate");
-const InstagramAccount = require("../models/InstagramAccount");
 const InstagramCTRCheck = require("../models/InstagramCTRCheck");
 const { runInstagramCTRVerification } = require("../cron/instagramCTR.cron");
+const { pastDay, answerError } = require("../utils/validate");
+const { apifySetupProblem, answerStart } = require("../services/apifySetup");
 
-function getTodayDate() {
-  return businessDate();
-}
+exports.verifyInstagramNow = (req, res) => answerStart(res, "instagram", "Instagram", () => startRun("instagram", () => runInstagramCTRVerification({ manual: true })));
 
-exports.verifyInstagramNow = async (req, res) => {
-  if (!(await startRun("instagram", () => runInstagramCTRVerification({ manual: true })))) {
-    return res.status(409).json({ message: "Instagram verification is already running." });
-  }
-  return res.status(202).json({ message: "Instagram verification started." });
-};
+// setup: why a run cannot start on this server, or null.
+exports.getInstagramVerificationStatus = async (req, res) => res.json({ ...(await getRun("instagram")), setup: apifySetupProblem("instagram") });
 
-exports.getInstagramVerificationStatus = async (req, res) => res.json(await getRun("instagram"));
-
+// ?date=YYYY-MM-DD (India business day, today by default) shows an earlier day's results.
 exports.getAdminInstagramDashboard = async (req, res) => {
   try {
-    const today = businessDate();
+    const today = pastDay(req.query.date, businessDate());
 
     const ctrChecks = await InstagramCTRCheck.find({ date: today })
       .populate("employeeId", "fullName username email")
@@ -63,105 +56,8 @@ exports.getAdminInstagramDashboard = async (req, res) => {
       not_done: rows.filter(r => r.status === "not_done").length,
     };
 
-    return res.json({ summary, rows });
+    return res.json({ date: today, summary, rows });
   } catch (err) {
-    console.error("Instagram Admin Dashboard Error:", err);
-    res.status(500).json({ message: "Failed to load Instagram dashboard" });
+    answerError(res, err, "Failed to load Instagram dashboard");
   }
 };
-
-
-// exports.getAdminInstagramDashboard = async (req, res) => {
-//   try {
-//     const today = getTodayDate();
-
-//     /* =========================
-//        1️⃣ FETCH ACCOUNTS
-//     ========================= */
-//     const accounts = await InstagramAccount.find({})
-//       .populate("ownedBy", "name email")
-//       .lean();
-
-//     /* =========================
-//        2️⃣ FETCH TODAY CTR
-//     ========================= */
-//     const ctrChecks = await InstagramCTRCheck.find({ date: today })
-//       .populate("employeeId", "fullName username email")
-//       .exec();
-
-//     console.log(
-//       "CTR DEBUG:",
-//       ctrChecks.map((c) => ({
-//         id: c._id,
-//         employeeId: c.employeeId,
-//         type: typeof c.employeeId,
-//       }))
-//     );
-
-//     const ctrMap = {};
-//     ctrChecks.forEach((ctr) => {
-//       if (ctr.instagramAccountId) {
-//         ctrMap[ctr.instagramAccountId.toString()] = ctr;
-//       }
-//     });
-
-//     /* =========================
-//        3️⃣ SUMMARY (CTR BASED)
-//     ========================= */
-//     const summary = {
-//       total: accounts.length,
-//       done: 0,
-//       suspicious: 0,
-//       not_done: 0,
-//     };
-
-//     /* =========================
-//        4️⃣ ROWS
-//     ========================= */
-//     const rows = accounts.map((acc, index) => {
-//       const ctr = ctrMap[acc._id.toString()];
-
-//       const status = ctr?.status || "not_done";
-
-//       if (status === "done") summary.done++;
-//       else if (status === "suspicious") summary.suspicious++;
-//       else summary.not_done++;
-
-//       return {
-//         sr: index + 1,
-//         username: acc.username,
-
-//         // RAW CTR STATUS
-//         status,
-
-//         // Snapshot data
-//         // following: ctr?.snapshot?.following ?? 0,
-//         following: ctr?.deltas?.following ?? 0,
-//         posts: ctr?.deltas?.posts ?? 0,
-
-//         // Who submitted CTR
-//         ctrDoneBy:
-//           ctr?.employeeId?.fullName ||
-//           ctr?.employeeId?.username ||
-//           ctr?.employeeId?.email ||
-//           "—",
-
-//         // Verification time
-//         verifiedAt: ctr?.verifiedAt || null,
-
-//         // For tooltip (UI already supports this)
-//         failureReasons: ctr?.failureReasons || [],
-//       };
-//     });
-
-//     return res.status(200).json({
-//       summary,
-//       rows,
-//     });
-//   } catch (err) {
-//     console.error("Instagram Admin Dashboard Error:", err);
-//     return res
-//       .status(500)
-//       .json({ message: "Failed to load Instagram dashboard" });
-//   }
-// };

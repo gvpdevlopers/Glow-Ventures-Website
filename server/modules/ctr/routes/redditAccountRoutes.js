@@ -3,7 +3,6 @@ const router = express.Router();
 
 const {
   createRedditAccount,
-  getMyRedditAccounts,
   getAllRedditAccounts,
   updateRedditAccount,
   toggleRedditStatus,
@@ -13,15 +12,14 @@ const {
 
 const { protect, isAdmin } = require("../middlewares/authMiddleware");
 
-// ADMIN ONLY (STATIC FIRST)
+// Exports (they hold every password) and deletes are for managers.
 router.get("/export/csv", protect, isAdmin, exportRedditCSV);
 
-// GLOBAL (ADMIN + EMPLOYEE)
+// The whole team (view reads; edit adds, edits and changes status).
 router.get("/", protect, getAllRedditAccounts);
 router.post("/", protect, createRedditAccount);
-
-// ADMIN ONLY (DYNAMIC LAST)
 router.put("/:id", protect, updateRedditAccount);
 router.patch("/:id/toggle", protect, toggleRedditStatus);
-router.delete("/:id", protect, deleteRedditAccount);
+
+router.delete("/:id", protect, isAdmin, deleteRedditAccount);
 module.exports = router;

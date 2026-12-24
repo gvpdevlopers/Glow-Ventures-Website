@@ -3,19 +3,17 @@ const {
   createTask,
   getAllTasks,
   deleteTask,
+  exportTasks,
 } = require("../controllers/platformTaskController");
 
 const { protect, isAdmin } = require("../middlewares/authMiddleware");
 
 const router = express.Router();
 
-// ✅ ADMIN CREATE
-router.post("/", protect, isAdmin, createTask);
-
-// ✅ ADMIN + EMPLOYEE READ
+// Everyone reads; managers add (one or many), remove and export.
 router.get("/", protect, getAllTasks);
-
-// ✅ ADMIN DELETE
+router.get("/export/csv", protect, isAdmin, exportTasks);
+router.post("/", protect, isAdmin, createTask);
 router.delete("/:id", protect, isAdmin, deleteTask);
 
 module.exports = router;
