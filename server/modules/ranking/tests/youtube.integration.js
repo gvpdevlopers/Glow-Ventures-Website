@@ -7,12 +7,13 @@ import TrackingJob from '../models/TrackingJob.js'
 import RankingRecord from '../models/RankingRecord.js'
 import YouTubeRequestLog from '../models/YouTubeRequestLog.js'
 import { startYouTubeJobs } from '../services/youtube.js'
+import SyncLock from '../models/SyncLock.js'
 process.env.YOUTUBE_API_KEY='test-key-not-real'
 const name=`ranking_youtube_test_${Date.now()}_${Math.floor(Math.random()*100000)}`
 await connectDatabase(`mongodb://127.0.0.1:27029/${name}`)
 const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base=`http://127.0.0.1:${server.address().port}/api/youtube`
 const api=async(path,method,body)=>fetch(base+path,{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined})
-const wait=async jobs=>{for(let i=0;i<300;i++){const rows=await TrackingJob.find({_id:{$in:jobs.map(j=>j._id)}}).lean();if(rows.length===jobs.length&&rows.every(j=>['completed','partial','failed'].includes(j.status)))return rows;await new Promise(r=>setTimeout(r,50))}throw Error('Timed out')}
+const wait=async jobs=>{for(let i=0;i<300;i++){const rows=await TrackingJob.find({_id:{$in:jobs.map(j=>j._id)}}).lean();if(rows.length===jobs.length&&rows.every(j=>['completed','partial','failed'].includes(j.status))&&!await SyncLock.exists({_id:'youtube_tracking'}))return rows;await new Promise(r=>setTimeout(r,50))}throw Error('Timed out')}
 const calls=[]
 const fetcher=async url=>{calls.push(new URL(url));await new Promise(r=>setTimeout(r,50));const region=url.searchParams.get('regionCode');const items=Array.from({length:50},(_,i)=>({id:{videoId:i===49&&region==='IN'?'AAAAAAAAAAA':`other${String(i).padStart(6,'0')}`}}));return {ok:true,status:200,json:async()=>({items})}}
 try{

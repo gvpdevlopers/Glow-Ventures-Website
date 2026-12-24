@@ -5,7 +5,7 @@ export const sourceLabel=id=>({excel_import:'Excel import',manual:'Manual',manua
 export const metricOptions=platform=>platform.startsWith('google_')?['exact_rank','average_position']:['channel_video_rank','video_rank']
 export const sourceOptions=platform=>platform.startsWith('google_')?['excel_import','manual','google_search_console']:['excel_import','manual','youtube_api']
 export const defaultMetric=platform=>platform.startsWith('google_')?'exact_rank':'channel_video_rank'
-export const dateLabel=date=>date?String(date).slice(0,10):'—'
+export const dateLabel=date=>date?new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(String(date).slice(0,10)+'T00:00:00Z')):'—'
 export const statusLabel=status=>({ranked:'Ranked',available:'Available',not_found_within_depth:'Not found within depth',not_checked:'Not checked',error:'Error',no_data:'No data',unknown:'Unknown'})[status]||'No measurement'
 export const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 export const errorMessage=e=>e.response?.data?.error||'Unable to reach the server. Please try again.'

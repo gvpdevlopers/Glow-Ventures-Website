@@ -124,13 +124,16 @@ function NavGroup({ group }) {
 }
 
 function NavItem({ item, nested = false }) {
+  const { pathname } = useLocation();
+  // A screen that is not in the sidebar lights up the item it belongs to.
+  const viaAlias = Boolean(aliasOf(item, pathname)) || (item.end && pathname !== item.to && trimSlash(pathname) === item.to);
   const Icon = item.icon;
   if (item.external) return <a className="hub-nav__item" href={item.to} target="_blank" rel="noopener noreferrer">
     {Icon && <Icon size={17} strokeWidth={1.75} aria-hidden="true" />}<span>{item.label}</span>
   </a>;
-  return <NavLink to={item.to} end={item.end} className={`hub-nav__item${nested ? " hub-nav__item--nested" : ""}`}>
+  return <NavLink to={item.to} end={item.end} className={`hub-nav__item${nested ? " hub-nav__item--nested" : ""}${viaAlias ? " active" : ""}`}>
     {({ isActive }) => <>
-      {isActive && <motion.span layoutId="hub-nav-active" className="hub-nav__active" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+      {(isActive || viaAlias) && <motion.span layoutId="hub-nav-active" className="hub-nav__active" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
       {!nested && Icon && <Icon size={17} strokeWidth={1.75} aria-hidden="true" />}
       <span>{item.label}</span>
     </>}
@@ -201,18 +204,29 @@ function tabTitle(crumbs, user) {
 
 const roleLabel = (user) => (user?.isOwner ? "Owner" : user?.role === "admin" ? "Admin" : user?.role === "employee" ? "Team" : "Client");
 
-const matches = (item, pathname) => !item.external && (item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`));
+const trimSlash = (path) => path.replace(/\/+$/, "") || "/";
+const under = (to, path) => path === to || path.startsWith(`${to}/`);
+/** The screen of `item.also` (not in the sidebar, but part of this item) that holds the address. */
+const aliasOf = (item, pathname) => item.also?.find((extra) => under(extra.to, trimSlash(pathname)));
+const matches = (item, pathname) => {
+  if (item.external) return false;
+  const path = trimSlash(pathname);
+  return (item.end ? path === item.to : under(item.to, path)) || Boolean(aliasOf(item, path));
+};
 
-/** "Group / Page" for the top bar, from the deepest nav item that matches the address. */
+/** "Group / Page" for the top bar, from the deepest nav item (or screen it holds) that matches the address. */
 function findCrumbs(sections, pathname) {
+  const path = trimSlash(pathname);
   let best = null;
+  const consider = (to, label, group) => { if (!best || to.length > best.to.length) best = { to, label, group }; };
   const visit = (items, group) => items.forEach((item) => {
     if (item.items) return visit(item.items, item);
-    if (matches(item, pathname) || pathname.startsWith(`${item.to}/`)) {
-      if (!best || item.to.length > best.item.to.length) best = { item, group };
-    }
+    if (item.external) return;
+    if (under(item.to, path)) consider(item.to, item.label, group);
+    const extra = aliasOf(item, path);
+    if (extra) consider(extra.to, extra.label, group);
   });
   sections.forEach((section) => visit(section.items));
   if (!best) return ["Glow Hub"];
-  return best.group ? [best.group.label, best.item.label] : [best.item.label];
+  return best.group ? [best.group.label, best.label] : [best.label];
 }

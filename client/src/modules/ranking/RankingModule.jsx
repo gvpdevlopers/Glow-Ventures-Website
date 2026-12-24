@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/authSessionContext'
 import { hasModule } from '../../utils/hubAccess'
-import Placeholder from './pages/Placeholder'
+import NotFound from './pages/NotFound'
+import NoAccess from './pages/NoAccess'
+import { levelFor, pageFor } from './utils/navigation'
 import PageLoader from '../../components/PageLoader'
 import './index.css'
 import './control-states.css'
@@ -40,7 +42,11 @@ const loading = <PageLoader />
 // Everything under /m/ranking. Paths here are relative to that prefix.
 export default function RankingModule() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
   if (!hasModule(user, 'ranking')) return <Navigate to="/hub" replace />
+  // A screen that needs more than the person's level explains why instead of failing on save.
+  const level = levelFor(pageFor(pathname))
+  if (!hasModule(user, 'ranking', level)) return <div className="ranking-module"><NoAccess level={level}/></div>
   return <div className="ranking-module">
     <Suspense fallback={loading}>
       <Routes>
@@ -48,7 +54,7 @@ export default function RankingModule() {
           ? <Route key={path} path={path} element={element} />
           : <Route key="overview" index element={element} />)}
         <Route path="youtube-history/:platform/:keywordId/:videoId" element={<YouTubeHistory />} />
-        <Route path="*" element={<Placeholder page={{ title: 'Page not found', description: 'The page you requested does not exist.' }} />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   </div>

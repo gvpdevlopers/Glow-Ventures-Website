@@ -45,7 +45,7 @@ function buildSections(user) {
       { to: "/admin/contact-submissions", label: "Contact forms" },
     ];
   const ranking = rankingPages.filter((page) => hasModule(user, "ranking", page.level || "view"))
-    .map((page) => ({ to: page.path, label: page.title, end: page.path === "/m/ranking" }));
+    .map((page) => ({ to: page.path, label: page.title, end: page.path === "/m/ranking", also: page.also?.map((extra) => ({ to: extra.path, label: extra.title })) }));
   const relay = relayPages.filter((page) => hasModule(user, "relay", page.level))
     .map((page) => ({ to: page.path, label: page.title, end: true }));
   const ctrLevel = moduleLevel(user, "ctr");

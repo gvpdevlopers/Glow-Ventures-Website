@@ -17,3 +17,17 @@
 .ranking-module .ov-chart-empty--compact a{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--color-slate-800)}
 .ranking-module .ov-chart-empty--compact a:hover{text-decoration:underline;text-underline-offset:3px}
 .ranking-module .ov-empty--compact{min-height:88px;font-size:13px}
+
+/* Headline numbers and the attention list sit between the page header and the trend. */
+.ranking-module .ov .dash-stats{margin-bottom:16px}
+.ranking-module .ov-attention{margin-bottom:16px;padding:16px 18px;background:var(--color-white);border:1px solid var(--color-zinc-200);border-radius:12px}
+.ranking-module .ov-attention h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;font-weight:650;letter-spacing:-.01em;color:var(--color-slate-700)}
+.ranking-module .ov-attention h2 svg{color:var(--color-amber-600)}
+.ranking-module .ov-attention ul{margin:0;padding:0;list-style:none}
+.ranking-module .ov-attention li+li{border-top:1px solid var(--color-zinc-100)}
+.ranking-module .ov-attention a{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 6px;margin:0 -6px;border-radius:6px;font-size:13px;color:var(--color-slate-600)}
+.ranking-module .ov-attention a span{flex:1;min-width:0}
+.ranking-module .ov-attention a strong{font-weight:650;color:var(--color-slate-800)}
+.ranking-module .ov-attention a svg{flex:none;color:var(--color-slate-400)}
+.ranking-module .ov-attention a:hover{background:var(--color-zinc-50)}
+.ranking-module .ov-attention p{margin:8px 0 0;font-size:12px;color:var(--color-slate-500)}
