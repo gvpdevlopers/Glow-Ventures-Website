@@ -19,6 +19,13 @@ const ACTIONS = Object.freeze({
   "hr.billing_response_deleted": "Deleted a billing response",
   "hr.billing_exported": "Downloaded the billing responses",
   "hr.billing_backup_changed": "Changed the billing backup sheet",
+  "tasks.assigned": "Gave someone a task",
+  "tasks.deleted": "Deleted a task",
+  "tasks.schedule_changed": "Changed someone's report schedule",
+  "tasks.settings_changed": "Changed the report settings",
+  "tasks.holiday_added": "Added a holiday",
+  "tasks.review_saved": "Wrote a month-end review",
+  "tasks.month_exported": "Downloaded the month-end report",
 });
 
 /**

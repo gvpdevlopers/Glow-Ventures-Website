@@ -157,6 +157,25 @@ app.use("/api/m/relay", protect, requireModule("relay"), (req, res, next) =>
     hr.createHrRouter({ store, logActivity, backup, levelOf: (user) => moduleLevel(user, "hr") }));
 }
 
+// Team Tasks. Needs its own database (MONGODB_URI_TASKS): without it the module
+// answers "not set up". Everyone with the module sends their own reports, so the
+// router checks each action's level itself (modules/tasks/rules.js).
+{
+  const { createTasksRouter } = require("./modules/tasks");
+  const { createMongoStore } = require("./modules/tasks/store");
+  const { getModuleConnection } = require("./db/connections");
+  const { logActivity } = require("./utils/activity");
+  const { moduleLevel } = require("./utils/moduleAccess");
+  const User = require("./models/User");
+  if (!ownsDatabase("tasks")) console.warn("Team Tasks: MONGODB_URI_TASKS is not set; the module stays offline.");
+  const store = createMongoStore(() => (ownsDatabase("tasks") ? getModuleConnection("tasks") : null));
+  app.use("/api/m/tasks", protect, requireModule("tasks", "view"), createTasksRouter({
+    store, logActivity, levelOf: (user) => moduleLevel(user, "tasks"),
+    listPeople: () => User.find({ role: { $in: ["admin", "employee"] }, isActive: true })
+      .select("_id name username email role isOwner modules").lean(),
+  }));
+}
+
 // Signature verification must receive the exact bytes sent by Razorpay.
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json" }),
   require("./controllers/paymentController").razorpayWebhook);

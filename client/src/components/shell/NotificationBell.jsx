@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Activity, Bell, CheckCheck, ClipboardCheck, CreditCard, FileSignature, Inbox, LifeBuoy, ListChecks, MessageSquare, PackageCheck, ShoppingBag } from "lucide-react";
+import { Activity, AlarmClock, Bell, CheckCheck, ClipboardCheck, CreditCard, FileSignature, Inbox, LifeBuoy, ListChecks, MessageSquare, PackageCheck, ShoppingBag, SquareCheckBig } from "lucide-react";
 import { toast } from "sonner";
 import hubService from "../../services/hubService";
 import orderService from "../../services/orderService";
 import "../../styles/notifications.css";
 
 const POLL_MS = 60_000;
-const ICONS = { content: ShoppingBag, relay: LifeBuoy, hr: FileSignature };
+const ICONS = { content: ShoppingBag, relay: LifeBuoy, hr: FileSignature, tasks: SquareCheckBig };
 // Client items say what changed on their order, so the icon follows the kind of change.
-const KIND_ICONS = { status: Activity, payment: CreditCard, delivery: PackageCheck, deliverable: ListChecks, message: MessageSquare, review: ClipboardCheck };
+const KIND_ICONS = { status: Activity, payment: CreditCard, delivery: PackageCheck, deliverable: ListChecks, message: MessageSquare, review: ClipboardCheck, report: AlarmClock, task: SquareCheckBig };
 const CLIENT_SOURCES = [{ key: "orders", load: orderService.getMyNotifications }];
 const SOURCES = [
   { key: "content", load: hubService.getContentNotifications },
   { key: "relay", load: hubService.getRelayNotifications },
   { key: "hr", load: hubService.getHrNotifications },
+  { key: "tasks", load: hubService.getTasksNotifications },
 ];
 
 const seenKey = (user) => `glow.notifications.seen.${user?._id || user?.id || user?.username || "me"}`;

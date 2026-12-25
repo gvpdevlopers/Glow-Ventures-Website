@@ -36,6 +36,7 @@ const CashbookModule = lazy(() => import("./modules/cashbook/CashbookModule"));
 const RelayModule = lazy(() => import("./modules/relay/RelayModule"));
 const CtrModule = lazy(() => import("./modules/ctr/CtrModule"));
 const HrModule = lazy(() => import("./modules/hr/HrModule"));
+const TasksModule = lazy(() => import("./modules/tasks/TasksModule"));
 const MainHome = lazy(() => import("./pages/MainHome"));
 const Services = lazy(() => import("./pages/Services"));
 const About = lazy(() => import("./pages/About"));
@@ -140,6 +141,7 @@ const App = () => {
             <Route path="/m/relay/*" element={<RelayModule />} />
             <Route path="/m/ctr/*" element={<CtrModule />} />
             <Route path="/m/hr/*" element={<HrModule />} />
+            <Route path="/m/tasks/*" element={<TasksModule />} />
           </Route>
 
           {/* EMPLOYEE ORDER OPERATIONS */}

@@ -19,6 +19,7 @@ the setting, never its value). In production it refuses to start without a datab
 | `MONGODB_URI_RELAY`, `SMMQUALITY_API_KEY`, `SMMQUALITY_API_URL` | Relay Desk. |
 | `MONGODB_URI_CASHBOOK` (optional) | Cash Book. Without it Cash Book uses the core database (`cashbook_*` collections). |
 | `MONGODB_URI_CTR`, `CTR_ENCRYPTION_KEY`, `APIFY_TOKEN`, `APIFY_QUORA_ACTOR_ID`, `CTR_BHW_WORKER_URL` | CTR Monitor. The key is 64 hex characters; keep a copy, because stored platform passwords cannot be read without it. |
+| `MONGODB_URI_TASKS` | Team Tasks. Without it the module answers "not set up". Then set report schedules under Team Tasks > Schedules & leave. |
 | `MONGODB_URI_HR` | HR. Without it the module answers "not set up". The Google Sheet copy of billing responses uses `GOOGLE_APPLICATION_CREDENTIALS`. |
 
 The admin **Modules** screen shows each module's database and how much of its storage is used.

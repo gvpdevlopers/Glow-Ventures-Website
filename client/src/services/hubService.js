@@ -31,8 +31,10 @@ const getContentBreakdown = async (days = 30) => (await api.get("/hub/insights/c
 const getContentNotifications = async () => (await api.get("/hub/notifications/content")).data;
 const getRelayNotifications = async () => (await api.get("/m/relay/notifications")).data;
 const getHrNotifications = async () => (await api.get("/m/hr/notifications")).data;
+const getTasksNotifications = async () => (await api.get("/m/tasks/notifications")).data;
+const getTasksSummary = async () => (await api.get("/m/tasks/summary")).data?.summary || null;
 
 const hubService = { getMyModules, getModuleOverview, getActivity, getContentSummary, getRelaySummary, getCashbookSummary, getHrSummary, getRankingSummary, getCtrToday,
-  getContentInsights, getContentBreakdown, getContentNotifications, getRelayNotifications, getHrNotifications };
+  getContentInsights, getContentBreakdown, getContentNotifications, getRelayNotifications, getHrNotifications, getTasksNotifications, getTasksSummary };
 
 export default hubService;

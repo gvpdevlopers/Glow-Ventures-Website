@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
-import { ArrowUpRight, BriefcaseBusiness, Check, Inbox, Layers3, MousePointerClick, RefreshCw, TrendingUp, Wallet } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, Check, Inbox, Layers3, ListChecks, MousePointerClick, RefreshCw, TrendingUp, Wallet } from "lucide-react";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
@@ -14,7 +14,7 @@ import "./hub-home.css";
 // from a module the person can open; a module that fails to answer just drops out.
 
 const TIME_ZONE = "Asia/Kolkata";
-const ICONS = { content: Layers3, ranking: TrendingUp, relay: Inbox, ctr: MousePointerClick, cashbook: Wallet, hr: BriefcaseBusiness };
+const ICONS = { content: Layers3, ranking: TrendingUp, relay: Inbox, ctr: MousePointerClick, cashbook: Wallet, hr: BriefcaseBusiness, tasks: ListChecks };
 const PERIODS = [{ value: 7, label: "7 days" }, { value: 30, label: "30 days" }, { value: 90, label: "90 days" }];
 
 const greeting = () => {
@@ -45,13 +45,14 @@ const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 async function loadFigures(modules, user) {
   const has = (key) => modules.some((module) => module.key === key);
   const level = (key) => modules.find((module) => module.key === key)?.level;
-  const [content, ranking, relay, ctr, cashbook, hr] = await Promise.allSettled([
+  const [content, ranking, relay, ctr, cashbook, hr, tasks] = await Promise.allSettled([
     has("content") ? hubService.getContentSummary() : null,
     has("ranking") ? hubService.getRankingSummary() : null,
     has("relay") ? hubService.getRelaySummary() : null,
     has("ctr") && level("ctr") === "manage" ? hubService.getCtrToday() : null,
     has("cashbook") ? hubService.getCashbookSummary() : null,
     has("hr") ? hubService.getHrSummary() : null,
+    has("tasks") ? hubService.getTasksSummary() : null,
   ]);
   const isAdmin = user?.role === "admin";
   return {
@@ -61,17 +62,21 @@ async function loadFigures(modules, user) {
     ctr: settled(ctr),
     cashbook: settled(cashbook),
     hr: settled(hr),
+    tasks: settled(tasks),
   };
 }
 
 /** What is waiting on this person, most urgent first. Items at zero are left out. */
 function waitingItems(figures) {
   const items = [];
-  const { content, relay, ctr, hr } = figures;
+  const { content, relay, ctr, hr, tasks } = figures;
   // label: what the list shows next to the count; text: the same, as part of the briefing sentence.
   const add = (key, n, one, many, rest, to, module) => {
     if (n) items.push({ key, count: n, label: capital(`${n === 1 ? one : many} ${rest}`), text: `${count(n, one, many)} ${rest}`, to, module });
   };
+  add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Team Tasks");
+  add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Team Tasks");
+  add("team", tasks?.teamMissed, "missed team report", "missed team reports", "to follow up", "/m/tasks/team", "Team Tasks");
   add("orders", content?.pendingOrders, "order", "orders", "to start", content?.ordersPath, "Content");
   add("cod", content?.codToCollect, "COD payment", "COD payments", "to collect", "/admin/cod?filter=pending", "Content");
   add("relay", relay?.mine, "Relay request", "Relay requests", "assigned to you", "/m/relay", "Relay Desk");
@@ -91,6 +96,8 @@ function moduleFigure(key, figures) {
     case "ctr": return { value: f.done, unit: `of ${f.total} checks done today`, note: f.problems ? count(f.problems, "needs a look", "need a look") : undefined, calm: !f.pending && !f.problems };
     case "cashbook": return { value: rupees(f.left), unit: "in the cash box", note: `of ${rupees(f.collected)} collected`, calm: true };
     case "hr": return { value: f.newResponses, unit: f.newResponses === 1 ? "new billing response" : "new billing responses", calm: !f.newResponses };
+    case "tasks": return { value: f.open, unit: f.open === 1 ? "open task" : "open tasks",
+      note: f.reportsToday ? `${f.reportsSent} of ${f.reportsToday} reports sent today` : f.overdue ? `${f.overdue} overdue` : undefined, calm: !f.overdue && !f.reportsDue };
     default: return null;
   }
 }

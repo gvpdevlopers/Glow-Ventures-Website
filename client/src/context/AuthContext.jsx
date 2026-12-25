@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import authService from "../services/authService";
 
 import { AuthContext } from "./authSessionContext";
@@ -52,6 +52,13 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
+  // Reads the signed-in person again, for example after an admin changes their modules.
+  const refreshUser = useCallback(async () => {
+    const data = await authService.getMe();
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   const logout = async () => {
     try {
       await authService.logout();
@@ -74,6 +81,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         logout,
+        refreshUser,
       }}
     >
       {children}

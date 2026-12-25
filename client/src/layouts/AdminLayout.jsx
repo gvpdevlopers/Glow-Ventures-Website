@@ -1,5 +1,5 @@
 import "../styles/dashboard.css";
-import { BriefcaseBusiness, Boxes, History, House, Inbox, Layers3, MousePointerClick, TrendingUp, Wallet } from "lucide-react";
+import { BriefcaseBusiness, Boxes, History, House, Inbox, Layers3, ListChecks, MousePointerClick, TrendingUp, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import HubShell from "../components/shell/HubShell";
 import { useAuth } from "../context/authSessionContext";
@@ -9,6 +9,7 @@ import { relayPages } from "../modules/relay/navigation";
 import { ctrHash, ctrPages } from "../modules/ctr/navigation";
 import { cashbookPages } from "../modules/cashbook/navigation";
 import { hrPages } from "../modules/hr/navigation";
+import { tasksPages } from "../modules/tasks/navigation";
 
 // Admins, staff and the hub share this frame. Each module is one collapsible
 // group in the sidebar, and only the group holding the current page is open.
@@ -58,6 +59,9 @@ function buildSections(user) {
   const hr = hrPages.filter((page) => hasModule(user, "hr", page.level))
     .map((page) => ({ to: page.path, label: page.title, end: page.end !== false }));
 
+  const tasks = tasksPages.filter((page) => hasModule(user, "tasks", page.level))
+    .map((page) => ({ to: page.path, label: page.title, end: page.end !== false, also: page.also?.map((extra) => ({ to: extra.path, label: extra.title })) }));
+
   const group = (label, icon, items) => (items.length ? [{ label, icon, items }] : []);
   const modules = [
     ...group("Content", Layers3, content),
@@ -66,6 +70,7 @@ function buildSections(user) {
     ...group("CTR Monitor", MousePointerClick, ctr),
     ...group("Cash Book", Wallet, cashbook),
     ...group("HR", BriefcaseBusiness, hr),
+    ...group("Team Tasks", ListChecks, tasks),
   ];
   const admin = [
     ...(isAdmin ? [{ to: "/admin/modules", label: "Modules", icon: Boxes }] : []),
