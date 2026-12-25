@@ -25,3 +25,7 @@
 .dash-pager__gap { min-width: 1.5rem; text-align: center; color: var(--pager-muted); }
 @media (pointer: coarse) { .dash-pager__btn { min-width: 2.75rem; height: 2.75rem; } }
 @media (max-width: 480px) { .dash-pager__num:not([aria-current]), .dash-pager__gap { display: none; } }
+
+/* Phones and tablets: "Showing 50 of 120" and one button for the next batch. */
+.dash-pager--grow { flex-direction: column; align-items: stretch; gap: 0.625rem; text-align: center; }
+.dash-pager--grow .dash-pager__more { width: 100%; }

@@ -2,6 +2,7 @@
 // tiles and notices. Styles: ../ui.css. Dates and other helpers: ../utils/format.js.
 import { AlertCircle, CheckCircle2, Download, RefreshCw } from "lucide-react";
 import { PLATFORM_NAMES } from "../utils/format";
+import useUpdated from "../../../../hooks/useUpdated";
 
 export function PageHead({ kicker, title, description, children }) {
   return <header className="ctr-page-head">
@@ -14,9 +15,12 @@ export function PageHead({ kicker, title, description, children }) {
   </header>;
 }
 
-export function RefreshButton({ onClick, busy = false, label = "Refresh" }) {
-  return <button type="button" className="ctr-btn" onClick={onClick} disabled={busy} aria-busy={busy || undefined}>
-    <RefreshCw size={15} aria-hidden="true" className={busy ? "ctr-spin" : undefined} /> {label}
+// The hub's "Updated …" line. CTR's reloads swap the table for "Loading…", so it refreshes on a click
+// rather than on its own (see hooks/useUpdated.js).
+export function RefreshButton({ onClick, busy = false }) {
+  const { label, refresh } = useUpdated({ onRefresh: onClick, busy });
+  return <button type="button" className="ctr-updated" onClick={refresh} disabled={busy} aria-busy={busy || undefined} title="Refresh now">
+    <RefreshCw size={13} aria-hidden="true" className={busy ? "ctr-spin" : undefined} /><span aria-live="polite">{label}</span>
   </button>;
 }
 

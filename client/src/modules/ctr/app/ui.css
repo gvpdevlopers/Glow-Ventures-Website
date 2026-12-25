@@ -226,3 +226,10 @@
     border-color: var(--ui-primary-hover);
   }
 }
+
+/* "Updated …" line, as in the rest of the hub: quiet text that refreshes on click. */
+:root .app-content .ctr-updated{display:inline-flex;align-items:center;gap:.375rem;min-height:2rem;padding:0 .5rem;border:0;border-radius:.5rem;background:transparent;font-size:.8125rem;font-weight:400;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer}
+:root .app-content .ctr-updated svg{flex:none;opacity:.7}
+:root .app-content .ctr-updated:disabled{cursor:default}
+@media(hover:hover){:root .app-content .ctr-updated:not(:disabled):hover{color:var(--ink);background:color-mix(in oklab,var(--line) 45%,transparent)}}
+:root .app-content .ctr-updated:focus-visible{outline:2px solid var(--ink);outline-offset:2px}

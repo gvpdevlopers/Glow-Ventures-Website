@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { ArrowUpRight, BriefcaseBusiness, Check, Inbox, Layers3, ListChecks, MousePointerClick, TrendingUp, Wallet } from "lucide-react";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
+import useMediaQuery from "../../hooks/useMediaQuery";
 import hubService from "../../services/hubService";
 import adminOrderService from "../../services/adminOrderService";
 import hrService from "../../modules/hr/hrService";
@@ -163,20 +164,45 @@ function Briefing({ name, items, loading }) {
   </header>;
 }
 
+const SWIPE_AT = 80;
+
+/* On touch screens a record can be swiped left to take its action; the button stays for everyone. */
+function SwipeRow({ record, onAct, children }) {
+  const dragged = useRef(false);
+  const [armed, setArmed] = useState(false);
+  return <div className="hh-swipe">
+    <span className={`hh-swipe__reveal${armed ? " is-armed" : ""}`} aria-hidden="true"><Check size={15} />{ACTIONS[record.kind].label}</span>
+    <motion.div className="hh-swipe__row" drag="x" dragDirectionLock dragConstraints={{ left: -120, right: 0 }} dragElastic={0.08} dragSnapToOrigin
+      style={{ touchAction: "pan-y" }}
+      onDragStart={() => { dragged.current = true; }}
+      onDrag={(_, info) => setArmed(info.offset.x <= -SWIPE_AT)}
+      onDragEnd={(_, info) => { setArmed(false); if (info.offset.x <= -SWIPE_AT) onAct(record); setTimeout(() => { dragged.current = false; }, 0); }}
+      onClickCapture={(event) => { if (dragged.current) { event.preventDefault(); event.stopPropagation(); } }}>
+      {children}
+    </motion.div>
+  </div>;
+}
+
 function WaitingRecords({ records, onAct }) {
   const reduce = useReducedMotion();
+  const touch = useMediaQuery("(pointer: coarse)");
   if (!records.length) return null;
   return <ul className="hh-records">
     <AnimatePresence initial={false}>
-      {records.map((record) => <motion.li key={record.id} className="hh-record"
-        exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: 0.18, ease: [0.2, 0, 0, 1] } }}>
-        <Link to={record.to} className="hh-record__link">
-          <span className="hh-record__title">{record.title}</span>
-          <span className="hh-record__detail">{record.detail}</span>
-        </Link>
-        {record.kind && <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--compact hh-record__act"
-          onClick={() => onAct(record)} aria-label={`${ACTIONS[record.kind].label}: ${record.title}`}>{ACTIONS[record.kind].label}</button>}
-      </motion.li>)}
+      {records.map((record) => {
+        const row = <>
+          <Link to={record.to} className="hh-record__link" draggable={false}>
+            <span className="hh-record__title">{record.title}</span>
+            <span className="hh-record__detail">{record.detail}</span>
+          </Link>
+          {record.kind && <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--compact hh-record__act"
+            onClick={() => onAct(record)} aria-label={`${ACTIONS[record.kind].label}: ${record.title}`}>{ACTIONS[record.kind].label}</button>}
+        </>;
+        return <motion.li key={record.id} className="hh-record"
+          exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: 0.18, ease: [0.2, 0, 0, 1] } }}>
+          {touch && record.kind ? <SwipeRow record={record} onAct={onAct}>{row}</SwipeRow> : row}
+        </motion.li>;
+      })}
     </AnimatePresence>
   </ul>;
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshCw, Save, ShieldCheck, Play } from 'lucide-react'
+import { Save, ShieldCheck, Play } from 'lucide-react'
 import { api } from '../services/api'
 import { errorMessage, platformLabel } from '../utils/ranking'
 import './rankings.css'
@@ -7,6 +7,7 @@ import './search-console.css'
 import RankingHeader from '../components/RankingHeader'
 import { useRankingAccess } from '../utils/access'
 import { useConfirm } from '../../../components/confirmContext'
+import { RefreshButton } from '../../../components/dash'
 
 const stamp = value => value ? new Date(value).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'}) : 'Not yet'
 export default function SearchConsole() {
@@ -25,7 +26,7 @@ export default function SearchConsole() {
  <div className="gsc-countries"><label><input type="checkbox" checked={form.india} disabled={!canManage} onChange={e=>setForm({...form,india:e.target.checked})}/> India <span>Google web search</span></label><label><input type="checkbox" checked={form.usa} disabled={!canManage} onChange={e=>setForm({...form,usa:e.target.checked})}/> USA <span>Google web search</span></label></div>
  <p className="ranking-help">Sync checks all active master keywords in each enabled country. Once Search Console history exists, the property cannot be changed because records from different properties would otherwise be mixed.</p>
  {!canManage&&<p className="ranking-help">Changing the property or markets needs manage access to Ranking. Ask an owner.</p>}<div className="gsc-actions">{canManage&&<><button className="button keyword-primary" disabled={!!busy||running||!data} onClick={()=>action('save')}><Save size={15}/> {busy==='save'?'Saving…':'Save settings'}</button><button className="button button-secondary" disabled={!!busy||!data?.settings?.property} onClick={()=>action('test')}><ShieldCheck size={15}/> {busy==='test'?'Testing…':'Test connection'}</button></>}<button className="button button-secondary" disabled={!!busy||running||!data?.settings?.property||!(data?.settings?.india||data?.settings?.usa)} onClick={()=>action('sync')}><Play size={15}/> {busy==='sync'?'Starting…':'Sync now'}</button></div></section>
- <section className="ranking-panel"><div className="ranking-section-head"><div><h2>Reporting schedule</h2><p>{data?.schedulerEnabled?'Schedules are managed in Automation and run at 09:15 Asia/Kolkata while the backend is running.':'The daily scheduler is disabled in the server environment.'} The latest 14 available finalized dates within the last 30 days are refreshed on each run.</p></div><button className="button button-secondary" onClick={()=>load()}><RefreshCw size={14}/> Refresh</button></div>
+ <section className="ranking-panel"><div className="ranking-section-head"><div><h2>Reporting schedule</h2><p>{data?.schedulerEnabled?'Schedules are managed in Automation and run at 09:15 Asia/Kolkata while the backend is running.':'The daily scheduler is disabled in the server environment.'} The latest 14 available finalized dates within the last 30 days are refreshed on each run.</p></div><RefreshButton auto={false} onClick={()=>load()}/></div>
  <div className="gsc-status">{['google_india','google_usa'].map(platform=><div key={platform}><span>{platformLabel(platform)}</span><strong>{stamp(data?.lastSuccess?.[platform]?.completedAt)}</strong><small>Last completed sync {data?.lastSuccess?.[platform]?.latestAvailableDate?`· latest reporting date ${data.lastSuccess[platform].latestAvailableDate}`:''}</small></div>)}</div>
  <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table"><table className="table ranking-table"><thead><tr><th>Started</th><th>Market</th><th>Status</th><th>Checked</th><th>No data</th><th>Failed</th><th>Records saved</th><th>Details</th></tr></thead><tbody>{data?.jobs?.map(job=><tr key={job._id}><td>{stamp(job.startedAt||job.createdAt)}<br/><small>{job.trigger}</small></td><td>{platformLabel(job.platform)}</td><td>{job.status}</td><td>{job.successfulCount} / {job.totalKeywords}</td><td>{job.noDataCount}</td><td>{job.failedCount}</td><td>{job.recordsSaved}</td><td>{job.errors?.length?<details><summary>View errors ({job.errors.length})</summary><ul>{job.errors.map((message,index)=><li key={index}>{message}</li>)}</ul></details>:'—'}</td></tr>)}</tbody></table></div>{data&&!data.jobs.length&&<div className="ranking-empty">No Search Console syncs yet.</div>}{!data&&!error&&<div className="ranking-empty">Loading sync status…</div>}<p className="ranking-help">Checked includes keywords with no returned query rows. Records saved includes updated rows. Google can omit queries and limit results.</p></section></div>
 }

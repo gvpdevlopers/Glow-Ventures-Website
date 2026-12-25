@@ -1,3 +1,3 @@
-/** Passes the hub quick-jump shortcut (Ctrl K / Cmd K) from a module frame up to the hub. */
+/** The hub's keys inside a module frame: Ctrl K / Cmd K and "?" go up to the hub, "/" focuses the frame's search. */
 export function forwardHubShortcut(): void;
 export function reportFrameModals(): void;

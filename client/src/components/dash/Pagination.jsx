@@ -15,6 +15,18 @@ export default function Pagination({ paged, label = "items", onPage, className =
   const { page, pageCount, total, from, to, setPage } = paged;
   if (total === 0) return null;
   const go = (next) => { setPage(next); onPage?.(next); };
+  // Phones and tablets: the list grows, with one button for the next batch.
+  if (paged.grow) {
+    const more = Math.min(paged.size, total - to);
+    return <nav className={`dash-pager dash-pager--grow ${className}`} aria-label={`More ${label}`}>
+      <p className="dash-pager__count" aria-live="polite">
+        Showing <span className="tabular-nums">{to}</span> of <span className="tabular-nums">{total}</span> {label}
+      </p>
+      {more > 0 && <button type="button" className="dashboard-action dashboard-action--secondary dash-pager__more" onClick={() => setPage(page + 1)}>
+        Show {more} more
+      </button>}
+    </nav>;
+  }
   return (
     <nav className={`dash-pager ${className}`} aria-label={`${label} pages`}>
       <p className="dash-pager__count" aria-live="polite">

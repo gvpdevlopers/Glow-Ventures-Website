@@ -398,3 +398,8 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 @media (max-width: 40rem) { .order-preview__facts > div { grid-template-columns: 1fr; gap: 0.25rem; } .order-preview__keys { display: none; } }
 /* The row the keyboard is on (J and K on the Orders list). */
 [data-order-row]:has(> a:focus-visible) { background: var(--color-surface-hover); }
+
+/* Rows that scroll sideways fade at the edge with more beyond it (hooks/useEdgeFade.js). */
+[data-fade="end"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+[data-fade="start"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); }
+[data-fade="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }

@@ -10,6 +10,7 @@ import TaskEditor from "./TaskEditor";
 import TaskRow from "./TaskRow";
 import { BOARD_COLUMNS, PRIORITY, STATUS, errorText, isConflict, officeToday, useTasks } from "./shared";
 import { Avatar, DueLabel, PriorityMark } from "./ui";
+import useEdgeFade from "../../hooks/useEdgeFade";
 
 const byUrgency = (a, b) => (b.overdue - a.overdue) || (PRIORITY[a.priority].rank - PRIORITY[b.priority].rank)
   || String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")) || b.number - a.number;
@@ -25,6 +26,7 @@ export default function TaskBoard() {
   const [query, setQuery] = useState("");
   const [groupBy, setGroupBy] = useState("status");
   const [editing, setEditing] = useState(null);
+  const boardFade = useEdgeFade();
   const [dragging, setDragging] = useState(null);
   // ?new=1 (Ctrl K "Add a task") opens the new-task form; closing it takes the flag off the address.
   const wantsNew = params.get("new") === "1";
@@ -101,7 +103,7 @@ export default function TaskBoard() {
     {list.loading && !list.data ? <SkeletonRows rows={6} />
       : list.error && !list.data ? <EmptyState title="Couldn't load the tasks" description={list.error} action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => list.reload()}>Try again</button>} />
         : !tasks.length ? <EmptyState icon={ListChecks} title={search ? "No tasks match" : "No tasks yet"} description={search ? "Try another word." : "Create one with New task."} />
-          : view === "board" ? <div className="tk-board" aria-label="Task board">
+          : view === "board" ? <div ref={boardFade} className="tk-board" aria-label="Task board">
             {BOARD_COLUMNS.map((status) => {
               const column = tasks.filter((task) => task.status === status);
               return <section key={status} className="tk-column" data-status={status} data-drop={dragging && dragging.status !== status ? "ready" : undefined}

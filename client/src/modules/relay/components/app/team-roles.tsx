@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Button } from '@relay/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@relay/components/ui/select';
 import { api } from '@relay/lib/api';
 import { SignedOut } from '@relay/lib/auth/gates';
 import { useCurrentUserState } from '@relay/lib/auth/use-current-user';
+import { UpdatedButton } from "@relay/components/ui/updated-button";
 
 // Who has Relay Desk, at which level, and whether edit-level people act as
 // Team or Senior. People, passwords and levels are managed in Glow Hub.
@@ -40,7 +40,7 @@ export function TeamRoles() {
     <div className="max-w-[1400px] space-y-6 px-5 pt-6 pb-10 min-[776px]:px-8 min-[776px]:pt-8 min-[1030px]:px-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="text-2xl font-semibold tracking-[-0.015em]">Team roles</h1><p className="mt-2 max-w-2xl text-sm text-muted">Choose whether each person acts as Team or Senior. Add people, remove them, reset passwords and change access levels in Glow Hub, under People.</p></div>
-        <Button variant="outline" onClick={() => void load()}>Refresh</Button>
+        <UpdatedButton onRefresh={() => load()} />
       </div>
       {error && <p role="alert" className="rounded-lg border border-danger/30 p-4 text-sm text-danger">{error}</p>}
       {!people && !error && <p className="text-sm text-muted">Loading the team...</p>}

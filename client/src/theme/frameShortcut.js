@@ -3,13 +3,38 @@
 // The frames share the hub's address, so the message is sent to and checked against that origin.
 let started = false;
 
+const typing = (element) => element instanceof HTMLElement
+  && (element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName) || element.getAttribute("role") === "combobox");
+const visible = (element) => element.offsetParent !== null || element.getClientRects().length > 0;
+
+/** The screen's own search box: a search input, or a text input whose label or placeholder starts with "Search". */
+function frameSearch() {
+  const candidates = document.querySelectorAll('input[type="search"], input[placeholder^="Search" i], input[aria-label^="Search" i]');
+  return [...candidates].find((input) => visible(input) && !input.disabled) || null;
+}
+
+/**
+ * The hub's keys inside a frame: ⌘K / Ctrl K opens the hub search, "?" the hub's list of
+ * shortcuts, and "/" jumps to this screen's own search box, as on every hub page.
+ */
 export function forwardHubShortcut() {
   if (started || window.parent === window) return;
   started = true;
+  const tell = (type) => window.parent.postMessage({ type }, window.location.origin);
   window.addEventListener("keydown", (event) => {
-    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      tell("glow:jump");
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || typing(document.activeElement) || modalOpen()) return;
+    if (event.key === "?") { event.preventDefault(); tell("glow:help"); return; }
+    if (event.key !== "/") return;
+    const search = frameSearch();
+    if (!search) return;
     event.preventDefault();
-    window.parent.postMessage({ type: "glow:jump" }, window.location.origin);
+    search.focus();
+    search.select?.();
   }, true);
 }
 

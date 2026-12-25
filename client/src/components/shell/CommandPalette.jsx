@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ClipboardList, CornerDownLeft, Loader2, Monitor, Moon, Package, Plus, Search, Sun, UserRound } from "lucide-react";
+import { ClipboardList, CornerDownLeft, Keyboard, Loader2, Monitor, Moon, Package, Plus, Search, Sun, UserRound } from "lucide-react";
 import { setThemePreference } from "../../theme/hubTheme";
 import api from "../../services/api";
 
@@ -22,7 +22,7 @@ function buildEntries(sections, user) {
     has("/admin/users") && { id: "do:new-user", label: "New user", keywords: "create add account person staff client", to: "/admin/users/new" },
     has("/m/tasks") && (user?.role === "admin" || (tasksLevel && tasksLevel !== "view")) && { id: "do:new-task", label: "Add a task", keywords: "create new todo", to: "/m/tasks/board?new=1" },
   ].filter(Boolean).map((action) => ({ ...action, hint: "Action", icon: Plus }));
-  entries.push(...actions);
+  entries.push(...actions, { id: "do:shortcuts", label: "Keyboard shortcuts", keywords: "keys help hotkeys", hint: "Action", icon: Keyboard, event: "glow:help" });
   entries.push(
     { id: "theme:light", label: "Light theme", hint: "Appearance", icon: Sun, theme: "light" },
     { id: "theme:dark", label: "Dark theme", hint: "Appearance", icon: Moon, theme: "dark" },
@@ -121,7 +121,8 @@ export default function CommandPalette({ sections, user, open, onOpenChange }) {
   const choose = (entry) => {
     if (!entry) return;
     close();
-    if (entry.theme) setThemePreference(entry.theme);
+    if (entry.event) window.dispatchEvent(new Event(entry.event));
+    else if (entry.theme) setThemePreference(entry.theme);
     else if (entry.external) window.open(entry.to, "_blank", "noopener,noreferrer");
     else navigate(entry.to);
   };

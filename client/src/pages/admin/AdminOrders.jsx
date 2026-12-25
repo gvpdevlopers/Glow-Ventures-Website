@@ -38,6 +38,7 @@ import usePaged from "../../components/dash/usePaged";
 import { downloadCsv } from "../../utils/exportCsv";
 import Modal from "../../components/Modal";
 import { MAX_SAVED_VIEWS, MAX_VIEW_NAME, newViewId, readSavedViews, savedViewsKey, viewNameError, writeSavedViews } from "../../utils/savedViews";
+import useEdgeFade from "../../hooks/useEdgeFade";
 import {
   DEFAULT_FILTERS, ORDER_EXPORT_COLUMNS, PAYMENT_OPTIONS, QUICK_VIEWS, RANGE_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS,
   amountOf, applyOrderFilters, assigneeNameOf, clientNameOf, dueDayOf, exportFileName, filtersFromParams, filtersToParams, hasActiveFilters,
@@ -66,6 +67,7 @@ const AdminOrders = () => {
   const orderPath = staffMode ? "/staff/orders" : "/admin/orders";
 
   const [archived, setArchived] = useState(false);
+  const viewsFade = useEdgeFade();
   // Filters live in the address bar, so a filtered list can be bookmarked or sent to a teammate,
   // and links such as /admin/orders?status=on_hold (from the overview) open already filtered.
   const [params, setParams] = useSearchParams();
@@ -342,7 +344,7 @@ const AdminOrders = () => {
           QUICK VIEWS
       ====================================================== */}
 
-      <div className="dash-views" role="group" aria-label="Quick views">
+      <div ref={viewsFade} className="dash-views" role="group" aria-label="Quick views">
         {quickViews.map((view) => {
           const active = isViewActive(view, filters);
           const count = view.key === "all" ? shownOrders.length : applyOrderFilters(shownOrders, { ...viewFilters(view), sort: "newest" }, new Date(), context).length;

@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Link } from "react-router-dom";
 import { animate, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Loader2, RefreshCw, X } from "lucide-react";
 import Modal from "../Modal";
 import { shortcutModifier } from "../shell/shortcut";
+import useUpdated from "../../hooks/useUpdated";
 import "./dash.css";
 
 // The few building blocks every dashboard page shares. The top bar already names the
@@ -91,54 +92,18 @@ export function Panel({ children, className = "", ...rest }) {
   return <div className={`dash-panel ${className}`} {...rest}>{children}</div>;
 }
 
-function updatedLabel(at, now) {
-  const minutes = Math.floor((now - at) / 60000);
-  if (minutes < 1) return "Updated just now";
-  if (minutes < 60) return `Updated ${minutes} min ago`;
-  return `Updated at ${new Date(at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }).toLowerCase()}`;
-}
-
 /**
  * Keeps a page's data fresh on its own and says when it last updated.
  * With `auto`, it calls `onClick` when you come back to the tab and every minute while the tab is
- * visible, never while a dialog is open. Pass `auto={false}` where the page already refreshes itself.
- * Clicking the line refreshes now. `onClick` must refresh quietly (keep the data on screen).
+ * visible, never while a dialog is open. Pass `auto={false}` where the page already refreshes itself
+ * or where a refresh blanks the page. Clicking the line refreshes now.
  */
 export function RefreshButton({ onClick, busy = false, auto = true }) {
-  const [updatedAt, setUpdatedAt] = useState(() => Date.now());
-  const [now, setNow] = useState(() => Date.now());
-  // When a refresh finishes, that moment becomes "Updated just now".
-  useEffect(() => {
-    if (busy) return undefined;
-    const timer = setTimeout(() => { const time = Date.now(); setUpdatedAt(time); setNow(time); }, 0);
-    return () => clearTimeout(timer);
-  }, [busy]);
-  const latest = useRef({ onClick, busy, updatedAt });
-  useEffect(() => { latest.current = { onClick, busy, updatedAt }; });
-  useEffect(() => {
-    const tick = setInterval(() => setNow(Date.now()), 30000);
-    if (!auto) return () => clearInterval(tick);
-    const refresh = (minAge) => {
-      const { onClick: run, busy: running, updatedAt: at } = latest.current;
-      if (running || document.visibilityState !== "visible" || document.querySelector("dialog[open]")) return;
-      if (Date.now() - at < minAge) return;
-      setUpdatedAt(Date.now());
-      run?.();
-    };
-    const onReturn = () => refresh(20000);
-    const every = setInterval(() => refresh(55000), 60000);
-    window.addEventListener("focus", onReturn);
-    document.addEventListener("visibilitychange", onReturn);
-    return () => {
-      clearInterval(tick); clearInterval(every);
-      window.removeEventListener("focus", onReturn);
-      document.removeEventListener("visibilitychange", onReturn);
-    };
-  }, [auto]);
-  return <button type="button" onClick={() => { const time = Date.now(); setUpdatedAt(time); setNow(time); onClick?.(); }} disabled={busy} className="dash-updated" data-state={busy ? "busy" : undefined}
+  const { label, refresh } = useUpdated({ onRefresh: onClick, busy, auto });
+  return <button type="button" onClick={refresh} disabled={busy} className="dash-updated" data-state={busy ? "busy" : undefined}
     aria-busy={busy || undefined} title="Refresh now">
     <RefreshCw size={13} className="dash-updated__icon" aria-hidden="true" />
-    <span aria-live="polite">{busy ? "Updating…" : updatedLabel(updatedAt, now)}</span>
+    <span aria-live="polite">{label}</span>
   </button>;
 }
 

@@ -542,6 +542,15 @@ html.inhub .pop,html.inhub .toast,html.inhub .creds{border-radius:12px}
 html.inhub .dlg{border-radius:16px}
 html.inhub .veil{background:rgb(9 9 11 / .45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 html.inhub .ph h1{font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.015em}
+/* Messages look like the hub's: a light card with a hairline border, top right on wide screens.
+   Phones keep them at the bottom, above Cash Book's own tab bar. */
+html.inhub .toast{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+@media (min-width:701px){
+  html.inhub .toast{left:auto;right:24px;top:24px;bottom:auto;transform:none;width:356px;max-width:calc(100% - 48px);padding:14px 16px;text-align:left;animation:cbToastIn .3s cubic-bezier(.2,0,0,1)}
+  html.inhub .toast.out{animation:cbToastOut .2s ease forwards}
+}
+@keyframes cbToastIn{from{opacity:0;transform:translateY(-8px)}}
+@keyframes cbToastOut{to{opacity:0;transform:translateY(-6px)}}
 </style>
 </head>
 <body>
@@ -577,8 +586,11 @@ html.inhub .ph h1{font-size:24px;line-height:32px;font-weight:600;letter-spacing
 <div id="toast" class="toast" hidden role="status"></div>
 <script>/* Glow Hub copy of Cash Book. It runs inside /m/cashbook, which sets window.__GLOW_CASHBOOK__ = { api, onUnauthorized }. */
 window.CASHBOOK_SERVER=true;window.CASHBOOK_HUB=(function(){try{if(window.parent!==window&&window.parent.__GLOW_CASHBOOK__)return window.parent.__GLOW_CASHBOOK__;}catch(e){}return null;})();if(!window.CASHBOOK_HUB)location.replace("/m/cashbook");</script>
-<script>/* Pass the hub quick-jump shortcut (Ctrl K / ⌘K) up to the hub page. */
-if(window.parent!==window)addEventListener("keydown",function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();parent.postMessage({type:"glow:jump"},location.origin);}},true);
+<script>/* The hub's keys: Ctrl K / ⌘K opens the hub search and "?" its shortcut list; "/" jumps to this screen's search box. */
+if(window.parent!==window)addEventListener("keydown",function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();parent.postMessage({type:"glow:jump"},location.origin);return;}
+var a=document.activeElement;if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))||document.querySelector('[aria-modal="true"]'))return;
+if(e.key==="?"){e.preventDefault();parent.postMessage({type:"glow:help"},location.origin);return;}
+if(e.key!=="/")return;var s=[].filter.call(document.querySelectorAll('input[type="search"],input[placeholder^="Search" i],input[aria-label^="Search" i]'),function(n){return !n.disabled&&n.getClientRects().length>0;})[0];if(!s)return;e.preventDefault();s.focus();if(s.select)s.select();},true);
 /* Tell the hub when a dialog or drawer is open, so it dims its sidebar and top bar to match. */
 if(window.parent!==window)(function(){var last=false,f=0;function send(o){last=o;parent.postMessage({type:"glow:modal",open:o},location.origin);}
 function check(){f=0;var o=[].some.call(document.querySelectorAll('[aria-modal="true"]'),function(n){return n.getClientRects().length>0;});if(o!==last)send(o);}

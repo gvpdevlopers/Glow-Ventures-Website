@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronRight, LogOut, Menu, Monitor, Moon, Search, Sun, X } from "lucide-react";
+import { ChevronRight, ClipboardList, House, ListChecks, LogOut, Menu, Monitor, Moon, Plus, Search, Sun, X } from "lucide-react";
 import CommandPalette from "./CommandPalette";
+import ShortcutsHelp from "./ShortcutsHelp";
 import NotificationBell from "./NotificationBell";
 import { shortcutKeys, shortcutLabel } from "./shortcut";
 import useHubKeyboard from "./useHubKeyboard";
@@ -27,8 +28,27 @@ export default function HubShell({ sections, user, onLogout }) {
   const drawer = drawerAt === pathname;
   const setDrawer = (open) => setDrawerAt(open ? pathname : null);
   const crumbs = findCrumbs(sections, pathname);
+  const tabs = phoneTabs(sections, pathname);
   useDocumentTitle(tabTitle(crumbs, user));
   const [palette, setPalette] = useState(false);
+  // "?" opens the shortcut list: typed here, sent up by a module frame, or chosen in Ctrl K.
+  const [keysHelp, setKeysHelp] = useState(false);
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key !== "?" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && (active.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName))) return;
+      if (document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      setKeysHelp(true);
+    };
+    const onHelp = () => setKeysHelp(true);
+    const onMessage = (event) => { if (event.origin === window.location.origin && event.data?.type === "glow:help") setKeysHelp(true); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("glow:help", onHelp);
+    window.addEventListener("message", onMessage);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("glow:help", onHelp); window.removeEventListener("message", onMessage); };
+  }, []);
   // A module frame reports when it shows a dialog; the shell dims around it until the frame says it closed.
   // Tied to the page it was reported on, so leaving that page clears it.
   const [frameModalAt, setFrameModalAt] = useState(null);
@@ -51,7 +71,7 @@ export default function HubShell({ sections, user, onLogout }) {
   }, [drawer]);
 
   return (
-    <div className={`dashboard-ui hub-shell${frameModal ? " hub-shell--frame-modal" : ""}`}>
+    <div className={`dashboard-ui hub-shell${frameModal ? " hub-shell--frame-modal" : ""}${tabs ? " hub-shell--tabs" : ""}`}>
       <a className="hub-skip" href="#hub-main">Skip to content</a>
       <Sidebar sections={sections} user={user} onLogout={onLogout} open={drawer} onClose={() => setDrawer(false)} />
       <AnimatePresence>
@@ -61,7 +81,7 @@ export default function HubShell({ sections, user, onLogout }) {
       </AnimatePresence>
       <div className="hub-body">
         <header className="hub-topbar">
-          <button type="button" className="hub-icon-button hub-only-mobile" aria-label="Open menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Menu size={18} /></button>
+          <button type="button" className="hub-icon-button hub-only-mobile hub-menu-button" aria-label="Open menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Menu size={18} /></button>
           <nav aria-label="You are here" className="hub-crumbs">
             {crumbs.map((crumb, index) => <span key={crumb} className={index === crumbs.length - 1 ? "is-current" : undefined}>{crumb}</span>)}
           </nav>
@@ -72,13 +92,52 @@ export default function HubShell({ sections, user, onLogout }) {
           <ThemeToggle />
         </header>
         <CommandPalette sections={sections} user={user} open={palette} onOpenChange={setPalette} />
+        <ShortcutsHelp open={keysHelp} onClose={() => setKeysHelp(false)} />
         <main id="hub-main" tabIndex={-1} className="hub-main">
           {/* A module keeps one key across its pages, so its frame is not reloaded on every click. */}
           <div key={pathname.startsWith("/m/") ? pathname.split("/").slice(0, 3).join("/") : pathname} className="hub-enter"><Outlet /></div>
         </main>
+        {tabs && <PhoneTabs tabs={tabs} menuOpen={drawer} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
       </div>
     </div>
   );
+}
+
+// Phones: the places people use most sit under the thumb, then Search and the full menu.
+const TAB_PLACES = [
+  { paths: ["/hub", "/dashboard"], label: "Home", icon: House, exact: true },
+  { paths: ["/admin/orders", "/staff/orders", "/dashboard/orders"], label: "Orders", icon: ClipboardList },
+  { paths: ["/m/tasks"], label: "Tasks", icon: ListChecks, match: "/m/tasks" },
+  { paths: ["/dashboard/new-order"], label: "New order", icon: Plus },
+];
+
+/** The phone tab bar for these sections, or null where it doesn't belong (Cash Book has its own). */
+function phoneTabs(sections, pathname) {
+  if (pathname.startsWith("/m/cashbook")) return null;
+  const leaves = [];
+  const visit = (items) => items.forEach((item) => (item.items ? visit(item.items) : leaves.push(item)));
+  sections.forEach((section) => visit(section.items));
+  const path = trimSlash(pathname);
+  const places = TAB_PLACES.map((place) => {
+    const leaf = leaves.find((item) => place.paths.includes(item.to));
+    if (!leaf) return null;
+    const current = place.exact ? path === leaf.to : under(place.match || leaf.to, path);
+    return { to: leaf.to, label: place.label, icon: place.icon, current };
+  }).filter(Boolean).slice(0, 3);
+  return places.length ? places : null;
+}
+
+function PhoneTabs({ tabs, menuOpen, onSearch, onMenu }) {
+  return <nav className="hub-tabs" aria-label="Quick links" style={{ "--tab-count": tabs.length + 2 }}>
+    {tabs.map((tab) => {
+      const Icon = tab.icon;
+      return <NavLink key={tab.to} to={tab.to} className="hub-tab" aria-current={tab.current ? "page" : undefined}>
+        <Icon size={20} strokeWidth={1.75} aria-hidden="true" /><span>{tab.label}</span>
+      </NavLink>;
+    })}
+    <button type="button" className="hub-tab" onClick={onSearch} aria-haspopup="dialog"><Search size={20} strokeWidth={1.75} aria-hidden="true" /><span>Search</span></button>
+    <button type="button" className="hub-tab" onClick={onMenu} aria-expanded={menuOpen}><Menu size={20} strokeWidth={1.75} aria-hidden="true" /><span>Menu</span></button>
+  </nav>;
 }
 
 function Sidebar({ sections, user, onLogout, open, onClose }) {

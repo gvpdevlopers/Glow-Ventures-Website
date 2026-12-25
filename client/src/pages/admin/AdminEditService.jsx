@@ -30,6 +30,7 @@ import {
 
 import serviceService from "../../services/serviceService";
 import { toast } from "sonner";
+import useEdgeFade from "../../hooks/useEdgeFade";
 
 /* =========================================================
    Constants
@@ -1438,6 +1439,7 @@ const slugify = (value) => String(value || "").toLowerCase().trim().replace(/[^a
 /* One editor for new and existing services: /admin/services/new creates, /admin/services/:id/edit edits. */
 const AdminEditService = () => {
   const { id } = useParams();
+  const sectionsFade = useEdgeFade();
   const isNew = !id;
 
   const navigate = useNavigate();
@@ -1975,7 +1977,7 @@ const AdminEditService = () => {
             setError("");
             toast.success("Starter loaded. Review the sample pricing and scope before saving.");
           }} />}
-        <nav aria-label="Form sections" className="dash-views svc-nav">
+        <nav ref={sectionsFade} aria-label="Form sections" className="dash-views svc-nav">
           {SECTIONS.map((section) => <button key={section.id} type="button" className="dash-view" aria-current={currentSection === section.id ? "true" : undefined} onClick={() => jumpTo(section.id)}>
             {section.label}
             {section.id === "svc-fields" && serviceFieldCount > 0 && <span className="dash-view__count">{serviceFieldCount}</span>}
