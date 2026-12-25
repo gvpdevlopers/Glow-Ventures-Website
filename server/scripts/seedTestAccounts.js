@@ -13,6 +13,16 @@
 // anyone who can reach that site can then sign in as owner. Running it again
 // resets the three passwords. An existing account with one of these usernames that this script
 // did not create is left alone.
+//
+// Before real data goes in, take them out again:
+//
+//   cd server && npm run seed:test-accounts -- --remove --dry-run   (shows what would change)
+//   cd server && npm run seed:test-accounts -- --remove
+//
+// --remove only touches accounts this script made (their e-mail ends in @local.test). One with no
+// orders or assigned work is deleted. One that orders or other records point to is switched off
+// instead: its sign-in stops working, its sessions end and its password becomes random, so the
+// history stays readable. Removing works on any database, because it only ever takes access away.
 const path = require("path");
 const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
@@ -42,10 +52,42 @@ function describeHosts(uri) {
   return uri.replace(/^mongodb(\+srv)?:\/\//i, "").replace(/^[^@/]*@/, "").split(/[/?]/)[0];
 }
 
+/** Takes the test sign-ins out. Returns one line per account for the log. */
+async function removeAccounts({ User, Order, dryRun = false }) {
+  const lines = [];
+  for (const account of ACCOUNTS) {
+    const email = `${account.username}@${TEST_DOMAIN}`;
+    const user = await User.findOne({ username: account.username, email }).select("_id isActive");
+    if (!user) { lines.push(`absent   ${account.username}: no test account to remove.`); continue; }
+    const linked = await Order.countDocuments({ $or: [{ client: user._id }, { assignedTo: user._id }] });
+    if (!linked) {
+      if (!dryRun) await User.deleteOne({ _id: user._id });
+      lines.push(`${dryRun ? "would delete " : "deleted  "}${account.username}`);
+      continue;
+    }
+    if (!dryRun) {
+      const password = await bcrypt.hash(require("crypto").randomBytes(32).toString("hex"), 10);
+      await User.updateOne({ _id: user._id }, { $set: { isActive: false, password, isOwner: false, modules: [] }, $inc: { tokenVersion: 1 } });
+    }
+    lines.push(`${dryRun ? "would switch off " : "switched off "}${account.username}: ${linked} order${linked === 1 ? "" : "s"} point to it, so it is kept without sign-in.`);
+  }
+  return lines;
+}
+
 async function main(args = process.argv.slice(2)) {
   // Settings load only when run as a command, never when tests import this file.
   require("dotenv").config({ path: path.resolve(__dirname, "..", process.env.ENV_FILE || ".env"), quiet: true });
   const uri = coreUri();
+  if (args.includes("--remove")) {
+    if (!uri) throw new Error("No core database configured (MONGODB_URI_CORE or MONGO_URI).");
+    const dryRun = args.includes("--dry-run");
+    console.log(`${dryRun ? "Dry run: nothing changes. " : ""}Removing the test sign-ins from ${describeHosts(uri)}`);
+    await mongoose.connect(uri);
+    const lines = await removeAccounts({ User: require("../models/User"), Order: require("../models/Order"), dryRun });
+    for (const line of lines) console.log(line);
+    await mongoose.disconnect();
+    return;
+  }
   if (args.includes("--allow-hosted")) {
     if (process.env.NODE_ENV === "production") throw new Error("Refusing: NODE_ENV is production.");
     if (!uri) throw new Error("No core database configured (MONGODB_URI_CORE or MONGO_URI).");
@@ -80,4 +122,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { assertLocal, describeHosts, ACCOUNTS };
+module.exports = { assertLocal, describeHosts, removeAccounts, ACCOUNTS };

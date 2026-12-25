@@ -25,6 +25,14 @@ const { isAllowedOrigin } = require("./utils/authSession");
 const { activateDueScheduledServices } = require("./controllers/orderController");
 
 const connectDB = require("./config/db");
+const { reportSettings, health, closeGracefully } = require("./utils/runtime");
+
+// Say what is missing or weak before anyone signs in. A production start with
+// no database or no JWT_SECRET stops here instead of failing on every request.
+if (!reportSettings()) {
+  console.error("Settings: fix the errors above, then start the API again.");
+  process.exit(1);
+}
 
 connectDB();
 
@@ -155,12 +163,7 @@ app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json
 app.use(express.json({ limit: "100kb" }));
 app.use(rejectUnsafeKeys);
 
-app.get("/api/health", (req, res) => {
-  res.json({
-    success: true,
-    message: "Content Dashboard API is running",
-  });
-});
+app.get("/api/health", health());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes);
@@ -183,7 +186,7 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Glow Ventures API running on port ${PORT}`);
 
   if (process.env.ENABLE_SCHEDULED_ACTIVATION !== "false") {
@@ -198,3 +201,6 @@ app.listen(PORT, () => {
     console.log("Scheduled activation disabled for this instance.");
   }
 });
+
+// Deploys and restarts let open requests finish and close the databases first.
+closeGracefully(server);
