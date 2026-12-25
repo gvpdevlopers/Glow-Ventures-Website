@@ -402,7 +402,12 @@ test("the hub home and the bell hear about new responses", async (t) => {
   t.after(app.close);
   await submit(app);
   await submit(app, { answers: { ...GOOD_ANSWERS, company: "Riverfront Homes" } });
-  assert.deepEqual(await (await app.get("/summary")).json(), { newResponses: 2 });
+  const summary = await (await app.get("/summary")).json();
+  assert.equal(summary.newResponses, 2);
+  assert.equal(summary.canReview, true);
+  // Oldest first, with what the home needs to mark each one reviewed.
+  assert.deepEqual(summary.waiting.map(({ reference, title, version }) => ({ reference, title, version })),
+    [{ reference: "BA-0001", title: "Skyline Developers LLP", version: 1 }, { reference: "BA-0002", title: "Riverfront Homes", version: 1 }]);
   const { items } = await (await app.get("/notifications")).json();
   assert.equal(items.length, 2);
   assert.equal(items[0].module, "hr");

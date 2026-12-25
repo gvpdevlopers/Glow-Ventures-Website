@@ -34,7 +34,7 @@ import CustomSelect from "../components/CustomSelect";
 import OrderActionSection from "../components/OrderActionSection";
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useConfirm } from "../components/confirmContext";
+import { withUndo } from "../utils/undo";
 import { useSearchParams } from "react-router-dom";
 
 /*
@@ -2209,7 +2209,6 @@ const getServiceCategory = (service) => {
 };
 
 const NewOrder = () => {
-  const confirm = useConfirm();
   const [services, setServices] = useState([]);
   const serviceGroups = useMemo(() => {
     const groups = new Map();
@@ -2854,31 +2853,26 @@ const NewOrder = () => {
     }
   };
 
-  const handleDeleteDraft = async (draftId) => {
+  // The draft leaves the list at once; it is deleted when the Undo toast closes.
+  const handleDeleteDraft = (draftId) => {
     if (draftOperationRef.current || submitting) return;
-    if (!(await confirm({ title: "Delete this saved draft?", description: "The draft and its answers will be removed. This can't be undone.", confirmLabel: "Delete draft", destructive: true }))) return;
-
-    draftOperationRef.current = true;
-    setDraftBusy(true);
+    const index = savedDrafts.findIndex((draft) => String(draft._id) === String(draftId));
+    if (index < 0) return;
+    const removed = savedDrafts[index];
     setDraftsError("");
-    try {
-      await draftService.deleteDraft(draftId);
-      setSavedDrafts((current) =>
-        current.filter((draft) => String(draft._id) !== String(draftId)),
-      );
-      if (String(editingDraftId) === String(draftId)) {
-        setEditingDraftId("");
-        setDraftQuote(null);
-      }
-      setDraftNotice("Draft deleted.");
-    } catch (deleteError) {
-      setDraftsError(
-        deleteError.response?.data?.message || "Unable to delete this draft.",
-      );
-    } finally {
-      draftOperationRef.current = false;
-      setDraftBusy(false);
+    setDraftNotice("");
+    setSavedDrafts((current) => current.filter((draft) => String(draft._id) !== String(draftId)));
+    if (String(editingDraftId) === String(draftId)) {
+      setEditingDraftId("");
+      setDraftQuote(null);
     }
+    withUndo({
+      message: "Draft deleted.",
+      commit: () => draftService.deleteDraft(draftId),
+      undo: () => setSavedDrafts((current) => (current.some((draft) => String(draft._id) === String(draftId))
+        ? current : [...current.slice(0, index), removed, ...current.slice(index)])),
+      failed: (deleteError) => deleteError.response?.data?.message || "Unable to delete this draft.",
+    });
   };
 
   const handleSaveDraft = async () => {

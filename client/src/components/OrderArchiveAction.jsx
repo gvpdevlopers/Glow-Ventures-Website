@@ -4,8 +4,13 @@ import { toast } from "sonner";
 import ConfirmDialog from "./ConfirmDialog";
 import RowMenu from "./RowMenu";
 import adminOrderService from "../services/adminOrderService";
+import { withUndo } from "../utils/undo";
 
-export default function OrderArchiveAction({ order, user, onUpdated, iconOnly = false }) {
+/**
+ * Delete (archive) or restore an order. In a list that passes onHide, a plain order is
+ * hidden at once with an Undo toast; an order with payments or work still gets the warning.
+ */
+export default function OrderArchiveAction({ order, user, onUpdated, onHide, iconOnly = false }) {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -16,7 +21,20 @@ export default function OrderArchiveAction({ order, user, onUpdated, iconOnly = 
     ["processing", "in_progress", "completed"].includes(order.orderStatus) || order.codPinStatus === "active" ||
   ["active", "in_progress", "completed"].includes(order.serviceProgress?.status) ||
     (order.items || []).some(item => ["active", "in_progress", "completed"].includes(item.serviceProgress?.status));
-  const open = () => { setError(""); setStep(1); };
+  const finish = () => { window.dispatchEvent(new Event("orders:archive-changed")); onUpdated?.(); };
+  const open = () => {
+    if (onHide && (archived || !protectedOrder)) {
+      onHide(true);
+      withUndo({
+        message: archived ? `${reference} restored.` : `${reference} moved to the archive.`,
+        commit: () => (archived ? adminOrderService.restoreOrder(order._id) : adminOrderService.archiveOrder(order._id, reference, false)),
+        undo: () => onHide(false),
+        done: finish,
+      });
+      return;
+    }
+    setError(""); setStep(1);
+  };
   const confirm = async () => {
     if (busy) return;
     if (!archived && protectedOrder && step === 1) { setStep(2); return; }
@@ -25,8 +43,7 @@ export default function OrderArchiveAction({ order, user, onUpdated, iconOnly = 
       const response = archived ? await adminOrderService.restoreOrder(order._id) : await adminOrderService.archiveOrder(order._id, reference, step === 2);
       setStep(0);
       toast.success(response.message);
-      window.dispatchEvent(new Event("orders:archive-changed"));
-      onUpdated?.();
+      finish();
     } catch (error) {
       if (error.response?.data?.requiresAdditionalConfirmation) setStep(2);
       setError(error.response?.data?.message || "Unable to update this order. Please try again.");

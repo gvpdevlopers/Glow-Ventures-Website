@@ -249,7 +249,12 @@ function addBillingRoutes(router, { store, logActivity, levelOf, backup }) {
 
   router.get("/summary", async (req, res, next) => {
     try {
-      res.set("Cache-Control", "no-store").json({ newResponses: await store.countResponses({ status: "new" }) });
+      const [newResponses, form, listed] = await Promise.all([store.countResponses({ status: "new" }), loadForm(), store.listResponses()]);
+      // The oldest few still new, so the home can mark them reviewed in one click.
+      const waiting = listed.filter((doc) => doc.status === "new").slice(-3).reverse().map((doc) => ({
+        id: String(doc._id), reference: reference(doc.number), title: headline(doc, form), version: doc.version, at: doc.createdAt,
+      }));
+      res.set("Cache-Control", "no-store").json({ newResponses, waiting, canReview: ["edit", "manage"].includes(levelOf(req.user)) });
     } catch (error) { next(error); }
   });
 

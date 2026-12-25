@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 import serviceService from "../../services/serviceService";
-import ConfirmDialog from "../../components/ConfirmDialog";
+import { withUndo } from "../../utils/undo";
 import CustomSelect from "../../components/CustomSelect";
 import { toast } from "sonner";
 import { PageHeader, RefreshButton } from "../../components/dash";
@@ -92,13 +92,11 @@ const AdminServices = () => {
 
 
 
-  const [serviceToToggle, setServiceToToggle] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [groupFilter, setGroupFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const [togglingServiceId, setTogglingServiceId] = useState(null);
 
   // ==========================================================
   // FETCH SERVICES
@@ -109,8 +107,12 @@ const AdminServices = () => {
     return Array.isArray(response?.services) ? response.services : [];
   }, []);
   const notifyLoadError = useCallback((error) => toast.error(getErrorMessage(error, "Unable to load services.")), []);
-  const { data: services, setData: setServices, loading, refreshing, error, setError, reload: fetchServices } = useAsyncResource(readServices,
+  const { data: loadedServices, setData: setServices, loading, refreshing, error, setError, reload: fetchServices } = useAsyncResource(readServices,
     { initialData: [], errorMessage: "Unable to load services. Please try again.", onError: notifyLoadError });
+  // A switched service shows its new state at once; the change is sent when the Undo toast closes.
+  const [activeOverrides, setActiveOverrides] = useState({});
+  const services = useMemo(() => loadedServices.map((service) => (service._id in activeOverrides ? { ...service, isActive: activeOverrides[service._id] } : service)),
+    [loadedServices, activeOverrides]);
 
   // ==========================================================
   // FILTERED SERVICES
@@ -153,43 +155,23 @@ const AdminServices = () => {
   // ==========================================================
 
   const handleToggleStatus = (service) => {
-    setServiceToToggle(service);
-  };
-
-  const confirmToggleStatus = async () => {
-    if (!serviceToToggle) {
-      return;
-    }
-
-    const service = serviceToToggle;
-    try {
-      setError("");
-      setTogglingServiceId(service._id);
-
-      const response = await serviceService.toggleServiceStatus(service._id);
-
-      if (response?.service) {
-        setServices((currentServices) =>
-          currentServices.map((item) =>
-            item._id === service._id ? response.service : item,
-          ),
-        );
-      } else {
-        await fetchServices();
-      }
-      toast.success(
-        `Service ${service.isActive ? "deactivated" : "activated"} successfully.`,
-      );
-    } catch (err) {
-      console.error("Failed to toggle service status:", err);
-
-      const message = getErrorMessage(err, "Unable to update service status.");
-      setError(message);
-      toast.error(message);
-    } finally {
-      setTogglingServiceId(null);
-      setServiceToToggle(null);
-    }
+    const nextActive = !service.isActive;
+    const override = (value) => setActiveOverrides((current) => {
+      const next = { ...current };
+      if (value === undefined) delete next[service._id]; else next[service._id] = value;
+      return next;
+    });
+    override(nextActive);
+    withUndo({
+      message: nextActive ? `${service.name} is now available to clients.` : `${service.name} is hidden from clients.`,
+      commit: () => serviceService.toggleServiceStatus(service._id),
+      undo: () => override(undefined),
+      failed: (err) => getErrorMessage(err, "Unable to update service status."),
+      done: () => {
+        setServices((current) => current.map((item) => (item._id === service._id ? { ...item, isActive: nextActive } : item)));
+        override(undefined);
+      },
+    });
   };
 
   // ==========================================================
@@ -422,8 +404,6 @@ const AdminServices = () => {
                     ? service.pricingOptions.length
                     : 0;
 
-                  const isToggling = togglingServiceId === service._id;
-
                   return (
                     <tr
                       key={service._id}
@@ -493,13 +473,12 @@ const AdminServices = () => {
 
                           <button
                             type="button"
-                            disabled={isToggling}
                             onClick={() => handleToggleStatus(service)}
                             title={`${service.isActive ? "Deactivate" : "Activate"} service`}
                             aria-label={`${service.isActive ? "Deactivate" : "Activate"} ${service.name}`}
                             className="dashboard-action dashboard-action--secondary dashboard-action--icon"
                           >
-                            {isToggling ? <RefreshCw size={16} className="animate-spin" aria-hidden="true" /> : <Power size={16} aria-hidden="true" />}
+                            <Power size={16} aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -526,8 +505,6 @@ const AdminServices = () => {
             const optionCount = Array.isArray(service.pricingOptions)
               ? service.pricingOptions.length
               : 0;
-
-            const isToggling = togglingServiceId === service._id;
 
             return (
               <div
@@ -580,7 +557,6 @@ const AdminServices = () => {
 
                   <button
                     type="button"
-                    disabled={isToggling}
                     onClick={() => handleToggleStatus(service)}
                     title={`${service.isActive ? "Deactivate" : "Activate"} service`}
                     aria-label={`${service.isActive ? "Deactivate" : "Activate"} ${service.name}`}
@@ -590,9 +566,7 @@ const AdminServices = () => {
                         : "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                     }`}
                   >
-                    {isToggling ? (
-                      <RefreshCw size={16} className="animate-spin" />
-                    ) : service.isActive ? (
+                    {service.isActive ? (
                       <ToggleRight size={17} />
                     ) : (
                       <ToggleLeft size={17} />
@@ -607,15 +581,6 @@ const AdminServices = () => {
         </div>
       )}
 
-      <ConfirmDialog
-        open={Boolean(serviceToToggle)}
-        title={`${serviceToToggle?.isActive ? "Deactivate" : "Activate"} this service?`}
-        description={`This will ${serviceToToggle?.isActive ? "hide" : "make"} "${serviceToToggle?.name || "this service"}" ${serviceToToggle?.isActive ? "from" : "available in"} the client service list.`}
-        confirmLabel={serviceToToggle?.isActive ? "Deactivate" : "Activate"}
-        loading={Boolean(togglingServiceId)}
-        onConfirm={confirmToggleStatus}
-        onCancel={() => setServiceToToggle(null)}
-      />
     </div>
   );
 };

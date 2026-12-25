@@ -26,6 +26,10 @@ export default function TaskBoard() {
   const [groupBy, setGroupBy] = useState("status");
   const [editing, setEditing] = useState(null);
   const [dragging, setDragging] = useState(null);
+  // ?new=1 (Ctrl K "Add a task") opens the new-task form; closing it takes the flag off the address.
+  const wantsNew = params.get("new") === "1";
+  const editorTask = editing || (wantsNew ? "new" : null);
+  const closeEditor = () => { setEditing(null); if (wantsNew) setParam("new", ""); };
   const search = useDeferredValue(query.trim().toLowerCase());
   const today = officeToday();
 
@@ -127,7 +131,7 @@ export default function TaskBoard() {
             </section>)}
     {list.data?.truncated && <p className="tk-hint">Showing the 500 most recently changed tasks. Search or choose a person to narrow it down.</p>}
 
-    {editing && <TaskEditor open task={editing === "new" ? null : editing} onClose={() => setEditing(null)}
-      onSaved={(saved) => { setEditing(null); afterChange(saved); }} />}
+    {editorTask && <TaskEditor open task={editorTask === "new" ? null : editorTask} onClose={closeEditor}
+      onSaved={(saved) => { closeEditor(); afterChange(saved); }} />}
   </div>;
 }

@@ -1,5 +1,4 @@
 import useAsyncResource from "../../hooks/useAsyncResource";
-import ConfirmDialog from "../../components/ConfirmDialog";
 import { useConfirm } from "../../components/confirmContext";
 import ActiveFilters from "../../components/ActiveFilters";
 import FormFeedback from "../../components/FormFeedback";
@@ -18,6 +17,8 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import useHiddenIds from "../../hooks/useHiddenIds";
+import { withUndo } from "../../utils/undo";
 
 import couponService from "../../services/couponService";
 import { PageHeader, RefreshButton, SidePanel } from "../../components/dash";
@@ -93,10 +94,9 @@ const AdminCoupons = () => {
   const [formError, setFormError] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
   const [openedWith, setOpenedWith] = useState("");
-  const [couponToDelete, setCouponToDelete] = useState(null);
-  const [deletingId, setDeletingId] = useState("");
+  // Deleted coupons are hidden at once and removed when the Undo toast closes.
+  const [hiddenCoupons, hideCoupon] = useHiddenIds();
   const [togglingId, setTogglingId] = useState("");
-  const [deleteError, setDeleteError] = useState("");
   const [editingId, setEditingId] = useState("");
   const [expandedUsageId, setExpandedUsageId] = useState("");
   const [usagesByCoupon, setUsagesByCoupon] = useState({});
@@ -134,12 +134,12 @@ const AdminCoupons = () => {
     [sortedServices, activeServiceCategory],
   );
 
-  const filteredCoupons = useMemo(() => coupons.filter((coupon) => {
+  const filteredCoupons = useMemo(() => coupons.filter((coupon) => !hiddenCoupons.has(coupon._id)).filter((coupon) => {
     const query = search.trim().toLowerCase();
     const matchesSearch = !query || String(coupon.code || "").toLowerCase().includes(query);
     const matchesStatus = statusFilter === "all" || (statusFilter === "active" ? coupon.isActive : !coupon.isActive);
     return matchesSearch && matchesStatus;
-  }), [coupons, search, statusFilter]);
+  }), [coupons, hiddenCoupons, search, statusFilter]);
 
   const blankForm = () => ({
     ...emptyForm,
@@ -269,21 +269,15 @@ const AdminCoupons = () => {
     }
   };
 
-  const removeCoupon = async (coupon) => {
-    if (!coupon || deletingId) return;
-    setDeletingId(coupon._id);
-    setDeleteError("");
-    try {
-      const response = await couponService.deleteCoupon(coupon._id);
-      toast.success(response.message);
-      setCouponToDelete(null);
-      await loadData();
-    } catch (error) {
-      setDeleteError(errorMessage(error));
-      toast.error(errorMessage(error));
-    } finally {
-      setDeletingId("");
-    }
+  const removeCoupon = (coupon) => {
+    hideCoupon(coupon._id);
+    withUndo({
+      message: `Coupon ${coupon.code} deleted.`,
+      commit: () => couponService.deleteCoupon(coupon._id),
+      undo: () => hideCoupon(coupon._id, false),
+      failed: errorMessage,
+      done: () => loadData(true),
+    });
   };
 
   const toggleUsage = async (couponId) => {
@@ -635,9 +629,9 @@ const AdminCoupons = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setDeleteError(""); setCouponToDelete(coupon); }}
-                        disabled={saving || loading || Boolean(deletingId)}
-                        title="Delete coupon"
+                        onClick={() => removeCoupon(coupon)}
+                        disabled={saving || loading || coupon.usageCount > 0}
+                        title={coupon.usageCount > 0 ? "A used coupon can't be deleted. Deactivate it instead." : "Delete coupon"}
                         className="dashboard-action--icon dashboard-action dashboard-action--destructive rounded-lg border border-red-100 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
                         aria-label={`Delete ${coupon.code}`}
                       >
@@ -705,10 +699,6 @@ const AdminCoupons = () => {
           </div>
         )}
       </section>
-      <ConfirmDialog open={Boolean(couponToDelete)} title="Delete this coupon?"
-        description={`Delete coupon ${couponToDelete?.code || ""}? Coupons with redemptions cannot be deleted.`}
-        confirmLabel="Delete coupon" destructive loading={Boolean(deletingId)} error={deleteError}
-        onConfirm={() => removeCoupon(couponToDelete)} onCancel={() => { setCouponToDelete(null); setDeleteError(""); }} />
     </div>
   );
 };

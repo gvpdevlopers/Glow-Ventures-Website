@@ -3,10 +3,11 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const ActivityLog = require("../models/ActivityLog");
 const Order = require("../models/Order");
+const Service = require("../models/Service");
 const OrderMessage = require("../models/OrderMessage");
 const { messageNotificationItems } = require("./clientNotificationsController");
 const { MODULES } = require("../modules/registry");
-const { describeModules, effectiveModules } = require("../utils/moduleAccess");
+const { describeModules, effectiveModules, hasModuleAccess } = require("../utils/moduleAccess");
 const { canManageAdmins } = require("../utils/ownerRules");
 const { ACTIONS } = require("../utils/activity");
 const { buildOrderInsights } = require("../utils/orderInsights");
@@ -115,17 +116,31 @@ const getActivity = async (req, res) => {
 // GET /api/hub/summary/content — counts for the hub home. Pending orders for
 // anyone with Content; cash-on-delivery still to collect for admins, who own
 // the COD page.
+const PENDING_PREVIEW = 3;
+
 const getContentSummary = async (req, res) => {
   try {
     const live = { archivedAt: null };
-    const [pendingOrders, codToCollect] = await Promise.all([
+    const [pendingOrders, codToCollect, oldest] = await Promise.all([
       Order.countDocuments({ ...live, orderStatus: "pending" }),
       req.user.role === "admin"
         ? Order.countDocuments({ ...live, paymentMethod: "cod", paymentStatus: { $nin: ["paid", "collected"] }, orderStatus: { $ne: "cancelled" } })
         : null,
+      // The longest-waiting few, so the home can start them in one click.
+      Order.find({ ...live, orderStatus: "pending" }).sort({ createdAt: 1 }).limit(PENDING_PREVIEW)
+        .select("orderNumber client service items.service createdAt")
+        .populate("client", "name username").populate("service", "name").populate("items.service", "name").lean(),
     ]);
+    const pending = oldest.map((order) => ({
+      id: String(order._id),
+      number: order.orderNumber || "",
+      client: order.client?.name || order.client?.username || "",
+      service: order.items?.[0]?.service?.name || order.service?.name || "",
+      services: Math.max(order.items?.length || 0, 1),
+      placedAt: order.createdAt,
+    }));
     res.set("Cache-Control", "no-store");
-    return res.json({ success: true, pendingOrders, codToCollect });
+    return res.json({ success: true, pendingOrders, codToCollect, pending, canStart: hasModuleAccess(req.user, "content", "edit") });
   } catch (error) {
     console.error("Content summary error:", error);
     return res.status(500).json({ success: false, message: "Unable to load the order summary." });
@@ -277,4 +292,47 @@ const getContentNotifications = async (req, res) => {
   }
 };
 
-module.exports = { getMyModules, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentBreakdown, getContentNotifications };
+const SEARCH_LIMIT = 5;
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// GET /api/hub/search?q= — records for the Ctrl K palette, limited to what this person
+// can open: orders (Content), and for admins also people and services. Plain text only;
+// the query is escaped before it becomes a pattern.
+const searchHub = async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim().slice(0, 60);
+    res.set("Cache-Control", "no-store");
+    if (q.length < 2) return res.json({ success: true, orders: [], people: [], services: [] });
+    const pattern = new RegExp(escapeRegex(q), "i");
+    const isAdmin = req.user.role === "admin";
+    const seesOrders = isAdmin || (req.user.role === "employee" && hasModuleAccess(req.user, "content", "view"));
+    const matchingPeople = seesOrders || isAdmin
+      ? await User.find({ $or: [{ name: pattern }, { email: pattern }, { username: pattern }] }).select("name email username role").limit(50).lean()
+      : [];
+    const [orders, services] = await Promise.all([
+      seesOrders
+        ? Order.find({ archivedAt: null, $or: [{ orderNumber: pattern }, { client: { $in: matchingPeople.filter((person) => person.role === "client").map((person) => person._id) } }] })
+          .sort({ createdAt: -1 }).limit(SEARCH_LIMIT).select("orderNumber client service items.service orderStatus createdAt")
+          .populate("client", "name username").populate("service", "name").populate("items.service", "name").lean()
+        : [],
+      isAdmin ? Service.find({ name: pattern }).sort({ name: 1 }).limit(SEARCH_LIMIT).select("name category isActive").lean() : [],
+    ]);
+    const root = isAdmin ? "/admin/orders" : "/staff/orders";
+    return res.json({
+      success: true,
+      orders: orders.map((order) => ({
+        id: String(order._id), to: `${root}/${order._id}`, number: order.orderNumber || "", status: order.orderStatus,
+        client: order.client?.name || order.client?.username || "", service: order.items?.[0]?.service?.name || order.service?.name || "",
+      })),
+      people: isAdmin ? matchingPeople.slice(0, SEARCH_LIMIT).map((person) => ({
+        id: String(person._id), to: `/admin/users/${person._id}`, name: person.name || person.username || person.email, email: person.email || "", role: person.role,
+      })) : [],
+      services: services.map((service) => ({ id: String(service._id), to: `/admin/services/${service._id}/edit`, name: service.name, category: service.category || "", active: service.isActive !== false })),
+    });
+  } catch (error) {
+    console.error("Hub search error:", error);
+    return res.status(500).json({ success: false, message: "Search isn't working right now." });
+  }
+};
+
+module.exports = { getMyModules, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentBreakdown, getContentNotifications, searchHub };

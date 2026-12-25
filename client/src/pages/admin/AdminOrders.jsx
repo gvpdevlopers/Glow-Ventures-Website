@@ -5,6 +5,8 @@ import ActiveFilters from "../../components/ActiveFilters";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import PaymentStatusBadge from "../../components/PaymentStatusBadge";
 import StatusBadge from "../../components/OrderStatusBadge";
+import OrderPreview from "../../components/OrderPreview";
+import { withUndo } from "../../utils/undo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -98,8 +100,25 @@ const AdminOrders = () => {
      FILTER, SORT, PAGE
   ====================================================== */
 
+  /* Changes waiting on an Undo toast: archived rows are hidden and new statuses shown until they are sent,
+     so an automatic refresh in the meantime doesn't bring the old state back. */
+  const [hidden, setHidden] = useState(() => new Set());
+  const [statusOverrides, setStatusOverrides] = useState({});
+  const setHiddenId = useCallback((id, on) => setHidden((current) => {
+    const next = new Set(current);
+    if (on) next.add(id); else next.delete(id);
+    return next;
+  }), []);
+  const setOverride = useCallback((id, status) => setStatusOverrides((current) => {
+    const next = { ...current };
+    if (status) next[id] = status; else delete next[id];
+    return next;
+  }), []);
+  const shownOrders = useMemo(() => orders.filter((order) => !hidden.has(order._id))
+    .map((order) => (statusOverrides[order._id] ? { ...order, orderStatus: statusOverrides[order._id] } : order)), [orders, hidden, statusOverrides]);
+
   const context = useMemo(() => ({ userId: user?._id || user?.id }), [user]);
-  const filteredOrders = useMemo(() => applyOrderFilters(orders, filters, new Date(), context), [orders, filters, context]);
+  const filteredOrders = useMemo(() => applyOrderFilters(shownOrders, filters, new Date(), context), [shownOrders, filters, context]);
   // "Assigned to me" only means something to staff; admins assign rather than take orders.
   const quickViews = QUICK_VIEWS.filter((view) => staffMode || !view.staffOnly);
   const hasFilters = hasActiveFilters(filters);
@@ -202,6 +221,80 @@ const AdminOrders = () => {
     loadOrders(true);
   };
 
+  /* =====================================================
+     PREVIEW AND KEYBOARD
+     A plain click on a row opens a preview beside the list (Ctrl/⌘-click still opens
+     the order in a new tab). J and K move between orders, X ticks the focused one.
+  ====================================================== */
+
+  const [previewId, setPreviewId] = useState(null);
+  const lastIndex = useRef(0);
+  const previewIndex = previewId ? filteredOrders.findIndex((order) => order._id === previewId) : -1;
+  useEffect(() => { if (previewIndex >= 0) lastIndex.current = previewIndex; }, [previewIndex]);
+  const previewOrder = previewId ? shownOrders.find((order) => order._id === previewId) || null : null;
+  const focusRow = (id) => requestAnimationFrame(() => document.querySelector(`[data-order-link="${id}"]`)?.focus({ preventScroll: false }));
+  const showOrderAt = (index) => {
+    const order = filteredOrders[index];
+    if (!order) return false;
+    const page = Math.floor(index / paged.size) + 1;
+    if (page !== paged.page) paged.setPage(page);
+    return order;
+  };
+  const stepPreview = (direction) => {
+    // An order that just left the list (its status no longer matches the filter) keeps its place.
+    const from = previewIndex >= 0 ? previewIndex : lastIndex.current - (direction > 0 ? 1 : 0);
+    const order = showOrderAt(Math.min(Math.max(from + direction, 0), filteredOrders.length - 1));
+    if (order) setPreviewId(order._id);
+  };
+  const closePreview = () => {
+    const id = previewId;
+    setPreviewId(null);
+    if (id) focusRow(id);
+  };
+  const changeStatus = (order, status) => {
+    const before = orders.find((item) => item._id === order._id)?.orderStatus || order.orderStatus;
+    const label = STATUS_OPTIONS.find((option) => option.value === status)?.label || status;
+    setOverride(order._id, status);
+    withUndo({
+      message: `${order.orderNumber || "Order"} moved to ${label}.`,
+      commit: () => adminOrderService.updateOrderStatus(order._id, status, staffMode, { expectedStatus: before, confirmCompleted: before === "completed" }),
+      undo: () => setOverride(order._id, null),
+      done: () => {
+        setOrders((current) => current.map((item) => (item._id === order._id ? { ...item, orderStatus: status } : item)));
+        setOverride(order._id, null);
+        notifyOrderStatusChange();
+      },
+    });
+  };
+
+  // The key handler is added once; these keep it reading the current page.
+  const pageItemsRef = useRef(paged.pageItems);
+  const keyState = useRef({});
+  useEffect(() => { pageItemsRef.current = paged.pageItems; keyState.current = { paged, toggleOne }; });
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && (["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) || active.isContentEditable || active.closest("[role=listbox], [aria-expanded=true]"))) return;
+      const key = event.key.toLowerCase();
+      if (!["j", "k", "x"].includes(key)) return;
+      const items = pageItemsRef.current;
+      if (!items.length || !window.matchMedia("(min-width: 1024px)").matches) return;
+      const currentId = active?.getAttribute?.("data-order-link");
+      const index = items.findIndex((order) => order._id === currentId);
+      event.preventDefault();
+      if (key === "x") { if (index >= 0) keyState.current.toggleOne(items[index]._id); return; }
+      const { paged: pager } = keyState.current;
+      const next = index < 0 ? 0 : index + (key === "j" ? 1 : -1);
+      if (next >= items.length && pager.page < pager.pageCount) { pager.setPage(pager.page + 1); requestAnimationFrame(() => document.querySelector("[data-order-link]")?.focus()); return; }
+      if (next < 0 && pager.page > 1) { pager.setPage(pager.page - 1); requestAnimationFrame(() => [...document.querySelectorAll("[data-order-link]")].pop()?.focus()); return; }
+      const target = items[Math.min(Math.max(next, 0), items.length - 1)];
+      document.querySelector(`[data-order-link="${target._id}"]`)?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const exportOrders = (list, prefix) => {
     if (!list.length) return;
     downloadCsv(exportFileName(prefix), ORDER_EXPORT_COLUMNS, list);
@@ -252,14 +345,14 @@ const AdminOrders = () => {
       <div className="dash-views" role="group" aria-label="Quick views">
         {quickViews.map((view) => {
           const active = isViewActive(view, filters);
-          const count = view.key === "all" ? orders.length : applyOrderFilters(orders, { ...viewFilters(view), sort: "newest" }, new Date(), context).length;
+          const count = view.key === "all" ? shownOrders.length : applyOrderFilters(shownOrders, { ...viewFilters(view), sort: "newest" }, new Date(), context).length;
           return <button key={view.key} type="button" aria-pressed={active} onClick={() => applyView(view)} className="dash-view">
             {view.label}<span className="dash-view__count">{loading ? "–" : count}</span>
           </button>;
         })}
         {savedViews.map((view) => {
           const active = view.params === currentParams;
-          const count = applyOrderFilters(orders, filtersFromParams(new URLSearchParams(view.params)), new Date(), context).length;
+          const count = applyOrderFilters(shownOrders, filtersFromParams(new URLSearchParams(view.params)), new Date(), context).length;
           return <span key={view.id} className="dash-saved">
             <button type="button" aria-pressed={active} onClick={() => applySaved(view)} className="dash-view" title="Your saved view">
               <Bookmark size={13} aria-hidden="true" />{view.name}<span className="dash-view__count">{loading ? "–" : count}</span>
@@ -391,6 +484,8 @@ const AdminOrders = () => {
                   user={user}
                   selected={selected.has(order._id)}
                   onToggle={() => toggleOne(order._id)}
+                  onPreview={() => setPreviewId(order._id)}
+                  onHide={(on) => setHiddenId(order._id, on)}
                   onArchiveChanged={() => loadOrders(true)}
                   onUpdated={(update) => setOrders((current) => current.map((item) => item._id === order._id ? { ...item, ...update } : item))}
                 />
@@ -406,6 +501,7 @@ const AdminOrders = () => {
                 order={order}
                 orderPath={orderPath}
                 user={user}
+                onHide={(on) => setHiddenId(order._id, on)}
                 onArchiveChanged={() => loadOrders(true)}
                 onUpdated={(update) => setOrders((current) => current.map((item) => item._id === order._id ? { ...item, ...update } : item))}
               />
@@ -439,6 +535,9 @@ const AdminOrders = () => {
         </div>
       </div>
 
+      <OrderPreview order={previewOrder} orderPath={orderPath} position={previewIndex + 1} total={filteredOrders.length}
+        onStep={stepPreview} onClose={closePreview} onStatus={changeStatus} />
+
       <ConfirmDialog open={Boolean(bulkStatus)} title={`Move ${bulkTargets.length} ${bulkTargets.length === 1 ? "order" : "orders"} to ${bulkLabel}?`}
         description={bulkBusy ? bulkProgress : [
           bulkTargets.length < selectedOrders.length ? `${selectedOrders.length - bulkTargets.length} already ${bulkLabel}, so they are skipped.` : "",
@@ -470,13 +569,20 @@ const SortHeader = ({ label, column, sort, onSort }) => {
    DESKTOP ORDER ROW
 ========================================================= */
 
-const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onUpdated, onArchiveChanged }) => {
+// A plain click previews; Ctrl/⌘, Shift or middle click keep the link's normal behaviour.
+const previewClick = (onPreview) => (event) => {
+  if (!onPreview || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  onPreview();
+};
+
+const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, onHide, onUpdated, onArchiveChanged }) => {
   const serviceName = serviceNameOf(order);
   const clientName = clientNameOf(order);
   const amount = amountOf(order);
 
   return (
-    <div data-selected={selected || undefined}
+    <div data-selected={selected || undefined} data-order-row=""
       className={`relative isolate
         group
         grid
@@ -493,7 +599,9 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onUpdated, 
         data-[selected]:bg-zinc-50
       `}
     >
-      <Link to={`${orderPath}/${order._id}`} title="View order details" aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
+      <Link to={`${orderPath}/${order._id}`} data-order-link={order._id} onClick={previewClick(onPreview)}
+        aria-label={`Preview order ${order.orderNumber || order._id}`} aria-haspopup="dialog"
+        className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-slate-500" />
       {/* Select: above the row link, so ticking it never opens the order */}
 
       {/* The label widens the click area to 34px so a near miss ticks the box instead of opening the order. */}
@@ -554,7 +662,7 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onUpdated, 
       {/* Row actions (admins) */}
 
       <div className="table-actions flex-nowrap">
-        <OrderArchiveAction iconOnly order={order} user={user} onUpdated={onArchiveChanged} />
+        <OrderArchiveAction iconOnly order={order} user={user} onHide={onHide} onUpdated={onArchiveChanged} />
       </div>
     </div>
   );
@@ -581,7 +689,7 @@ const OrderArtifactBadges = ({ order }) => {
    MOBILE ORDER CARD
 ========================================================= */
 
-const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChanged }) => {
+const AdminOrderMobileCard = ({ order, orderPath, user, onHide, onUpdated, onArchiveChanged }) => {
   const serviceName = serviceNameOf(order);
   const clientName = clientNameOf(order);
   const amount = amountOf(order);
@@ -610,7 +718,7 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onUpdated, onArchiveChan
           {order?.paymentMethod === "cheque" && <span className="text-xs text-zinc-500">{order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}</span>}
         </div>
         <div className="table-actions">
-          <OrderArchiveAction iconOnly order={order} user={user} onUpdated={onArchiveChanged} />
+          <OrderArchiveAction iconOnly order={order} user={user} onHide={onHide} onUpdated={onArchiveChanged} />
         </div>
       </div>
       <OrderPaymentPinActions order={order} user={user} onUpdated={onUpdated} />

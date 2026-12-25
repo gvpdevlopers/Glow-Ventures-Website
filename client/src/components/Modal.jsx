@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { Toaster } from "sonner";
 import { getModalViewport, lockBodyScroll } from "../utils/modal";
+import { DIALOG_TOASTER, releaseDialogToasts } from "../utils/undo";
 
 function ModalSurface({ children, titleId, descriptionId, onClose, busy, initialFocusRef, className = "", alert = false }) {
   const ref = useRef(null);
@@ -37,6 +39,7 @@ function ModalSurface({ children, titleId, descriptionId, onClose, busy, initial
       dialog.close();
       unlock();
       if (trigger?.isConnected) trigger.focus();
+      releaseDialogToasts();
     };
   }, [initialFocusRef]);
 
@@ -61,6 +64,9 @@ function ModalSurface({ children, titleId, descriptionId, onClose, busy, initial
         if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
       }}>
       {children}
+      {/* Undo toasts raised while this dialog is open; the page behind it can't be clicked. */}
+      <Toaster id={DIALOG_TOASTER} position="bottom-right" offset={{ bottom: 88, right: 24 }} mobileOffset={{ bottom: 88 }} richColors closeButton
+        theme={document.documentElement.dataset.theme === "dark" ? "dark" : "light"} />
     </dialog>, document.body,
   );
 }

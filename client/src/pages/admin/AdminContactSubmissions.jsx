@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import ConfirmDialog from "../../components/ConfirmDialog";
+import useHiddenIds from "../../hooks/useHiddenIds";
+import { withUndo } from "../../utils/undo";
 import CustomSelect from "../../components/CustomSelect";
 import contactSubmissionService from "../../services/contactSubmissionService";
 import { PageHeader, RefreshButton } from "../../components/dash";
@@ -61,9 +62,8 @@ const AdminContactSubmissions = () => {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
   const [updatingStatus, setUpdatingStatus] = useState(false);
-  const [submissionToDelete, setSubmissionToDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
+  // Deleted enquiries are hidden at once and removed when the Undo toast closes.
+  const [hiddenSubmissions, hideSubmission] = useHiddenIds();
   const [detailsFeedback, setDetailsFeedback] = useState(null);
 
   const loadSubmissions = async () => {
@@ -122,7 +122,7 @@ const AdminContactSubmissions = () => {
   const filteredSubmissions = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return submissions.filter((submission) => {
+    return submissions.filter((submission) => !hiddenSubmissions.has(submission._id)).filter((submission) => {
       const matchesSearch =
         !query ||
         [
@@ -139,7 +139,7 @@ const AdminContactSubmissions = () => {
         (statusFilter === "all" || submission.status === statusFilter)
       );
     });
-  }, [search, statusFilter, submissions]);
+  }, [hiddenSubmissions, search, statusFilter, submissions]);
 
   const countByStatus = (status) =>
     submissions.filter((submission) => submission.status === status).length;
@@ -201,36 +201,17 @@ const AdminContactSubmissions = () => {
     }
   };
 
-  const deleteSubmission = async () => {
-    if (!submissionToDelete) {
-      return;
-    }
-
-    try {
-      setDeleting(true);
-      setDeleteErrorMessage("");
-      await contactSubmissionService.deleteContactSubmission(
-        submissionToDelete._id,
-      );
-      setSubmissions((current) =>
-        current.filter(
-          (submission) => submission._id !== submissionToDelete._id,
-        ),
-      );
-      setDetailsOpen(false);
-      setSelectedSubmission(null);
-      setSubmissionToDelete(null);
-      toast.success("Contact submission deleted.");
-    } catch (deleteError) {
-      console.error("Delete contact submission error:", deleteError);
-      setDeleteErrorMessage(deleteError.response?.data?.message || "Unable to delete contact submission.");
-      toast.error(
-        deleteError.response?.data?.message ||
-          "Unable to delete contact submission.",
-      );
-    } finally {
-      setDeleting(false);
-    }
+  const deleteSubmission = (submission) => {
+    if (!submission) return;
+    setDetailsOpen(false);
+    setSelectedSubmission(null);
+    hideSubmission(submission._id);
+    withUndo({
+      message: `Enquiry from ${submission.name || submission.email || "this person"} deleted.`,
+      commit: () => contactSubmissionService.deleteContactSubmission(submission._id),
+      undo: () => hideSubmission(submission._id, false),
+      done: () => setSubmissions((current) => current.filter((item) => item._id !== submission._id)),
+    });
   };
 
   return (
@@ -393,7 +374,7 @@ const AdminContactSubmissions = () => {
         </div>
       )}
 
-      <Modal open={detailsOpen} titleId="contact-submission-title" onClose={() => setDetailsOpen(false)} busy={updatingStatus || deleting} className="max-w-2xl">
+      <Modal open={detailsOpen} titleId="contact-submission-title" onClose={() => setDetailsOpen(false)} busy={updatingStatus} className="max-w-2xl">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-zinc-500">
@@ -492,8 +473,7 @@ const AdminContactSubmissions = () => {
                   </div>
                   <button
                     type="button"
-                    disabled={deleting}
-                    onClick={() => setSubmissionToDelete(selectedSubmission)}
+                    onClick={() => deleteSubmission(selectedSubmission)}
                     className="dashboard-action dashboard-action--destructive inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-medium text-red-700 transition hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Trash2 size={16} aria-hidden="true" />
@@ -510,17 +490,6 @@ const AdminContactSubmissions = () => {
             ) : null}
       </Modal>
 
-      <ConfirmDialog
-        open={Boolean(submissionToDelete)}
-        title="Delete this enquiry?"
-        description="This permanently removes the contact submission. This action cannot be undone."
-        confirmLabel="Delete enquiry"
-        destructive
-        loading={deleting}
-        error={deleteErrorMessage}
-        onConfirm={deleteSubmission}
-        onCancel={() => { setSubmissionToDelete(null); setDeleteErrorMessage(""); }}
-      />
     </div>
   );
 };

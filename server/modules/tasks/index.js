@@ -606,7 +606,7 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
     const at = now();
     const date = R.officeClock(at).date;
     const [mine, schedule, todays, marks, settings] = await Promise.all([
-      items.find({ "assignees.id": self, status: { $in: R.OPEN_STATUSES } }, { projection: { status: 1, dueDate: 1, dueTime: 1 } }).toArray(),
+      items.find({ "assignees.id": self, status: { $in: R.OPEN_STATUSES } }, { projection: { status: 1, dueDate: 1, dueTime: 1, number: 1, title: 1, version: 1 } }).toArray(),
       schedules.findOne({ _id: self }), reports.find({ userId: self, date }).toArray(),
       days.find({ date, $or: [{ userId: self }, { kind: "holiday" }] }).toArray(), settingsOf(meta),
     ]);
@@ -618,6 +618,10 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
       reportsLeft: board.slots.filter((slot) => ["due", "missed", "upcoming"].includes(slot.state)).length,
       reportsSent: board.slots.filter((slot) => slot.state === "done" || slot.state === "late").length,
       reportsToday: board.slots.filter((slot) => slot.state !== "off").length,
+      // The most overdue few, so the home can mark them done in one click.
+      overdueTasks: mine.filter((task) => R.isOverdue(task, at)).sort((a, b) => `${a.dueDate} ${a.dueTime || ""}`.localeCompare(`${b.dueDate} ${b.dueTime || ""}`)).slice(0, 3)
+        .map((task) => ({ id: String(task._id), label: label(task), title: task.title, version: task.version, dueDate: task.dueDate })),
+      canUpdate: level(req) !== "view",
     };
     if (isLead(req)) {
       const [allSchedules, dayReports, dayMarks, blocked] = await Promise.all([

@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import packageService from "../../services/packageService";
 import serviceService from "../../services/serviceService";
 import CustomSelect from "../../components/CustomSelect";
-import ConfirmDialog from "../../components/ConfirmDialog";
+import useHiddenIds from "../../hooks/useHiddenIds";
+import { withUndo } from "../../utils/undo";
 import { useConfirm } from "../../components/confirmContext";
 import PackageServiceConfiguration from "../../components/PackageServiceConfiguration";
 import { PageHeader, SidePanel } from "../../components/dash";
@@ -25,8 +26,8 @@ export default function AdminPackages() {
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleteError, setDeleteError] = useState("");
+  // Deleted packages are hidden at once and removed when the Undo toast closes.
+  const [hiddenPackages, hidePackage] = useHiddenIds();
   const [errors, setErrors] = useState({});
   const [category, setCategory] = useState("content");
   const [serviceId, setServiceId] = useState("");
@@ -123,17 +124,17 @@ export default function AdminPackages() {
   };
   const canSave = !saving && !loading && !errors.services && form.services.length > 0 && !previewLoading && !previewError && !(form.visibility === "selected" && (clientLoading || Boolean(clientError) || !form.clients.length));
   const available = services.filter((service) => service.isActive === true && (service.serviceGroup || "content") === category && !form.services.some((entry) => entry.serviceId === String(service._id)));
-  const removePackage = async () => {
-    if (!deleteTarget || saving) return;
-    setSaving(true); setDeleteError("");
-    try {
-      const data = await packageService.remove(deleteTarget._id);
-      setPackages((current) => current.filter((item) => item._id !== deleteTarget._id));
-      if (editing === deleteTarget._id) reset();
-      setDeleteTarget(null); toast.success(data.message);
-    } catch (error) { setDeleteError(error.response?.data?.message || "Unable to delete package. Please try again."); }
-    finally { setSaving(false); }
+  const removePackage = (item) => {
+    if (editing === item._id) reset();
+    hidePackage(item._id);
+    withUndo({
+      message: `Package ${item.name} deleted.`,
+      commit: () => packageService.remove(item._id),
+      undo: () => hidePackage(item._id, false),
+      done: () => setPackages((current) => current.filter((entry) => entry._id !== item._id)),
+    });
   };
+  const shownPackages = packages.filter((item) => !hiddenPackages.has(item._id));
   return <div className="mx-auto w-full max-w-[1500px]">
     <PageHeader title="Packages" description="Ready-made bundles of services for eligible clients." actions={
       <button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || Boolean(errors.services)} onClick={() => openPanel(blank())}><Plus size={16} aria-hidden="true" />New package</button>} />
@@ -183,7 +184,6 @@ export default function AdminPackages() {
       </fieldset>
     </form>
     </SidePanel>
-    <section aria-label="Existing packages" className="mt-5 space-y-3">{loading && <p role="status" className="text-sm text-zinc-500">Loading packages and services...</p>}{packages.map((item) => <article key={item._id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-5"><div><div className="flex items-center gap-2"><h2 className="font-semibold text-zinc-900">{item.name}</h2><span className={`rounded-full border px-2 py-1 text-xs ${item.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-zinc-200 bg-zinc-100 text-zinc-500"}`}>{item.isActive ? "Active" : "Inactive"}</span></div><p className="mt-1 text-sm text-zinc-500">{item.services?.length || 0} services &middot; {currency(item.price)}{item.pricingMode === "calculated" ? " estimated" : ""} &middot; {item.visibility === "selected" ? `${item.clients?.length || 0} selected clients` : "All eligible clients"}</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={saving || loading} onClick={() => edit(item)} className="dashboard-action dashboard-action--secondary">Edit</button><button type="button" disabled={saving || loading} onClick={() => toggleActive(item)} className={`dashboard-action ${item.isActive ? "dashboard-action--destructive" : "dashboard-action--secondary"}`}>{item.isActive ? "Deactivate" : "Activate"}</button><button type="button" disabled={saving || loading} aria-label={`Delete ${item.name}`} title="Delete package" onClick={() => { setDeleteError(""); setDeleteTarget(item); }} className="dashboard-action dashboard-action--destructive dashboard-action--icon"><Trash2 size={16} aria-hidden="true" /></button></div></article>)}{!loading && !errors.packages && !packages.length && <p className="rounded-xl border border-dashed border-zinc-200 p-8 text-center text-sm text-zinc-500">No packages yet. Use New package to bundle services for clients.</p>}</section>
-    <ConfirmDialog open={Boolean(deleteTarget)} title="Delete package?" description={`Permanently delete "${deleteTarget?.name || "this package"}"? It will no longer be available for new orders. Existing orders are preserved. This cannot be undone.`} confirmLabel="Delete package" destructive loading={saving} error={deleteError} onConfirm={removePackage} onCancel={() => { if (!saving) { setDeleteTarget(null); setDeleteError(""); } }} />
+    <section aria-label="Existing packages" className="mt-5 space-y-3">{loading && <p role="status" className="text-sm text-zinc-500">Loading packages and services...</p>}{shownPackages.map((item) => <article key={item._id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-5"><div><div className="flex items-center gap-2"><h2 className="font-semibold text-zinc-900">{item.name}</h2><span className={`rounded-full border px-2 py-1 text-xs ${item.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-zinc-200 bg-zinc-100 text-zinc-500"}`}>{item.isActive ? "Active" : "Inactive"}</span></div><p className="mt-1 text-sm text-zinc-500">{item.services?.length || 0} services &middot; {currency(item.price)}{item.pricingMode === "calculated" ? " estimated" : ""} &middot; {item.visibility === "selected" ? `${item.clients?.length || 0} selected clients` : "All eligible clients"}</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={saving || loading} onClick={() => edit(item)} className="dashboard-action dashboard-action--secondary">Edit</button><button type="button" disabled={saving || loading} onClick={() => toggleActive(item)} className={`dashboard-action ${item.isActive ? "dashboard-action--destructive" : "dashboard-action--secondary"}`}>{item.isActive ? "Deactivate" : "Activate"}</button><button type="button" disabled={saving || loading} aria-label={`Delete ${item.name}`} title="Delete package" onClick={() => removePackage(item)} className="dashboard-action dashboard-action--destructive dashboard-action--icon"><Trash2 size={16} aria-hidden="true" /></button></div></article>)}{!loading && !errors.packages && !shownPackages.length && <p className="rounded-xl border border-dashed border-zinc-200 p-8 text-center text-sm text-zinc-500">No packages yet. Use New package to bundle services for clients.</p>}</section>
   </div>;
 }

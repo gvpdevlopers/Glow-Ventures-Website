@@ -71,7 +71,7 @@ export default function HubShell({ sections, user, onLogout }) {
           {["admin", "employee", "client"].includes(user?.role) && <NotificationBell user={user} />}
           <ThemeToggle />
         </header>
-        <CommandPalette sections={sections} open={palette} onOpenChange={setPalette} />
+        <CommandPalette sections={sections} user={user} open={palette} onOpenChange={setPalette} />
         <main id="hub-main" tabIndex={-1} className="hub-main">
           {/* A module keeps one key across its pages, so its frame is not reloaded on every click. */}
           <div key={pathname.startsWith("/m/") ? pathname.split("/").slice(0, 3).join("/") : pathname} className="hub-enter"><Outlet /></div>

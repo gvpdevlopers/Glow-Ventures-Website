@@ -1,10 +1,16 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { ArrowUpRight, BriefcaseBusiness, Check, Inbox, Layers3, ListChecks, MousePointerClick, TrendingUp, Wallet } from "lucide-react";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
+import adminOrderService from "../../services/adminOrderService";
+import hrService from "../../modules/hr/hrService";
+import tasksService from "../../modules/tasks/tasksService";
+import { notifyOrderStatusChange } from "../../hooks/useOrderStatusRefresh";
+import { withUndo } from "../../utils/undo";
 import { isHubOwner, levelLabel } from "../../utils/hubAccess";
 import { EmptyState, RefreshButton, Segmented } from "../../components/dash";
 import "./hub-home.css";
@@ -56,7 +62,7 @@ async function loadFigures(modules, user) {
   ]);
   const isAdmin = user?.role === "admin";
   return {
-    content: settled(content) && { ...settled(content), ordersPath: isAdmin ? "/admin/orders?status=pending" : "/staff/orders?status=pending" },
+    content: settled(content) && { ...settled(content), ordersPath: isAdmin ? "/admin/orders?status=pending" : "/staff/orders?status=pending", orderRoot: isAdmin ? "/admin/orders" : "/staff/orders" },
     ranking: settled(ranking),
     relay: settled(relay),
     ctr: settled(ctr),
@@ -66,13 +72,38 @@ async function loadFigures(modules, user) {
   };
 }
 
-/** What is waiting on this person, most urgent first. Items at zero are left out. */
-function waitingItems(figures) {
+/**
+ * The first few records behind a waiting count, each with the one step that clears it.
+ * kind picks the action in ACTIONS; a record the person may not change is listed without a button.
+ */
+function waitingRecords(key, figures) {
+  const { content, hr, tasks } = figures;
+  if (key === "orders") return (content?.pending || []).map((order) => ({
+    id: `order:${order.id}`, kind: content.canStart ? "start" : null, target: order, to: `${content.orderRoot}/${order.id}`,
+    title: [order.number, order.client].filter(Boolean).join(" · "),
+    detail: [order.service + (order.services > 1 ? ` +${order.services - 1}` : ""), ago(order.placedAt)].filter(Boolean).join(" · "),
+  }));
+  if (key === "overdue") return (tasks?.overdueTasks || []).map((task) => ({
+    id: `task:${task.id}`, kind: tasks.canUpdate ? "done" : null, target: task, to: `/m/tasks/t/${task.id}`,
+    title: `${task.label} · ${task.title}`, detail: `Was due ${dayShort(task.dueDate)}`,
+  }));
+  if (key === "hr") return (hr?.waiting || []).map((response) => ({
+    id: `hr:${response.id}`, kind: hr.canReview ? "review" : null, target: response, to: `/m/hr/billing/${response.id}`,
+    title: [response.reference, response.title].filter(Boolean).join(" · "), detail: `Sent ${ago(response.at)}`,
+  }));
+  return [];
+}
+
+/** What is waiting on this person, most urgent first. Items at zero are left out. Cleared records count down at once. */
+function waitingItems(figures, cleared = new Set()) {
   const items = [];
   const { content, relay, ctr, hr, tasks } = figures;
   // label: what the list shows next to the count; text: the same, as part of the briefing sentence.
-  const add = (key, n, one, many, rest, to, module) => {
-    if (n) items.push({ key, count: n, label: capital(`${n === 1 ? one : many} ${rest}`), text: `${count(n, one, many)} ${rest}`, to, module });
+  const add = (key, total, one, many, rest, to, module) => {
+    const all = waitingRecords(key, figures);
+    const records = all.filter((record) => !cleared.has(record.id));
+    const n = Math.max(0, (total || 0) - (all.length - records.length));
+    if (n) items.push({ key, count: n, label: capital(`${n === 1 ? one : many} ${rest}`), text: `${count(n, one, many)} ${rest}`, to, module, records });
   };
   add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Team Tasks");
   add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Team Tasks");
@@ -84,6 +115,16 @@ function waitingItems(figures) {
   add("ctr", ctr?.pending, "CTR check", "CTR checks", "to verify", "/m/ctr", "CTR Monitor");
   return items;
 }
+
+// The one-click step for each kind of record, sent only when its Undo toast closes.
+const ACTIONS = {
+  start: { label: "Start", done: (order) => `${order.number || "Order"} started.`,
+    send: (order, { staffMode }) => adminOrderService.updateOrderStatus(order.id, "in_progress", staffMode, { expectedStatus: "pending" }), after: notifyOrderStatusChange },
+  done: { label: "Mark done", done: (task) => `${task.label} marked done.`,
+    send: (task) => tasksService.updateTask(task.id, task.version, { status: "done" }) },
+  review: { label: "Mark reviewed", done: (response) => `${response.reference} marked reviewed.`,
+    send: (response) => hrService.updateBillingResponse(response.id, response.version, { status: "reviewed" }) },
+};
 
 /** The live line under each module's name. */
 function moduleFigure(key, figures) {
@@ -122,7 +163,25 @@ function Briefing({ name, items, loading }) {
   </header>;
 }
 
-function WaitingList({ items, loading, updatedAt, onRefresh, refreshing }) {
+function WaitingRecords({ records, onAct }) {
+  const reduce = useReducedMotion();
+  if (!records.length) return null;
+  return <ul className="hh-records">
+    <AnimatePresence initial={false}>
+      {records.map((record) => <motion.li key={record.id} className="hh-record"
+        exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: 0.18, ease: [0.2, 0, 0, 1] } }}>
+        <Link to={record.to} className="hh-record__link">
+          <span className="hh-record__title">{record.title}</span>
+          <span className="hh-record__detail">{record.detail}</span>
+        </Link>
+        {record.kind && <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--compact hh-record__act"
+          onClick={() => onAct(record)} aria-label={`${ACTIONS[record.kind].label}: ${record.title}`}>{ACTIONS[record.kind].label}</button>}
+      </motion.li>)}
+    </AnimatePresence>
+  </ul>;
+}
+
+function WaitingList({ items, loading, updatedAt, onRefresh, refreshing, onAct }) {
   return <section className="hh-panel hh-waiting" aria-labelledby="hh-waiting-title">
     <h2 id="hh-waiting-title" className="hh-panel__title">Waiting on you</h2>
     {loading ? <div className="hh-waiting__skeleton" role="img" aria-label="Loading">{[0, 1, 2].map((index) => <span key={index} className="hub-skeleton" />)}</div>
@@ -133,6 +192,7 @@ function WaitingList({ items, loading, updatedAt, onRefresh, refreshing }) {
             <span className="hh-waiting__text"><span>{item.label}</span><span className="hh-waiting__module">{item.module}</span></span>
             <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" className="hh-waiting__go" />
           </Link>
+          <WaitingRecords records={item.records} onAct={onAct} />
         </li>)}
       </ul>
         : <div className="hh-waiting__clear"><span className="hh-waiting__tick"><Check size={16} strokeWidth={2.2} aria-hidden="true" /></span><p>All clear. New orders, requests and responses show up here.</p></div>}
@@ -281,7 +341,33 @@ export default function HubHome() {
   const loadLive = useCallback(async () => ({ ...(await loadFigures(modules, user)), at: new Date() }), [moduleKeys, user?.role]);
   const live = useAsyncResource(loadLive, { initialData: null, errorMessage: "Unable to load the figures." });
   const figures = live.data || {};
-  const items = waitingItems(figures);
+  // Records cleared from the list here: hidden at once, sent when their Undo toast closes.
+  const [cleared, setCleared] = useState(() => new Set());
+  const items = waitingItems(figures, cleared);
+  const staffMode = user?.role !== "admin";
+  const reloadLive = live.reload;
+  const act = useCallback((record) => {
+    const action = ACTIONS[record.kind];
+    const toggle = (on) => setCleared((current) => {
+      const next = new Set(current);
+      if (on) next.add(record.id); else next.delete(record.id);
+      return next;
+    });
+    toggle(true);
+    // Keep keyboard focus in the list once the row has gone.
+    requestAnimationFrame(() => document.querySelector(".hh-record__act, .hh-waiting__item")?.focus({ preventScroll: true }));
+    withUndo({
+      message: action.done(record.target),
+      commit: () => action.send(record.target, { staffMode }),
+      undo: () => toggle(false),
+      failed: (error) => {
+        if (error?.response?.status !== 409) return undefined;
+        reloadLive(true);
+        return "Someone changed it meanwhile, so the list has been refreshed.";
+      },
+      done: () => { action.after?.(); reloadLive(true); },
+    });
+  }, [staffMode, reloadLive]);
   const waitingLoading = live.loading && !live.data;
   const showsOrders = modules.some((module) => module.key === "content");
 
@@ -297,7 +383,7 @@ export default function HubHome() {
         <ModuleDirectory modules={modules} figures={figures} loading={waitingLoading} />
       </div>
       <div className="hh-col">
-        <WaitingList items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} />
+        <WaitingList items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} onAct={act} />
         {isHubOwner(user) && <RecentActivity />}
       </div>
     </div>}
