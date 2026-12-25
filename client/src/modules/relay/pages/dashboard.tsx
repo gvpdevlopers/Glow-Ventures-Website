@@ -175,8 +175,8 @@ function Home({ user }: { user: AppUser }) {
 
   return (
     <div className="min-h-dvh bg-bg text-fg">
-      <main className="mx-auto max-w-[1400px] space-y-6 px-4 py-6">
-        <div className="flex flex-wrap items-center gap-3"><h2 className="mr-auto text-2xl font-semibold tracking-tight">Request queue</h2><div role="group" aria-label="Request view" className="inline-flex rounded-lg border border-border bg-surface p-1"><Button variant={scope === "team" ? "secondary" : "ghost"} aria-pressed={scope === "team"} onClick={() => { setScope("team"); setSelected(new Set()); }}>Team queue</Button><Button variant={scope === "mine" ? "secondary" : "ghost"} aria-pressed={scope === "mine"} onClick={() => { setScope("mine"); setSelected(new Set()); }}>My Tasks</Button></div>{user.role !== "viewer" && <Button onClick={() => setOpenNew(true)}><Plus />New request</Button>}</div>
+      <main className="max-w-[1400px] space-y-6 px-5 pt-6 pb-10 min-[776px]:px-8 min-[776px]:pt-8 min-[1030px]:px-10">
+        <div className="flex flex-wrap items-center gap-3"><h1 className="mr-auto text-2xl font-semibold tracking-[-0.015em]">Request queue</h1><div role="group" aria-label="Request view" className="inline-flex rounded-lg border border-border bg-surface p-1"><Button variant={scope === "team" ? "secondary" : "ghost"} aria-pressed={scope === "team"} onClick={() => { setScope("team"); setSelected(new Set()); }}>Team queue</Button><Button variant={scope === "mine" ? "secondary" : "ghost"} aria-pressed={scope === "mine"} onClick={() => { setScope("mine"); setSelected(new Set()); }}>My Tasks</Button></div>{user.role !== "viewer" && <Button onClick={() => setOpenNew(true)}><Plus />New request</Button>}</div>
         {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger"><span>{loaded ? "Could not refresh requests. Showing the last available data." : "Could not load requests."} {loadError}</span><Button variant="outline" size="sm" onClick={() => void load()} disabled={retrying}>{retrying ? "Retrying..." : "Try again"}</Button></div>}
         {!loaded && !loadError && <p role="status" className="rounded-xl border border-border bg-surface p-6 text-sm text-muted">Loading requests...</p>}
         {servicesError && <p role="alert" className="rounded-xl border border-warn/30 bg-warn/10 p-4 text-sm text-warn">Could not load the service list. Previously recorded services are still shown.</p>}
@@ -249,7 +249,7 @@ function Home({ user }: { user: AppUser }) {
         ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold tracking-tight">Requests</h3>
+          <h3 className="text-base font-semibold">Requests</h3>
           <div className="flex items-center gap-3">
             <p className="text-sm text-muted">{list.length} {list.length === 1 ? "request" : "requests"} shown</p>
             <Button

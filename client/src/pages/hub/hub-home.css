@@ -13,14 +13,14 @@
 .hh-error { margin: 0 0 1.5rem; font-size: 0.875rem; color: var(--color-danger); }
 .hh-error button, .hh-pulse__error button { font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
 
-/* Rows of panels: wide panel first, narrow one beside it; one column on smaller screens. */
+/* Two columns of panels, each stacking on its own (wide one first); one column on smaller screens. */
 .hh-row { display: grid; gap: 1rem; margin-bottom: 1rem; }
+.hh-col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 @media (min-width: 1000px) {
   .hh-row { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: start; }
-  .hh-row--single { grid-template-columns: minmax(0, 1fr); }
 }
 .hh-panel { border: 1px solid var(--color-border); border-radius: 0.875rem; background: var(--color-surface); padding: 1.25rem 1.375rem 1.375rem; min-width: 0; }
-.hh-panel__title { margin: 0; font-size: 0.9375rem; line-height: 1.4; font-weight: 600; color: var(--color-text-primary); }
+.hh-panel__title { margin: 0; font-size: var(--ui-panel-title-size); line-height: var(--ui-panel-title-line); font-weight: var(--ui-heading-weight); color: var(--color-text-primary); }
 .hh-link { font-size: 0.8125rem; font-weight: 500; color: var(--color-text-secondary); text-decoration: underline; text-decoration-color: var(--color-border-strong); text-underline-offset: 3px; transition: color 140ms ease, text-decoration-color 140ms ease; }
 .hh-link:hover { color: var(--color-text-primary); text-decoration-color: currentColor; }
 
@@ -117,8 +117,4 @@
 .hh-waiting { display: flex; flex-direction: column; }
 .hh-waiting__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: auto; padding-top: 1rem; font-size: 0.75rem; color: var(--color-text-subtle); }
 .hh-waiting__list, .hh-waiting__clear, .hh-waiting__skeleton { margin-bottom: 1rem; }
-.hh-refresh { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2rem; padding: 0 0.625rem; border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-secondary); }
-.hh-refresh:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-text-primary); }
-.hh-refresh:disabled { opacity: 0.7; }
-.hh-refresh__spin { animation: dash-spin 0.9s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .hh-collect__bar span { transition: none; } .hh-refresh__spin { animation-duration: 2.4s; } }
+@media (prefers-reduced-motion: reduce) { .hh-collect__bar span { transition: none; } }

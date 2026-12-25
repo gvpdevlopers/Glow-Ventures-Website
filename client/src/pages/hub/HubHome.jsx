@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
-import { ArrowUpRight, BriefcaseBusiness, Check, Inbox, Layers3, ListChecks, MousePointerClick, RefreshCw, TrendingUp, Wallet } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, Check, Inbox, Layers3, ListChecks, MousePointerClick, TrendingUp, Wallet } from "lucide-react";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
 import { isHubOwner, levelLabel } from "../../utils/hubAccess";
-import { EmptyState, Segmented } from "../../components/dash";
+import { EmptyState, RefreshButton, Segmented } from "../../components/dash";
 import "./hub-home.css";
 
 // Glow Hub home: a short briefing for the day. What is waiting for this person,
@@ -102,17 +102,21 @@ function moduleFigure(key, figures) {
   }
 }
 
+function listOf(names) {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+// One sentence of summary. The "Waiting on you" list beside it names each item, so they are not repeated here.
 function Briefing({ name, items, loading }) {
   const total = items.reduce((sum, item) => sum + item.count, 0);
+  const modules = [...new Set(items.map((item) => item.module))];
   return <header className="hh-brief">
     <p className="hh-brief__date">{today()}</p>
     <h1 className="hh-brief__title">{greeting()}{name ? `, ${name}` : ""}.</h1>
     <p className="hh-brief__line" aria-live="polite">
       {loading ? <span className="hh-brief__wait">Checking your modules…</span>
         : items.length === 1 ? <>You have <Link to={items[0].to} className="hh-brief__link">{items[0].text}</Link>.</>
-        : items.length ? <>{total === 1 ? "One thing is" : `${total} things are`} waiting for you: {items.map((item, index) => <span key={item.key}>
-          {index > 0 && (index === items.length - 1 ? " and " : ", ")}<Link to={item.to} className="hh-brief__link">{item.text}</Link>
-        </span>)}.</>
+        : items.length ? <>{total === 1 ? "One thing is" : `${total} things are`} waiting for you in {listOf(modules)}.</>
           : "Nothing is waiting for you right now."}
     </p>
   </header>;
@@ -133,10 +137,7 @@ function WaitingList({ items, loading, updatedAt, onRefresh, refreshing }) {
       </ul>
         : <div className="hh-waiting__clear"><span className="hh-waiting__tick"><Check size={16} strokeWidth={2.2} aria-hidden="true" /></span><p>All clear. New orders, requests and responses show up here.</p></div>}
     {updatedAt && <div className="hh-waiting__foot">
-      <span>Updated at {new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: TIME_ZONE }).format(updatedAt)}</span>
-      <button type="button" className="hh-refresh" onClick={onRefresh} disabled={refreshing}>
-        <RefreshCw size={14} strokeWidth={1.9} aria-hidden="true" className={refreshing ? "hh-refresh__spin" : undefined} />{refreshing ? "Refreshing" : "Refresh"}
-      </button>
+      <RefreshButton onClick={onRefresh} busy={refreshing} />
     </div>}
   </section>;
 }
@@ -153,6 +154,8 @@ function ChartTip({ active, payload }) {
   return <div className="hh-tip"><span>{dayFull(point.date)}</span><b>{rupees(point.value)}</b><span>{count(point.orders, "order")}</span></div>;
 }
 
+const MIN_CHART_DAYS = 5;
+
 function Pulse({ overviewPath }) {
   const [days, setDays] = useState(30);
   const load = useCallback(() => hubService.getContentInsights(days), [days]);
@@ -168,6 +171,8 @@ function Pulse({ overviewPath }) {
   // The best day is named only when one day clearly stands out.
   const ranked = [...series].sort((a, b) => b.value - a.value);
   const best = ranked[0]?.value > 0 && ranked[0].value > (ranked[1]?.value || 0) ? ranked[0] : null;
+  const activeDays = series.filter((point) => point.orders > 0 || point.value > 0).length;
+  const showPlot = loading && !data ? true : activeDays >= MIN_CHART_DAYS;
   const summary = data ? `${count(totals.orders, "order")} worth ${rupees(totals.value)} in the last ${days} days.${best ? ` Best day: ${dayFull(best.date)}, ${rupees(best.value)}.` : ""}` : "";
 
   return <section className="hh-panel hh-pulse" aria-labelledby="hh-pulse-title">
@@ -191,7 +196,7 @@ function Pulse({ overviewPath }) {
         <div className="hh-collect__bar" aria-hidden="true"><span style={{ transform: `scaleX(${Math.min(1, totals.collected / totals.value)})` }} /></div>
         <p>{Math.round(Math.min(1, totals.collected / totals.value) * 100)}% of the order value collected, {rupees(Math.max(0, totals.value - totals.collected))} still to come in.</p>
       </div>}
-      <div className="hh-pulse__plot" role="img" aria-label={summary || "Loading the order chart"}>
+      {showPlot && <div className="hh-pulse__plot" role="img" aria-label={summary || "Loading the order chart"}>
         {loading && !data ? <span className="hub-skeleton hh-pulse__skeleton" />
           : <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={series} margin={{ top: 6, right: 4, bottom: 0, left: 4 }}>
@@ -208,7 +213,7 @@ function Pulse({ overviewPath }) {
                 activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--color-surface)" }} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>}
-      </div>
+      </div>}
       <p className="hh-pulse__foot">{summary && <span>{summary}</span>}<Link to={overviewPath} className="hh-link">Open the full overview</Link></p>
     </>}
   </section>;
@@ -286,15 +291,15 @@ export default function HubHome() {
     {error && <p role="alert" className="hh-error">{error} <button type="button" onClick={() => reload()}>Try again</button></p>}
     {!loading && !error && modules.length === 0 && <EmptyState title="No modules yet" description="Ask an admin to give you access to the modules you work in." />}
 
-    {modules.length > 0 && <>
-      <div className={`hh-row${showsOrders ? "" : " hh-row--single"}`}>
+    {modules.length > 0 && <div className="hh-row">
+      <div className="hh-col">
         {showsOrders && <Pulse overviewPath={user?.role === "admin" ? "/admin" : "/staff"} />}
-        <WaitingList items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} />
-      </div>
-      <div className={`hh-row hh-row--lower${isHubOwner(user) ? "" : " hh-row--single"}`}>
         <ModuleDirectory modules={modules} figures={figures} loading={waitingLoading} />
+      </div>
+      <div className="hh-col">
+        <WaitingList items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} />
         {isHubOwner(user) && <RecentActivity />}
       </div>
-    </>}
+    </div>}
   </div>;
 }

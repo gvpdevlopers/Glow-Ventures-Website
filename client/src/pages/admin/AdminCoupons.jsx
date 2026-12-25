@@ -1,5 +1,6 @@
 import useAsyncResource from "../../hooks/useAsyncResource";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import { useConfirm } from "../../components/confirmContext";
 import ActiveFilters from "../../components/ActiveFilters";
 import FormFeedback from "../../components/FormFeedback";
 import CustomSelect from "../../components/CustomSelect";
@@ -85,6 +86,7 @@ const getServiceGroup = (service) => {
 };
 
 const AdminCoupons = () => {
+  const confirm = useConfirm();
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -156,9 +158,9 @@ const AdminCoupons = () => {
     setPanelOpen(true);
   };
 
-  const closePanel = () => {
+  const closePanel = async () => {
     if (saving) return;
-    if (JSON.stringify(form) !== openedWith && !window.confirm("Discard your changes to this coupon?")) return;
+    if (JSON.stringify(form) !== openedWith && !(await confirm({ title: "Discard your changes?", description: "Your edits to this coupon haven't been saved.", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true }))) return;
     setPanelOpen(false);
     setEditingId("");
     setFormError("");
@@ -311,9 +313,9 @@ const AdminCoupons = () => {
     "mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-zinc-500";
 
   return (
-    <div className="mx-auto max-w-[1500px] space-y-6">
+    <div className="max-w-[1500px] space-y-6">
       <PageHeader title="Coupons" description="Discount codes clients enter at checkout." actions={<>
-        <RefreshButton onClick={() => loadData()} busy={loading} />
+        <RefreshButton onClick={() => loadData(true)} busy={loading} />
         <button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || sortedServices.length === 0} onClick={() => openPanel(blankForm())}>
           <Plus size={16} aria-hidden="true" />New coupon
         </button>
@@ -527,12 +529,12 @@ const AdminCoupons = () => {
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">Search coupons by code</span>
-              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 text-zinc-400" />
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search coupon codes..."
-                className="min-h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 py-2.5 pl-9 pr-3 text-sm" />
+                className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm" />
             </label>
             <div className="w-full sm:w-48">
-              <CustomSelect aria-label="Filter coupons by status" value={statusFilter} onChange={setStatusFilter}
+              <CustomSelect compact aria-label="Filter coupons by status" value={statusFilter} onChange={setStatusFilter}
                 options={[{ value: "all", label: "All statuses" }, { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />
             </div>
           </div>

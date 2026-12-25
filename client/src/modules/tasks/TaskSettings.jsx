@@ -24,7 +24,7 @@ export default function TaskSettings() {
   const [editing, setEditing] = useState(null);
   const people = data.data?.people || [];
 
-  return <div className="mx-auto max-w-[1100px]">
+  return <div className="max-w-[1100px]">
     <PageHeader title="Schedules & leave" description={isManager ? "Choose which reports each person sends and when. Reminders and the month-end numbers follow these." : "Report schedules, holidays and leave. HR and the boss can change them."} />
 
     <section className="tk-panel">

@@ -247,7 +247,7 @@ export function RequestDetail({
               </button>
             </div>
 
-            <h2 className="mt-1 text-lg font-medium tracking-tight text-fg text-balance">
+            <h2 className="mt-1 text-[1.0625rem] font-semibold text-fg text-balance">
               {TYPE_LABEL[request.type]}
             </h2>
 

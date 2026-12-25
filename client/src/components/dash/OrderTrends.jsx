@@ -13,9 +13,9 @@ const compactRupees = (n) => (n >= 100000 ? `₹${(n / 100000).toFixed(n >= 1000
 const dayLabel = (date) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const dayFull = (date) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
-// "+12% vs previous 30 days": the change from the period before, with a tone.
+// "+12% vs previous 30 days": the change from the period before, with a tone. With nothing to compare, no hint.
 function change(current, previous, days, { lowerIsBetter = false } = {}) {
-  if (!previous) return { hint: current ? `None in the previous ${days} days` : "No change" };
+  if (!previous) return {};
   const pct = Math.round(((current - previous) / previous) * 100);
   if (pct === 0) return { hint: `Same as previous ${days} days` };
   const good = lowerIsBetter ? pct < 0 : pct > 0;
@@ -31,23 +31,34 @@ function ChartTooltip({ active, payload, format }) {
   </div>;
 }
 
+const MIN_CHART_DAYS = 5;
+
+/** A chart earns its space only when it has a shape: enough days with orders, and not the same value every day. */
+function hasShape(data, dataKey) {
+  const active = data.filter((row) => row[dataKey] > 0);
+  return active.length >= MIN_CHART_DAYS && new Set(data.map((row) => row[dataKey])).size > 1;
+}
+
 /** One chart panel with a chart/table switch, so the numbers are never colour- or shape-only. */
-function TrendPanel({ title, total, data, dataKey, format, kind, loading }) {
+function TrendPanel({ title, measure, data, dataKey, format, kind, loading }) {
   const [view, setView] = useState("chart");
+  // The period total is already in the Trends figures above, so the panel names its best day instead.
+  const peak = data.reduce((best, row) => (row[dataKey] > (best?.[dataKey] || 0) ? row : best), null);
+  const note = peak ? `Highest: ${format(peak[dataKey])} on ${dayFull(peak.date)}` : "Nothing in this period";
   const tick = { fontSize: 11, fill: "var(--color-text-subtle)" };
   const interval = data.length > 31 ? 13 : data.length > 7 ? 4 : 0;
   return <section className="dash-panel dash-trend" aria-label={title}>
     <div className="dash-trend__head">
       <div>
         <h3>{title}</h3>
-        <p>{loading ? "—" : total}</p>
+        <p>{loading ? "—" : note}</p>
       </div>
       <Segmented label={`${title} view`} value={view} onChange={setView} options={[{ value: "chart", label: "Chart" }, { value: "table", label: "Table" }]} />
     </div>
     {loading ? <div className="dash-trend__plot hub-skeleton" role="img" aria-label="Loading chart" />
-      : view === "table" ? <div className="dash-trend__table" tabIndex={0} role="region" aria-label={`${title} by day`}>
+      : view === "table" ? <div className="dash-trend__table" tabIndex={0} role="region" aria-label={title}>
         <table className="dash-table">
-          <thead><tr><th>Day</th><th className="text-right">{title}</th></tr></thead>
+          <thead><tr><th>Day</th><th className="text-right">{measure}</th></tr></thead>
           <tbody>{[...data].reverse().map((row) => <tr key={row.date}><td>{dayFull(row.date)}</td><td className="text-right tabular-nums">{format(row[dataKey])}</td></tr>)}</tbody>
         </table>
       </div>
@@ -80,6 +91,14 @@ function TrendPanel({ title, total, data, dataKey, format, kind, loading }) {
   </section>;
 }
 
+// Said in words when the charts would have no shape.
+function quietLine(series, totals, days) {
+  const active = series.filter((row) => row.orders > 0).length;
+  if (!totals.orders) return `No orders in the last ${days} days.`;
+  if (active >= MIN_CHART_DAYS) return `About ${Math.round(totals.orders / active)} ${Math.round(totals.orders / active) === 1 ? "order" : "orders"} a day on ${active} of the last ${days} days.`;
+  return `Orders came in on ${active} ${active === 1 ? "day" : "days"} in the last ${days} days, too few for a chart.`;
+}
+
 /** Content › Overview trends: a period switch, totals against the period before, and two charts. */
 export default function OrderTrends() {
   const [days, setDays] = useState(30);
@@ -105,12 +124,17 @@ export default function OrderTrends() {
           tile("Collected", totals.collected, previous.collected, rupees(totals.collected)),
           tile("Average order", average, previousAverage, rupees(average)),
         ]} />
-        <div className="dash-trend-grid">
-          <TrendPanel title="Orders" kind="area" dataKey="orders" data={series} loading={loading}
-            total={`${totals.orders.toLocaleString("en-IN")} in ${days} days`} format={(n) => `${n} ${n === 1 ? "order" : "orders"}`} />
-          <TrendPanel title="Order value" kind="bar" dataKey="value" data={series} loading={loading}
-            total={`${rupees(totals.value)} in ${days} days`} format={rupees} />
-        </div>
+        {(() => {
+          const panels = [
+            { key: "orders", title: "Orders per day", measure: "Orders", kind: "area", format: (n) => `${n} ${n === 1 ? "order" : "orders"}` },
+            { key: "value", title: "Order value per day", measure: "Order value", kind: "bar", format: rupees },
+          ].filter((panel) => loading || hasShape(series, panel.key));
+          if (!panels.length) return <p className="dash-trend-quiet">{quietLine(series, totals, days)}</p>;
+          return <div className={`dash-trend-grid${panels.length === 1 ? " dash-trend-grid--one" : ""}`}>
+            {panels.map((panel) => <TrendPanel key={panel.key} title={panel.title} measure={panel.measure} kind={panel.kind}
+              dataKey={panel.key} data={series} loading={loading} format={panel.format} />)}
+          </div>;
+        })()}
         <OrderInsights days={days} />
       </>}
   </section>;

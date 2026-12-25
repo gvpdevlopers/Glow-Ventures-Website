@@ -10,8 +10,8 @@ import { dayLabel, formatDateTime } from "../utils/format";
 const OPERATIONS = { baseline: "Baseline capture", archive: "Account management", claim_undo: "Claim undo" };
 const SOURCES = { scheduled: "Scheduled run", manual: "Manual run", recovery: "Recovery run" };
 
-export function MonitorHeader({ platform, title, description, loading, onRefresh, onVerify, block }) {
-  return <PageHead kicker={`Verification · ${platform}`} title={title} description={description}>
+export function MonitorHeader({ title, description, loading, onRefresh, onVerify, block }) {
+  return <PageHead title={title} description={description}>
     <RefreshButton onClick={onRefresh} busy={loading} />
     <button type="button" className="ctr-btn ctr-btn-primary" onClick={onVerify} disabled={Boolean(block)} title={block || undefined} aria-describedby={block ? "ctr-verify-block" : undefined}>
       <ShieldCheck size={15} aria-hidden="true" /> Verify now

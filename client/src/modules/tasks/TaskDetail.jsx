@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { BackLink, EmptyState, SkeletonRows } from "../../components/dash";
 import CustomSelect from "../../components/CustomSelect";
 import useAsyncResource from "../../hooks/useAsyncResource";
+import { useConfirm } from "../../components/confirmContext";
 import tasksService from "./tasksService";
 import TaskEditor from "./TaskEditor";
 import { PRIORITY, REPEAT, STATUS, errorText, formatDateTime, isConflict, officeToday, relativeDay } from "./shared";
@@ -27,6 +28,7 @@ export default function TaskDetail() {
   const [editing, setEditing] = useState(false);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState("");
+  const confirm = useConfirm();
   const task = detail.data?.task;
   const today = officeToday();
 
@@ -60,7 +62,7 @@ export default function TaskDetail() {
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete ${task.label}? This can't be undone. You can cancel it instead to keep its history.`)) return;
+    if (!(await confirm({ title: `Delete ${task.label}?`, description: "This can't be undone. To keep its history, set the status to Cancelled instead.", confirmLabel: "Delete task", destructive: true }))) return;
     setBusy("delete");
     try {
       await tasksService.deleteTask(task._id);
@@ -72,13 +74,13 @@ export default function TaskDetail() {
     }
   };
 
-  if (detail.loading && !task) return <div className="mx-auto max-w-[1000px]"><SkeletonRows rows={6} /></div>;
-  if (!task) return <div className="mx-auto max-w-[720px]"><BackLink to="/m/tasks/board">Tasks</BackLink><EmptyState title="Task not found" description={detail.error} /></div>;
+  if (detail.loading && !task) return <div className="max-w-[1000px]"><SkeletonRows rows={6} /></div>;
+  if (!task) return <div className="max-w-[720px]"><BackLink to="/m/tasks/board">Tasks</BackLink><EmptyState title="Task not found" description={detail.error} /></div>;
 
   const canProgress = Boolean(task.rights);
   const toggle = (index) => save({ checklist: task.checklist.map((item, at) => (at === index ? { ...item, done: !item.done } : item)) }, `check-${index}`);
 
-  return <div className="mx-auto max-w-[1000px]">
+  return <div className="max-w-[1000px]">
     <BackLink to="/m/tasks/board">Tasks</BackLink>
     <header className="tk-detail__head">
       <div className="min-w-0">

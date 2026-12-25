@@ -45,6 +45,16 @@ function ModalSurface({ children, titleId, descriptionId, onClose, busy, initial
       aria-labelledby={titleId} aria-describedby={descriptionId}
       className={`app-modal dashboard-ui w-[calc(100%_-_2rem)] rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl sm:p-6 ${className}`}
       onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}
+      onKeyDown={(event) => {
+        // Ctrl/⌘ + Enter runs the dialog's main action (Save, Create, Send). Not for yes/no questions.
+        if (alert || busy || event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.defaultPrevented) return;
+        const dialog = event.currentTarget;
+        const primary = [...dialog.querySelectorAll(".dash-sheet__foot .dashboard-action--primary, .modal-actions .dashboard-action--primary, button[type=\"submit\"]")]
+          .find((button) => !button.disabled && button.getAttribute("aria-disabled") !== "true" && button.closest("dialog") === dialog);
+        if (!primary) return;
+        event.preventDefault();
+        primary.click();
+      }}
       onClick={(event) => {
         if (busy || event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();

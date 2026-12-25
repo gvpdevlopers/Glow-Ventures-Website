@@ -1,31 +1,35 @@
 import { Activity, CheckCircle2, Clock3, Settings2, XCircle } from "lucide-react";
 import { useChangeCue } from "../hooks/useChangeCue";
 
+// Colour only where someone has to act: amber means it is waiting on you. Normal states stay neutral,
+// and a finished or stopped order says so with its icon colour alone.
+const ATTENTION = "border-amber-200 bg-amber-50 text-amber-700";
+const NEUTRAL = "border-zinc-200 bg-zinc-50 text-zinc-700";
 const statuses = {
-  pending: ["Pending", Clock3, "border-amber-200 bg-amber-50 text-amber-700"],
-  pending_start: ["Pending Start", Clock3, "border-amber-200 bg-amber-50 text-amber-700"],
-  scheduled: ["Scheduled", Clock3, "border-violet-200 bg-violet-50 text-violet-700"],
-  confirmed: ["Confirmed", CheckCircle2, "border-blue-200 bg-blue-50 text-blue-700"],
-  processing: ["Processing", Settings2, "border-blue-200 bg-blue-50 text-blue-700"],
-  in_progress: ["In Progress", Activity, "border-blue-200 bg-blue-50 text-blue-700"],
-  on_hold: ["On Hold", Clock3, "border-amber-200 bg-amber-50 text-amber-700"],
-  completed: ["Completed", CheckCircle2, "border-emerald-200 bg-emerald-50 text-emerald-700"],
-  delivered: ["Delivered", CheckCircle2, "border-emerald-200 bg-emerald-50 text-emerald-700"],
-  cancelled: ["Cancelled", XCircle, "border-red-200 bg-red-50 text-red-700"],
-  rejected: ["Rejected", XCircle, "border-red-200 bg-red-50 text-red-700"],
+  pending: ["Pending", Clock3, ATTENTION],
+  pending_start: ["Pending Start", Clock3, ATTENTION],
+  on_hold: ["On Hold", Clock3, ATTENTION],
+  scheduled: ["Scheduled", Clock3, NEUTRAL],
+  confirmed: ["Confirmed", CheckCircle2, NEUTRAL],
+  processing: ["Processing", Settings2, NEUTRAL],
+  in_progress: ["In Progress", Activity, NEUTRAL],
+  completed: ["Completed", CheckCircle2, NEUTRAL, "text-emerald-600"],
+  delivered: ["Delivered", CheckCircle2, NEUTRAL, "text-emerald-600"],
+  cancelled: ["Cancelled", XCircle, NEUTRAL, "text-zinc-400"],
+  rejected: ["Rejected", XCircle, NEUTRAL, "text-zinc-400"],
   failed: ["Failed", XCircle, "border-red-200 bg-red-50 text-red-700"],
-  period_ended: ["Period Ended", Clock3, "border-amber-200 bg-amber-50 text-amber-700"],
+  period_ended: ["Period Ended", Clock3, NEUTRAL],
 };
 
 export default function OrderStatusBadge({ status }) {
   const cue = useChangeCue(String(status ?? ""));
   const normalized = String(status || "unknown").toLowerCase();
-  const [label, Icon, style] = statuses[normalized] || [
+  const [label, Icon, style, iconTone = ""] = statuses[normalized] || [
     normalized.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()), Clock3, "border-zinc-200 bg-zinc-50 text-zinc-600",
   ];
   return (
     <span key={cue.key} className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${style}${cue.changed ? " status-badge--changed" : ""}`}>
-      <Icon size={12} className="shrink-0" aria-hidden="true" />
+      <Icon size={12} className={`shrink-0 ${iconTone}`} aria-hidden="true" />
       <span>{label}</span>
     </span>
   );

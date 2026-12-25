@@ -5,11 +5,8 @@ import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle2,
-  Clapperboard,
-  Code2,
   Edit3,
   Plus,
-  TrendingUp,
   Power,
   RefreshCw,
   Search,
@@ -23,18 +20,11 @@ import serviceService from "../../services/serviceService";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import CustomSelect from "../../components/CustomSelect";
 import { toast } from "sonner";
-import { PageHeader, Stats } from "../../components/dash";
+import { PageHeader, RefreshButton } from "../../components/dash";
 
 // ============================================================
 // HELPERS
 // ============================================================
-
-// Each service group gets its own icon, so the list is easier to scan than one repeated mark.
-const GROUP_ICONS = { content: Clapperboard, seo: TrendingUp, development: Code2 };
-const ServiceGroupIcon = ({ group }) => {
-  const Icon = GROUP_ICONS[group] || GROUP_ICONS.content;
-  return <Icon className="icon-accent-blue" size={20} aria-hidden="true" />;
-};
 
 const getErrorMessage = (error, fallback = "Something went wrong.") => {
   return error?.response?.data?.message || error?.message || fallback;
@@ -236,8 +226,13 @@ const AdminServices = () => {
     <div className="mx-auto w-full max-w-[1500px] space-y-6">
       {/* Creating services is switched off for now, so the page says so instead of showing a dead button.
           The working button is kept commented out below. */}
-      <PageHeader title="Services" description="What clients can order, with prices and the questions they answer." actions={
-        <button type="button" onClick={() => navigate("/admin/services/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New service</button>} />
+      <PageHeader title="Services"
+        description={loading ? "What clients can order, with prices and the questions they answer."
+          : `${totalServices} ${totalServices === 1 ? "service" : "services"}, ${inactiveServices ? `${activeServices} active and ${inactiveServices} hidden from clients` : "all active"}.`}
+        actions={<>
+          <RefreshButton onClick={() => fetchServices(true)} busy={refreshing} />
+          <button type="button" onClick={() => navigate("/admin/services/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New service</button>
+        </>} />
 
       {/* ======================================================
           ERROR
@@ -264,21 +259,12 @@ const AdminServices = () => {
         </div>
       )}
 
-      {/* ======================================================
-          STATISTICS
-      ======================================================= */}
-
-      <Stats items={[
-          { label: "Services", value: totalServices },
-          { label: "Active", value: activeServices },
-          { label: "Inactive", value: inactiveServices },
-        ]} />
 
       {/* ======================================================
           SEARCH + FILTERS
       ======================================================= */}
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
+      <div className="dash-filters mb-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Search */}
           <div className="relative w-full lg:max-w-md">
@@ -292,7 +278,7 @@ const AdminServices = () => {
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search services..."
-              className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-10 pr-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-blue-300 focus:bg-white focus:ring-4 focus:ring-blue-50"
+              className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-10 pr-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 hover:border-zinc-300 hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
             />
 
             {searchTerm && (
@@ -309,12 +295,12 @@ const AdminServices = () => {
 
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="w-full sm:min-w-[170px] sm:max-w-[190px]">
-              <CustomSelect aria-label="Filter services by group" value={groupFilter} onChange={setGroupFilter}
+              <CustomSelect compact aria-label="Filter services by group" value={groupFilter} onChange={setGroupFilter}
                 options={[{ value: "all", label: "All groups" }, { value: "content", label: "Content" }, { value: "seo", label: "SEO" }, { value: "development", label: "Development" }]} />
             </div>
             {/* Status Filter */}
             <div className="w-full sm:min-w-[170px] sm:max-w-[190px]">
-              <CustomSelect aria-label="Filter services by status"
+              <CustomSelect compact aria-label="Filter services by status"
                 value={statusFilter}
                 onChange={setStatusFilter}
                 options={[
@@ -334,25 +320,11 @@ const AdminServices = () => {
               />
             </div>
 
-            {/* Refresh */}
-            <button
-              type="button"
-              onClick={() => fetchServices(true)}
-              disabled={refreshing}
-              className="dashboard-action dashboard-action--secondary inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <RefreshCw
-                size={17}
-                className={refreshing ? "animate-spin" : ""}
-              />
-
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
           </div>
         </div>
 
         {/* Result count */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-4">
+        {filteredServices.length !== totalServices && <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-medium text-zinc-500">
             Showing{" "}
             <span className="font-semibold text-zinc-800">
@@ -362,9 +334,7 @@ const AdminServices = () => {
             <span className="font-semibold text-zinc-800">{totalServices}</span>{" "}
             services
           </p>
-
-
-        </div>
+        </div>}
         <ActiveFilters filters={[{ label: "Group", value: groupFilter === "all" ? "" : groupFilter === "seo" ? "SEO" : groupFilter === "development" ? "Development" : "Content" }, { label: "Search", value: searchTerm.trim() }, { label: "Status", value: statusFilter === "all" ? "" : statusFilter }]} onClear={() => { setSearchTerm(""); setStatusFilter("all"); setGroupFilter("all"); }} />
       </div>
 
@@ -401,7 +371,7 @@ const AdminServices = () => {
                 setSearchTerm("");
                 setStatusFilter("all");
               }}
-              className="dashboard-action dashboard-action--secondary mt-5 inline-flex h-10 items-center justify-center rounded-xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
+              className="dashboard-action dashboard-action--secondary mt-5 inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
             >
               Clear Filters
             </button>
@@ -416,34 +386,27 @@ const AdminServices = () => {
       {filteredServices.length > 0 && (
         <div className="hidden overflow-hidden rounded-xl border border-zinc-200 bg-white lg:block">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px] border-collapse">
+            <table className="w-full min-w-[860px] border-collapse">
               <thead>
                 <tr className="border-b border-zinc-200 bg-zinc-50/80">
-                  <th className="px-6 py-4 text-left text-xs font-bold text-zinc-500">
+                  <th className="px-6 py-4 text-left text-xs font-medium text-zinc-500">
                     Service
                   </th>
 
-                  <th className="px-4 py-4 text-left text-xs font-bold text-zinc-500">
+                  <th className="px-4 py-4 text-left text-xs font-medium text-zinc-500">
                     Category
                   </th>
 
-                  <th className="px-4 py-4 text-left text-xs font-bold text-zinc-500">
+                  <th className="px-4 py-4 text-left text-xs font-medium text-zinc-500">
                     Pricing
                   </th>
 
-                  <th className="px-4 py-4 text-center text-xs font-bold text-zinc-500">
-                    Fields
-                  </th>
 
-                  <th className="px-4 py-4 text-center text-xs font-bold text-zinc-500">
-                    Options
-                  </th>
-
-                  <th className="px-4 py-4 text-center text-xs font-bold text-zinc-500">
+                  <th className="px-4 py-4 text-center text-xs font-medium text-zinc-500">
                     Status
                   </th>
 
-                  <th className="px-6 py-4 text-right text-xs font-bold text-zinc-500">
+                  <th className="px-6 py-4 text-right text-xs font-medium text-zinc-500">
                     Actions
                   </th>
                 </tr>
@@ -468,35 +431,35 @@ const AdminServices = () => {
                     >
                       {/* Service */}
                       <td className="px-6 py-5">
-                        <div className="flex items-center gap-3.5">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500">
-                            <ServiceGroupIcon group={service.serviceGroup} />
-                          </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-zinc-900">
+                            {service.name}
+                          </p>
 
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-zinc-900">
-                              {service.name}
-                            </p>
-
-                            <p className="mt-0.5 max-w-[240px] truncate text-xs text-zinc-400">
-                              {service.slug}
-                            </p>
-                          </div>
+                          {/* What a client fills in when ordering, in words. */}
+                          <p className="mt-0.5 truncate text-xs text-zinc-500">
+                            {fieldCount} {fieldCount === 1 ? "question" : "questions"} · {optionCount ? `${optionCount} ${optionCount === 1 ? "add-on" : "add-ons"}` : "no add-ons"}
+                          </p>
                         </div>
                       </td>
 
                       {/* Category */}
                       <td className="px-4 py-5">
-                        <span className="inline-flex rounded-lg bg-zinc-100 px-2.5 py-1.5 text-xs font-semibold text-zinc-600">
-                          {service.category || "—"}
-                        </span>
-                        <p className="mt-1 text-xs text-zinc-400">{service.serviceGroup === "seo" ? "SEO" : service.serviceGroup === "development" ? "Development" : "Content"} | {(service.isPublic === undefined ? service.isActive : service.isPublic) ? "Public" : "Private"}</p>
+                        {(() => {
+                          const group = service.serviceGroup === "seo" ? "SEO" : service.serviceGroup === "development" ? "Development" : "Content";
+                          const listed = service.isPublic === undefined ? service.isActive : service.isPublic;
+                          const extra = [String(service.category || "").toLowerCase() !== group.toLowerCase() ? group : "", listed ? "" : "Not listed publicly"].filter(Boolean).join(" · ");
+                          return <>
+                            <p className="text-sm text-zinc-700">{service.category || group}</p>
+                            {extra && <p className="mt-0.5 text-xs text-zinc-500">{extra}</p>}
+                          </>;
+                        })()}
                       </td>
 
                       {/* Pricing */}
                       <td className="px-4 py-5">
                         <div>
-                          <p className="text-sm font-bold text-zinc-900">
+                          <p className="text-sm font-medium tabular-nums text-zinc-900">
                             {formatPrice(service.basePrice)}
                           </p>
 
@@ -508,19 +471,6 @@ const AdminServices = () => {
                         </div>
                       </td>
 
-                      {/* Fields */}
-                      <td className="px-4 py-5 text-center">
-                        <span className="inline-flex min-w-9 items-center justify-center rounded-lg bg-zinc-100 px-2.5 py-1.5 text-xs font-bold text-zinc-700">
-                          {fieldCount}
-                        </span>
-                      </td>
-
-                      {/* Options */}
-                      <td className="px-4 py-5 text-center">
-                        <span className="inline-flex min-w-9 items-center justify-center rounded-lg bg-zinc-100 px-2.5 py-1.5 text-xs font-bold text-zinc-700">
-                          {optionCount}
-                        </span>
-                      </td>
 
                       {/* Status */}
                       <td className="px-4 py-5 text-center">
@@ -584,96 +534,35 @@ const AdminServices = () => {
                 key={service._id}
                 className="rounded-xl border border-zinc-200 bg-white p-5"
               >
-                {/* Card Header */}
+                {/* Card header: name, what clients fill in, and status */}
                 <div className="flex items-start justify-between gap-4">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500">
-                      <ServiceGroupIcon group={service.serviceGroup} />
-                    </div>
-
-                    <div className="min-w-0">
-                      <h3 className="truncate text-base font-bold text-zinc-900">
-                        {service.name}
-                      </h3>
-
-                      <p className="mt-0.5 truncate text-xs text-zinc-400">
-                        {service.slug}
-                      </p>
-                    </div>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-base font-medium text-zinc-900">
+                      {service.name}
+                    </h3>
+                    <p className="mt-0.5 truncate text-xs text-zinc-500">
+                      {fieldCount} {fieldCount === 1 ? "question" : "questions"} · {optionCount ? `${optionCount} ${optionCount === 1 ? "add-on" : "add-ons"}` : "no add-ons"}
+                    </p>
                   </div>
 
                   <StatusBadge isActive={service.isActive} />
                 </div>
 
-
-                {/* Service Details */}
-                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded-xl bg-zinc-50 p-3">
-                    <p className="text-xs font-semibold text-zinc-500">
-                      Category
-                    </p>
-
-                    <p className="mt-1 truncate text-sm font-semibold text-zinc-800">
-                      {service.category || "—"}
-                    </p>
-                    <p className="mt-1 text-xs text-zinc-400">{service.serviceGroup === "seo" ? "SEO" : service.serviceGroup === "development" ? "Development" : "Content"} | {(service.isPublic === undefined ? service.isActive : service.isPublic) ? "Public" : "Private"}</p>
-                  </div>
-
-                  <div className="rounded-xl bg-zinc-50 p-3">
-                    <p className="text-xs font-semibold text-zinc-500">
-                      Price
-                    </p>
-
-                    <p className="mt-1 text-sm font-semibold text-zinc-800">
-                      {formatPrice(service.basePrice)}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl bg-zinc-50 p-3">
-                    <p className="text-xs font-semibold text-zinc-500">
-                      Fields
-                    </p>
-
-                    <p className="mt-1 text-sm font-semibold text-zinc-800">
-                      {fieldCount}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl bg-zinc-50 p-3">
-                    <p className="text-xs font-semibold text-zinc-500">
-                      Options
-                    </p>
-
-                    <p className="mt-1 text-sm font-semibold text-zinc-800">
-                      {optionCount}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Pricing Info */}
-                <div className="mt-4 flex items-center justify-between rounded-xl border border-zinc-100 bg-zinc-50 px-3.5 py-3">
+                {/* Price and category in one quiet line each */}
+                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <p className="text-xs font-semibold text-zinc-500">
-                      Pricing Type
-                    </p>
-
-                    <p className="mt-0.5 text-sm font-bold text-zinc-800">
-                      {formatPricingType(service.pricingType)}
-                    </p>
+                    <dt className="text-xs text-zinc-500">Price</dt>
+                    <dd className="mt-0.5 font-medium tabular-nums text-zinc-900">
+                      {formatPrice(service.basePrice)} <span className="font-normal text-zinc-500">{formatPricingType(service.pricingType)}{service.unit ? ` / ${service.unit}` : ""}</span>
+                    </dd>
                   </div>
-
-                  {service.unit && (
-                    <div className="text-right">
-                      <p className="text-xs font-semibold text-zinc-500">
-                        Unit
-                      </p>
-
-                      <p className="mt-0.5 text-sm font-bold text-zinc-800">
-                        {service.unit}
-                      </p>
-                    </div>
-                  )}
-                </div>
+                  <div>
+                    <dt className="text-xs text-zinc-500">Category</dt>
+                    <dd className="mt-0.5 text-zinc-700">
+                      {service.category || "—"}{(service.isPublic === undefined ? service.isActive : service.isPublic) ? "" : <span className="text-zinc-500"> · Not listed publicly</span>}
+                    </dd>
+                  </div>
+                </dl>
 
                 {/* Actions */}
                 <div className="mt-5 grid grid-cols-2 gap-2">

@@ -31,7 +31,7 @@ export default function Reports() {
   }, [list.data]);
   const update = (saved) => list.setData((current) => ({ ...current, reports: current.reports.map((report) => (report._id === saved._id ? saved : report)) }));
 
-  return <div className="mx-auto max-w-[900px]">
+  return <div className="max-w-[900px]">
     <PageHeader title="Reports" description={isLead ? "What the team sent, newest first. Reply to give feedback; it reaches them in the bell." : "Your sent reports and any feedback on them."}
       actions={<RefreshButton onClick={() => list.reload(true)} busy={list.refreshing} />} />
     <div className="tk-toolbar">

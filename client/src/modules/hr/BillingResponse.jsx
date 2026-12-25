@@ -151,18 +151,18 @@ export default function BillingResponse() {
   };
 
   if (error && !response) {
-    return <div className="mx-auto max-w-[1100px]">
+    return <div className="max-w-[1100px]">
       <BackLink to="/m/hr/billing">Billing responses</BackLink>
       <div className="mt-6"><EmptyState title="Couldn’t open this response" description={error}
         action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => reload()}>Try again</button>} /></div>
     </div>;
   }
   if (!response) {
-    return <div className="mx-auto max-w-[1100px]"><BackLink to="/m/hr/billing">Billing responses</BackLink><div className="mt-6"><SkeletonRows rows={7} label="Loading the response" /></div></div>;
+    return <div className="max-w-[1100px]"><BackLink to="/m/hr/billing">Billing responses</BackLink><div className="mt-6"><SkeletonRows rows={7} label="Loading the response" /></div></div>;
   }
 
   const record = response.acceptedFrom || {};
-  return <div className="mx-auto max-w-[1100px]">
+  return <div className="max-w-[1100px]">
     <BackLink to="/m/hr/billing">Billing responses</BackLink>
     <PageHeader title={response.title || response.reference}
       actions={<>

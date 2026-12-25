@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import adCreditService from "../services/adCreditService";
 import ConfirmDialog from "./ConfirmDialog";
+import { useConfirm } from "./confirmContext";
 import AdCreditBreakdown from "./AdCreditBreakdown";
 
 const platforms = { metaAds: "Meta Ads", googleAds: "Google Ads" };
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 export default function OrderAdCredit({ order, staffMode, onUpdated }) {
+  const confirm = useConfirm();
   const [applying, setApplying] = useState(false);
   const [applyAmounts, setApplyAmounts] = useState({});
   const [confirmation, setConfirmation] = useState(null);
@@ -33,9 +35,9 @@ export default function OrderAdCredit({ order, staffMode, onUpdated }) {
 
   const issue = async (platform) => {
     if (busy) return;
+    if (!(await confirm({ title: `Add ${money(amounts[platform])} to the client's credit?`, description: `This records unused ${platforms[platform]} spend as ad credit. It can be recorded once per platform for this order.`, confirmLabel: "Add credit" }))) return;
     setBusy(true); setError(""); setMessage("");
     try {
-      if (!window.confirm(`Add ${money(amounts[platform])} of unused ${platforms[platform]} spend to this client's credit? This can be recorded once per platform for this order.`)) return;
       await adCreditService.issue(orderId, staffMode, {
         platform, amount: amounts[platform], note: notes[platform] || "",
       });

@@ -33,7 +33,7 @@ export default function TeamToday() {
     }
   };
 
-  return <div className="mx-auto max-w-[1280px]">
+  return <div className="max-w-[1280px]">
     <PageHeader title="Team today" description={date === today ? "Reports and work across the team, updated as people send them." : formatLongDay(date)}
       actions={<RefreshButton onClick={() => team.reload(true)} busy={team.refreshing} />}>
       <div className="tk-daynav" role="group" aria-label="Choose a day">

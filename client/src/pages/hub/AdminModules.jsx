@@ -45,7 +45,7 @@ export default function AdminModules() {
   const active = modules.filter((module) => module.status === "active");
   const planned = modules.filter((module) => module.status !== "active").sort((a, b) => a.phase - b.phase);
 
-  return <div className="mx-auto max-w-[1100px]">
+  return <div className="max-w-[1100px]">
     <PageHeader title="Modules" description="Storage against the 512 MB free tier, and last night's backup."
       actions={<button type="button" onClick={() => reload(true)} disabled={loading || refreshing} className="dashboard-action dashboard-action--secondary">
         <RefreshCw size={15} aria-hidden="true" className={refreshing ? "animate-spin" : undefined} />Refresh

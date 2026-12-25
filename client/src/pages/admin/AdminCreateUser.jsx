@@ -90,7 +90,7 @@ const AdminCreateUser = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1000px]">
+    <div className="max-w-[1000px]">
 
       <BackLink to="/admin/users">Accounts</BackLink>
       <PageHeader title="Add user" />

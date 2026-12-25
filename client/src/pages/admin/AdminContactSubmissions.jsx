@@ -234,8 +234,8 @@ const AdminContactSubmissions = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1500px]">
-      <PageHeader title="Contact forms" actions={<RefreshButton onClick={() => refreshSubmissions()} busy={loading} />} />
+    <div className="max-w-[1500px]">
+      <PageHeader title="Contact forms" actions={<RefreshButton onClick={() => loadSubmissions()} busy={loading} />} />
 
       <section
         aria-label="Submission totals"
@@ -267,7 +267,7 @@ const AdminContactSubmissions = () => {
         </div>
       )}
 
-      <section className="mb-5 grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:p-5">
+      <section className="dash-filters mb-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]" aria-label="Filters">
         <label className="relative block">
           <span className="sr-only">Search contact submissions</span>
           <Search
@@ -280,10 +280,10 @@ const AdminContactSubmissions = () => {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search name, email, service or message..."
-            className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 hover:border-zinc-300 hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
+            className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 hover:border-zinc-300 hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
           />
         </label>
-        <CustomSelect aria-label="Filter submissions by status"
+        <CustomSelect compact aria-label="Filter submissions by status"
           value={statusFilter}
           onChange={setStatusFilter}
           options={[

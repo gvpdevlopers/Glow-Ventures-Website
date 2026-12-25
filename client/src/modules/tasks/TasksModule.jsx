@@ -44,7 +44,7 @@ export default function TasksModule() {
 
   if (!allowed) {
     if (recheck === "checking") return <PageLoader />;
-    return <div className="mx-auto max-w-[720px] py-10">
+    return <div className="max-w-[720px] py-10">
       <EmptyState icon={Lock} title="You don't have Team Tasks yet"
         description="Ask an admin to turn on Team Tasks for your account under Admin, Modules. Then open this page again."
         action={<Link to="/hub" className="dashboard-action dashboard-action--secondary">Go to Home</Link>} />
@@ -52,7 +52,7 @@ export default function TasksModule() {
   }
   if (!value) {
     if (boot.loading) return <PageLoader />;
-    return <div className="mx-auto max-w-[720px] py-10">
+    return <div className="max-w-[720px] py-10">
       <EmptyState icon={DatabaseZap} title="Team Tasks can't open right now" description={boot.error}
         action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => boot.reload()}>Try again</button>} />
     </div>;

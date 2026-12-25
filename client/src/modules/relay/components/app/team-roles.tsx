@@ -37,9 +37,9 @@ export function TeamRoles() {
   }
   return <main className="min-h-dvh bg-bg text-fg">
     
-    <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6">
+    <div className="max-w-[1400px] space-y-6 px-5 pt-6 pb-10 min-[776px]:px-8 min-[776px]:pt-8 min-[1030px]:px-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="mt-2 text-3xl font-medium">Team roles</h1><p className="mt-2 max-w-2xl text-sm text-muted">Choose whether each person acts as Team or Senior. Add people, remove them, reset passwords and change access levels in Glow Hub, under People.</p></div>
+        <div><h1 className="text-2xl font-semibold tracking-[-0.015em]">Team roles</h1><p className="mt-2 max-w-2xl text-sm text-muted">Choose whether each person acts as Team or Senior. Add people, remove them, reset passwords and change access levels in Glow Hub, under People.</p></div>
         <Button variant="outline" onClick={() => void load()}>Refresh</Button>
       </div>
       {error && <p role="alert" className="rounded-lg border border-danger/30 p-4 text-sm text-danger">{error}</p>}
@@ -52,7 +52,7 @@ export function TeamRoles() {
             <td className="p-4 text-muted">{levelText[person.level]}</td>
             <td className="p-4">{person.level === 'edit'
               ? <Select value={person.role} disabled={busy === person.id} onValueChange={(role) => void setRole(person, role)}>
-                  <SelectTrigger aria-label={`Role for ${person.name}`} className="h-9 w-32 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={`Role for ${person.name}`} className="h-9 pointer-fine:h-9 w-36 text-[13px]"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="team">Team</SelectItem><SelectItem value="senior">Senior</SelectItem></SelectContent>
                 </Select>
               : <span className="text-muted">{person.level === 'manage' ? 'Senior' : 'No changes'}</span>}</td>

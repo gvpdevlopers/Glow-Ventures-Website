@@ -3,7 +3,7 @@ import CustomSelect from "./CustomSelect";
 export default function PinEmployeeSelect({ assignment, disabled = false, compact = false }) {
   const { data: employees, loading, error, reload, employeeId, setEmployeeId } = assignment;
   return <div className={compact ? "space-y-1.5" : "mb-4 space-y-2"}>
-    <CustomSelect label={compact ? undefined : "Employee responsible for collection"} aria-label={compact ? "Employee collecting payments" : undefined} value={employeeId} onChange={setEmployeeId}
+    <CustomSelect compact={compact} label={compact ? undefined : "Employee responsible for collection"} aria-label={compact ? "Employee collecting payments" : undefined} value={employeeId} onChange={setEmployeeId}
       disabled={disabled || loading || Boolean(error) || !employees.length}
       placeholder={loading ? "Loading employees..." : employees.length ? (compact ? "Collecting employee" : "Select an employee") : "No active employees"}
       options={employees.map((employee) => ({ value: String(employee._id), label: `${employee.name || employee.username} (@${employee.username})` }))} />

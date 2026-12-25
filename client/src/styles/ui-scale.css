@@ -1,0 +1,48 @@
+/*
+ * One size and type scale for every button and heading in Glow Hub.
+ * The hub kit (dashboard.css, dash.css) and the modules that run in their own frame
+ * (Relay, CTR) read these values. Cash Book is a static page, so it repeats them by hand.
+ *
+ * Buttons    40px tall with a mouse, 44px on touch; compact 36px. Corners 10px.
+ *            Label 14px/500 (compact 13px/500). Primary is slate-700 (#334155); light grey in dark theme.
+ * Segmented  34px, corners 8px, 14px/500 inside a 10px track.
+ * Chips      pills, 36px, 13px/500.
+ * Type       page title 24px/600 · panel title 16px/600 · sub-title 14px/600
+ *            table header 12px/500 muted · field label 14px/500.
+ */
+:root {
+  --ui-control-h: 2.75rem;
+  --ui-control-h-sm: 2.25rem;
+  --ui-control-px: 1rem;
+  --ui-control-px-sm: 0.75rem;
+  --ui-control-radius: 0.625rem;
+  --ui-control-font: 0.875rem;
+  --ui-control-font-sm: 0.8125rem;
+  --ui-control-weight: 500;
+  --ui-primary: #334155;
+  --ui-primary-hover: #1e293b;
+  --ui-primary-ink: #fff;
+
+  --ui-title-size: 1.5rem;
+  --ui-title-line: 2rem;
+  --ui-title-tracking: -0.015em;
+  --ui-panel-title-size: 1rem;
+  --ui-panel-title-line: 1.5rem;
+  --ui-subtitle-size: 0.875rem;
+  --ui-heading-weight: 600;
+  --ui-th-size: 0.75rem;
+  --ui-th-weight: 500;
+  --ui-label-size: 0.875rem;
+  --ui-label-weight: 500;
+}
+
+@media (pointer: fine) {
+  :root { --ui-control-h: 2.5rem; --ui-control-px: 0.875rem; }
+}
+
+/* Dark theme: the hub's primary turns light with dark text (styles/hub-palette.css), and so does every module's. */
+:root[data-theme="dark"] {
+  --ui-primary: oklch(86.5% 0.008 286);
+  --ui-primary-hover: oklch(92% 0.005 286);
+  --ui-primary-ink: oklch(20.5% 0.004 286);
+}

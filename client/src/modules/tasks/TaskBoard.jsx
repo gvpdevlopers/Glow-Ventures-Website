@@ -73,7 +73,7 @@ export default function TaskBoard() {
     return BOARD_COLUMNS.map((status) => ({ key: status, title: STATUS[status].label, tasks: tasks.filter((task) => task.status === status) })).filter((group) => group.tasks.length);
   }, [tasks, groupBy, today]);
 
-  return <div className="mx-auto max-w-[1280px]">
+  return <div className="max-w-[1280px]">
     <PageHeader title="Tasks" description={scope === "team" ? "Everyone's work, most urgent first." : scope === "created" ? "Tasks you gave to others or yourself." : "Tasks you're doing."}
       actions={<>
         <RefreshButton onClick={() => list.reload(true)} busy={list.refreshing} />

@@ -9,8 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Clock3,
   ArrowDown,
-  ArrowRight,
   Bookmark,
   BookmarkPlus,
   ArrowUp,
@@ -43,7 +43,20 @@ import {
 } from "../../utils/orderListState";
 
 // Desktop grid: select box, order, client, service, amount, payment, status, actions.
-const ROW_GRID = "grid-cols-[2rem_minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_var(--orders-actions-width,56px)]";
+const ROW_GRID = "grid-cols-[2rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1.1fr)_var(--orders-actions-width,0px)]";
+
+// Under the order status, the payment shows only when it still needs something, as one short line.
+const PAYMENT_NOTES = {
+  pending: ["Payment due", "text-orange-700"],
+  failed: ["Payment failed", "text-red-700"],
+  processing: ["Payment processing", "text-zinc-500"],
+  refunded: ["Refunded", "text-zinc-500"],
+};
+const PaymentNote = ({ status }) => {
+  const note = PAYMENT_NOTES[String(status || "").toLowerCase()];
+  if (!note) return null;
+  return <p className={`mt-1 flex items-center gap-1 text-xs font-medium ${note[1]}`}><Clock3 size={12} aria-hidden="true" />{note[0]}</p>;
+};
 
 const AdminOrders = () => {
   const { user } = useAuth();
@@ -207,7 +220,7 @@ const AdminOrders = () => {
     : filters.range === "any" ? "" : RANGE_OPTIONS.find((option) => option.value === filters.range)?.label;
 
   return (
-    <div style={{ "--orders-actions-width": user?.role === "admin" ? "104px" : "56px" }} className="mx-auto w-full min-w-0 max-w-[1500px]">
+    <div style={{ "--orders-actions-width": user?.role === "admin" ? "40px" : "0px" }} className="w-full min-w-0 max-w-[1500px]">
       <PageHeader title="Orders" actions={<>
         {user?.role === "admin" && <Segmented label="Order archive view" value={archived} onChange={(value) => { setArchived(value); clearSelection(); }}
           options={[{ value: false, label: "Active" }, { value: true, label: "Archived" }]} />}
@@ -216,7 +229,7 @@ const AdminOrders = () => {
           title={hasFilters ? "Download the orders that match your filters" : "Download every order in this list"}>
           <Download size={15} aria-hidden="true" /><span className="max-sm:sr-only">Export</span>
         </button>
-        <RefreshButton onClick={() => loadOrders(true)} busy={loading || refreshing} />
+        <RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading || refreshing} />
       </>} />
 
       {/* =====================================================
@@ -283,30 +296,30 @@ const AdminOrders = () => {
           FILTERS
       ====================================================== */}
 
-      <section className="mb-6 rounded-xl border border-zinc-200 bg-white p-4" aria-label="Filters">
+      <section className="dash-filters mb-5" aria-label="Filters">
         {/* Phones: search on its own line, then the four menus two by two. */}
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="relative col-span-2 flex-1">
             <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-zinc-400" />
             <input type="search" value={filters.q} onChange={(event) => setFilter("q", event.target.value)}
               aria-label="Search orders" placeholder="Search orders, clients or services..."
-              className="h-[50px] w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-900 outline-none transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-300 hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5" />
+              className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-900 outline-none transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-300 hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5" />
           </div>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
-            <CustomSelect aria-label="Filter orders by status" value={filters.status} onChange={(value) => setFilter("status", value)}
+            <CustomSelect compact aria-label="Filter orders by status" value={filters.status} onChange={(value) => setFilter("status", value)}
               options={[{ value: "all", label: "All Statuses" }, ...STATUS_OPTIONS]} />
           </div>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
-            <CustomSelect aria-label="Filter orders by payment status" value={filters.payment} onChange={(value) => setFilter("payment", value)}
+            <CustomSelect compact aria-label="Filter orders by payment status" value={filters.payment} onChange={(value) => setFilter("payment", value)}
               options={[{ value: "all", label: "All Payments" }, ...PAYMENT_OPTIONS]} />
           </div>
           <div className="min-w-0 lg:w-[170px] lg:shrink-0">
-            <CustomSelect aria-label="Filter orders by date placed" value={filters.range} onChange={(value) => setFilter("range", value)}
+            <CustomSelect compact aria-label="Filter orders by date placed" value={filters.range} onChange={(value) => setFilter("range", value)}
               options={RANGE_OPTIONS} />
           </div>
           {/* Phones and tablets have no column headers to sort by, so they get a sort menu. */}
           <div className="min-w-0 lg:hidden">
-            <CustomSelect aria-label="Sort orders" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
+            <CustomSelect compact aria-label="Sort orders" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
         </div>
         {filters.range === "custom" && (
@@ -365,7 +378,6 @@ const AdminOrders = () => {
               <SortHeader label="Client" column="client" sort={filters.sort} onSort={sortBy} />
               <span>Service</span>
               <SortHeader label="Amount" column="amount" sort={filters.sort} onSort={sortBy} />
-              <span>Payment</span>
               <span>Status</span>
               <span />
             </div>
@@ -414,7 +426,7 @@ const AdminOrders = () => {
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-[200px]">
-            <CustomSelect aria-label="Change status of the selected orders" value={bulkStatus} onChange={setBulkStatus}
+            <CustomSelect compact aria-label="Change status of the selected orders" value={bulkStatus} onChange={setBulkStatus}
               placeholder="Change status to…" disabled={!selectedOrders.length} options={STATUS_OPTIONS} />
           </div>
           <button type="button" className="dashboard-action dashboard-action--secondary" tabIndex={selectedOrders.length ? undefined : -1}
@@ -484,10 +496,11 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onUpdated, 
       <Link to={`${orderPath}/${order._id}`} title="View order details" aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
       {/* Select: above the row link, so ticking it never opens the order */}
 
-      <span className="relative z-[2] flex items-center">
+      {/* The label widens the click area to 34px so a near miss ticks the box instead of opening the order. */}
+      <label className="relative z-[2] -m-2 flex cursor-pointer items-center p-2">
         <input type="checkbox" className="dash-check" checked={selected} onChange={onToggle}
           aria-label={`Select order ${order.orderNumber || order._id}`} />
-      </span>
+      </label>
 
       {/* Order */}
 
@@ -504,11 +517,7 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onUpdated, 
       {/* Client */}
 
       <div className="min-w-0">
-        <p className="truncate text-sm text-zinc-700">{clientName}</p>
-
-        <p className="mt-0.5 truncate text-xs text-zinc-500">
-          {order?.client?.email || "—"}
-        </p>
+        <p className="truncate text-sm text-zinc-700" title={order?.client?.email || undefined}>{clientName}</p>
       </div>
 
       {/* Service */}
@@ -528,42 +537,24 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onUpdated, 
         <p className="mt-0.5 truncate text-xs text-zinc-500">{paymentMethodLabel(order?.paymentMethod)}</p>
       </div>
 
-      {/* Payment */}
+      {/* Status: the order's stage, and its payment only when that still needs doing. */}
 
-      <div>
-        <PaymentStatusBadge status={order?.paymentStatus} />
+      <div className="min-w-0">
+        <StatusBadge status={order?.orderStatus} />
+        <PaymentNote status={order?.paymentStatus} />
         {order?.paymentMethod === "cheque" && (
           <p className="mt-1 text-xs text-zinc-500">
             {order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}
           </p>
         )}
         <OrderPaymentPinActions order={order} user={user} onUpdated={onUpdated} />
-      </div>
-
-      {/* Status */}
-
-      <div className="min-w-0">
-        <StatusBadge status={order?.orderStatus} />
         <TeamLine order={order} />
       </div>
 
-      {/* Arrow */}
+      {/* Row actions (admins) */}
 
       <div className="table-actions flex-nowrap">
         <OrderArchiveAction iconOnly order={order} user={user} onUpdated={onArchiveChanged} />
-        <span
-          title="View order details" aria-hidden="true"
-          className="table-action-indicator transition-colors group-hover:bg-zinc-50"
-        >
-          <ArrowRight
-            size={16}
-            className="
-              transition-transform
-              duration-300
-              group-hover:translate-x-0.5
-            "
-          />
-        </span>
       </div>
     </div>
   );

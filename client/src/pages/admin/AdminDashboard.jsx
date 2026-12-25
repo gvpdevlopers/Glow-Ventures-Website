@@ -112,10 +112,10 @@ const AdminDashboard = () => {
   }, [normalizedOrders]);
 
   return (
-    <div className="mx-auto max-w-[1500px]">
+    <div className="max-w-[1500px]">
       <PageHeader
         title="Overview"
-        actions={<RefreshButton onClick={() => loadDashboard()} busy={loading} />}
+        actions={<RefreshButton auto={false} onClick={() => loadDashboard(true)} busy={loading} />}
       />
 
       {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
@@ -125,7 +125,6 @@ const AdminDashboard = () => {
 
       <Stats loading={loading} items={[
         { label: "Clients", value: totalClients, to: "/admin/users" },
-        { label: "Orders", value: totalOrders, to: "/admin/orders" },
         { label: "In progress", value: inProgressOrders, to: "/admin/orders?status=in_progress" },
         { label: "COD pending", value: pendingCodOrders, to: "/admin/cod?filter=pending", tone: pendingCodOrders ? "warning" : undefined, hint: pendingCodOrders ? "Needs collecting" : undefined },
       ]} />

@@ -171,7 +171,7 @@ const AdminUsers = () => {
       "
     >
       <PageHeader title="Accounts" actions={<>
-        <RefreshButton onClick={() => loadUsers()} busy={loading} />
+        <RefreshButton onClick={() => loadUsers(true)} busy={loading} />
         <button type="button" onClick={() => navigate("/admin/users/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />Add user</button>
       </>} />
 
@@ -232,16 +232,7 @@ const AdminUsers = () => {
           FILTERS
       ====================================================== */}
 
-      <section
-        className="
-          mb-5
-          rounded-xl
-          border border-zinc-200
-          bg-white
-          p-4
-          sm:p-5
-        "
-      >
+      <section className="dash-filters mb-5" aria-label="Filters">
         <div
           className="
             grid
@@ -275,7 +266,7 @@ const AdminUsers = () => {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by name, email or username..."
               className="
-                h-[50px]
+                h-10
                 w-full
                 rounded-xl
                 border border-zinc-200
@@ -307,7 +298,7 @@ const AdminUsers = () => {
               lg:shrink-0
             "
           >
-            <CustomSelect aria-label="Filter users by status"
+            <CustomSelect compact aria-label="Filter users by status"
               value={statusFilter}
               onChange={setStatusFilter}
               options={[
@@ -336,7 +327,7 @@ const AdminUsers = () => {
               lg:shrink-0
             "
           >
-            <CustomSelect aria-label="Filter users by role"
+            <CustomSelect compact aria-label="Filter users by role"
               value={roleFilter}
               onChange={setRoleFilter}
               options={[

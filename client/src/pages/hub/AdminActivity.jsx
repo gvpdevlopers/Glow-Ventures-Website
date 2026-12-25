@@ -35,10 +35,10 @@ export default function AdminActivity() {
 
   const update = (changes) => { setFilters((current) => ({ ...current, ...changes })); setPage(1); };
 
-  return <div className="mx-auto max-w-[1100px]">
+  return <div className="max-w-[1100px]">
     <PageHeader title="Activity log" description="Kept for 12 months." />
 
-    <div className="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-3">
+    <div className="dash-filters grid gap-3 sm:grid-cols-3">
       <div>
         <span className="mb-1.5 block text-xs font-medium text-zinc-500">Module</span>
         <CustomSelect compact aria-label="Module" value={filters.module} options={MODULE_OPTIONS} onChange={(module) => update({ module })} />

@@ -160,7 +160,7 @@ export default function BillingFormEditor() {
     target.focus({ preventScroll: true });
   };
 
-  return <div className="mx-auto max-w-[1100px]">
+  return <div className="max-w-[1100px]">
     <PageHeader title="Billing form" description="The questions, terms and declaration clients see on the billing & service agreement form." />
 
     {error && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">

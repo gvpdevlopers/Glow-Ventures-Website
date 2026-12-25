@@ -1,0 +1,85 @@
+/*
+ * Ranking on the hub's shared scale (styles/ui-scale.css): buttons, dropdown triggers,
+ * text actions, panel titles and table headers look the same as every other module.
+ * Page stylesheets load after this file, so each selector starts with :root:root to win.
+ */
+
+/* Buttons: 40px (44px on touch), 10px corners, 14px/500. */
+:root:root .ranking-module :is(.button, .automation-button, .automation-refresh, .import-button, .keyword-primary) {
+  min-height: var(--ui-control-h);
+  padding: 0.5rem var(--ui-control-px);
+  gap: 0.5rem;
+  border-radius: var(--ui-control-radius);
+  font-size: var(--ui-control-font);
+  font-weight: var(--ui-control-weight);
+  line-height: 1.25rem;
+}
+:root:root .ranking-module :is(.keyword-primary, .automation-button.primary, .import-button.primary) {
+  background: var(--ui-primary);
+  border-color: var(--ui-primary);
+  color: var(--ui-primary-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:root .ranking-module :is(.keyword-primary, .automation-button.primary, .import-button.primary):not(:disabled):hover {
+    background: var(--ui-primary-hover);
+    border-color: var(--ui-primary-hover);
+    box-shadow: none;
+  }
+}
+
+/* Icon buttons: 40px on their own, 36px for closing a dialog. */
+:root:root .ranking-module .icon-button { width: var(--ui-control-h); height: var(--ui-control-h); border-radius: var(--ui-control-radius); }
+:root:root .ranking-module :is(.automation-close, .tracker-chart-close) { width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); border-radius: var(--ui-control-radius); }
+
+/* Dropdown triggers sit in toolbars next to buttons, so they share their height and corners. */
+:root:root .ranking-module .custom-select-trigger {
+  min-height: var(--ui-control-h);
+  border-radius: var(--ui-control-radius);
+  font-size: var(--ui-control-font-sm);
+  font-weight: var(--ui-control-weight);
+}
+:root:root .ranking-module :is(.tracker-sort, .tracker-compare) .custom-select-trigger { min-height: var(--ui-control-h-sm); font-size: var(--ui-control-font-sm); }
+:root:root .ranking-module .custom-select-menu { border-radius: var(--ui-control-radius); font-size: var(--ui-control-font-sm); }
+
+/* Text actions (Clear, Refresh, Details): 13px/500 muted, like the hub's text links. */
+:root:root .ranking-module :is(.ranking-link, .import-text-button, .keyword-clear-filters, .history-clear, .history-details-button, .an-clear-keyword, .keyword-edit) {
+  font-size: var(--ui-control-font-sm);
+  font-weight: var(--ui-control-weight);
+}
+
+/* Panel and section titles 16px/600, sub-titles 14px/600. */
+:root:root .ranking-module :is(.an-panel, .automation-card, .import-section-head, .ov-list-head, .ov-chart-head, .ranking-section-head, .section-heading, .placeholder-panel) h2 {
+  font-size: var(--ui-panel-title-size);
+  line-height: var(--ui-panel-title-line);
+  font-weight: var(--ui-heading-weight);
+  letter-spacing: normal;
+}
+:root:root .ranking-module :is(.ov-attention h2, .import-panel h3, .platform-card h3) {
+  font-size: var(--ui-subtitle-size);
+  font-weight: var(--ui-heading-weight);
+  letter-spacing: 0;
+}
+
+/* Table header rows: 12px/500 muted, normal case. Row headers inside tbody keep their own style. */
+:root:root .ranking-module thead th {
+  font-size: var(--ui-th-size);
+  font-weight: var(--ui-th-weight);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-slate-500);
+}
+
+/* Field captions were 10–11px; 12px/500 keeps the filter bars compact but readable. */
+:root:root .ranking-module :is(.ranking-search-label, .an-advanced-fields label, .import-file-label, .platform-option > label:first-child) {
+  font-size: 0.75rem;
+  font-weight: var(--ui-control-weight);
+}
+
+/* Segmented choices (Daily / Monthly, India Google / YouTube) match the hub's segmented control: 34px, 8px corners, 14px/500. */
+:root:root .ranking-module :is(.tracker-sources, .tracker-tabs, .an-toggle) button {
+  min-height: 2.125rem;
+  padding: 0 0.875rem;
+  border-radius: 0.5rem;
+  font-size: var(--ui-control-font);
+  font-weight: var(--ui-control-weight);
+}

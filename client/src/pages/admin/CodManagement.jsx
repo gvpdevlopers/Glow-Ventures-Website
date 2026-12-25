@@ -100,7 +100,7 @@ const CodManagement = () => {
   const paged = usePaged(filteredOrders, { size: 20, resetKey: `${search}|${filter}` });
 
   return (
-    <div className="mx-auto max-w-[1500px]">
+    <div className="max-w-[1500px]">
       <PageHeader title="COD and cheque payments" description="Generate PINs and check who collected what."
         actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} />} />
 
@@ -118,15 +118,15 @@ const CodManagement = () => {
           { label: "Collected", value: stats.collected },
         ]} />
 
-      <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_minmax(0,320px)] lg:items-start" aria-label="Filters and collection">
+      <section className="dash-filters mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_minmax(0,320px)] lg:items-start" aria-label="Filters and collection">
         <div className="relative sm:col-span-2 lg:col-span-1">
           <span className="sr-only"><label htmlFor="cod-search">Search</label></span>
-          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-[22px] -translate-y-1/2 text-zinc-500" />
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-5 -translate-y-1/2 text-zinc-500" />
           <input id="cod-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)}
             placeholder="Search order, name, email or username"
-            className="h-11 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-sm text-zinc-900" />
+            className="h-10 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-sm text-zinc-900" />
         </div>
-        <CustomSelect aria-label="Filter payment collections" value={filter} onChange={setFilter}
+        <CustomSelect compact aria-label="Filter payment collections" value={filter} onChange={setFilter}
           options={[
             { value: "all", label: "All orders" },
             { value: "pending", label: "Payment due" },

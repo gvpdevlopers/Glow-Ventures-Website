@@ -64,8 +64,8 @@ export default function MyDay() {
 
   const replaceTask = (saved) => day.setData((current) => ({ ...current, tasks: saved.status === "done" || saved.status === "cancelled" ? current.tasks.filter((task) => task._id !== saved._id) : current.tasks.map((task) => (task._id === saved._id ? saved : task)) }));
 
-  return <div className="mx-auto max-w-[1100px]">
-    <PageHeader title="My day" description={formatLongDay(date)}
+  return <div className="max-w-[1100px]">
+    <PageHeader title="My day"
       actions={<>
         <RefreshButton onClick={() => day.reload(true)} busy={day.refreshing} />
         <button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => setLeave(true)}><CalendarOff size={15} aria-hidden="true" />Mark leave</button>
@@ -73,7 +73,7 @@ export default function MyDay() {
       </>}>
       <div className="tk-daynav" role="group" aria-label="Choose a day">
         <button type="button" className="tk-icon-button" aria-label="Previous day" disabled={date <= addDays(today, -EDITABLE_DAYS)} onClick={() => setDate(addDays(date, -1))}><ChevronLeft size={16} aria-hidden="true" /></button>
-        <span>{date === today ? "Today" : formatLongDay(date)}</span>
+        <span>{date === today ? `Today, ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`))}` : formatLongDay(date)}</span>
         <button type="button" className="tk-icon-button" aria-label="Next day" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}><ChevronRight size={16} aria-hidden="true" /></button>
       </div>
     </PageHeader>
@@ -122,7 +122,8 @@ export default function MyDay() {
         <Link to="/m/tasks/board" className="tk-link">All tasks</Link>
       </div>
       {day.loading && !data ? <SkeletonRows rows={4} />
-        : !tasks.length ? <EmptyState icon={ListChecks} title="Nothing on your list" description="Tasks given to you, and the ones you add, show up here." />
+        : !tasks.length ? <EmptyState icon={ListChecks} title="Nothing on your list" description="Tasks given to you, and the ones you add, show up here."
+          action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => setEditing(true)}><Plus size={15} aria-hidden="true" />Add a task</button>} />
           : groups.map((group) => <div key={group.key} className="tk-group">
             <h3 className="tk-group__title" data-tone={group.tone}>{group.title}<span>{group.tasks.length}</span></h3>
             <ul className="tk-rows">{group.tasks.map((task) => <TaskRow key={task._id} task={task} today={today} onChange={replaceTask} />)}</ul>

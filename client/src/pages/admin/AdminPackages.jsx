@@ -5,6 +5,7 @@ import packageService from "../../services/packageService";
 import serviceService from "../../services/serviceService";
 import CustomSelect from "../../components/CustomSelect";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import { useConfirm } from "../../components/confirmContext";
 import PackageServiceConfiguration from "../../components/PackageServiceConfiguration";
 import { PageHeader, SidePanel } from "../../components/dash";
 
@@ -16,6 +17,7 @@ const currency = (value) => `\u20b9${Number(value).toLocaleString("en-IN", { max
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export default function AdminPackages() {
+  const confirm = useConfirm();
   const [packages, setPackages] = useState([]);
   const [services, setServices] = useState([]);
   const [clients, setClients] = useState([]);
@@ -84,9 +86,9 @@ export default function AdminPackages() {
   const reset = () => { setEditing(null); setForm(blank()); setExpanded({}); setServiceId(""); setPanelOpen(false); };
   /* Opens the side panel on a form, remembering it so closing with edits can ask first. */
   const openPanel = (next, id = null) => { setEditing(id); setForm(next); setOpenedWith(JSON.stringify(next)); setExpanded({}); setServiceId(""); setPanelOpen(true); };
-  const closePanel = () => {
+  const closePanel = async () => {
     if (saving) return;
-    if (JSON.stringify(form) !== openedWith && !window.confirm("Discard your changes to this package?")) return;
+    if (JSON.stringify(form) !== openedWith && !(await confirm({ title: "Discard your changes?", description: "Your edits to this package haven't been saved.", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true }))) return;
     reset();
   };
   const add = () => {

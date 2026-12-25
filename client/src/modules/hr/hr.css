@@ -55,11 +55,9 @@
   .hr-module .hr-remove-link:hover { color: var(--color-red-700); text-decoration-color: currentColor; }
 }
 .hr-module .hr-step__label {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-zinc-600);
+  color: var(--color-zinc-700);
   font-variant-numeric: tabular-nums;
 }
 
@@ -84,7 +82,7 @@
 .hr-module .hr-add-step {
   display: flex;
   width: 100%;
-  min-height: 3.25rem;
+  min-height: 2.75rem;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;

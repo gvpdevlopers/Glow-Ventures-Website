@@ -51,10 +51,10 @@ export default function BillingResponses() {
 
   const link = `${window.location.origin}${data?.publicPath || "/billing-agreement"}`;
 
-  return <div className="mx-auto max-w-[1100px]">
+  return <div className="max-w-[1100px]">
     <PageHeader title="Billing responses" description="Billing details and terms acceptance that clients sent through the billing form."
       actions={<>
-        <RefreshButton onClick={() => reload()} busy={loading && Boolean(data)} />
+        <RefreshButton onClick={() => reload(true)} busy={loading && Boolean(data)} />
         <button type="button" className="dashboard-action dashboard-action--secondary" onClick={download} disabled={downloading || !responses.length}>
           {downloading ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Download size={15} aria-hidden="true" />}Download Excel
         </button>

@@ -90,14 +90,7 @@
 .dash-stats__item--link:has(.dash-stats__cover:active) { background: var(--color-surface-hover); }
 
 /* Refresh: the arrows turn while loading, then become a check for a moment. */
-.dash-refresh__icon { position: relative; display: inline-grid; width: 15px; height: 15px; }
-.dash-refresh__icon > svg { grid-area: 1 / 1; transition: opacity 180ms ease, transform 260ms cubic-bezier(0.2, 0, 0, 1); }
-.dash-refresh__done { opacity: 0; transform: scale(0.4) rotate(-45deg); color: var(--color-emerald-700); }
-.dash-refresh[data-state="busy"] .dash-refresh__spin { animation: dash-spin 0.8s linear infinite; }
-.dash-refresh[data-state="done"] .dash-refresh__spin { opacity: 0; transform: scale(0.4) rotate(90deg); }
-.dash-refresh[data-state="done"] .dash-refresh__done { opacity: 1; transform: none; }
 @keyframes dash-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .dash-refresh[data-state="busy"] .dash-refresh__spin { animation-duration: 2.4s; } }
 
 /* Status bar: one track split by count, legend below. */
 .dash-statusbar { margin: 0; }
@@ -306,6 +299,12 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 @media (pointer: coarse) { .dash-sheet__close { width: 2.75rem; height: 2.75rem; } }
 .dash-sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1.5rem 1.5rem; }
 .dash-sheet__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; padding: 0.875rem 1.5rem; padding-bottom: max(0.875rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); background: var(--color-surface); }
+.dash-sheet__hint { display: none; align-items: center; gap: 0.25rem; margin-right: auto; color: var(--color-text-muted); font-size: 0.75rem; }
+.dash-sheet__hint kbd { min-width: 1.375rem; padding: 0.0625rem 0.375rem; border: 1px solid var(--color-border); border-radius: 0.3125rem; background: transparent; color: inherit; font: inherit; font-size: 0.6875rem; line-height: 1.4; text-align: center; }
+@media (hover: hover) and (pointer: fine) {
+  .dash-sheet__foot:has(.dashboard-action--primary:not(:disabled)) .dash-sheet__hint { display: inline-flex; }
+}
+.dash-sheet__foot > .dash-sheet__hint { flex: 0 0 auto; }
 @media (max-width: 639px) {
   .dash-sheet__head { padding: 1rem 1rem 0.875rem 1.25rem; }
   .dash-sheet__body { padding: 1rem 1.25rem 1.25rem; }
@@ -359,3 +358,18 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 .deliv-review[data-status="changes_requested"] .deliv-review__status svg { color: var(--color-amber-700, #b45309); }
 .deliv-review__note { margin: 0.375rem 0 0 1.5rem; font-size: 0.8125rem; color: var(--color-text-secondary, var(--color-text-muted)); white-space: pre-wrap; overflow-wrap: anywhere; }
 .deliv-review__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.625rem; }
+
+/* "Updated just now": the page refreshes itself; clicking the line refreshes now. */
+.dash-updated { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2rem; padding: 0 0.5rem; border-radius: 0.5rem;
+  font-size: 0.8125rem; color: var(--color-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dash-updated:disabled { cursor: default; }
+@media (hover: hover) { .dash-updated:not(:disabled):hover { color: var(--color-text-primary); background: var(--color-surface-hover); } }
+.dash-updated__icon { flex: none; opacity: 0.7; }
+.dash-updated[data-state="busy"] .dash-updated__icon { animation: dash-spin 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .dash-updated[data-state="busy"] .dash-updated__icon { animation-duration: 2.4s; } }
+
+/* A list's filter bar sits straight on the page, not in a card; its fields take the surface colour so they stand out. */
+.dash-filters :is(input:not([type="checkbox"]):not([type="radio"]), select, .custom-select-trigger) { background-color: var(--color-surface); }
+
+/* Inside a panel, an empty state is the panel's content, so it drops its own dashed box. */
+:is(.dash-panel, .tk-panel, .hh-panel) .dash-empty { border: 0; background: transparent; padding-block: 1.5rem 1rem; }

@@ -43,11 +43,11 @@
 .tk-people { display: inline-flex; flex: none; }
 .tk-people .tk-avatar + .tk-avatar { margin-left: -0.375rem; }
 
-.tk-icon-button { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; border-radius: 0.5rem; color: var(--color-text-secondary); }
+.tk-icon-button { display: inline-grid; place-items: center; width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); flex: none; border-radius: var(--ui-control-radius); color: var(--color-text-secondary); }
 .tk-icon-button:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-text-primary); }
 .tk-icon-button:disabled { opacity: 0.4; }
-.tk-quick { display: inline-flex; align-items: center; gap: 0.375rem; flex: none; min-height: 2rem; padding: 0 0.75rem; border: 1px solid var(--color-border); border-radius: 0.5rem;
-  background: var(--color-surface); font-size: 0.8125rem; font-weight: 500; color: var(--color-text-primary); }
+.tk-quick { display: inline-flex; align-items: center; gap: 0.375rem; flex: none; min-height: var(--ui-control-h-sm); padding: 0 var(--ui-control-px-sm); border: 1px solid var(--color-border); border-radius: var(--ui-control-radius);
+  background: var(--color-surface); font-size: var(--ui-control-font-sm); font-weight: var(--ui-control-weight); color: var(--color-text-primary); }
 .tk-quick:hover:not(:disabled) { border-color: var(--color-border-strong); background: var(--color-surface-hover); }
 .tk-quick:disabled { opacity: 0.6; }
 .tk-add { display: inline-flex; align-items: center; gap: 0.375rem; margin-top: 0.5rem; padding: 0.375rem 0.25rem; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-secondary); }
@@ -57,10 +57,10 @@
 .tk-panel { margin-top: 1rem; padding: 1.25rem; border: 1px solid var(--color-border); border-radius: var(--tk-radius); background: var(--color-surface); }
 .tk-panel--flush { padding: 0.75rem 1.25rem 0.5rem; }
 .tk-panel__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
-.tk-panel__head h2, .tk-panel__title { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--color-text-primary); }
+.tk-panel__head h2, .tk-panel__title { margin: 0; font-size: var(--ui-panel-title-size); line-height: var(--ui-panel-title-line); font-weight: var(--ui-heading-weight); color: var(--color-text-primary); }
 .tk-panel > .tk-panel__title, .tk-panel__title--gap { margin-bottom: 0.75rem; }
 .tk-group + .tk-group { margin-top: 1rem; }
-.tk-group__title { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--color-text-secondary); }
+.tk-group__title { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.25rem; font-size: var(--ui-subtitle-size); font-weight: var(--ui-heading-weight); color: var(--color-text-secondary); }
 .tk-group__title span { font-weight: 500; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .tk-group__title[data-tone="danger"] { color: var(--color-danger); }
 .tk-group__title[data-tone="warning"] { color: var(--color-warning); }
@@ -73,8 +73,8 @@
 .tk-banner--danger { border-color: var(--color-danger-border); background: var(--color-danger-bg); }
 .tk-banner--danger strong { color: var(--tk-danger-text); }
 
-.tk-daynav { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.5rem; font-size: 0.875rem; font-weight: 500; color: var(--color-text-primary); }
-.tk-daynav span { min-width: 7rem; text-align: center; }
+.tk-daynav { display: inline-flex; align-items: center; gap: 0.25rem; margin: 0.25rem 0 0 -0.625rem; font-size: 0.875rem; color: var(--color-text-muted); }
+.tk-daynav span { padding: 0 0.25rem; text-align: center; }
 
 /* ---------- report slots (My day) ---------- */
 .tk-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
@@ -117,7 +117,7 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
 .tk-column { display: flex; flex-direction: column; min-width: 0; padding: 0.75rem; border: 1px solid transparent; border-radius: var(--tk-radius); background: var(--color-surface-muted); scroll-snap-align: start;
   transition: border-color var(--hub-fast) var(--hub-ease), background-color var(--hub-fast) var(--hub-ease); }
 .tk-column[data-drop="ready"] { border-color: var(--color-border-strong); border-style: dashed; }
-.tk-column__title { display: flex; align-items: center; justify-content: space-between; margin: 0.125rem 0.25rem 0.625rem; font-size: 0.8125rem; font-weight: 600; color: var(--color-text-secondary); }
+.tk-column__title { display: flex; align-items: center; justify-content: space-between; margin: 0.125rem 0.25rem 0.625rem; font-size: var(--ui-subtitle-size); font-weight: var(--ui-heading-weight); color: var(--color-text-secondary); }
 .tk-column__title span { font-weight: 500; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .tk-column__list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .tk-column__empty { padding: 1.25rem 0.5rem; border: 1px dashed var(--color-border); border-radius: 0.625rem; text-align: center; font-size: 0.8125rem; color: var(--color-text-secondary); }
@@ -227,7 +227,7 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
 .tk-chip[data-tone="muted"] { background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-soft); color: var(--color-text-muted); }
 .tk-chip[data-tone="neutral"] .tk-chip__dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-border-strong); }
 .tk-person__work { min-width: 0; font-size: 0.8125rem; }
-.tk-person__task, .tk-person__blocked { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); }
+.tk-person__task, .tk-person__blocked { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5rem; color: var(--color-text-primary); }
 .tk-person__blocked { color: var(--color-danger); font-weight: 500; }
 .tk-person__task:hover, .tk-person__blocked:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tk-person__act { display: flex; justify-content: flex-end; }
@@ -237,7 +237,7 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
 .tk-reportday > .tk-group__title { margin-bottom: 0.625rem; }
 .tk-report { padding: 1rem 1.125rem; border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); }
 .tk-report__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
-.tk-report__head h3 { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--color-text-primary); }
+.tk-report__head h3 { margin: 0; font-size: var(--ui-subtitle-size); font-weight: var(--ui-heading-weight); color: var(--color-text-primary); }
 .tk-report__head p { margin: 0.125rem 0 0; }
 .tk-report__answers { display: grid; gap: 0.75rem; margin: 0; }
 .tk-report__answers dt { font-size: 0.75rem; font-weight: 500; color: var(--color-text-muted); }

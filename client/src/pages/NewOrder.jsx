@@ -34,6 +34,7 @@ import CustomSelect from "../components/CustomSelect";
 import OrderActionSection from "../components/OrderActionSection";
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "../components/confirmContext";
 import { useSearchParams } from "react-router-dom";
 
 /*
@@ -2208,6 +2209,7 @@ const getServiceCategory = (service) => {
 };
 
 const NewOrder = () => {
+  const confirm = useConfirm();
   const [services, setServices] = useState([]);
   const serviceGroups = useMemo(() => {
     const groups = new Map();
@@ -2853,9 +2855,8 @@ const NewOrder = () => {
   };
 
   const handleDeleteDraft = async (draftId) => {
-    if (draftOperationRef.current || submitting || !window.confirm("Delete this saved draft?")) {
-      return;
-    }
+    if (draftOperationRef.current || submitting) return;
+    if (!(await confirm({ title: "Delete this saved draft?", description: "The draft and its answers will be removed. This can't be undone.", confirmLabel: "Delete draft", destructive: true }))) return;
 
     draftOperationRef.current = true;
     setDraftBusy(true);

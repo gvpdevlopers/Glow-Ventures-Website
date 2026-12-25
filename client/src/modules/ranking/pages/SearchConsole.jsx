@@ -6,14 +6,16 @@ import './rankings.css'
 import './search-console.css'
 import RankingHeader from '../components/RankingHeader'
 import { useRankingAccess } from '../utils/access'
+import { useConfirm } from '../../../components/confirmContext'
 
 const stamp = value => value ? new Date(value).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'}) : 'Not yet'
 export default function SearchConsole() {
+ const confirm=useConfirm()
  const {canManage}=useRankingAccess()
  const [data,setData]=useState(null),[form,setForm]=useState({property:'',india:false,usa:false}),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const load=useCallback(async(initial=false)=>{try {const {data:result}=await api.get('/search-console/settings');setData(result);if(initial)setForm(result.settings);setError('')} catch(e){setError(errorMessage(e))}},[])
  useEffect(()=>{load(true);const id=setInterval(()=>load(),5000);return()=>clearInterval(id)},[load])
- async function action(kind) {setBusy(kind);setError('');setNotice('');try {if(kind==='save'){const {data:result}=await api.put('/search-console/settings',form);setForm(result.settings);setNotice('Settings saved.')}else if(kind==='test'){const {data:result}=await api.post('/search-console/test');setNotice(result.message)}else{const {data:overview}=await api.get('/automation/overview');const markets=overview.items.filter(x=>x.platform.startsWith('google')&&x.enabled);const description=markets.map(x=>`${platformLabel(x.platform)}: ${x.totalKeywords} keywords`).join('\n');if(!window.confirm(`Start Search Console sync?\n${description}`))return;await api.post('/search-console/sync');setNotice('Sync started. Job progress appears below.')}await load()}catch(e){setError(errorMessage(e))}finally{setBusy('')}}
+ async function action(kind) {setBusy(kind);setError('');setNotice('');try {if(kind==='save'){const {data:result}=await api.put('/search-console/settings',form);setForm(result.settings);setNotice('Settings saved.')}else if(kind==='test'){const {data:result}=await api.post('/search-console/test');setNotice(result.message)}else{const {data:overview}=await api.get('/automation/overview');const markets=overview.items.filter(x=>x.platform.startsWith('google')&&x.enabled);const description=markets.map(x=>`${platformLabel(x.platform)}: ${x.totalKeywords} keywords`).join(', ');if(!(await confirm({title:'Start Search Console sync?',description:description||'No Google market is switched on.',confirmLabel:'Start sync'})))return;await api.post('/search-console/sync');setNotice('Sync started. Job progress appears below.')}await load()}catch(e){setError(errorMessage(e))}finally{setBusy('')}}
  const running=data?.jobs?.some(job=>job.status==='pending'||job.status==='running')
  return <div className="rankings-page"><RankingHeader title="Search Console" description="Connect the website's Search Console property and sync average positions."/>
  <div className="ranking-banner"><strong>Average position, in context</strong><p>Search Console reports an average across impressions, not an exact live Google rank. Only finalized reporting dates are synced; data is usually delayed. Missing queries are recorded as no data, never as ranking failures.</p></div>

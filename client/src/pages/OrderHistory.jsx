@@ -64,7 +64,7 @@ const OrderHistory = () => {
 
   return (
     <div className="mx-auto max-w-[1500px]">
-      <PageHeader title="Orders" actions={<RefreshButton onClick={() => loadOrders()} busy={loading} />} />
+      <PageHeader title="Orders" actions={<RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading} />} />
 
       {/* =====================================================
           ERROR

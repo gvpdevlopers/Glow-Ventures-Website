@@ -17,7 +17,7 @@ function Rate({ value, label }) {
   </span>;
 }
 
-const Stars = ({ rating }) => (rating ? <span className="tk-stars" aria-label={`${rating} out of 5`}>{[1, 2, 3, 4, 5].map((index) => <Star key={index} size={13} aria-hidden="true" data-on={index <= rating || undefined} />)}</span> : <span className="tk-muted">—</span>);
+const Stars = ({ rating }) => (rating ? <span className="tk-stars" role="img" aria-label={`${rating} out of 5`}>{[1, 2, 3, 4, 5].map((index) => <Star key={index} size={13} aria-hidden="true" data-on={index <= rating || undefined} />)}</span> : <span className="tk-muted">—</span>);
 
 /** Team Tasks > Month end: each person's month in numbers, the boss's review and their own note. */
 export default function MonthEnd() {
@@ -37,7 +37,7 @@ export default function MonthEnd() {
   };
   const replace = (row) => data.setData((value) => ({ ...value, people: value.people.map((entry) => (entry.userId === row.userId ? row : entry)) }));
 
-  return <div className="mx-auto max-w-[1200px]">
+  return <div className="max-w-[1200px]">
     <PageHeader title="Month end" description={isLead ? "Tasks finished on time, reports sent on time, leave and reviews for everyone." : "Your month: tasks, reports, leave, and your review."}
       actions={<>
         <RefreshButton onClick={() => data.reload(true)} busy={data.refreshing} />

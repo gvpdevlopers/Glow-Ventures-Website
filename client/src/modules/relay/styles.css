@@ -38,8 +38,8 @@ html.dark {
   --app-muted: #a0a1a9;
   --app-subtle: #71717a;
   --app-border: #2d2d31;
-  --app-accent: #e4e4e7;
-  --app-accent-fg: #0e0e10;
+  --app-accent: oklch(86.5% 0.008 286);
+  --app-accent-fg: oklch(20.5% 0.004 286);
   --app-ok: #7d9b7f;
   --app-warn: #c4a574;
   --app-danger: #c47a72;
@@ -62,6 +62,13 @@ html.light {
 }
 
 @layer base {
+  /* Table header rows match the hub: 12px/500, muted (styles/ui-scale.css). Classes on a th still win. */
+  thead th {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--app-muted);
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

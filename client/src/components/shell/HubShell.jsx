@@ -5,6 +5,7 @@ import { ChevronRight, LogOut, Menu, Monitor, Moon, Search, Sun, X } from "lucid
 import CommandPalette from "./CommandPalette";
 import NotificationBell from "./NotificationBell";
 import { shortcutKeys, shortcutLabel } from "./shortcut";
+import useHubKeyboard from "./useHubKeyboard";
 import { useDashboardTheme, useThemePreference } from "../../theme/hubTheme";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import "../../styles/hub-theme.css";
@@ -18,6 +19,7 @@ import "../../styles/hub-shell.css";
  * Only the group holding the current page starts open, so the sidebar stays short.
  */
 export default function HubShell({ sections, user, onLogout }) {
+  useHubKeyboard();
   useDashboardTheme();
   const { pathname } = useLocation();
   // The drawer remembers the page it was opened on, so moving to another page closes it.

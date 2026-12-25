@@ -8,6 +8,7 @@ import { levelFor, pageFor } from './utils/navigation'
 import PageLoader from '../../components/PageLoader'
 import './index.css'
 import './control-states.css'
+import './ui-scale.css'
 
 const Overview = lazy(() => import('./pages/Overview'))
 const Keywords = lazy(() => import('./pages/Keywords'))
