@@ -37,7 +37,20 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
   // load the website's home page in production.
   build: publicWebsite ? { outDir: "dist-public", manifest: publicHtmlBuild } : {
     ...(dashboardWebsite ? { outDir: "dist-dashboard" } : {}),
-    rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), relay: fileURLToPath(new URL("./hub-apps/relay.html", import.meta.url)), ctr: fileURLToPath(new URL("./hub-apps/ctr.html", import.meta.url)) } },
+    rollupOptions: {
+      input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), relay: fileURLToPath(new URL("./hub-apps/relay.html", import.meta.url)), ctr: fileURLToPath(new URL("./hub-apps/ctr.html", import.meta.url)) },
+      // Left alone, every icon and small shared helper becomes its own file, and a first screen
+      // waits for about 50 of them in waves. Grouping them keeps the request count low.
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: "icons", test: /node_modules[\\/]lucide-react[\\/]/, priority: 30 },
+            { name: "shared", test: /[\\/]src[\\/].*\.(?:js|jsx)$/, minShareCount: 2, maxModuleSize: 6 * 1024, priority: 10 },
+          ],
+        },
+      },
+    },
   },
   resolve: {
     // The public build swaps in website-only services; while developing, the full app (with the
