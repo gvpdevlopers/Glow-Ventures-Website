@@ -12,7 +12,6 @@ import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
 
 import {
   ArrowLeft,
-  CheckCircle2,
   CreditCard,
   ExternalLink,
   FileText,
@@ -219,6 +218,7 @@ const OrderDetailsContent = ({ id }) => {
       </PageHeader>
 
       <OrderProgress status={order.orderStatus} />
+      <NextStep order={order} user={user} onPaid={setOrder} />
 
       {order.packageSnapshot && (
         <Section title={order.packageSnapshot.name} note="Package" className="mb-6">
@@ -258,31 +258,12 @@ const OrderDetailsContent = ({ id }) => {
           STATUS + PAYMENT
       ====================================================== */}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <InfoCard
-          icon={CheckCircle2}
-          title="Order status"
-          description="Current progress of your order."
-        >
-          <InfoRow
-            label="Current status"
-            value={<StatusBadge status={order.orderStatus} />}
-          />
-
-          <InfoRow label="Created" value={formatDateTime(order.createdAt)} />
-
-          <InfoRow
-            label="Last updated"
-            value={formatDateTime(order.updatedAt)}
-          />
-        </InfoCard>
-
+      <div className="mt-6">
         <InfoCard
           icon={CreditCard}
           title="Payment information"
           description="Payment details for this order."
         >
-          <RetryOnlinePayment order={order} onPaid={setOrder} />
           <AdCreditBreakdown order={order} />
           {order.paymentMethod === "month_end" && !["paid", "collected"].includes(order.paymentStatus) && (
             <p className="mb-4 text-xs leading-5 text-zinc-500">Payment is due at the end of the month and remains pending until receipt is confirmed.</p>
@@ -291,12 +272,12 @@ const OrderDetailsContent = ({ id }) => {
             label="Method"
             value={
               order.paymentMethod === "month_end"
-                ? "Pay on Month-End"
+                ? "Pay at month end"
                 : order.paymentMethod === "online"
-                  ? "Pay Online"
+                  ? "Pay online"
                   : order.paymentMethod === "cheque"
                     ? "Cheque"
-                    : "Cash on Delivery"
+                    : "Cash on delivery"
             }
           />
 
@@ -306,7 +287,7 @@ const OrderDetailsContent = ({ id }) => {
               value={
                 order.chequeType === "with_gst"
                   ? "With GST"
-                  : "Direct Collection"
+                  : "Direct collection"
               }
             />
           )}
@@ -354,13 +335,6 @@ const OrderDetailsContent = ({ id }) => {
               </span>
             }
           />
-
-          {hasPinVerification && (
-            <InfoRow
-              label="PIN Verification"
-              value={formatStatus(order.codPinStatus || "not_generated")}
-            />
-          )}
 
           {hasPinVerification && order.codCollectedAt && (
             <InfoRow
@@ -523,16 +497,46 @@ const OrderDetailsContent = ({ id }) => {
 };
 
 /* =========================================================
-   SUMMARY CARD
+   WHAT HAPPENS NEXT
+   One plain sentence for where the order is, and the client's one step if there is one.
 ========================================================= */
 
-// eslint-disable-next-line no-unused-vars
-const SummaryCard = ({ icon, label, value }) => (
-  <div className="min-w-0 rounded-lg border border-zinc-200 px-3.5 py-2.5">
-    <p className="text-xs text-zinc-500">{label}</p>
-    <p className="mt-0.5 truncate text-sm font-medium text-zinc-900" title={typeof value === "string" ? value : undefined}>{value || "—"}</p>
-  </div>
-);
+const NEXT = {
+  pending: "We have your order. Our team will confirm it and get started.",
+  processing: "Your order is confirmed. Our team starts work on it next.",
+  confirmed: "Your order is confirmed. Our team starts work on it next.",
+  in_progress: "Our team is working on it. The delivery shows up here when it's ready.",
+  on_hold: "Your order is on hold. The team may need something from you: check the messages below.",
+  completed: "Your order is delivered.",
+  delivered: "Your order is delivered.",
+  cancelled: "This order was cancelled.",
+  rejected: "This order was declined. The messages below say why, if the team added a note.",
+};
+
+const NextStep = ({ order, user, onPaid }) => {
+  const status = String(order.orderStatus || "pending").toLowerCase();
+  const closed = ["cancelled", "rejected"].includes(status);
+  const paid = ["paid", "collected"].includes(order.paymentStatus);
+  const amount = formatCurrency(order.amount);
+  const isClient = user?.role === "client";
+  const payOnline = isClient && !closed && !paid && order.paymentMethod === "online";
+  const payment = closed || paid ? null
+    : order.paymentMethod === "online" ? `${amount} is still to pay online.`
+      : order.paymentMethod === "month_end" ? `${amount} is due at the end of the month.`
+        : `${amount} is collected by our team ${order.paymentMethod === "cheque" ? "by cheque" : "in cash"}. They give you a PIN to confirm it here.`;
+  const delivered = ["completed", "delivered"].includes(status) && order.deliveryLink;
+  return <section aria-labelledby="next-step-title" className="mb-6 rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
+    <h2 id="next-step-title" className="text-base font-medium text-zinc-900">What happens next</h2>
+    <p className="mt-1.5 text-sm leading-6 text-zinc-600">{NEXT[status] || NEXT.pending}{payment ? ` ${payment}` : ""}</p>
+    {(payOnline || delivered) && <div className="mt-4 flex flex-wrap gap-2">
+      {payOnline && <RetryOnlinePayment order={order} onPaid={onPaid} label={`Pay ${amount} now`} className="" />}
+      {delivered && <a href={order.deliveryLink} target="_blank" rel="noopener noreferrer" className="dashboard-action dashboard-action--primary">
+        Open delivery<ExternalLink size={15} aria-hidden="true" /></a>}
+    </div>}
+    <p className="mt-4 text-xs text-zinc-500">Last updated {formatDateTime(order.updatedAt)}</p>
+  </section>;
+};
+
 
 const ClientOrderResource = ({ title, name, url }) => (
   <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
@@ -840,20 +844,6 @@ const formatLabel = (value) => {
     .replace(/-/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
     .trim();
-};
-
-/* =========================================================
-   STATUS FORMATTER
-========================================================= */
-
-const formatStatus = (status) => {
-  if (!status) {
-    return "Unknown";
-  }
-
-  return status
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
 /* =========================================================

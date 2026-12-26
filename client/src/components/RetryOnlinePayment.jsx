@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import paymentService from "../services/paymentService";
 import orderService from "../services/orderService";
 
-export default function RetryOnlinePayment({ order, onPaid }) {
+export default function RetryOnlinePayment({ order, onPaid, label = "Pay online / retry payment", className = "mt-4" }) {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   if (order.paymentMethod !== "online" || order.paymentStatus === "paid" ||
@@ -49,8 +49,8 @@ export default function RetryOnlinePayment({ order, onPaid }) {
   };
   return (
     <button type="button" onClick={pay} disabled={busy}
-      className="dashboard-action dashboard-action--primary mt-4 rounded-xl bg-zinc-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
-      {busy ? "Processing payment..." : "Pay online / retry payment"}
+      className={`dashboard-action dashboard-action--primary ${className}`}>
+      {busy ? "Processing payment…" : label}
     </button>
   );
 }
