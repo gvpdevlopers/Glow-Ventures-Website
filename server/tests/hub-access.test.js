@@ -87,7 +87,9 @@ test("module lists from admin screens are validated", () => {
 
 test("hub module list gives admins the admin path and staff the staff path", () => {
   assert.equal(describeModules({ role: "admin", modules: [] })[0].path, "/admin");
-  assert.equal(describeModules({ role: "employee" })[0].path, "/staff");
+  // Content's overview shows company money: staff below Manage open the order list instead.
+  assert.equal(describeModules({ role: "employee" })[0].path, "/staff/orders");
+  assert.equal(describeModules({ role: "employee", modules: [{ key: "content", level: "manage" }] })[0].path, "/staff");
   assert.equal(describeModules({ role: "employee" })[0].name, "Content");
 });
 

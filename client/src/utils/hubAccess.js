@@ -28,10 +28,13 @@ export const hasModule = (user, key, level = "view") => (RANK[moduleLevel(user, 
 
 export const canOpenContent = (user) => hasModule(user, "content");
 
+/** Company-wide order money (order value, collected, top clients): owners and Content managers. */
+export const canSeeOrderMoney = (user) => hasModule(user, "content", "manage");
+
 // Where someone lands after login: clients on their dashboard, admins on the
-// admin home, staff on Content if they have it and on the hub otherwise.
+// admin home, staff on the hub, which briefs them on their own work.
 export function homePathFor(user) {
   if (user?.role === "admin") return "/admin";
-  if (user?.role === "employee") return canOpenContent(user) ? "/staff" : "/hub";
+  if (user?.role === "employee") return "/hub";
   return "/dashboard";
 }

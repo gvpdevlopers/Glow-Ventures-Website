@@ -52,10 +52,27 @@ test('money owed and open work per person, with overdue by due day', () => {
   assert.deepEqual(result.workload, { people: [{ id: 's1', name: 'Sam', open: 2, overdue: 1 }], unassigned: 1 });
 });
 
-test('the breakdown route is for the order team', () => {
+test('company order figures are for owners and managers', () => {
   const router = require('../routes/hubRoutes');
   const protect = require('../middleware/auth');
   const orderStaff = require('../middleware/orderStaff');
-  const layer = router.stack.find((entry) => entry.route?.path === '/insights/content/breakdown');
-  assert.deepEqual(layer.route.stack.slice(0, 2).map((entry) => entry.handle), [protect, orderStaff]);
+  const contentManager = require('../middleware/contentManager');
+  for (const path of ['/insights/content', '/insights/content/breakdown']) {
+    const layer = router.stack.find((entry) => entry.route?.path === path);
+    assert.deepEqual(layer.route.stack.slice(0, 3).map((entry) => entry.handle), [protect, orderStaff, contentManager], path);
+  }
+});
+
+test('the manager check lets admins and Content managers through and stops other staff', () => {
+  const contentManager = require('../middleware/contentManager');
+  const run = (user) => {
+    let status = 200;
+    let passed = false;
+    contentManager({ user }, { status(code) { status = code; return this; }, json() { return this; } }, () => { passed = true; });
+    return passed ? 'next' : status;
+  };
+  assert.equal(run({ role: 'admin' }), 'next');
+  assert.equal(run({ role: 'employee', modules: [{ key: 'content', level: 'manage' }] }), 'next');
+  assert.equal(run({ role: 'employee', modules: [{ key: 'content', level: 'edit' }] }), 403);
+  assert.equal(run({ role: 'employee', modules: [{ key: 'content', level: 'view' }] }), 403);
 });

@@ -3,7 +3,7 @@ import { useCallback, useMemo } from "react";
 
 import { ChevronRight, ClipboardList } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 import adminOrderService from "../services/adminOrderService";
 import AssignedPaymentPins from "../components/AssignedPaymentPins";
@@ -15,8 +15,9 @@ import useAsyncResource from "../hooks/useAsyncResource";
 import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
 import { useAuth } from "../context/authSessionContext";
 import { applyOrderFilters, DEFAULT_FILTERS } from "../utils/orderListState";
+import { canSeeOrderMoney } from "../utils/hubAccess";
 
-const EmployeeDashboard = () => {
+const ManagerOverview = () => {
   const { user } = useAuth();
   const readOrders = useCallback(async () => {
     const data = await adminOrderService.getAdminOrders(true);
@@ -96,6 +97,13 @@ const EmployeeDashboard = () => {
         </Panel>}
     </div>
   );
+};
+
+// The Content overview shows company money, so it is for managers. Other staff get their
+// own work on the hub Home, and Content opens on the order list.
+const EmployeeDashboard = () => {
+  const { user } = useAuth();
+  return canSeeOrderMoney(user) ? <ManagerOverview /> : <Navigate to="/hub" replace />;
 };
 
 export default EmployeeDashboard;

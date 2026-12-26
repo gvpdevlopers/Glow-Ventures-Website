@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { BellRing, CalendarOff, ChevronLeft, ChevronRight, ClipboardList, ListChecks, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, RefreshButton, SidePanel, SkeletonRows } from "../../components/dash";
@@ -22,6 +22,9 @@ export default function MyDay() {
   const load = useCallback(() => tasksService.getDay({ date }), [date]);
   const day = useAsyncResource(load, { errorMessage: "Couldn't load your day." });
   const [composing, setComposing] = useState(null);
+  // Home's "Write report" links here with ?write=<slot>: that report opens ready to fill in.
+  const [params, setParams] = useSearchParams();
+  const writeKey = params.get("write");
   const [editing, setEditing] = useState(false);
   const [leave, setLeave] = useState(false);
   const [plan, setPlan] = useState("");
@@ -61,6 +64,12 @@ export default function MyDay() {
   const sentCount = data?.slots.filter((slot) => slot.state === "done" || slot.state === "late").length || 0;
   const owed = data?.slots.filter((slot) => slot.state !== "off").length || 0;
   const firstSlot = data?.slots.find((slot) => slot.state !== "off" && !slot.report);
+  const linked = writeKey && date === today ? data?.slots.find((slot) => slot.key === writeKey && slot.state !== "off") || null : null;
+  const writing = composing || linked;
+  const closeComposer = () => {
+    setComposing(null);
+    if (writeKey) setParams((current) => { const next = new URLSearchParams(current); next.delete("write"); return next; }, { replace: true });
+  };
 
   const replaceTask = (saved) => day.setData((current) => ({ ...current, tasks: saved.status === "done" || saved.status === "cancelled" ? current.tasks.filter((task) => task._id !== saved._id) : current.tasks.map((task) => (task._id === saved._id ? saved : task)) }));
 
@@ -130,8 +139,8 @@ export default function MyDay() {
           </div>)}
     </section>
 
-    {composing && <ReportComposer open date={date} slot={composing} tasks={tasks} suggestion={composing.kind === "start" && composing === data?.slots[0] ? plan : ""}
-      onClose={() => setComposing(null)} onSent={() => { setComposing(null); day.reload(true); }} />}
+    {writing && <ReportComposer open date={date} slot={writing} tasks={tasks} suggestion={writing.kind === "start" && writing === data?.slots[0] ? plan : ""}
+      onClose={closeComposer} onSent={() => { closeComposer(); day.reload(true); }} />}
     {editing && <TaskEditor open onClose={() => setEditing(false)} onSaved={(task) => { setEditing(false); day.setData((current) => ({ ...current, tasks: [task, ...current.tasks] })); }} />}
     {leave && <LeavePanel onClose={() => setLeave(false)} onSaved={() => { setLeave(false); day.reload(true); }} today={today} />}
   </div>;

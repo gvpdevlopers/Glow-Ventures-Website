@@ -3,7 +3,7 @@ import { BriefcaseBusiness, Boxes, History, House, Inbox, Layers3, ListChecks, M
 import { toast } from "sonner";
 import HubShell from "../components/shell/HubShell";
 import { useAuth } from "../context/authSessionContext";
-import { canOpenContent, hasModule, isHubOwner, moduleLevel } from "../utils/hubAccess";
+import { canOpenContent, canSeeOrderMoney, hasModule, isHubOwner, moduleLevel } from "../utils/hubAccess";
 import { pages as rankingPages } from "../modules/ranking/utils/navigation";
 import { relayPages } from "../modules/relay/navigation";
 import { ctrHash, ctrPages } from "../modules/ctr/navigation";
@@ -34,7 +34,7 @@ function buildSections(user) {
   const isAdmin = user?.role === "admin";
 
   const content = !canOpenContent(user) ? [] : isEmployee
-    ? [{ to: "/staff", label: "Overview", end: true }, { to: "/staff/orders", label: "Orders" }]
+    ? [...(canSeeOrderMoney(user) ? [{ to: "/staff", label: "Overview", end: true }] : []), { to: "/staff/orders", label: "Orders" }]
     : [
       { to: "/admin", label: "Overview", end: true },
       { to: "/admin/orders", label: "Orders" },

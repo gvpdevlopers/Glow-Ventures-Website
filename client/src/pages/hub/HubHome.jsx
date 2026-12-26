@@ -12,7 +12,8 @@ import hrService from "../../modules/hr/hrService";
 import tasksService from "../../modules/tasks/tasksService";
 import { notifyOrderStatusChange } from "../../hooks/useOrderStatusRefresh";
 import { withUndo } from "../../utils/undo";
-import { isHubOwner, levelLabel } from "../../utils/hubAccess";
+import { canSeeOrderMoney, isHubOwner, levelLabel } from "../../utils/hubAccess";
+import AssignedPaymentPins from "../../components/AssignedPaymentPins";
 import { EmptyState, RefreshButton, Segmented } from "../../components/dash";
 import { recordTotal, subscribe as subscribeTally, tallyFor } from "./dayTally";
 import "./hub-home.css";
@@ -48,6 +49,19 @@ const ago = (value) => {
 };
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+const todayIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date());
+// "18:30" -> "6:30 pm"
+const clock = (time) => {
+  const [hours, minutes] = String(time || "").split(":").map(Number);
+  if (!Number.isFinite(hours)) return "";
+  return `${((hours + 11) % 12) + 1}:${String(minutes || 0).padStart(2, "0")} ${hours < 12 ? "am" : "pm"}`;
+};
+const dueText = (date) => {
+  if (!date) return "No due day";
+  const today = todayIso();
+  if (date < today) return `Overdue, was due ${dayShort(date)}`;
+  return date === today ? "Due today" : `Due ${dayShort(date)}`;
+};
 
 /** One call per module the person has. Returns the live figures by module key. */
 async function loadFigures(modules, user) {
@@ -82,6 +96,15 @@ async function loadFigures(modules, user) {
  */
 function waitingRecords(key, figures) {
   const { content, hr, tasks } = figures;
+  if (key === "assigned") return (content?.assigned || []).map((order) => ({
+    id: `assigned:${order.id}`, kind: null, target: order, to: `${content.orderRoot}/${order.id}`,
+    title: [order.number, order.client].filter(Boolean).join(" · "),
+    detail: [order.service, dueText(order.dueDate)].filter(Boolean).join(" · "),
+  }));
+  if (key === "reports") return (tasks?.dueReports || []).map((slot) => ({
+    id: `report:${slot.key}`, kind: "write", target: slot, to: `/m/tasks?write=${encodeURIComponent(slot.key)}`,
+    title: slot.label, detail: slot.state === "missed" ? `Was due at ${clock(slot.due)}` : `Due at ${clock(slot.due)}`,
+  }));
   if (key === "orders") return (content?.pending || []).map((order) => ({
     id: `order:${order.id}`, kind: content.canStart ? "start" : null, target: order, to: `${content.orderRoot}/${order.id}`,
     title: [order.number, order.client].filter(Boolean).join(" · "),
@@ -110,6 +133,7 @@ function waitingItems(figures, cleared = new Set()) {
     const phrase = `${n === 1 ? one : many} ${rest}`;
     if (n) items.push({ key, count: n, label: capital(phrase), phrase, to, module, records });
   };
+  add("assigned", content?.assignedToMe, "order", "orders", "assigned to you", content && `${content.orderRoot}?assignee=me`, "Content");
   add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Team Tasks");
   add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Team Tasks");
   add("team", tasks?.teamMissed, "missed team report", "missed team reports", "to follow up", "/m/tasks/team", "Team Tasks");
@@ -122,7 +146,9 @@ function waitingItems(figures, cleared = new Set()) {
 }
 
 // The one-click step for each kind of record, sent only when its Undo toast closes.
+// A "link" step opens the right screen instead, ready to fill in.
 const ACTIONS = {
+  write: { label: "Write report", link: true },
   start: { label: "Start", done: (order) => `${order.number || "Order"} started.`,
     send: (order, { staffMode }) => adminOrderService.updateOrderStatus(order.id, "in_progress", staffMode, { expectedStatus: "pending" }), after: notifyOrderStatusChange },
   done: { label: "Mark done", done: (task) => `${task.label} marked done.`,
@@ -242,12 +268,15 @@ function WaitingRecords({ records, onAct }) {
             <span className="hh-record__title">{record.title}</span>
             <span className="hh-record__detail">{record.detail}</span>
           </Link>
-          {record.kind && <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--compact hh-record__act"
-            onClick={() => onAct(record)} aria-label={`${ACTIONS[record.kind].label}: ${record.title}`}>{ACTIONS[record.kind].label}</button>}
+          {record.kind && (ACTIONS[record.kind].link
+            ? <Link to={record.to} className="dashboard-action dashboard-action--secondary dashboard-action--compact hh-record__act"
+              aria-label={`${ACTIONS[record.kind].label}: ${record.title}`}>{ACTIONS[record.kind].label}</Link>
+            : <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--compact hh-record__act"
+              onClick={() => onAct(record)} aria-label={`${ACTIONS[record.kind].label}: ${record.title}`}>{ACTIONS[record.kind].label}</button>)}
         </>;
         return <motion.li key={record.id} className="hh-record"
           exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: 0.18, ease: [0.2, 0, 0, 1] } }}>
-          {touch && record.kind ? <SwipeRow record={record} onAct={onAct}>{row}</SwipeRow> : row}
+          {touch && record.kind && !ACTIONS[record.kind].link ? <SwipeRow record={record} onAct={onAct}>{row}</SwipeRow> : row}
         </motion.li>;
       })}
     </AnimatePresence>
@@ -469,6 +498,8 @@ export default function HubHome() {
     return () => { window.removeEventListener("orders:status-changed", refresh); window.removeEventListener("storage", storage); };
   }, [reloadLive]);
   const showsOrders = modules.some((module) => module.key === "content");
+  // Company order money is for owners and managers; everyone else gets their own work.
+  const showsMoney = showsOrders && canSeeOrderMoney(user);
 
   return <div className="hh">
     <Briefing name={firstName} items={items} loading={waitingLoading} total={total} tally={tally} />
@@ -478,10 +509,11 @@ export default function HubHome() {
 
     {modules.length > 0 && <div className="hh-row">
       <div className="hh-col">
-        {showsOrders && <Pulse overviewPath={user?.role === "admin" ? "/admin" : "/staff"} />}
+        {showsMoney && <Pulse overviewPath={user?.role === "admin" ? "/admin" : "/staff"} />}
         <ModuleDirectory modules={modules} figures={withCleared(figures, cleared)} loading={waitingLoading} />
       </div>
-      <div className="hh-col">
+      <div className="hh-col hh-col--waiting">
+        {showsOrders && user?.role === "employee" && <AssignedPaymentPins />}
         <WaitingList items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} onAct={act} cleared={clearedToday} />
         {isHubOwner(user) && <RecentActivity />}
       </div>

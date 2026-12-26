@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronRight, ClipboardList, House, ListChecks, LogOut, Menu, Monitor, Moon, Plus, Search, Sun, X } from "lucide-react";
 import CommandPalette from "./CommandPalette";
@@ -131,9 +131,10 @@ function PhoneTabs({ tabs, menuOpen, onSearch, onMenu }) {
   return <nav className="hub-tabs" aria-label="Quick links" style={{ "--tab-count": tabs.length + 2 }}>
     {tabs.map((tab) => {
       const Icon = tab.icon;
-      return <NavLink key={tab.to} to={tab.to} className="hub-tab" aria-current={tab.current ? "page" : undefined}>
+      // A plain Link: NavLink would also mark Home current on every page under /dashboard.
+      return <Link key={tab.to} to={tab.to} className="hub-tab" aria-current={tab.current ? "page" : undefined}>
         <Icon size={20} strokeWidth={1.75} aria-hidden="true" /><span>{tab.label}</span>
-      </NavLink>;
+      </Link>;
     })}
     <button type="button" className="hub-tab" onClick={onSearch} aria-haspopup="dialog"><Search size={20} strokeWidth={1.75} aria-hidden="true" /><span>Search</span></button>
     <button type="button" className="hub-tab" onClick={onMenu} aria-expanded={menuOpen}><Menu size={20} strokeWidth={1.75} aria-hidden="true" /><span>Menu</span></button>

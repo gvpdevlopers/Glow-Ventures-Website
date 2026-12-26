@@ -121,7 +121,8 @@ const PENDING_PREVIEW = 3;
 const getContentSummary = async (req, res) => {
   try {
     const live = { archivedAt: null };
-    const [pendingOrders, codToCollect, oldest] = await Promise.all([
+    const mineQuery = { ...live, assignedTo: req.user._id, orderStatus: { $nin: ["completed", "cancelled"] } };
+    const [pendingOrders, codToCollect, oldest, mineCount, mineFirst] = await Promise.all([
       Order.countDocuments({ ...live, orderStatus: "pending" }),
       req.user.role === "admin"
         ? Order.countDocuments({ ...live, paymentMethod: "cod", paymentStatus: { $nin: ["paid", "collected"] }, orderStatus: { $ne: "cancelled" } })
@@ -130,7 +131,27 @@ const getContentSummary = async (req, res) => {
       Order.find({ ...live, orderStatus: "pending" }).sort({ createdAt: 1 }).limit(PENDING_PREVIEW)
         .select("orderNumber client service items.service createdAt")
         .populate("client", "name username").populate("service", "name").populate("items.service", "name").lean(),
+      // Open orders assigned to this person, earliest due first (no due day last).
+      Order.countDocuments(mineQuery),
+      Order.aggregate([
+        { $match: mineQuery },
+        { $addFields: { dueSort: { $ifNull: ["$dueDate", new Date("9999-12-31")] } } },
+        { $sort: { dueSort: 1, createdAt: 1 } }, { $limit: PENDING_PREVIEW },
+        { $project: { _id: 1 } },
+      ]),
     ]);
+    const mineDocs = mineFirst.length ? await Order.find({ _id: { $in: mineFirst.map((entry) => entry._id) } })
+      .select("orderNumber client service items.service orderStatus dueDate createdAt")
+      .populate("client", "name username").populate("service", "name").populate("items.service", "name").lean() : [];
+    const byId = new Map(mineDocs.map((order) => [String(order._id), order]));
+    const mine = mineFirst.map((entry) => byId.get(String(entry._id))).filter(Boolean).map((order) => ({
+      id: String(order._id),
+      number: order.orderNumber || "",
+      client: order.client?.name || order.client?.username || "",
+      service: order.items?.[0]?.service?.name || order.service?.name || "",
+      status: order.orderStatus,
+      dueDate: order.dueDate ? new Date(order.dueDate).toISOString().slice(0, 10) : null,
+    }));
     const pending = oldest.map((order) => ({
       id: String(order._id),
       number: order.orderNumber || "",
@@ -140,7 +161,8 @@ const getContentSummary = async (req, res) => {
       placedAt: order.createdAt,
     }));
     res.set("Cache-Control", "no-store");
-    return res.json({ success: true, pendingOrders, codToCollect, pending, canStart: hasModuleAccess(req.user, "content", "edit") });
+    return res.json({ success: true, pendingOrders, codToCollect, pending, assignedToMe: mineCount, assigned: mine,
+      canStart: hasModuleAccess(req.user, "content", "edit"), canSeeMoney: hasModuleAccess(req.user, "content", "manage") });
   } catch (error) {
     console.error("Content summary error:", error);
     return res.status(500).json({ success: false, message: "Unable to load the order summary." });

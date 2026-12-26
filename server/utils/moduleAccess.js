@@ -48,7 +48,9 @@ const hasModuleAccess = (user, key, level = "view") => {
 /** Module details for the hub screens: name, level and where to open it. */
 const describeModules = (user) => effectiveModules(user).map(({ key, level }) => {
   const module = getModule(key);
-  const path = user.role === "admin" ? module.paths?.admin : module.paths?.staff;
+  // Staff below Manage open Content on its order list: the overview of company figures is for managers.
+  const path = user.role === "admin" ? module.paths?.admin
+    : key === "content" && levelRank(level) < levelRank("manage") ? "/staff/orders" : module.paths?.staff;
   return { key, level, name: module.name, description: module.description, path: path || `/m/${key}` };
 });
 

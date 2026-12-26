@@ -4,6 +4,7 @@ const { getMyModules, getModuleOverview, getActivity, getContentSummary, getCont
 const protect = require("../middleware/auth");
 const adminOnly = require("../middleware/admin");
 const orderStaff = require("../middleware/orderStaff");
+const contentManager = require("../middleware/contentManager");
 
 const router = express.Router();
 
@@ -15,8 +16,9 @@ router.get("/modules", protect, (req, res, next) => (
 ), getMyModules);
 
 router.get("/summary/content", protect, orderStaff, getContentSummary);
-router.get("/insights/content", protect, orderStaff, getContentInsights);
-router.get("/insights/content/breakdown", protect, orderStaff, getContentBreakdown);
+// Company money: owners and managers only.
+router.get("/insights/content", protect, orderStaff, contentManager, getContentInsights);
+router.get("/insights/content/breakdown", protect, orderStaff, contentManager, getContentBreakdown);
 router.get("/notifications/content", protect, orderStaff, getContentNotifications);
 
 // Ctrl K record search; each kind of record is filtered by access inside.

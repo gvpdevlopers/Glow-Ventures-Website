@@ -615,6 +615,9 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
       open: mine.length, overdue: mine.filter((task) => R.isOverdue(task, at)).length,
       dueToday: mine.filter((task) => task.dueDate === date).length,
       reportsDue: board.slots.filter((slot) => slot.state === "due" || slot.state === "missed").length,
+      // The reports owed now, so the home can open the right one to write.
+      dueReports: board.slots.filter((slot) => slot.state === "due" || slot.state === "missed")
+        .map((slot) => ({ key: slot.key, label: slot.label, due: slot.due, state: slot.state })),
       reportsLeft: board.slots.filter((slot) => ["due", "missed", "upcoming"].includes(slot.state)).length,
       reportsSent: board.slots.filter((slot) => slot.state === "done" || slot.state === "late").length,
       reportsToday: board.slots.filter((slot) => slot.state !== "off").length,

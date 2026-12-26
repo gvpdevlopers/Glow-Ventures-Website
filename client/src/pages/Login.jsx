@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { AlertCircle, ArrowLeft, Eye, EyeOff } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authSessionContext";
 import { homePathFor } from "../utils/hubAccess";
 import useDocumentTitle from "../hooks/useDocumentTitle";
@@ -15,7 +15,7 @@ const WEBSITE_URL = "/";
 const Login = () => {
   useDocumentTitle("Log in · Glow Ventures");
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, user, loading: checkingSession } = useAuth();
   const markId = useId();
 
   const [identifier, setIdentifier] = useState("");
@@ -48,6 +48,9 @@ const Login = () => {
       setLoading(false);
     }
   };
+
+  // Already signed in: go straight to your own home instead of the form.
+  if (!checkingSession && user && !loading) return <Navigate to={homePathFor(user)} replace />;
 
   return (
     <main className="gl-login">
