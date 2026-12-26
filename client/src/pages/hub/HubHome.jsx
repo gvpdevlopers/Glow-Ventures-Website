@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
@@ -14,6 +14,7 @@ import { notifyOrderStatusChange } from "../../hooks/useOrderStatusRefresh";
 import { withUndo } from "../../utils/undo";
 import { isHubOwner, levelLabel } from "../../utils/hubAccess";
 import { EmptyState, RefreshButton, Segmented } from "../../components/dash";
+import { recordTotal, subscribe as subscribeTally, tallyFor } from "./dayTally";
 import "./hub-home.css";
 
 // Glow Hub home: a short briefing for the day. What is waiting for this person,
@@ -63,6 +64,8 @@ async function loadFigures(modules, user) {
   ]);
   const isAdmin = user?.role === "admin";
   return {
+    // A module that failed this time would look like cleared work, so a partial answer is not counted.
+    partial: [content, ranking, relay, ctr, cashbook, hr, tasks].some((result) => result.status === "rejected"),
     content: settled(content) && { ...settled(content), ordersPath: isAdmin ? "/admin/orders?status=pending" : "/staff/orders?status=pending", orderRoot: isAdmin ? "/admin/orders" : "/staff/orders" },
     ranking: settled(ranking),
     relay: settled(relay),
@@ -104,7 +107,8 @@ function waitingItems(figures, cleared = new Set()) {
     const all = waitingRecords(key, figures);
     const records = all.filter((record) => !cleared.has(record.id));
     const n = Math.max(0, (total || 0) - (all.length - records.length));
-    if (n) items.push({ key, count: n, label: capital(`${n === 1 ? one : many} ${rest}`), text: `${count(n, one, many)} ${rest}`, to, module, records });
+    const phrase = `${n === 1 ? one : many} ${rest}`;
+    if (n) items.push({ key, count: n, label: capital(phrase), phrase, to, module, records });
   };
   add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Team Tasks");
   add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Team Tasks");
@@ -127,6 +131,20 @@ const ACTIONS = {
     send: (response) => hrService.updateBillingResponse(response.id, response.version, { status: "reviewed" }) },
 };
 
+/** The figures with records cleared here taken off, so every count on Home moves together. */
+function withCleared(figures, cleared) {
+  if (!cleared.size) return figures;
+  const gone = (key) => waitingRecords(key, figures).filter((record) => cleared.has(record.id)).length;
+  const less = (value, n) => Math.max(0, (value || 0) - n);
+  const orders = gone("orders"), overdue = gone("overdue"), hr = gone("hr");
+  return {
+    ...figures,
+    content: figures.content && { ...figures.content, pendingOrders: less(figures.content.pendingOrders, orders) },
+    tasks: figures.tasks && { ...figures.tasks, overdue: less(figures.tasks.overdue, overdue), open: less(figures.tasks.open, overdue) },
+    hr: figures.hr && { ...figures.hr, newResponses: less(figures.hr.newResponses, hr) },
+  };
+}
+
 /** The live line under each module's name. */
 function moduleFigure(key, figures) {
   const f = figures[key];
@@ -148,19 +166,48 @@ function listOf(names) {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-// One sentence of summary. The "Waiting on you" list beside it names each item, so they are not repeated here.
-function Briefing({ name, items, loading }) {
-  const total = items.reduce((sum, item) => sum + item.count, 0);
+/**
+ * A number that rolls to its new value: down when work is cleared, up when more arrives.
+ * The first value shows still; screen readers get the plain number.
+ */
+function Ticker({ value, className = "" }) {
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(value);
+  const [direction, setDirection] = useState(0);
+  if (value !== shown) { setDirection(value < shown ? -1 : 1); setShown(value); }
+  const shift = (d, side) => (reduce ? { opacity: 0 } : { opacity: 0, y: `${d * side * 60}%` });
+  return <span className={`hh-ticker ${className}`}>
+    <span className="sr-only">{value.toLocaleString("en-IN")}</span>
+    <AnimatePresence initial={false} mode="popLayout" custom={direction}>
+      <motion.span key={value} aria-hidden="true" className="hh-ticker__n" custom={direction}
+        variants={{ enter: (d) => shift(d, -1), center: { opacity: 1, y: 0 }, exit: (d) => shift(d, 1) }}
+        initial="enter" animate="center" exit="exit" transition={{ duration: 0.32, ease: [0.2, 0, 0, 1] }}>
+        {value.toLocaleString("en-IN")}
+      </motion.span>
+    </AnimatePresence>
+  </span>;
+}
+
+// One sentence of summary, counting down live as work is cleared. The "Waiting on you"
+// list beside it names each item, so they are not repeated here.
+function Briefing({ name, items, loading, total, tally }) {
   const modules = [...new Set(items.map((item) => item.module))];
+  const high = tally ? Math.max(tally.high, total) : 0;
+  const cleared = Math.max(0, high - total);
   return <header className="hh-brief">
     <p className="hh-brief__date">{today()}</p>
     <h1 className="hh-brief__title">{greeting()}{name ? `, ${name}` : ""}.</h1>
     <p className="hh-brief__line" aria-live="polite">
       {loading ? <span className="hh-brief__wait">Checking your modules…</span>
-        : items.length === 1 ? <>You have <Link to={items[0].to} className="hh-brief__link">{items[0].text}</Link>.</>
-        : items.length ? <>{total === 1 ? "One thing is" : `${total} things are`} waiting for you in {listOf(modules)}.</>
-          : "Nothing is waiting for you right now."}
+        : items.length === 1 ? <>You have <Link to={items[0].to} className="hh-brief__link"><Ticker value={items[0].count} /> {items[0].phrase}</Link>.</>
+        : items.length ? <><Ticker value={total} /> things are waiting for you in {listOf(modules)}.</>
+          : cleared ? <>All clear. {count(cleared, "thing")} cleared today.</>
+            : "Nothing is waiting for you right now."}
     </p>
+    {!loading && total > 0 && cleared > 0 && <div className="hh-progress">
+      <div className="hh-progress__bar" aria-hidden="true"><span style={{ transform: `scaleX(${cleared / high})` }} /></div>
+      <p><Ticker value={cleared} /> of {high.toLocaleString("en-IN")} cleared today</p>
+    </div>}
   </header>;
 }
 
@@ -207,21 +254,32 @@ function WaitingRecords({ records, onAct }) {
   </ul>;
 }
 
-function WaitingList({ items, loading, updatedAt, onRefresh, refreshing, onAct }) {
+function WaitingList({ items, loading, updatedAt, onRefresh, refreshing, onAct, cleared }) {
+  const reduce = useReducedMotion();
+  // The tick only animates when the list empties while you watch, not when Home opens already clear.
+  const [hadItems, setHadItems] = useState(false);
+  if (items.length && !hadItems) setHadItems(true);
+  const celebrate = hadItems && !items.length && !reduce;
   return <section className="hh-panel hh-waiting" aria-labelledby="hh-waiting-title">
     <h2 id="hh-waiting-title" className="hh-panel__title">Waiting on you</h2>
     {loading ? <div className="hh-waiting__skeleton" role="img" aria-label="Loading">{[0, 1, 2].map((index) => <span key={index} className="hub-skeleton" />)}</div>
       : items.length ? <ul className="hh-waiting__list">
         {items.map((item) => <li key={item.key}>
           <Link to={item.to} className="hh-waiting__item">
-            <span className="hh-waiting__count">{item.count}</span>
+            <Ticker value={item.count} className="hh-waiting__count" />
             <span className="hh-waiting__text"><span>{item.label}</span><span className="hh-waiting__module">{item.module}</span></span>
             <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" className="hh-waiting__go" />
           </Link>
           <WaitingRecords records={item.records} onAct={onAct} />
         </li>)}
       </ul>
-        : <div className="hh-waiting__clear"><span className="hh-waiting__tick"><Check size={16} strokeWidth={2.2} aria-hidden="true" /></span><p>All clear. New orders, requests and responses show up here.</p></div>}
+        : <div className="hh-waiting__clear">
+          <motion.span className="hh-waiting__tick" initial={celebrate ? { scale: 0.4, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 420, damping: 22 }}>
+            <Check size={16} strokeWidth={2.2} aria-hidden="true" />
+          </motion.span>
+          <p>{cleared ? `All clear. ${count(cleared, "thing")} cleared today. ` : "All clear. "}New orders, requests and responses show up here.</p>
+        </div>}
     {updatedAt && <div className="hh-waiting__foot">
       <RefreshButton onClick={onRefresh} busy={refreshing} />
     </div>}
@@ -321,7 +379,7 @@ function ModuleDirectory({ modules, figures, loading }) {
             </span>
             <span className="hh-module__figure" data-calm={figure?.calm || undefined}>
               {figure ? <>
-                <span className="hh-module__value">{figure.value}</span>
+                {typeof figure.value === "number" ? <Ticker value={figure.value} className="hh-module__value" /> : <span className="hh-module__value">{figure.value}</span>}
                 <span className="hh-module__unit">{figure.unit}{figure.note ? <span className="hh-module__note">{figure.note}</span> : null}</span>
               </> : loading ? <span className="hub-skeleton hh-module__skeleton" role="img" aria-label="Loading" /> : <span className="hh-module__unit">{levelLabel(module.level)}</span>}
             </span>
@@ -370,6 +428,13 @@ export default function HubHome() {
   // Records cleared from the list here: hidden at once, sent when their Undo toast closes.
   const [cleared, setCleared] = useState(() => new Set());
   const items = waitingItems(figures, cleared);
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  // The day's tally follows the server's totals; hidden-for-Undo records only move the display.
+  const userId = String(user?.id || user?._id || "");
+  const serverTotal = live.data && !live.data.partial ? waitingItems(figures).reduce((sum, item) => sum + item.count, 0) : null;
+  useEffect(() => { if (serverTotal !== null) recordTotal(userId, serverTotal); }, [userId, serverTotal]);
+  const tally = useSyncExternalStore(subscribeTally, () => tallyFor(userId), () => null);
+  const clearedToday = tally ? Math.max(0, Math.max(tally.high, total) - total) : 0;
   const staffMode = user?.role !== "admin";
   const reloadLive = live.reload;
   const act = useCallback((record) => {
@@ -395,10 +460,18 @@ export default function HubHome() {
     });
   }, [staffMode, reloadLive]);
   const waitingLoading = live.loading && !live.data;
+  // An order changed on another screen or tab: count it down here straight away.
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === "visible") reloadLive(true); };
+    const storage = (event) => { if (event.key === "orders:status-changed") refresh(); };
+    window.addEventListener("orders:status-changed", refresh);
+    window.addEventListener("storage", storage);
+    return () => { window.removeEventListener("orders:status-changed", refresh); window.removeEventListener("storage", storage); };
+  }, [reloadLive]);
   const showsOrders = modules.some((module) => module.key === "content");
 
   return <div className="hh">
-    <Briefing name={firstName} items={items} loading={waitingLoading} />
+    <Briefing name={firstName} items={items} loading={waitingLoading} total={total} tally={tally} />
 
     {error && <p role="alert" className="hh-error">{error} <button type="button" onClick={() => reload()}>Try again</button></p>}
     {!loading && !error && modules.length === 0 && <EmptyState title="No modules yet" description="Ask an admin to give you access to the modules you work in." />}
@@ -406,10 +479,10 @@ export default function HubHome() {
     {modules.length > 0 && <div className="hh-row">
       <div className="hh-col">
         {showsOrders && <Pulse overviewPath={user?.role === "admin" ? "/admin" : "/staff"} />}
-        <ModuleDirectory modules={modules} figures={figures} loading={waitingLoading} />
+        <ModuleDirectory modules={modules} figures={withCleared(figures, cleared)} loading={waitingLoading} />
       </div>
       <div className="hh-col">
-        <WaitingList items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} onAct={act} />
+        <WaitingList items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} onAct={act} cleared={clearedToday} />
         {isHubOwner(user) && <RecentActivity />}
       </div>
     </div>}
