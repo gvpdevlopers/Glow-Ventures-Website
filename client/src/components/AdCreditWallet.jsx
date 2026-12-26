@@ -9,11 +9,14 @@ import { formatRupees } from "../utils/money";
 const platforms = { metaAds: "Meta Ads", googleAds: "Google Ads" };
 const money = formatRupees;
 
-export default function AdCreditWallet() {
+// hideWhenEmpty: on the client Home, the card only appears once there is credit or history.
+export default function AdCreditWallet({ hideWhenEmpty = false }) {
   const [page, setPage] = useState(1);
   const [historyOpen, setHistoryOpen] = useState(false);
   const read = useCallback(() => adCreditService.getMine(page), [page]);
   const { data, loading, error, reload } = useAsyncResource(read);
+  const empty = !data || (page === 1 && !data.entries?.length && !Object.values(data.available || {}).some((value) => Number(value) > 0));
+  if (hideWhenEmpty && (loading || error || empty)) return null;
   return (
     <section aria-label="Ad credit wallet" className="relative mb-6 rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -12,7 +12,7 @@ import OrderResourceAction from "../components/OrderResourceAction";
 import { hasProjectDetails, validResourceUrl } from "../utils/orderResources";
 import { useCallback, useId, useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, Loader2, RotateCcw, Search, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import orderService from "../services/orderService";
 import { PageHeader, RefreshButton, Segmented } from "../components/dash";
 import Pagination from "../components/dash/Pagination";
@@ -54,7 +54,9 @@ const OrderHistory = () => {
   useCollectionPaymentRefresh(orders, loadOrders);
   useOrderStatusRefresh(loadOrders);
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState("all");
+  // Home's figures link here with ?tab=open or ?tab=completed.
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(() => (STATUS_TABS.some((item) => item.value === params.get("tab")) ? params.get("tab") : "all"));
   const filtered = useMemo(() => {
     const test = STATUS_TABS.find((item) => item.value === tab).test;
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);

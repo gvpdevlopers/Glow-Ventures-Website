@@ -8,7 +8,7 @@ import PaymentPinDialog from "../components/PaymentPinDialog";
 import { useCallback, useMemo } from "react";
 import { useState } from "react";
 
-import { ChevronRight, Package, Plus } from "lucide-react";
+import { Check, ChevronRight, CreditCard, ExternalLink, KeyRound, Package, PackageCheck, Plus } from "lucide-react";
 import { EmptyState, PageHeader, Panel, SectionHeader, SkeletonRows, Stats } from "../components/dash";
 
 import { useAuth } from "../context/authSessionContext";
@@ -35,46 +35,21 @@ const Dashboard = () => {
   useCollectionPaymentRefresh(orders, loadOrders);
   useOrderStatusRefresh(loadOrders);
 
-  /* =========================================================
-     ORDER STATISTICS
-  ========================================================= */
-
+  /* What the client has ordered and paid. Cancelled orders count in neither money figure. */
   const stats = useMemo(() => {
-    const total = orders.length;
-
-    const inProgress = orders.filter((order) => {
-      const status = String(order.orderStatus || "").toLowerCase();
-
-      return ["in_progress", "processing", "confirmed"].includes(status);
-    }).length;
-
-    const completed = orders.filter((order) => {
-      const status = String(order.orderStatus || "").toLowerCase();
-
-      return ["completed", "delivered"].includes(status);
-    }).length;
-
-    const pendingPayment = orders.filter((order) => {
-      const paymentStatus = String(
-        order.paymentStatus || "pending",
-      ).toLowerCase();
-
-      return paymentStatus === "pending";
-    }).length;
-
-    const totalAmount = orders.reduce(
-      (total, order) => total + Number(order.amount || 0),
-      0,
-    );
-
+    const live = orders.filter((order) => !CLOSED.includes(statusOf(order)));
+    const paid = live.filter(isPaid);
+    const unpaid = live.filter((order) => !isPaid(order));
     return {
-      total,
-      inProgress,
-      completed,
-      pendingPayment,
-      totalAmount,
+      open: live.filter((order) => !DONE.includes(statusOf(order))).length,
+      completed: live.filter((order) => DONE.includes(statusOf(order))).length,
+      paid: paid.reduce((sum, order) => sum + Number(order.amount || 0), 0),
+      toPay: unpaid.reduce((sum, order) => sum + Number(order.amount || 0), 0),
+      unpaid: unpaid.length,
     };
   }, [orders]);
+
+  const needs = useMemo(() => needsYou(orders, user), [orders, user]);
 
   /* =========================================================
      RECENT ORDERS
@@ -99,15 +74,17 @@ const Dashboard = () => {
         <button type="button" onClick={() => loadOrders()} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
       </div>}
 
+      {(loading || orders.length > 0) && <NeedsYou loading={loading} items={needs} onEnterPin={setPinOrder} />}
+
       <Stats loading={loading} items={[
-        { label: "Orders", value: stats.total, to: "/dashboard/orders" },
-        { label: "In progress", value: stats.inProgress, to: "/dashboard/orders" },
-        { label: "Completed", value: stats.completed, to: "/dashboard/orders" },
-        { label: "Awaiting payment", value: stats.pendingPayment, to: "/dashboard/orders", tone: stats.pendingPayment ? "warning" : undefined, hint: stats.pendingPayment ? "Open the order to pay" : undefined },
-        { label: "Total spent", value: `₹${stats.totalAmount.toLocaleString("en-IN")}` },
+        { label: "Open orders", value: stats.open, to: "/dashboard/orders?tab=open" },
+        { label: "Completed", value: stats.completed, to: "/dashboard/orders?tab=done" },
+        { label: "Paid", value: rupees(stats.paid) },
+        { label: "To pay", value: rupees(stats.toPay), tone: stats.toPay ? "warning" : undefined,
+          hint: stats.unpaid ? `${stats.unpaid} ${stats.unpaid === 1 ? "order" : "orders"}` : undefined },
       ]} />
 
-      <AdCreditWallet />
+      <AdCreditWallet hideWhenEmpty />
 
       <SectionHeader title="Recent orders" to="/dashboard/orders" />
       {loading ? <SkeletonRows rows={3} label="Loading your orders" />
@@ -136,6 +113,100 @@ const Dashboard = () => {
     </div>
   );
 };
+
+const DONE = ["completed", "delivered"];
+const CLOSED = ["cancelled", "rejected"];
+const DELIVERED_RECENTLY_DAYS = 14;
+const statusOf = (order) => String(order.orderStatus || "pending").toLowerCase();
+const isPaid = (order) => ["paid", "collected"].includes(String(order.paymentStatus || "").toLowerCase());
+const rupees = (value) => `₹${Math.round(Number(value) || 0).toLocaleString("en-IN")}`;
+const shortDate = (value) => new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const nameOf = (order) => order.serviceSnapshot?.name || order.service?.name || "your order";
+const idOf = (order) => order._id || order.id;
+
+// When the order last moved to completed: its status history first, then its last update.
+function deliveredAt(order) {
+  const done = (order.statusHistory || []).filter((entry) => DONE.includes(entry.newStatus)).at(-1);
+  return new Date(done?.changedAt || order.completedAt || order.updatedAt || order.createdAt || 0);
+}
+
+/**
+ * The steps waiting on the client, most pressing first: a PIN our team handed over,
+ * an online payment, then work delivered in the last two weeks.
+ */
+function needsYou(orders, user) {
+  const items = [];
+  for (const order of orders) {
+    const status = statusOf(order);
+    if (CLOSED.includes(status)) continue;
+    if (canUseOrderPaymentPin(order, user)) {
+      items.push({ key: `pin:${idOf(order)}`, rank: 0, order, kind: "pin", icon: KeyRound,
+        title: `Enter the payment PIN for ${nameOf(order)}`,
+        detail: `${order.orderNumber} · Our team gives you this PIN when they collect ${rupees(order.amount)}.` });
+    } else if (order.paymentMethod === "online" && !isPaid(order)) {
+      items.push({ key: `pay:${idOf(order)}`, rank: 1, order, kind: "pay", icon: CreditCard,
+        title: `Pay ${rupees(order.amount)} for ${nameOf(order)}`,
+        detail: `${order.orderNumber} · Placed ${shortDate(order.createdAt)}` });
+    }
+    if (DONE.includes(status) && order.deliveryLink) {
+      const at = deliveredAt(order);
+      if (Date.now() - at.getTime() <= DELIVERED_RECENTLY_DAYS * 86400000) {
+        items.push({ key: `done:${idOf(order)}`, rank: 2, order, kind: "delivery", icon: PackageCheck, at,
+          title: `${nameOf(order)} is delivered`, detail: `${order.orderNumber} · Delivered ${shortDate(at)}` });
+      }
+    }
+  }
+  return items.sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
+}
+
+// Each kind gets its own room, so a long list of payments never hides a new delivery.
+const SHOWN_PER_KIND = 3;
+const KIND_MORE = { pay: (n) => `${n} more ${n === 1 ? "order" : "orders"} to pay`, delivery: (n) => `${n} more ${n === 1 ? "delivery" : "deliveries"}` };
+
+function shownNeeds(items) {
+  const rows = [];
+  for (const kind of ["pin", "pay", "delivery"]) {
+    const all = items.filter((item) => item.kind === kind);
+    const cap = kind === "pin" ? all.length : SHOWN_PER_KIND;
+    rows.push(...all.slice(0, cap));
+    if (all.length > cap) rows.push({ key: `more:${kind}`, more: KIND_MORE[kind](all.length - cap) });
+  }
+  return rows;
+}
+
+function NeedsYou({ loading, items, onEnterPin }) {
+  return <section aria-labelledby="needs-title" className="mb-6">
+    <h2 id="needs-title" className="mb-3 text-base font-medium text-zinc-900">Needs you</h2>
+    {loading ? <SkeletonRows rows={2} label="Checking your orders" />
+      : !items.length ? <Panel className="flex items-center gap-3 px-4 py-4 sm:px-5">
+        <span className="grid size-8 flex-none place-items-center rounded-full bg-emerald-50 text-emerald-700"><Check size={16} aria-hidden="true" /></span>
+        <p className="text-sm text-zinc-600">You're all set. Payments and deliveries that need you will show up here.</p>
+      </Panel>
+      : <Panel className="divide-y divide-zinc-100">
+        {shownNeeds(items).map((item) => {
+          if (item.more) return <Link key={item.key} to="/dashboard/orders" className="block px-4 py-2.5 pl-15 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 sm:pl-16">{item.more}</Link>;
+          const Icon = item.icon;
+          const to = `/dashboard/orders/${idOf(item.order)}`;
+          return <div key={item.key} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <Link to={to} className="group flex min-w-0 items-start gap-3">
+              <span className="mt-0.5 grid size-8 flex-none place-items-center rounded-lg bg-zinc-100 text-zinc-600"><Icon size={16} aria-hidden="true" /></span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-zinc-900 group-hover:underline group-hover:underline-offset-4">{item.title}</span>
+                <span className="mt-0.5 block text-sm text-zinc-500">{item.detail}</span>
+              </span>
+            </Link>
+            <div className="flex flex-none gap-2 pl-11 sm:pl-0">
+              {item.kind === "pin" && <button type="button" className="dashboard-action dashboard-action--primary dashboard-action--compact"
+                aria-haspopup="dialog" onClick={() => onEnterPin(item.order)}>Enter PIN</button>}
+              {item.kind === "pay" && <Link to={to} className="dashboard-action dashboard-action--primary dashboard-action--compact">Pay now</Link>}
+              {item.kind === "delivery" && <a href={item.order.deliveryLink} target="_blank" rel="noopener noreferrer"
+                className="dashboard-action dashboard-action--secondary dashboard-action--compact">Open delivery<ExternalLink size={14} aria-hidden="true" /></a>}
+            </div>
+          </div>;
+        })}
+      </Panel>}
+  </section>;
+}
 
 const RecentOrder = ({ order, onEnterPin }) => {
   // The service name comes from the snapshot first, so old orders keep the name they were placed under.
