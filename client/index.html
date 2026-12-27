@@ -19,6 +19,9 @@
         try { pref = localStorage.getItem("glow.theme") || "system"; } catch (e) {}
         var dark = pref === "dark" || (pref !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
+        // The phone's browser bar matches the ink top bar (META_COLOR in src/theme/hubTheme.js).
+        var bar = document.querySelector('meta[name="theme-color"]');
+        if (bar) bar.setAttribute("content", dark ? "#1c1c1f" : "#141414");
       })();
       // Every full load of the home page: start dark so the logo intro (HeroPreloader) opens from
       // the first paint while the site loads behind it.

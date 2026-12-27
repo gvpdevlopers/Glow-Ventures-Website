@@ -255,3 +255,5 @@
 /* Focus: an ink ring that follows the theme. */
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .app-content input:focus,.app-content select:focus,.app-content textarea:focus,.ctr-search:focus-within{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgb(var(--text) / .12)}
+/* Touch screens: 16px field text so phones do not zoom in, and 44px buttons. */
+@media(pointer:coarse){.app-content :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}.app-content .ctr-btn,.app-content .ctr-btn-small{min-height:44px}}

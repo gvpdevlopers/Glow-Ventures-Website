@@ -133,3 +133,6 @@ html.light {
 /* Big figures in the display face; a tone shows as a dot beside the label, never as coloured text. */
 .relay-figure { font-family: var(--font-display); font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: proportional-nums; }
 .relay-tone::before { content: ""; display: inline-block; width: 0.375rem; height: 0.375rem; margin-right: 0.375rem; border-radius: 50%; vertical-align: 0.1em; background: var(--tone); }
+
+/* Touch screens: 16px field text so phones do not zoom in when a field is tapped. */
+@media (pointer: coarse) { :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px; } }
