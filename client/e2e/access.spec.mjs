@@ -9,7 +9,7 @@ test("a client cannot open admin pages", async ({ page }) => {
 
 test("a view-only employee sees only their modules and no edit controls", async ({ page }) => {
   await login(page, "viewer");
-  const nav = page.getByRole("navigation", { name: "Main" }).or(page.locator(".hub-nav"));
+  const nav = page.getByRole("navigation", { name: "Modules" });
   await expect(nav.getByText("Relay Desk")).toBeVisible();
   await expect(nav.getByText("Cash Book")).toBeVisible();
   await expect(nav.getByText("Content")).toHaveCount(0);

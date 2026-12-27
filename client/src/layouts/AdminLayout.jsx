@@ -11,8 +11,8 @@ import { cashbookPages } from "../modules/cashbook/navigation";
 import { hrPages } from "../modules/hr/navigation";
 import { tasksPages } from "../modules/tasks/navigation";
 
-// Admins, staff and the hub share this frame. Each module is one collapsible
-// group in the sidebar, and only the group holding the current page is open.
+// Admins, staff and the hub share this frame. Each module is one tab in the top bar, and its
+// pages show as tabs under it. Admin pages sit in the account menu.
 const AdminLayout = () => {
   const { user, logout } = useAuth();
 
@@ -62,15 +62,15 @@ function buildSections(user) {
   const tasks = tasksPages.filter((page) => hasModule(user, "tasks", page.level))
     .map((page) => ({ to: page.path, label: page.title, end: page.end !== false, also: page.also?.map((extra) => ({ to: extra.path, label: extra.title })) }));
 
-  const group = (label, icon, items) => (items.length ? [{ label, icon, items }] : []);
+  const group = (label, icon, module, items) => (items.length ? [{ label, icon, module, items }] : []);
   const modules = [
-    ...group("Content", Layers3, content),
-    ...group("Ranking", TrendingUp, ranking),
-    ...group("Relay Desk", Inbox, relay),
-    ...group("CTR Monitor", MousePointerClick, ctr),
-    ...group("Cash Book", Wallet, cashbook),
-    ...group("HR", BriefcaseBusiness, hr),
-    ...group("Team Tasks", ListChecks, tasks),
+    ...group("Content", Layers3, "content", content),
+    ...group("Ranking", TrendingUp, "ranking", ranking),
+    ...group("Relay Desk", Inbox, "relay", relay),
+    ...group("CTR Monitor", MousePointerClick, "ctr", ctr),
+    ...group("Cash Book", Wallet, "cashbook", cashbook),
+    ...group("HR", BriefcaseBusiness, "hr", hr),
+    ...group("Team Tasks", ListChecks, "tasks", tasks),
   ];
   const admin = [
     ...(isAdmin ? [{ to: "/admin/modules", label: "Modules", icon: Boxes }] : []),
@@ -80,7 +80,7 @@ function buildSections(user) {
   return [
     { items: [{ to: "/hub", label: "Home", icon: House, end: true }] },
     { label: "Modules", items: modules },
-    { label: "Admin", items: admin },
+    { label: "Admin", menu: true, items: admin },
   ];
 }
 

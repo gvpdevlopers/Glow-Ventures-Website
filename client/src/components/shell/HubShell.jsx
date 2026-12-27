@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronRight, ClipboardList, House, ListChecks, LogOut, Menu, Monitor, Moon, Plus, Search, Sun, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ClipboardList, ExternalLink, House, ListChecks, LogOut, Menu, Monitor, Moon, Plus, Search, Sun, X } from "lucide-react";
+import { ModuleMark } from "../dash/brand";
 import CommandPalette from "./CommandPalette";
 import ShortcutsHelp from "./ShortcutsHelp";
 import NotificationBell from "./NotificationBell";
@@ -13,11 +14,12 @@ import "../../styles/hub-theme.css";
 import "../../styles/hub-shell.css";
 
 /**
- * The frame around every signed-in screen: sidebar, top bar and page area.
+ * The frame around every signed-in screen (Ink and tint): an ink top bar with one tab per module,
+ * a light strip with the current module's pages, then the page. Phones keep the drawer and tab bar.
  *
- * `sections` is a list of { label?, items } where an item is either a link
- * ({ to, label, icon, end?, external? }) or a module group ({ label, icon, items }).
- * Only the group holding the current page starts open, so the sidebar stays short.
+ * `sections` is a list of { label?, menu?, items } where an item is either a link
+ * ({ to, label, icon, end?, external? }) or a module group ({ label, icon, module?, items }).
+ * A `menu` section (Admin) sits in the account menu instead of the top bar.
  */
 export default function HubShell({ sections, user, onLogout }) {
   useHubKeyboard();
@@ -29,6 +31,7 @@ export default function HubShell({ sections, user, onLogout }) {
   const setDrawer = (open) => setDrawerAt(open ? pathname : null);
   const crumbs = findCrumbs(sections, pathname);
   const tabs = phoneTabs(sections, pathname);
+  const group = currentGroup(sections, pathname);
   useDocumentTitle(tabTitle(crumbs, user));
   const [palette, setPalette] = useState(false);
   // "?" opens the shortcut list: typed here, sent up by a module frame, or chosen in Ctrl K.
@@ -71,7 +74,7 @@ export default function HubShell({ sections, user, onLogout }) {
   }, [drawer]);
 
   return (
-    <div className={`dashboard-ui hub-shell${frameModal ? " hub-shell--frame-modal" : ""}${tabs ? " hub-shell--tabs" : ""}`}>
+    <div className={`dashboard-ui hub-shell${frameModal ? " hub-shell--frame-modal" : ""}${tabs ? " hub-shell--tabs" : ""}${group ? " hub-shell--subnav" : ""}`}>
       <a className="hub-skip" href="#hub-main">Skip to content</a>
       <Sidebar sections={sections} user={user} onLogout={onLogout} open={drawer} onClose={() => setDrawer(false)} />
       <AnimatePresence>
@@ -80,16 +83,19 @@ export default function HubShell({ sections, user, onLogout }) {
           onClick={() => setDrawer(false)} />}
       </AnimatePresence>
       <div className="hub-body">
-        <header className="hub-topbar">
-          <button type="button" className="hub-icon-button hub-only-mobile hub-menu-button" aria-label="Open menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Menu size={18} /></button>
-          <nav aria-label="You are here" className="hub-crumbs">
-            {crumbs.map((crumb, index) => <span key={crumb} className={index === crumbs.length - 1 ? "is-current" : undefined}>{crumb}</span>)}
-          </nav>
-          <button type="button" className="hub-jump" onClick={() => setPalette(true)} aria-haspopup="dialog" aria-keyshortcuts={shortcutKeys}>
-            <Search size={15} aria-hidden="true" /><span className="hub-jump__text">Go to…</span><kbd>{shortcutLabel}</kbd>
-          </button>
-          {["admin", "employee", "client"].includes(user?.role) && <NotificationBell user={user} />}
-          <ThemeToggle />
+        <header className="hub-chrome">
+          <div className="hub-topbar">
+            <button type="button" className="hub-icon-button hub-only-mobile hub-menu-button" aria-label="Open menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Menu size={18} /></button>
+            <Link to={homeOf(sections)} className="hub-brand" aria-label="Glow Ventures, home"><img src="/Logo.png" alt="" className="hub-brand__logo" width="112" height="29" /></Link>
+            <ModuleTabs sections={sections} />
+            <button type="button" className="hub-jump" onClick={() => setPalette(true)} aria-haspopup="dialog" aria-keyshortcuts={shortcutKeys}>
+              <Search size={15} aria-hidden="true" /><span className="hub-jump__text">Go to…</span><kbd>{shortcutLabel}</kbd>
+            </button>
+            {["admin", "employee", "client"].includes(user?.role) && <NotificationBell user={user} />}
+            <ThemeToggle />
+            <AccountMenu sections={sections} user={user} onLogout={onLogout} />
+          </div>
+          {group && <PageTabs group={group} />}
         </header>
         <CommandPalette sections={sections} user={user} open={palette} onOpenChange={setPalette} />
         <ShortcutsHelp open={keysHelp} onClose={() => setKeysHelp(false)} />
@@ -202,6 +208,96 @@ function NavItem({ item, nested = false }) {
   </NavLink>;
 }
 
+/** Desktop: one tab per module (and plain links), each with its module's tint. */
+function ModuleTabs({ sections }) {
+  const { pathname } = useLocation();
+  const entries = sections.filter((section) => !section.menu).flatMap((section) => section.items);
+  return <nav className="hub-modtabs" aria-label="Modules">
+    <ul>{entries.map((item) => {
+      if (item.items) {
+        const current = item.items.some((child) => matches(child, pathname));
+        return <li key={item.label}><Link to={item.items[0].to} className="hub-modtab" aria-current={current ? "true" : undefined}>
+          {item.module && <ModuleMark module={item.module} />}<span>{item.label}</span>
+        </Link></li>;
+      }
+      if (item.external) return <li key={item.to}><a href={item.to} className="hub-modtab" target="_blank" rel="noopener noreferrer">
+        <span>{item.label}</span><ExternalLink size={13} aria-hidden="true" /></a></li>;
+      const current = matches(item, pathname);
+      return <li key={item.to}><Link to={item.to} className="hub-modtab" aria-current={current ? "page" : undefined}><span>{item.label}</span></Link></li>;
+    })}</ul>
+  </nav>;
+}
+
+/** The current module's pages, as tabs under the top bar. Scrolls sideways when there are many. */
+function PageTabs({ group }) {
+  const { pathname } = useLocation();
+  const ref = useRef(null);
+  // Keep the current tab in view when the strip scrolls (CTR has eleven pages).
+  useEffect(() => {
+    const current = ref.current?.querySelector("[aria-current='page']");
+    if (!current) return;
+    const strip = ref.current;
+    const box = strip.getBoundingClientRect();
+    const tab = current.getBoundingClientRect();
+    const left = strip.scrollLeft + (tab.left - box.left) - (box.width - tab.width) / 2;
+    strip.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+  }, [pathname]);
+  return <nav className="hub-pagetabs" aria-label={`${group.label} pages`}>
+    <span className="hub-pagetabs__module">{group.module && <ModuleMark module={group.module} />}{group.label}</span>
+    <ul ref={ref}>{group.items.map((item) => {
+      const current = matches(item, pathname) && bestMatch(group.items, pathname) === item;
+      return <li key={item.to}><Link to={item.to} className="hub-pagetab" aria-current={current ? "page" : undefined}>
+        {item.label}
+        {current && <motion.span layoutId="hub-pagetab-line" className="hub-pagetab__line" transition={{ type: "spring", stiffness: 520, damping: 42 }} />}
+      </Link></li>;
+    })}</ul>
+  </nav>;
+}
+
+/** Desktop account menu, top right: admin pages, theme and log out. */
+function AccountMenu({ sections, user, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const { pathname } = useLocation();
+  const { preference, setPreference } = useThemePreference();
+  const id = useId();
+  // Moving to another page closes it.
+  const [openedAt, setOpenedAt] = useState(pathname);
+  if (open && openedAt !== pathname) { setOpen(false); setOpenedAt(pathname); }
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (event) => { if (!ref.current?.contains(event.target)) setOpen(false); };
+    const onKey = (event) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+  const menuLinks = sections.filter((section) => section.menu).flatMap((section) => section.items);
+  const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || "G";
+  return <div className="hub-account" ref={ref}>
+    <button type="button" className="hub-account__button" aria-expanded={open} aria-controls={id} aria-label={`Account: ${user?.name || "Glow Ventures"}`}
+      onClick={() => { setOpenedAt(pathname); setOpen((value) => !value); }}>
+      <span className="hub-avatar" aria-hidden="true">{initial}</span><ChevronDown size={14} aria-hidden="true" />
+    </button>
+    <AnimatePresence>
+      {open && <motion.div id={id} className="hub-account__menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: 0.14 }}>
+        <div className="hub-account__who"><strong>{user?.name || "Glow Ventures"}</strong><span>{roleLabel(user)} · {user?.email || user?.username}</span></div>
+        {menuLinks.length > 0 && <ul className="hub-account__links">{menuLinks.map((item) => {
+          const Icon = item.icon;
+          return <li key={item.to}><Link to={item.to} className="hub-account__link" aria-current={matches(item, pathname) ? "page" : undefined}>{Icon && <Icon size={15} aria-hidden="true" />}{item.label}</Link></li>;
+        })}</ul>}
+        <div className="hub-segment" role="radiogroup" aria-label="Theme">
+          {themeOptions.map(({ value, label, icon: Icon }) => <button key={value} type="button" role="radio" aria-checked={preference === value} onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setPreference(value, { x: box.left + box.width / 2, y: box.top + box.height / 2 }); }}>
+            {preference === value && <motion.span layoutId="hub-theme-pill-top" className="hub-segment__pill" transition={{ type: "spring", stiffness: 600, damping: 42 }} />}
+            <Icon size={14} aria-hidden="true" /><span>{label}</span>
+          </button>)}
+        </div>
+        <button type="button" className="hub-user__logout" onClick={onLogout}><LogOut size={15} aria-hidden="true" />Log out</button>
+      </motion.div>}
+    </AnimatePresence>
+  </div>;
+}
+
 const themeOptions = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
@@ -291,4 +387,30 @@ function findCrumbs(sections, pathname) {
   sections.forEach((section) => visit(section.items));
   if (!best) return ["Glow Hub"];
   return best.group ? [best.group.label, best.label] : [best.label];
+}
+
+/** Where the logo goes: the first plain link (Home or Dashboard). */
+function homeOf(sections) {
+  for (const section of sections) for (const item of section.items) if (!item.items && !item.external) return item.to;
+  return "/";
+}
+
+/** The module group holding the current page, when it has pages to switch between. */
+function currentGroup(sections, pathname) {
+  for (const section of sections) for (const item of section.items) {
+    if (item.items && item.items.some((child) => matches(child, pathname))) return item;
+  }
+  return null;
+}
+
+/** Of several matching tabs (Overview at /admin and Orders at /admin/orders), the most specific one. */
+function bestMatch(items, pathname) {
+  const path = trimSlash(pathname);
+  let best = null;
+  for (const item of items) {
+    if (!matches(item, pathname)) continue;
+    const length = (aliasOf(item, path)?.to || item.to).length;
+    if (!best || length > best.length) best = { item, length };
+  }
+  return best?.item || null;
 }
