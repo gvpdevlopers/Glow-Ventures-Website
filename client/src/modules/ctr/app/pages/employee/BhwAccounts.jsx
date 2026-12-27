@@ -1,6 +1,7 @@
 import StatusSelect from "../../components/StatusSelect";
 import { useEffect, useState } from "react";
 import API from "../../services/api";
+import { Metrics } from "../../components/ui";
 
 export default function BhwAccounts() {
   const [accounts, setAccounts] = useState([]);
@@ -109,20 +110,12 @@ export default function BhwAccounts() {
       </h2>
 
       {/* STATS */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 p-3 rounded font-semibold">
-          Total: {total}
-        </div>
-        <div className="bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300 p-3 rounded font-semibold">
-          Working: {working}
-        </div>
-        <div className="bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300 p-3 rounded font-semibold">
-          Suspicious: {suspicious}
-        </div>
-        <div className="bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300 p-3 rounded font-semibold">
-          Not Working: {notWorking}
-        </div>
-      </div>
+      <Metrics label="BHW accounts" items={[
+        { label: "Total", value: total },
+        { label: "Working", value: working, tone: "good" },
+        { label: "Suspicious", value: suspicious, tone: "warning" },
+        { label: "Not working", value: notWorking, tone: "bad" },
+      ]} />
 
       {/* SEARCH */}
       <input

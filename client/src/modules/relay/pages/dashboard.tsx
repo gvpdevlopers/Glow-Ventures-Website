@@ -1,7 +1,7 @@
 import { SignedOut } from "@relay/lib/auth/gates";
 import { useCurrentUserState, type AppUser } from "@relay/lib/auth/use-current-user";
 import { Download, Plus, Search } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { api } from "@relay/lib/api";
 import type { Service } from "@relay/lib/services";
@@ -395,14 +395,9 @@ function Stat({
       onClick={onClick}
       className="px-4 py-3.5 text-left shadow-[-1px_0_0_var(--app-border)] transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
     >
-      <p className="text-xs text-muted">{label}</p>
-      <p
-        className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${
-          warn ? "text-danger" : accent ? "text-warn" : "text-fg"
-        }`}
-      >
-        {value}
-      </p>
+      <p className={`text-xs text-muted${warn || accent ? " relay-tone" : ""}`}
+        style={warn ? { "--tone": "var(--app-danger)" } as CSSProperties : accent ? { "--tone": "var(--app-warn)" } as CSSProperties : undefined}>{label}</p>
+      <p className="relay-figure mt-1 text-fg">{value}</p>
     </button>
   );
 }

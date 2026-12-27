@@ -1,6 +1,7 @@
 import StatusSelect from "../../components/StatusSelect";
 import { useEffect, useState } from "react";
 import API from "../../services/api";
+import { Metrics } from "../../components/ui";
 
 /* ========= COMMON UI CLASSES ========= */
 
@@ -121,27 +122,19 @@ export default function AdminBhwAccounts() {
 
         <button
           onClick={exportCSV}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded"
+          className="ctr-btn ctr-btn-primary ctr-btn-small"
         >
           Export CSV
         </button>
       </div>
 
       {/* STATS */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-3 rounded bg-blue-100 text-blue-900 dark:bg-blue-500/20 dark:text-blue-300">
-          Total: {total}
-        </div>
-        <div className="p-3 rounded bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-300">
-          Working: {working}
-        </div>
-        <div className="p-3 rounded bg-yellow-100 text-yellow-900 dark:bg-yellow-500/20 dark:text-yellow-300">
-          Suspicious: {suspicious}
-        </div>
-        <div className="p-3 rounded bg-red-100 text-red-900 dark:bg-red-500/20 dark:text-red-300">
-          Not Working: {notWorking}
-        </div>
-      </div>
+      <Metrics label="BHW accounts" items={[
+        { label: "Total", value: total },
+        { label: "Working", value: working, tone: "good" },
+        { label: "Suspicious", value: suspicious, tone: "warning" },
+        { label: "Not working", value: notWorking, tone: "bad" },
+      ]} />
 
       {/* SEARCH */}
       <input
