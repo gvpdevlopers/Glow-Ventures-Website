@@ -119,11 +119,13 @@
  * 4.5:1 that small text needs, so in the dashboard they render one step darker when used for
  * text or placeholders. Icons and borders keep the lighter shade.
  */
-.hub-shell { --color-text-subtle: #71717a; }
-:root[data-theme="dark"] .hub-shell { --color-text-subtle: oklch(65% 0.012 286); }
-.hub-shell :is(.text-zinc-400, .text-slate-400, .text-gray-400, .text-neutral-400):not(svg),
+/* #71717a reads 4.4:1 on the stone page, so muted text in light mode is one shade deeper
+ * (#68686f: 5.0:1 on the page, 4.7:1 on muted surfaces). */
+.hub-shell { --color-text-muted: #68686f; --color-text-subtle: #68686f; }
+:root[data-theme="dark"] .hub-shell { --color-text-muted: oklch(71% 0.012 286); --color-text-subtle: oklch(65% 0.012 286); }
+.hub-shell :is(.text-zinc-400, .text-slate-400, .text-gray-400, .text-neutral-400, .text-zinc-500, .text-slate-500, .text-gray-500):not(svg),
 .hub-shell :is(.placeholder\:text-zinc-400, .placeholder\:text-slate-400)::placeholder,
-.hub-shell input::placeholder, .hub-shell textarea::placeholder { color: var(--color-zinc-500); }
+.hub-shell input::placeholder, .hub-shell textarea::placeholder { color: var(--color-text-subtle); }
 .hub-shell .dash-segmented button { color: var(--color-text-secondary); }
 
 /* Theme switch from the toggle: the new theme's snapshot is revealed by a growing circle

@@ -112,7 +112,7 @@
 
 /* Ink band: the dark brand surface Home opens with. Text on it uses the on-ink tokens. */
 :root[data-theme="dark"] .hub-ink { box-shadow: inset 0 0 0 1px var(--hub-ink-line); }
-.hub-ink { background: var(--hub-ink); color: var(--hub-on-ink); --color-text-primary: var(--hub-on-ink); --color-text-muted: var(--hub-on-ink-muted); --color-text-secondary: #e2e2e2; --color-border-strong: var(--hub-ink-line); }
+.hub-ink { background: var(--hub-ink); color: var(--hub-on-ink); --color-text-primary: var(--hub-on-ink); --color-text-muted: var(--hub-on-ink-muted); --color-text-subtle: var(--hub-on-ink-muted); --color-text-secondary: #e2e2e2; --color-border-strong: var(--hub-ink-line); }
 
 /* Segment bar: one segment per piece of work, filled in its module's tint once it is done. */
 .hub-segments { display: flex; gap: 0.25rem; }
