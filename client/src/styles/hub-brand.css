@@ -116,7 +116,7 @@
 
 /* Segment bar: one segment per piece of work, filled in its module's tint once it is done. */
 .hub-segments { display: flex; gap: 0.25rem; }
-.hub-segments__item { flex: 1 1 0; min-width: 0.25rem; height: 0.5rem; border-radius: 0.25rem; background: var(--segment-empty, var(--color-border)); transition: background-color 260ms var(--hub-ease); }
+.hub-segments__item { flex: 1 1 0; min-width: 0.25rem; height: 0.5rem; border-radius: 0.25rem; background: var(--segment-empty, var(--color-border)); transition: background-color var(--hub-base) var(--hub-ease); }
 .hub-ink .hub-segments__item { --segment-empty: var(--hub-ink-line); }
 .hub-segments__item[data-done="true"] { background: var(--mark, var(--color-text-primary)); }
 
@@ -133,6 +133,14 @@
 .hub-band__title { max-width: 20ch; margin: 0; font-weight: 700; text-wrap: balance; }
 /* The second sentence starts its own line, so the headline never breaks mid-phrase. */
 .hub-band__rest { display: block; color: var(--color-text-muted); }
+/* One entrance per band: the title settles, then the figures follow in turn. */
+@media (prefers-reduced-motion: no-preference) {
+  .hub-band__title, .hub-band-figure { animation: hub-band-in 360ms var(--hub-ease) both; }
+  .hub-band-figure { animation-delay: calc(80ms + var(--i, 0) * 40ms); }
+  .hub-band-figure:nth-child(2) { --i: 1; } .hub-band-figure:nth-child(3) { --i: 2; } .hub-band-figure:nth-child(4) { --i: 3; }
+  .hub-band-figure:nth-child(5) { --i: 4; } .hub-band-figure:nth-child(n + 6) { --i: 5; }
+}
+@keyframes hub-band-in { from { opacity: 0; transform: translateY(6px); } }
 .hub-band :focus-visible { outline: 2px solid var(--hub-on-ink); outline-offset: 3px; border-radius: 0.25rem; }
 
 /* Figures in the band: a small label, a big number, a line under it. */

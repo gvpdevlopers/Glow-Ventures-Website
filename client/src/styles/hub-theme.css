@@ -10,6 +10,8 @@
   --hub-ease: cubic-bezier(0.2, 0, 0, 1);
   --hub-fast: 140ms;
   --hub-base: 200ms;
+  /* Bars filling to a new value (progress, collected, cleared today). */
+  --hub-fill: 600ms;
 }
 
 :root[data-theme="dark"] {
