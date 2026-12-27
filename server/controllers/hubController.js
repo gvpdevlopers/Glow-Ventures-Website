@@ -219,7 +219,8 @@ const getContentInsights = async (req, res) => {
     const previousSeries = [];
     for (let i = days - 1; i >= 0; i -= 1) {
       const date = dayKey(new Date(now.getTime() - (i + days) * DAY_MS));
-      previousSeries.push({ date, value: beforeByDay.get(date)?.value || 0 });
+      const row = beforeByDay.get(date);
+      previousSeries.push({ date, orders: row?.orders || 0, value: row?.value || 0 });
     }
     const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] || 0), 0);
     const current = { orders: sum(daily, "orders"), value: sum(daily, "value"), collected: sum(daily, "collected"), completed: sum(daily, "completed") };

@@ -2,56 +2,62 @@
 
 .dash-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .dash-header__text { min-width: 0; }
-.dash-header h1 { margin: 0; font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.015em; color: var(--color-text-primary); }
+.dash-header h1 { margin: 0; font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; letter-spacing: -0.025em; color: var(--color-text-primary); }
 .dash-header p { margin: 0.25rem 0 0; max-width: 60ch; font-size: 0.875rem; line-height: 1.375rem; color: var(--color-text-muted); }
 .dash-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 
 .dash-stats {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 1.5rem;
-  border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); overflow: hidden;
+  border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); overflow: hidden;
 }
 @media (min-width: 1024px) { .dash-stats { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); } }
 /* Two columns below 1024px: an odd last tile takes the full row instead of leaving a gap. */
 @media (max-width: 1023.98px) { .dash-stats__item:last-child:nth-child(odd) { grid-column: 1 / -1; } }
-.dash-stats__item { display: block; padding: 1rem 1.25rem; box-shadow: -1px -1px 0 var(--color-border); }
+.dash-stats__item { display: block; padding: 1.125rem 1.375rem 1.25rem; box-shadow: -1px -1px 0 var(--color-border); }
 .dash-stats__item dt { font-size: 0.8125rem; color: var(--color-text-muted); }
-.dash-stats__item dd { margin: 0.25rem 0 0; font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
-.dash-stats__item .dash-stats__hint { margin-top: 0.125rem; font-size: 0.75rem; line-height: 1rem; font-weight: 400; letter-spacing: 0; color: var(--color-text-subtle); }
-.dash-stats__hint[data-tone="warning"] { color: var(--color-warning); }
-.dash-stats__hint[data-tone="success"] { color: var(--color-success); }
-.dash-stats__hint[data-tone="danger"] { color: var(--color-danger); }
+.dash-stats__item dd { margin: 0.375rem 0 0; font-size: 1.875rem; line-height: 2.25rem; font-weight: 600; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.dash-stats__item .dash-stats__hint { margin-top: 0.25rem; font-size: 0.75rem; line-height: 1rem; font-weight: 400; letter-spacing: 0; color: var(--color-text-muted); }
+/* A hint with a tone keeps the text ink and carries the tone as a dot beside it. */
+.dash-stats__hint[data-tone] { display: flex; align-items: center; gap: 0.375rem; color: var(--color-text-secondary); }
+.dash-stats__hint[data-tone]::before { content: ""; flex: none; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--dot); }
+.dash-stats__hint[data-tone="warning"] { --dot: var(--color-warning); }
+.dash-stats__hint[data-tone="success"] { --dot: var(--color-success); }
+.dash-stats__hint[data-tone="danger"] { --dot: var(--color-danger); }
+@media (max-width: 639px) { .dash-stats__item { padding: 1rem 1.125rem 1.125rem; } .dash-stats__item dd { font-size: 1.5rem; line-height: 2rem; } }
 .dash-stats__skeleton { display: inline-block; width: 3rem; height: 1.5rem; vertical-align: middle; }
 .dash-stats__item--link { color: inherit; }
 @media (hover: hover) { .dash-stats__item--link:hover { background: var(--color-surface-hover); } }
 
-.dash-section-header { display: flex; align-items: center; gap: 0.75rem; margin: 2rem 0 0.75rem; }
-.dash-section-header h2 { flex: 1; margin: 0; font-size: 1rem; font-weight: 600; color: var(--color-text-primary); }
+.dash-section-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 2.5rem 0 0.875rem; }
+.dash-section-header h2 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; letter-spacing: -0.015em; color: var(--color-text-primary); }
 .dash-link { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; color: var(--color-text-muted); }
 .dash-link svg { transition: transform var(--hub-fast) var(--hub-ease); }
 @media (hover: hover) { .dash-link:hover { color: var(--color-text-primary); } .dash-link:hover svg { transform: translateX(2px); } }
 
-.dash-panel { border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); overflow: hidden; }
+.dash-panel { border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); overflow: hidden; }
 
 .dash-empty {
   display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: 3rem 1.5rem; border: 1px dashed var(--color-border-strong); border-radius: 0.75rem;
+  padding: 3rem 1.5rem; border: 1px dashed var(--color-border-strong); border-radius: var(--radius-panel);
   color: var(--color-text-subtle);
 }
 .dash-empty__title { margin: 0.5rem 0 0; font-size: 0.875rem; font-weight: 500; color: var(--color-text-primary); }
 .dash-empty__text { margin: 0.25rem 0 0; max-width: 42ch; font-size: 0.875rem; color: var(--color-text-muted); }
 .dash-empty__action { margin-top: 1rem; }
 
-.dash-skeleton-rows { border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); }
+.dash-skeleton-rows { border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
 .dash-skeleton-row { display: flex; align-items: center; gap: 1.5rem; padding: 1rem 1.25rem; }
 .dash-skeleton-row + .dash-skeleton-row { border-top: 1px solid var(--color-border-soft); }
 .dash-skeleton-row .hub-skeleton { display: block; height: 0.75rem; }
 
-/* Plain data table: quiet header, hairline rows, the row answers the pointer (hub-theme.css). */
+/* Plain data table: a quiet header on the panel itself, hairline rows, figures in even columns,
+   and the row answers the pointer (hub-theme.css). */
 .dash-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; color: var(--color-text-secondary); }
-.dash-table th { padding: 0.625rem 1.25rem; text-align: left; font-size: 0.75rem; font-weight: 500; color: var(--color-text-muted); background: var(--color-surface-soft); border-bottom: 1px solid var(--color-border); white-space: nowrap; }
-.dash-table td { padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--color-border-soft); vertical-align: middle; }
+.dash-table th { padding: 0.875rem 1.25rem 0.625rem; text-align: left; font-size: 0.75rem; font-weight: 500; color: var(--color-text-muted); background: var(--color-surface); border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.dash-table td { height: 3.5rem; padding: 0.625rem 1.25rem; border-bottom: 1px solid var(--color-border-soft); vertical-align: middle; }
 .dash-table tbody tr:last-child td { border-bottom: 0; }
-.dash-table .text-right { text-align: right; }
+.dash-table .text-right { text-align: right; font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) { .dash-table :is(th, td):first-child { padding-left: 1.5rem; } .dash-table :is(th, td):last-child { padding-right: 1.5rem; } }
 
 .dash-segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: 0.625rem; background: var(--color-surface-muted); }
 .dash-segmented button { position: relative; isolation: isolate; min-height: 2.125rem; padding: 0 0.875rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500; color: var(--color-text-muted); }
@@ -70,7 +76,7 @@
 .dash-chip { display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 0.5rem; border-radius: 999px; border: 1px solid var(--color-border); font-size: 0.75rem; font-weight: 500; color: var(--color-text-muted); }
 /* Facts (emails, dates) wrap rather than hide their end behind an ellipsis. */
 .dash-stats--facts .dash-stats__item dd { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
-.dash-section { min-width: 0; border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); padding: 1.25rem; }
+.dash-section { min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); padding: 1.25rem; }
 .dash-section__head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .dash-section__head h2 { flex: 1; margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: var(--color-text-primary); }
 .dash-section__head p { margin: 0.125rem 0 0; font-size: 0.8125rem; color: var(--color-text-muted); }
@@ -94,7 +100,7 @@
 
 /* Status bar: one track split by count, legend below. */
 .dash-statusbar { margin: 0; }
-.dash-statusbar__track { display: flex; gap: 3px; height: 0.625rem; overflow: hidden; border-radius: 999px; }
+.dash-statusbar__track { display: flex; gap: 3px; height: 0.75rem; overflow: hidden; border-radius: 999px; }
 .dash-statusbar__seg { display: block; min-width: 6px; flex-basis: 0; border-radius: 2px; background: var(--seg); transition: flex-grow 500ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease, filter 160ms ease; }
 .dash-statusbar__seg:first-child { border-radius: 999px 2px 2px 999px; }
 .dash-statusbar__seg:last-child { border-radius: 2px 999px 999px 2px; }
@@ -108,12 +114,14 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 /* Pointing at one part fades the others, in the bar and the legend alike. */
 .dash-statusbar[data-active] .dash-statusbar__seg:not(.is-active) { opacity: 0.3; }
 .dash-statusbar[data-active] .dash-statusbar__key:not(.is-active) { color: var(--color-text-subtle); }
+/* One ink ramp along the order's life, strongest when done (the palette flips it for dark); only "waiting" keeps the warning colour,
+   since it asks for action. The legend names every part, so colour is never the only cue. */
+.dash-statusbar [data-tone="warning"] { --seg: var(--color-warning); }
+.dash-statusbar [data-tone="info"] { --seg: var(--color-slate-300); }
+.dash-statusbar [data-tone="progress"] { --seg: var(--color-slate-500); }
+.dash-statusbar [data-tone="success"] { --seg: var(--color-text-primary); }
 .dash-statusbar [data-tone="neutral"] { --seg: var(--color-zinc-400); }
-.dash-statusbar [data-tone="info"] { --seg: var(--color-sky-500); }
-.dash-statusbar [data-tone="progress"] { --seg: var(--color-blue-500); }
-.dash-statusbar [data-tone="warning"] { --seg: var(--color-amber-500); }
-.dash-statusbar [data-tone="success"] { --seg: var(--color-emerald-500); }
-.dash-statusbar [data-tone="muted"] { --seg: var(--color-rose-400); }
+.dash-statusbar [data-tone="muted"] { --seg: var(--color-zinc-200); }
 @media (prefers-reduced-motion: reduce) { .dash-statusbar__seg { transition: none; } }
 
 /* Copy buttons: the copy icon turns into a check instead of swapping. */
@@ -124,7 +132,7 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 .dash-copy[data-copied] .dash-copy__check { opacity: 1; transform: none; }
 
 /* Order progress: four steps on one line; the line fills up to the current step. */
-.dash-progress { margin: 0 0 1.5rem; padding: 1rem 1.25rem 0.875rem; border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); }
+.dash-progress { margin: 0 0 1.5rem; padding: 1rem 1.25rem 0.875rem; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
 .dash-progress__steps { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; }
 .dash-progress__steps::before, .dash-progress__steps::after { content: ""; position: absolute; top: 0.6875rem; left: 12.5%; height: 2px; border-radius: 2px; }
 .dash-progress__steps::before { right: 12.5%; background: var(--color-zinc-200); }

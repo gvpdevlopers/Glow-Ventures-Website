@@ -161,8 +161,8 @@
 /* The current module's pages. */
 .hub-pagetabs {
   display: flex; align-items: center; gap: 1rem; height: var(--hub-subbar); padding: 0 var(--hub-pad-x);
-  background: color-mix(in oklab, var(--hub-page) 88%, transparent);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  /* Solid, so scrolled text never shows through behind the tab labels. */
+  background: var(--hub-page);
   border-bottom: 1px solid var(--color-border);
 }
 .hub-pagetabs__module { display: inline-flex; align-items: center; gap: 0.5rem; flex: none; font-family: var(--font-display); font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.01em; color: var(--color-text-primary); }

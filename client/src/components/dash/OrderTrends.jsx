@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
 import { Segmented, SectionHeader, Stats } from "./index";
@@ -7,7 +7,9 @@ import OrderInsights from "./OrderInsights";
 import "./order-trends.css";
 
 const PERIODS = [{ value: 7, label: "7 days" }, { value: 30, label: "30 days" }, { value: 90, label: "90 days" }];
-const INK = "var(--color-slate-700)";
+// The ink of the text: near black on light pages, near white on dark ones.
+const INK = "var(--color-text-primary)";
+const BEFORE = "var(--color-text-subtle)";
 const rupees = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
 const compactRupees = (n) => (n >= 100000 ? `₹${(n / 100000).toFixed(n >= 1000000 ? 0 : 1)}L` : n >= 1000 ? `₹${Math.round(n / 1000)}k` : `₹${n}`);
 const dayLabel = (date) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
@@ -22,12 +24,14 @@ function change(current, previous, days, { lowerIsBetter = false } = {}) {
   return { hint: `${pct > 0 ? "+" : ""}${pct}% vs previous ${days} days`, tone: good ? "success" : "danger" };
 }
 
-function ChartTooltip({ active, payload, format }) {
+function ChartTooltip({ active, payload, format, dataKey }) {
   if (!active || !payload?.length) return null;
   const point = payload[0].payload;
+  const before = point.before?.[dataKey];
   return <div className="dash-trend__tooltip">
     <span>{dayFull(point.date)}</span>
-    <b>{format(payload[0].value)}</b>
+    <b>{format(point[dataKey])}</b>
+    {Number.isFinite(before) && <span>{format(before)} on {dayFull(point.before.date)}</span>}
   </div>;
 }
 
@@ -40,7 +44,7 @@ function hasShape(data, dataKey) {
 }
 
 /** One chart panel with a chart/table switch, so the numbers are never colour- or shape-only. */
-function TrendPanel({ title, measure, data, dataKey, format, kind, loading }) {
+function TrendPanel({ title, measure, data, dataKey, format, kind, loading, compare }) {
   const [view, setView] = useState("chart");
   // The period total is already in the Trends figures above, so the panel names its best day instead.
   const peak = data.reduce((best, row) => (row[dataKey] > (best?.[dataKey] || 0) ? row : best), null);
@@ -65,29 +69,26 @@ function TrendPanel({ title, measure, data, dataKey, format, kind, loading }) {
       : <div className="dash-trend__plot">
         <ResponsiveContainer width="100%" height="100%">
           {kind === "area"
-            ? <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id="dash-trend-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={INK} stopOpacity={0.18} />
-                  <stop offset="100%" stopColor={INK} stopOpacity={0} />
-                </linearGradient>
-              </defs>
+            ? <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="var(--color-border-soft)" vertical={false} />
               <XAxis dataKey="date" tickFormatter={dayLabel} interval={interval} axisLine={false} tickLine={false} tickMargin={8} tick={tick} />
               <YAxis allowDecimals={false} width={32} axisLine={false} tickLine={false} tick={tick} />
-              <Tooltip content={<ChartTooltip format={format} />} cursor={{ stroke: "var(--color-border-strong)", strokeWidth: 1 }} />
-              <Area type="monotone" dataKey={dataKey} stroke={INK} strokeWidth={2} fill="url(#dash-trend-fill)"
-                activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--color-surface)", fill: INK }} isAnimationActive animationDuration={500} />
-            </AreaChart>
+              <Tooltip content={<ChartTooltip format={format} dataKey={dataKey} />} cursor={{ stroke: "var(--color-border-strong)", strokeWidth: 1 }} />
+              {compare && <Line type="linear" dataKey={(row) => row.before?.[dataKey]} name="Period before" stroke={BEFORE} strokeWidth={1.5} strokeDasharray="3 4"
+                dot={false} activeDot={false} isAnimationActive={false} />}
+              <Line type="linear" dataKey={dataKey} name="This period" stroke={INK} strokeWidth={2} dot={false}
+                activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--color-surface)", fill: INK }} isAnimationActive={false} />
+            </LineChart>
             : <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap={2}>
               <CartesianGrid stroke="var(--color-border-soft)" vertical={false} />
               <XAxis dataKey="date" tickFormatter={dayLabel} interval={interval} axisLine={false} tickLine={false} tickMargin={8} tick={tick} />
               <YAxis tickFormatter={compactRupees} width={44} axisLine={false} tickLine={false} tick={tick} />
-              <Tooltip content={<ChartTooltip format={format} />} cursor={{ fill: "var(--color-surface-hover)" }} />
-              <Bar dataKey={dataKey} fill={INK} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive animationDuration={500} />
+              <Tooltip content={<ChartTooltip format={format} dataKey={dataKey} />} cursor={{ fill: "var(--color-surface-hover)" }} />
+              <Bar dataKey={dataKey} fill={INK} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false} />
             </BarChart>}
         </ResponsiveContainer>
       </div>}
+    {!loading && view === "chart" && compare && <div className="hub-spark-legend" aria-hidden="true"><span>— This period</span><span>- - Period before</span></div>}
   </section>;
 }
 
@@ -106,7 +107,9 @@ export default function OrderTrends() {
   const { data, loading, error, reload } = useAsyncResource(load, { errorMessage: "Unable to load order trends." });
   const totals = data?.totals || { orders: 0, value: 0, collected: 0 };
   const previous = data?.previous || { orders: 0, value: 0, collected: 0 };
-  const series = data?.series || [];
+  // Each day carries the same day of the period before, for the comparison line and the tooltip.
+  const series = (data?.series || []).map((row, index) => ({ ...row, before: data?.previousSeries?.[index] }));
+  const compare = Boolean(data?.previousSeries?.some((row) => row.orders > 0));
   const average = totals.orders ? totals.value / totals.orders : 0;
   const previousAverage = previous.orders ? previous.value / previous.orders : 0;
   const tile = (label, value, prev, display) => {
@@ -132,7 +135,7 @@ export default function OrderTrends() {
           if (!panels.length) return <p className="dash-trend-quiet">{quietLine(series, totals, days)}</p>;
           return <div className={`dash-trend-grid${panels.length === 1 ? " dash-trend-grid--one" : ""}`}>
             {panels.map((panel) => <TrendPanel key={panel.key} title={panel.title} measure={panel.measure} kind={panel.kind}
-              dataKey={panel.key} data={series} loading={loading} format={panel.format} />)}
+              dataKey={panel.key} data={series} loading={loading} format={panel.format} compare={compare && panel.kind === "area"} />)}
           </div>;
         })()}
         <OrderInsights days={days} />
