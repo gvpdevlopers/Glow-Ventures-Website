@@ -3,6 +3,7 @@
    hub-palette.css (generated) and the hub's own tokens below. Applied only while a dashboard
    layout is mounted (see src/theme/hubTheme.js). */
 @import "./hub-palette.css";
+@import "./hub-brand.css";
 
 :root {
   --hub-page: #f7f7f8;

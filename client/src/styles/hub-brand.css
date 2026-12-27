@@ -1,0 +1,125 @@
+/* Glow Hub brand layer ("Ink and tint", chosen 27 Dec 2026).
+   The only place dashboard brand values are defined: ink, stone, the display face, the module
+   tints, the type scale for headings and figures, and the radius steps. Screens use the tokens
+   and classes below, never their own colours. Module tints mark identity (a square, a bar, a
+   segment); they are never text colour and never a button fill. Buttons stay slate-700. */
+
+@font-face {
+  font-family: "Glow Display";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/schibsted/SchibstedGrotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Glow Display";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/schibsted/SchibstedGrotesk-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --font-display: "Glow Display", "Glow Inter", Inter, system-ui, sans-serif;
+
+  /* Ink: the brand's near-black, for the Home band and other "night" surfaces. */
+  --hub-ink: #141414;
+  --hub-ink-raised: #242424;
+  --hub-ink-line: #2e2e2e;
+  --hub-on-ink: #f2f2f2;
+  --hub-on-ink-muted: #a8a8a8;
+
+  /* The public site's service tints, one per module. */
+  --tint-content: #96806c;
+  --tint-seo: #6e8096;
+  --tint-marketing: #6f8574;
+  --tint-office: #86798f;
+  --tint-m-content: var(--tint-content);
+  --tint-m-ranking: var(--tint-seo);
+  --tint-m-ctr: var(--tint-marketing);
+  --tint-m-relay: var(--tint-marketing);
+  --tint-m-cashbook: var(--tint-office);
+  --tint-m-hr: var(--tint-office);
+  --tint-m-tasks: var(--tint-office);
+
+  --radius-mark: 3px;
+  --radius-control: 10px;
+  --radius-panel: 20px;
+  --radius-pill: 999px;
+}
+
+/* Stone page, only while a dashboard is mounted (hubTheme sets data-theme). */
+:root[data-theme="light"] { --hub-page: #f4f4f3; --color-page: #f4f4f3; }
+
+:root[data-theme="dark"] {
+  /* On a dark page the band sits a step above it, with an edge, so it still reads as a surface. */
+  --hub-ink: #1c1c1f;
+  --hub-ink-raised: #26262a;
+  --hub-ink-line: #34343a;
+  /* Lifted a step so the marks keep 3:1 against dark surfaces. */
+  --tint-content: #b39c88;
+  --tint-seo: #8d9fb5;
+  --tint-marketing: #8fa594;
+  --tint-office: #a597ae;
+}
+
+/* Type scale for headings and figures. Body text stays Inter. */
+.hub-display-1, .hub-display-2, .hub-title, .hub-figure-l, .hub-figure-m, .hub-figure-s {
+  font-family: var(--font-display);
+  font-weight: 700;
+  /* Proportional figures: this face's tabular set widens "." and "," to a full digit. */
+  font-variant-numeric: proportional-nums;
+  font-synthesis: none;
+}
+.hub-display-1 { font-size: clamp(2.5rem, 1.55rem + 3.2vw, 4.75rem); line-height: 1; letter-spacing: -0.035em; }
+.hub-display-2 { font-size: clamp(2rem, 1.45rem + 1.9vw, 3.5rem); line-height: 1.04; letter-spacing: -0.03em; }
+.hub-title { font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.02em; }
+.hub-figure-l { font-size: clamp(2.75rem, 2.1rem + 2vw, 4.25rem); line-height: 1; letter-spacing: -0.04em; }
+.hub-figure-m { font-size: 1.875rem; line-height: 1.1; letter-spacing: -0.02em; }
+.hub-figure-s { font-size: 1.375rem; line-height: 1.15; letter-spacing: -0.015em; }
+.hub-num { font-variant-numeric: tabular-nums; }
+
+/* The shared page header and number strips take the display face. */
+.dash-header h1 { font-family: var(--font-display); font-size: 1.75rem; line-height: 2.125rem; font-weight: 700; letter-spacing: -0.025em; font-synthesis: none; }
+.dash-stats dd:not(.dash-stats__hint) { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: proportional-nums; }
+
+/* Module mark: a small square in the module's tint. */
+.hub-mark { display: inline-block; flex: none; width: 0.625rem; height: 0.625rem; border-radius: var(--radius-mark); background: var(--mark, var(--color-border-strong)); }
+.hub-mark--lg { width: 0.875rem; height: 0.875rem; border-radius: 4px; }
+
+/* Status: a dot and a word. One per row; colour is never the only signal. */
+.hub-status { display: inline-flex; align-items: center; gap: 0.4375rem; font-size: 0.8125rem; line-height: 1.25rem; font-weight: 500; color: var(--color-text-secondary); white-space: nowrap; }
+.hub-status::before { content: ""; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: var(--dot, var(--color-text-subtle)); }
+.hub-status[data-tone="good"] { --dot: var(--color-success); }
+.hub-status[data-tone="warning"] { --dot: var(--color-warning); }
+.hub-status[data-tone="danger"] { --dot: var(--color-danger); }
+.hub-status[data-tone="info"] { --dot: var(--color-info); }
+.hub-status[data-tone="active"] { --dot: var(--color-text-primary); }
+
+/* Hero figure: one number that matters, with its change and a small trend. */
+.hub-hero-figure { display: grid; gap: 0.375rem; min-width: 0; }
+.hub-hero-figure__label { font-size: 0.8125rem; color: var(--color-text-muted); }
+.hub-hero-figure__change { font-size: 0.875rem; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.hub-hero-figure__change strong { font-weight: 600; color: var(--color-text-primary); }
+.hub-hero-figure__spark { margin-top: 0.75rem; }
+
+.hub-spark { display: block; width: 100%; height: var(--spark-h, 5rem); overflow: visible; }
+.hub-spark__now { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hub-spark__before { fill: none; stroke: var(--color-border-strong); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.hub-spark-legend { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.375rem; font-size: 0.75rem; color: var(--color-text-muted); }
+
+/* Ink band: the dark brand surface Home opens with. Text on it uses the on-ink tokens. */
+:root[data-theme="dark"] .hub-ink { box-shadow: inset 0 0 0 1px var(--hub-ink-line); }
+.hub-ink { background: var(--hub-ink); color: var(--hub-on-ink); --color-text-primary: var(--hub-on-ink); --color-text-muted: var(--hub-on-ink-muted); --color-text-secondary: #e2e2e2; --color-border-strong: var(--hub-ink-line); }
+
+/* Segment bar: one segment per piece of work, filled in its module's tint once it is done. */
+.hub-segments { display: flex; gap: 0.25rem; }
+.hub-segments__item { flex: 1 1 0; min-width: 0.25rem; height: 0.5rem; border-radius: 0.25rem; background: var(--segment-empty, var(--color-border)); transition: background-color 260ms var(--hub-ease); }
+.hub-ink .hub-segments__item { --segment-empty: var(--hub-ink-line); }
+.hub-segments__item[data-done="true"] { background: var(--mark, var(--color-text-primary)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-segments__item { transition: none; }
+}

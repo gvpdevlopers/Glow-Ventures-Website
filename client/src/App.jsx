@@ -29,6 +29,8 @@ import PageLoader from "./components/PageLoader";
 const Login = lazy(() => import("./pages/Login"));
 const AcceptInvite = lazy(() => import("./pages/AcceptInvite"));
 const HubHome = lazy(() => import("./pages/hub/HubHome"));
+// Development only: the brand kit page is never part of a build.
+const BrandKit = import.meta.env.DEV ? lazy(() => import("./pages/hub/BrandKit")) : null;
 const AdminModules = lazy(() => import("./pages/hub/AdminModules"));
 const AdminActivity = lazy(() => import("./pages/hub/AdminActivity"));
 const RankingModule = lazy(() => import("./modules/ranking/RankingModule"));
@@ -136,6 +138,7 @@ const App = () => {
             }
           >
             <Route path="/hub" element={<HubHome />} />
+            {BrandKit && <Route path="/hub/kit" element={<BrandKit />} />}
             <Route path="/m/ranking/*" element={<RankingModule />} />
             <Route path="/m/cashbook/*" element={<CashbookModule />} />
             <Route path="/m/relay/*" element={<RelayModule />} />

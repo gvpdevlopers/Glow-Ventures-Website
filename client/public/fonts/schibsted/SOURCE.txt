@@ -1,0 +1,5 @@
+Schibsted Grotesk variable font by the Schibsted-Grotesk Project Authors.
+Source: https://github.com/schibsted/schibsted-grotesk (web subsets as served by Google Fonts, v7).
+Downloaded 2026-12-27. Distributed under the SIL Open Font License 1.1; see OFL.txt.
+
+SchibstedGrotesk-latin.woff2 and SchibstedGrotesk-latin-ext.woff2 are Google Fonts' latin and latin-ext subsets, unchanged. Used by the dashboards as "Glow Display" (src/styles/hub-brand.css).
