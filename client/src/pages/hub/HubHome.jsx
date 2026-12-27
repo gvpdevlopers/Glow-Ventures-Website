@@ -228,28 +228,28 @@ function Band({ name, items, loading, total, tally }) {
   const high = tally ? Math.max(tally.high, total) : total;
   const cleared = Math.max(0, high - total);
   const things = total === 1 ? "thing needs" : "things need";
-  return <InkBand as="header" className="hh-band">
-    <div className="hh-band__inner">
-      <p className="hh-band__date">{today()}</p>
-      <h1 className="hh-band__title hub-display-1">
+  return <InkBand as="header" className="hub-band">
+    <div className="hub-band__inner">
+      <p className="hub-band__date">{today()}</p>
+      <h1 className="hub-band__title hub-display-1">
         {greeting()}{name ? `, ${name}` : ""}.{" "}
-        <span className="hh-band__rest" aria-live="polite">
+        <span className="hub-band__rest" aria-live="polite">
           {loading ? "Checking your modules…"
             : total ? <><Ticker value={total} /> {things} you.</>
               : cleared ? `All clear, ${count(cleared, "thing")} done today.`
                 : "Nothing needs you right now."}
         </span>
       </h1>
-      {!loading && items.length > 0 && <ul className="hh-groups">
+      {!loading && items.length > 0 && <ul className="hub-band-figures">
         {items.map((item) => <li key={item.key}>
-          <Link to={item.to} className="hh-group">
-            <span className="hh-group__module"><ModuleMark module={item.mark} />{item.module}</span>
-            <Ticker value={item.count} className="hh-group__count hub-figure-l" />
-            <span className="hh-group__label">{item.label}</span>
+          <Link to={item.to} className="hub-band-figure">
+            <span className="hub-band-figure__module"><ModuleMark module={item.mark} />{item.module}</span>
+            <Ticker value={item.count} className="hub-band-figure__count hub-figure-l" />
+            <span className="hub-band-figure__label">{item.label}</span>
           </Link>
         </li>)}
       </ul>}
-      {!loading && high > 0 && <div className="hh-band__day">
+      {!loading && high > 0 && <div className="hub-band__day">
         <SegmentBar segments={daySegments(high, total)} label={`${cleared} of ${high} cleared today`} />
         <p aria-hidden="true"><Ticker value={cleared} /> of {high.toLocaleString("en-IN")} cleared today</p>
       </div>}

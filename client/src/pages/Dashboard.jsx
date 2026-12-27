@@ -9,7 +9,8 @@ import { useCallback, useMemo } from "react";
 import { useState } from "react";
 
 import { Check, ChevronRight, CreditCard, ExternalLink, KeyRound, Package, PackageCheck, Plus } from "lucide-react";
-import { EmptyState, PageHeader, Panel, SectionHeader, SkeletonRows, Stats } from "../components/dash";
+import { EmptyState, InkBand, Panel, SectionHeader, SkeletonRows } from "../components/dash";
+import { formatCompactRupees } from "../utils/money";
 
 import { useAuth } from "../context/authSessionContext";
 import { Link } from "react-router-dom";
@@ -65,9 +66,9 @@ const Dashboard = () => {
   const supportPhone = "+91 70452 15444";
 
   return (
-    <div className="mx-auto max-w-[1500px]">
-      <PageHeader title={`Hello, ${firstName}`}
-        actions={<Link to="/dashboard/new-order" className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New order</Link>} />
+    <div>
+      <Band firstName={firstName} loading={loading} orders={orders} needs={needs} stats={stats} />
+      <div className="mx-auto max-w-[1500px]">
 
       {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
         <p className="text-sm text-red-700">{error}</p>
@@ -75,14 +76,6 @@ const Dashboard = () => {
       </div>}
 
       {(loading || orders.length > 0) && <NeedsYou loading={loading} items={needs} onEnterPin={setPinOrder} />}
-
-      <Stats loading={loading} items={[
-        { label: "Open orders", value: stats.open, to: "/dashboard/orders?tab=open" },
-        { label: "Completed", value: stats.completed, to: "/dashboard/orders?tab=done" },
-        { label: "Paid", value: rupees(stats.paid) },
-        { label: "To pay", value: rupees(stats.toPay), tone: stats.toPay ? "warning" : undefined,
-          hint: stats.unpaid ? `${stats.unpaid} ${stats.unpaid === 1 ? "order" : "orders"}` : undefined },
-      ]} />
 
       <AdCreditWallet hideWhenEmpty />
 
@@ -110,9 +103,60 @@ const Dashboard = () => {
           }}
         />
       )}
+      </div>
     </div>
   );
 };
+
+const today = () => new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date());
+const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
+
+/**
+ * The top of the client's Home, in ink: the greeting, how many steps wait on them, and their
+ * orders and money as big figures. Each figure opens its list.
+ */
+function Band({ firstName, loading, orders, needs, stats }) {
+  const things = needs.length === 1 ? "thing needs" : "things need";
+  // The exact amount goes under a compact figure, unless the figure is exact already.
+  const exactIf = (value) => (formatCompactRupees(value) === rupees(value) ? "" : rupees(value));
+  const figures = [
+    { key: "open", label: "Open orders", value: stats.open.toLocaleString("en-IN"), note: "In the works", to: "/dashboard/orders?tab=open" },
+    { key: "done", label: "Completed", value: stats.completed.toLocaleString("en-IN"), note: "Delivered to you", to: "/dashboard/orders?tab=done" },
+    { key: "paid", label: "Paid", value: formatCompactRupees(stats.paid), note: exactIf(stats.paid) ? `${exactIf(stats.paid)} so far` : "So far", exact: rupees(stats.paid) },
+    { key: "due", label: "To pay", value: formatCompactRupees(stats.toPay), exact: rupees(stats.toPay),
+      note: !stats.unpaid ? "Nothing due" : exactIf(stats.toPay) ? `${exactIf(stats.toPay)} on ${plural(stats.unpaid, "order")}` : `On ${plural(stats.unpaid, "order")}`, to: stats.unpaid ? "/dashboard/orders" : undefined },
+  ];
+  return <InkBand as="header" className="hub-band" style={{ "--band-width": "1500px" }}>
+    <div className="hub-band__inner">
+      <p className="hub-band__date">{today()}</p>
+      <div className="hub-band__head">
+        <h1 className="hub-band__title hub-display-1">
+          Hello, {firstName}.{" "}
+          <span className="hub-band__rest" aria-live="polite">
+            {loading ? "Checking your orders…"
+              : needs.length ? `${needs.length} ${things} you.`
+                : orders.length ? "You're all set." : "Place your first order."}
+          </span>
+        </h1>
+        <Link to="/dashboard/new-order" className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New order</Link>
+      </div>
+      {!loading && orders.length > 0 && <ul className="hub-band-figures">
+        {figures.map((figure) => {
+          const body = <>
+            <span className="hub-band-figure__module">{figure.label}</span>
+            <span className="hub-band-figure__count hub-figure-l">
+              <span aria-hidden={figure.exact ? "true" : undefined}>{figure.value}</span>{figure.exact && <span className="sr-only">{figure.exact}</span>}
+            </span>
+            <span className="hub-band-figure__label">{figure.note}</span>
+          </>;
+          return <li key={figure.key}>{figure.to
+            ? <Link to={figure.to} className="hub-band-figure">{body}</Link>
+            : <div className="hub-band-figure">{body}</div>}</li>;
+        })}
+      </ul>}
+    </div>
+  </InkBand>;
+}
 
 const DONE = ["completed", "delivered"];
 const CLOSED = ["cancelled", "rejected"];
@@ -176,7 +220,7 @@ function shownNeeds(items) {
 
 function NeedsYou({ loading, items, onEnterPin }) {
   return <section aria-labelledby="needs-title" className="mb-6">
-    <h2 id="needs-title" className="mb-3 text-base font-medium text-zinc-900">Needs you</h2>
+    <div className="dash-section-header" style={{ marginTop: 0 }}><h2 id="needs-title">Needs you</h2></div>
     {loading ? <SkeletonRows rows={2} label="Checking your orders" />
       : !items.length ? <Panel className="flex items-center gap-3 px-4 py-4 sm:px-5">
         <span className="grid size-8 flex-none place-items-center rounded-full bg-emerald-50 text-emerald-700"><Check size={16} aria-hidden="true" /></span>

@@ -123,3 +123,37 @@
 @media (prefers-reduced-motion: reduce) {
   .hub-segments__item { transition: none; }
 }
+
+/* Ink band: the top of a Home page, edge to edge, straight on from the ink top bar
+   (pages/hub/HubHome.jsx, pages/Dashboard.jsx). Put it first on the page, outside any max-width. */
+.hub-band { margin: calc(-1 * var(--hub-pad-top)) calc(-1 * var(--hub-pad-x)) 2.5rem; padding: clamp(2rem, 1.2rem + 3vw, 3.5rem) var(--hub-pad-x) clamp(2rem, 1.4rem + 2vw, 2.75rem); }
+:root[data-theme="dark"] .hub-band { box-shadow: inset 0 -1px 0 var(--hub-ink-line); }
+.hub-band__inner { max-width: var(--band-width, 1180px); margin: 0 auto; }
+.hub-band__date { margin: 0 0 0.875rem; font-size: 0.875rem; color: var(--color-text-muted); }
+.hub-band__title { max-width: 20ch; margin: 0; font-weight: 700; text-wrap: balance; }
+/* The second sentence starts its own line, so the headline never breaks mid-phrase. */
+.hub-band__rest { display: block; color: var(--color-text-muted); }
+.hub-band :focus-visible { outline: 2px solid var(--hub-on-ink); outline-offset: 3px; border-radius: 0.25rem; }
+
+/* Figures in the band: a small label, a big number, a line under it. */
+.hub-band-figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1.5rem 2.5rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
+.hub-band-figure { display: grid; gap: 0.25rem; color: var(--color-text-primary); }
+.hub-band-figure__module { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--color-text-muted); }
+.hub-band-figure__count { padding-top: 0.25rem; font-weight: 700; }
+.hub-band-figure__label { font-size: 0.875rem; line-height: 1.4; color: var(--color-text-secondary); }
+@media (hover: hover) { .hub-band-figure:hover .hub-band-figure__label { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
+
+/* A bar under the figures, such as the day's work filling as it is cleared. */
+.hub-band__day { max-width: 40rem; margin-top: 2.25rem; }
+.hub-band__day p { margin: 0.625rem 0 0; font-size: 0.8125rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .hub-band__date { margin-bottom: 0.625rem; }
+  .hub-band-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1.5rem; margin-top: 2rem; }
+}
+/* A band with an action beside its title (the client Home's "New order"). */
+.hub-band__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; }
+/* On any ink surface the main button turns light, as slate on ink would barely show. */
+.dashboard-ui .hub-ink .dashboard-action--primary { background: var(--hub-on-ink); border-color: var(--hub-on-ink); color: var(--hub-ink); }
+@media (hover: hover) { .dashboard-ui .hub-ink .dashboard-action--primary:hover:not(:disabled) { background: var(--color-white, #fff); border-color: var(--color-white, #fff); color: var(--hub-ink); } }
+.hub-ink :focus-visible { outline-color: var(--hub-on-ink); }

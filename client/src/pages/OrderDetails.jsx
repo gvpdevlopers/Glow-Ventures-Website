@@ -26,6 +26,7 @@ import orderService from "../services/orderService";
 
 import OrderItemsOverview from "../components/OrderItemsOverview";
 import OrderMessages from "../components/OrderMessages";
+import "./order-details.css";
 import RetryOnlinePayment from "../components/RetryOnlinePayment";
 import AdCreditBreakdown from "../components/AdCreditBreakdown";
 import { toast } from "sonner";
@@ -218,52 +219,19 @@ const OrderDetailsContent = ({ id }) => {
       </PageHeader>
 
       <OrderProgress status={order.orderStatus} />
-      <NextStep order={order} user={user} onPaid={setOrder} />
-
-      {order.packageSnapshot && (
-        <Section title={order.packageSnapshot.name} note="Package" className="mb-6">
-          <div className="divide-y divide-zinc-100">
-            {(order.packageSnapshot.services || []).map((entry) => (
-              <div key={String(entry.serviceId)} className="flex items-center justify-between gap-4 py-3 text-sm">
-                <span className="text-zinc-700">{entry.serviceSnapshot?.name || "Included service"}</span>
-                <span className="text-zinc-500">×{entry.quantity}</span>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
-
-      {/* =====================================================
-          SERVICE INFORMATION
-      ====================================================== */}
-
-      {!order.items?.length && (
-        <Section title={serviceName} note={[serviceCategory, `${quantity}${quantityUnit ? ` ${quantityUnit}` : ""}`, selectedOption?.name].filter(Boolean).join(" · ")} className="mb-6">
-          {selectedOption?.description && <p className="text-sm text-zinc-600">{selectedOption.description}</p>}
-        </Section>
-      )}
-
-      <ClientPaymentPinSection order={order} user={user} onVerified={(update) => { setOrder((current) => ({ ...current, ...update })); toast.success("Payment marked as Paid."); }} />
-      {(order.items?.length > 0 || order.serviceProgress) && (
-        <div className="mt-6">
-          <OrderItemsOverview order={order} onDeliverableReview={async (itemId, key, review) => {
-            const data = await orderService.reviewDeliverable(order._id, itemId, key, review);
-            setOrder(data.order);
-            toast.success(data.message);
-          }} />
-        </div>
-      )}
-
-      {/* =====================================================
-          STATUS + PAYMENT
-      ====================================================== */}
-
-      <div className="mt-6">
+      {/* Next step, then payment, then the rest; side by side on wide screens, payment on the right. */}
+      <div className="od-layout">
+      <div className="od-next"><NextStep order={order} user={user} onPaid={setOrder} /></div>
+      <aside className="od-side" aria-label="Payment">
         <InfoCard
           icon={CreditCard}
-          title="Payment information"
+          title="Payment"
           description="Payment details for this order."
         >
+          <div className="od-total">
+            <span className="od-total__label">Total</span>
+            <span className="od-total__value hub-figure-m">{formatCurrency(order.amount)}</span>
+          </div>
           <AdCreditBreakdown order={order} />
           {order.paymentMethod === "month_end" && !["paid", "collected"].includes(order.paymentStatus) && (
             <p className="mb-4 text-xs leading-5 text-zinc-500">Payment is due at the end of the month and remains pending until receipt is confirmed.</p>
@@ -327,15 +295,6 @@ const OrderDetailsContent = ({ id }) => {
             }
           />
 
-          <InfoRow
-            label="Final total"
-            value={
-              <span className="font-medium text-zinc-900">
-                ₹{Number(order.amount || 0).toLocaleString("en-IN")}
-              </span>
-            }
-          />
-
           {hasPinVerification && order.codCollectedAt && (
             <InfoRow
               label="Collected on"
@@ -343,7 +302,43 @@ const OrderDetailsContent = ({ id }) => {
             />
           )}
         </InfoCard>
-      </div>
+      </aside>
+      <div className="od-rest">
+
+      {order.packageSnapshot && (
+        <Section title={order.packageSnapshot.name} note="Package" className="mb-6">
+          <div className="divide-y divide-zinc-100">
+            {(order.packageSnapshot.services || []).map((entry) => (
+              <div key={String(entry.serviceId)} className="flex items-center justify-between gap-4 py-3 text-sm">
+                <span className="text-zinc-700">{entry.serviceSnapshot?.name || "Included service"}</span>
+                <span className="text-zinc-500">×{entry.quantity}</span>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* =====================================================
+          SERVICE INFORMATION
+      ====================================================== */}
+
+      {!order.items?.length && (
+        <Section title={serviceName} note={[serviceCategory, `${quantity}${quantityUnit ? ` ${quantityUnit}` : ""}`, selectedOption?.name].filter(Boolean).join(" · ")} className="mb-6">
+          {selectedOption?.description && <p className="text-sm text-zinc-600">{selectedOption.description}</p>}
+        </Section>
+      )}
+
+      <ClientPaymentPinSection order={order} user={user} onVerified={(update) => { setOrder((current) => ({ ...current, ...update })); toast.success("Payment marked as Paid."); }} />
+      {(order.items?.length > 0 || order.serviceProgress) && (
+        <div className="mt-6">
+          <OrderItemsOverview order={order} onDeliverableReview={async (itemId, key, review) => {
+            const data = await orderService.reviewDeliverable(order._id, itemId, key, review);
+            setOrder(data.order);
+            toast.success(data.message);
+          }} />
+        </div>
+      )}
+
 
       {/* An order reopened for changes keeps the delivery and invoice it already had. */}
       {(order.orderStatus === "completed" || order.deliveryLink || order.invoice?.url) && (
@@ -492,6 +487,8 @@ const OrderDetailsContent = ({ id }) => {
       <div className="mt-6">
         <OrderMessages orderId={order._id} load={orderService.getMessages} send={orderService.sendMessage} audience="client" />
       </div>
+      </div>
+      </div>
     </div>
   );
 };
@@ -525,15 +522,16 @@ const NextStep = ({ order, user, onPaid }) => {
       : order.paymentMethod === "month_end" ? `${amount} is due at the end of the month.`
         : `${amount} is collected by our team ${order.paymentMethod === "cheque" ? "by cheque" : "in cash"}. They give you a PIN to confirm it here.`;
   const delivered = ["completed", "delivered"].includes(status) && order.deliveryLink;
-  return <section aria-labelledby="next-step-title" className="mb-6 rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
-    <h2 id="next-step-title" className="text-base font-medium text-zinc-900">What happens next</h2>
-    <p className="mt-1.5 text-sm leading-6 text-zinc-600">{NEXT[status] || NEXT.pending}{payment ? ` ${payment}` : ""}</p>
+  return <section aria-labelledby="next-step-title" className="hub-ink od-next-step">
+    <h2 id="next-step-title" className="od-next-step__label">What happens next</h2>
+    <p className="od-next-step__line">{NEXT[status] || NEXT.pending}</p>
+    {payment && <p className="od-next-step__pay">{payment}</p>}
     {(payOnline || delivered) && <div className="mt-4 flex flex-wrap gap-2">
       {payOnline && <RetryOnlinePayment order={order} onPaid={onPaid} label={`Pay ${amount} now`} className="" />}
       {delivered && <a href={order.deliveryLink} target="_blank" rel="noopener noreferrer" className="dashboard-action dashboard-action--primary">
         Open delivery<ExternalLink size={15} aria-hidden="true" /></a>}
     </div>}
-    <p className="mt-4 text-xs text-zinc-500">Last updated {formatDateTime(order.updatedAt)}</p>
+    <p className="od-next-step__time">Last updated {formatDateTime(order.updatedAt)}</p>
   </section>;
 };
 

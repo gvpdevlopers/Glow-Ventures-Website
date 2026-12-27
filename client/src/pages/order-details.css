@@ -1,0 +1,26 @@
+/* Client order page (OrderDetails.jsx). The next step leads in ink; payment sits beside the rest
+   on wide screens and straight after the next step on narrow ones. */
+.od-layout { display: grid; grid-template-areas: "next" "side" "rest"; gap: 1.5rem; margin-top: 1.5rem; }
+.od-next { grid-area: next; min-width: 0; }
+.od-side { grid-area: side; min-width: 0; }
+.od-rest { grid-area: rest; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+/* The sections inside keep their old spacing classes; the column's gap spaces them instead. */
+.od-rest > * { margin-block: 0; }
+@media (min-width: 1024px) {
+  .od-layout { grid-template-columns: minmax(0, 1fr) 21rem; grid-template-areas: "next side" "rest side"; align-items: start; column-gap: 2rem; }
+  .od-side { position: sticky; top: calc(var(--hub-topbar, 3.5rem) + 1.5rem); }
+}
+
+/* What happens next: the one sentence that matters, in the display face. */
+.od-next-step { padding: 1.5rem 1.5rem 1.375rem; border-radius: var(--radius-panel); }
+@media (min-width: 640px) { .od-next-step { padding: 1.75rem 2rem 1.5rem; } }
+.od-next-step__label { margin: 0; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-muted); }
+.od-next-step__line { max-width: 34ch; margin: 0.5rem 0 0; font-family: var(--font-display); font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--color-text-primary); text-wrap: balance; }
+.od-next-step__pay { max-width: 60ch; margin: 0.75rem 0 0; font-size: 0.9375rem; line-height: 1.55; color: var(--color-text-secondary); }
+.od-next-step__time { margin: 1.25rem 0 0; font-size: 0.75rem; color: var(--color-text-muted); }
+.od-next-step > div { margin-top: 1.25rem; }
+
+/* Payment: the total first, as a figure; the breakdown under it. */
+.od-total { display: grid; gap: 0.25rem; padding-bottom: 1rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--color-border-soft); }
+.od-total__label { font-size: 0.8125rem; color: var(--color-text-muted); }
+.od-total__value { font-weight: 700; color: var(--color-text-primary); }

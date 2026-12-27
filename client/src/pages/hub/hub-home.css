@@ -3,26 +3,7 @@
    modules on the right. Module tints mark where work comes from; text stays in the text inks. */
 .hh { --hh-width: 1180px; }
 
-/* The ink band runs edge to edge, straight on from the top bar. */
-.hh-band { margin: calc(-1 * var(--hub-pad-top)) calc(-1 * var(--hub-pad-x)) 2.5rem; padding: clamp(2rem, 1.2rem + 3vw, 3.5rem) var(--hub-pad-x) clamp(2rem, 1.4rem + 2vw, 2.75rem); }
-:root[data-theme="dark"] .hh-band { box-shadow: inset 0 -1px 0 var(--hub-ink-line); }
-.hh-band__inner { max-width: var(--hh-width); margin: 0 auto; }
-.hh-band__date { margin: 0 0 0.875rem; font-size: 0.875rem; color: var(--color-text-muted); }
-.hh-band__title { max-width: 17ch; margin: 0; font-weight: 700; text-wrap: balance; }
-.hh-band__rest { color: var(--color-text-muted); }
-.hh-band :focus-visible { outline: 2px solid var(--hub-on-ink); outline-offset: 3px; border-radius: 0.25rem; }
-
-/* Each kind of work as a big number. */
-.hh-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1.5rem 2.5rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
-.hh-group { display: grid; gap: 0.25rem; color: var(--color-text-primary); }
-.hh-group__module { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--color-text-muted); }
-.hh-group__count { padding-top: 0.25rem; font-weight: 700; }
-.hh-group__label { font-size: 0.875rem; line-height: 1.4; color: var(--color-text-secondary); }
-@media (hover: hover) { .hh-group:hover .hh-group__label { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
-
-/* The day's work, filling as it is cleared. */
-.hh-band__day { max-width: 40rem; margin-top: 2.25rem; }
-.hh-band__day p { margin: 0.625rem 0 0; font-size: 0.8125rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+/* The ink band and its figures are shared (styles/hub-brand.css, .hub-band). */
 
 /* A rolling number: the old value slides out as the new one slides in, inside a clipped slot. */
 .hh-ticker { position: relative; display: inline-flex; overflow: hidden; vertical-align: bottom; font-variant-numeric: tabular-nums; }
@@ -124,8 +105,6 @@
 .hh-waiting__item:focus-visible, .hh-module:focus-visible { outline-offset: -2px; }
 
 @media (max-width: 640px) {
-  .hh-band__date { margin-bottom: 0.625rem; }
-  .hh-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1.5rem; margin-top: 2rem; }
   .hh-queue { padding: 1.25rem 1rem 0.5rem; }
   .hh-module { grid-template-columns: auto minmax(0, 1fr) 1rem; row-gap: 0.25rem; }
   .hh-module__figure { grid-column: 2 / 3; grid-row: 2; justify-items: start; text-align: left; }
