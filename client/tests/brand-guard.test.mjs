@@ -9,6 +9,8 @@ import { formatCompactRupees } from "../src/utils/money.js";
 const REDESIGNED = [
   "src/components/dash/brand.jsx",
   "src/pages/hub/BrandKit.jsx",
+  "src/pages/hub/HubHome.jsx",
+  "src/pages/hub/hub-home.css",
 ];
 
 const read = (path) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");

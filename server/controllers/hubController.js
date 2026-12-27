@@ -198,8 +198,11 @@ const getContentInsights = async (req, res) => {
       ]),
       Order.aggregate([
         { $match: { ...live, createdAt: { $gte: previousStart, $lt: start } } },
-        { $group: { _id: null, orders: { $sum: 1 }, value: { $sum: valueOf }, collected: { $sum: collectedOf },
-          completed: { $sum: { $cond: [{ $eq: ["$orderStatus", "completed"] }, 1, 0] } } } },
+        { $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: TIME_ZONE } },
+          orders: { $sum: 1 }, value: { $sum: valueOf }, collected: { $sum: collectedOf },
+          completed: { $sum: { $cond: [{ $eq: ["$orderStatus", "completed"] }, 1, 0] } },
+        } },
       ]),
     ]);
 
@@ -211,13 +214,20 @@ const getContentInsights = async (req, res) => {
       const row = byDay.get(date);
       series.push({ date, orders: row?.orders || 0, value: row?.value || 0, collected: row?.collected || 0 });
     }
-    const sum = (key) => daily.reduce((total, row) => total + (row[key] || 0), 0);
-    const current = { orders: sum("orders"), value: sum("value"), collected: sum("collected"), completed: sum("completed") };
-    const before = previous[0] || { orders: 0, value: 0, collected: 0, completed: 0 };
+    // The period before, day by day on the same positions, so a chart can lay the two side by side.
+    const beforeByDay = new Map(previous.map((row) => [row._id, row]));
+    const previousSeries = [];
+    for (let i = days - 1; i >= 0; i -= 1) {
+      const date = dayKey(new Date(now.getTime() - (i + days) * DAY_MS));
+      previousSeries.push({ date, value: beforeByDay.get(date)?.value || 0 });
+    }
+    const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] || 0), 0);
+    const current = { orders: sum(daily, "orders"), value: sum(daily, "value"), collected: sum(daily, "collected"), completed: sum(daily, "completed") };
+    const before = { orders: sum(previous, "orders"), value: sum(previous, "value"), collected: sum(previous, "collected"), completed: sum(previous, "completed") };
 
     res.set("Cache-Control", "no-store");
     return res.json({
-      success: true, days, series,
+      success: true, days, series, previousSeries,
       totals: current,
       previous: { orders: before.orders, value: before.value, collected: before.collected, completed: before.completed },
     });
