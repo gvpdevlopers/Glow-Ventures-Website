@@ -60,17 +60,17 @@ const OrderDetailsContent = ({ id }) => {
               flex h-12 w-12
               items-center justify-center
               rounded-xl
-              border border-zinc-200
+              border border-border
               bg-white
             "
           >
-            <Loader2 size={19} className="animate-spin text-zinc-500" />
+            <Loader2 size={19} className="animate-spin text-text-muted" />
           </div>
 
           <div>
-            <p className="text-sm font-medium text-zinc-700">Loading order</p>
+            <p className="text-sm font-medium text-text-secondary">Loading order</p>
 
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-text-subtle">
               Fetching order details...
             </p>
           </div>
@@ -94,8 +94,8 @@ const OrderDetailsContent = ({ id }) => {
               items-center
               justify-center
               rounded-xl
-              border border-red-200
-              bg-red-50
+              border border-danger-border
+              bg-danger-bg
             "
           >
             <Package size={22} className="text-red-500" />
@@ -112,11 +112,11 @@ const OrderDetailsContent = ({ id }) => {
             Order unavailable
           </p>
 
-          <h1 className="mt-2 text-xl font-medium text-zinc-900">
+          <h1 className="mt-2 text-xl font-medium text-text-primary">
             Unable to load order
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-zinc-500">
+          <p className="mt-2 text-sm leading-6 text-text-muted">
             {error || "Order not found."}
           </p>
 
@@ -129,17 +129,17 @@ const OrderDetailsContent = ({ id }) => {
               items-center
               gap-2
               rounded-xl
-              border border-zinc-200
+              border border-border
               bg-white
               px-5
               py-3
               text-sm
-              text-zinc-600
+              text-text-body
               transition-all
               duration-200
-              hover:border-zinc-300
-              hover:bg-zinc-50
-              hover:text-zinc-900
+              hover:border-border-strong
+              hover:bg-surface-soft
+              hover:text-text-primary
             "
           >
             <ArrowLeft
@@ -234,7 +234,7 @@ const OrderDetailsContent = ({ id }) => {
           </div>
           <AdCreditBreakdown order={order} />
           {order.paymentMethod === "month_end" && !["paid", "collected"].includes(order.paymentStatus) && (
-            <p className="mb-4 text-xs leading-5 text-zinc-500">Payment is due at the end of the month and remains pending until receipt is confirmed.</p>
+            <p className="mb-4 text-xs leading-5 text-text-muted">Payment is due at the end of the month and remains pending until receipt is confirmed.</p>
           )}
           <InfoRow
             label="Method"
@@ -310,8 +310,8 @@ const OrderDetailsContent = ({ id }) => {
           <div className="divide-y divide-zinc-100">
             {(order.packageSnapshot.services || []).map((entry) => (
               <div key={String(entry.serviceId)} className="flex items-center justify-between gap-4 py-3 text-sm">
-                <span className="text-zinc-700">{entry.serviceSnapshot?.name || "Included service"}</span>
-                <span className="text-zinc-500">×{entry.quantity}</span>
+                <span className="text-text-secondary">{entry.serviceSnapshot?.name || "Included service"}</span>
+                <span className="text-text-muted">×{entry.quantity}</span>
               </div>
             ))}
           </div>
@@ -324,7 +324,7 @@ const OrderDetailsContent = ({ id }) => {
 
       {!order.items?.length && (
         <Section title={serviceName} note={[serviceCategory, `${quantity}${quantityUnit ? ` ${quantityUnit}` : ""}`, selectedOption?.name].filter(Boolean).join(" · ")} className="mb-6">
-          {selectedOption?.description && <p className="text-sm text-zinc-600">{selectedOption.description}</p>}
+          {selectedOption?.description && <p className="text-sm text-text-body">{selectedOption.description}</p>}
         </Section>
       )}
 
@@ -342,12 +342,12 @@ const OrderDetailsContent = ({ id }) => {
 
       {/* An order reopened for changes keeps the delivery and invoice it already had. */}
       {(order.orderStatus === "completed" || order.deliveryLink || order.invoice?.url) && (
-        <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-6 sm:p-7">
-          <p className="text-xs font-medium text-zinc-400">
+        <section className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-7">
+          <p className="text-xs font-medium text-text-subtle">
             {order.orderStatus === "completed" ? "Completed order" : "Reopened for changes"}
           </p>
 
-          <h2 className="mt-1 text-lg font-medium text-zinc-900">
+          <h2 className="mt-1 text-lg font-medium text-text-primary">
             Delivery & invoice
           </h2>
 
@@ -381,12 +381,12 @@ const OrderDetailsContent = ({ id }) => {
           mt-6
           overflow-hidden
           rounded-xl
-          border border-zinc-200
+          border border-border
           bg-white
           p-6
           transition
           duration-300
-          hover:border-zinc-300
+          hover:border-border-strong
           sm:p-8
         "
       >
@@ -401,11 +401,11 @@ const OrderDetailsContent = ({ id }) => {
                 shrink-0
                 items-center justify-center
                 rounded-xl
-                border border-zinc-200
-                bg-zinc-50
+                border border-border
+                bg-surface-soft
                 transition
                 duration-200
-                group-hover:border-zinc-300
+                group-hover:border-border-strong
                 group-hover:bg-white
               "
             >
@@ -413,10 +413,10 @@ const OrderDetailsContent = ({ id }) => {
                 size={18}
                 strokeWidth={1.6}
                 className="
-                  text-zinc-400
+                  text-text-subtle
                   transition
                   duration-200
-                  group-hover:text-zinc-700
+                  group-hover:text-text-secondary
                 "
               />
             </div>
@@ -426,13 +426,13 @@ const OrderDetailsContent = ({ id }) => {
                 className="
                   text-xs
                   font-medium
-                  text-zinc-400
+                  text-text-subtle
                 "
               >
                 Requirements
               </p>
 
-              <h2 className="mt-1 text-lg font-medium text-zinc-900">
+              <h2 className="mt-1 text-lg font-medium text-text-primary">
                 Project details
               </h2>
             </div>
@@ -537,7 +537,7 @@ const NextStep = ({ order, user, onPaid }) => {
 
 
 const ClientOrderResource = ({ title, name, url }) => (
-  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+  <div className="rounded-xl border border-border bg-surface-soft p-4">
     <p className="text-sm font-medium text-zinc-800">{title}</p>
 
     {url ? (
@@ -569,7 +569,7 @@ const ClientOrderResource = ({ title, name, url }) => (
         <ExternalLink size={14} strokeWidth={1.8} className="!text-white" />
       </a>
     ) : (
-      <p className="mt-2 text-sm text-zinc-500">
+      <p className="mt-2 text-sm text-text-muted">
         {title === "Delivery"
           ? "Delivery is pending."
           : "Invoice is not available yet."}
@@ -580,7 +580,7 @@ const ClientOrderResource = ({ title, name, url }) => (
 
 const RepeatableConfigurationDetails = ({ group, entries }) => (
   <section className="mt-7 space-y-4">
-    <h3 className="text-sm font-semibold text-zinc-900">
+    <h3 className="text-sm font-semibold text-text-primary">
       {group.label || group.name} configurations
     </h3>
     {entries.map((entry, index) => {
@@ -609,7 +609,7 @@ const RepeatableConfigurationDetails = ({ group, entries }) => (
       return (
         <article
           key={`${group.name}-${index}`}
-          className="rounded-xl border border-zinc-200 bg-zinc-50 p-4"
+          className="rounded-xl border border-border bg-surface-soft p-4"
         >
           <h4 className="text-sm font-medium text-zinc-800">
             {group.label || "Item"} {index + 1}
@@ -619,7 +619,7 @@ const RepeatableConfigurationDetails = ({ group, entries }) => (
               {Object.entries(pricingSnapshots).map(([name, option]) => (
                 <span
                   key={name}
-                  className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-600"
+                  className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs text-text-body"
                 >
                   {formatLabel(name)}: {option?.name || "Selected"}
                 </span>
@@ -630,10 +630,10 @@ const RepeatableConfigurationDetails = ({ group, entries }) => (
             <dl className="mt-3 grid gap-3 sm:grid-cols-2">
               {displayFields.map(({ label, value }) => (
                 <div key={label}>
-                  <dt className="text-xs font-medium text-zinc-500">
+                  <dt className="text-xs font-medium text-text-muted">
                     {label}
                   </dt>
-                  <dd className="mt-1 break-words text-sm text-zinc-700">
+                  <dd className="mt-1 break-words text-sm text-text-secondary">
                     {formatDynamicValue(value)}
                   </dd>
                 </div>
@@ -680,16 +680,16 @@ const InfoRow = ({ label, value }) => {
       <span
         className="
           text-sm
-          text-zinc-500
+          text-text-muted
           transition
           duration-200
-          group-hover/row:text-zinc-700
+          group-hover/row:text-text-secondary
         "
       >
         {label}
       </span>
 
-      <span className="text-left text-sm text-zinc-700 sm:text-right">
+      <span className="text-left text-sm text-text-secondary sm:text-right">
         {value}
       </span>
     </div>
@@ -708,12 +708,12 @@ const DetailField = ({ label, value, fullWidth = false }) => {
         relative
         overflow-hidden
         rounded-xl
-        border border-zinc-200
-        bg-zinc-50
+        border border-border
+        bg-surface-soft
         p-4
         transition
         duration-200
-        hover:border-zinc-300
+        hover:border-border-strong
         hover:bg-white
         ${fullWidth ? "sm:col-span-2" : ""}
       `}
@@ -724,15 +724,15 @@ const DetailField = ({ label, value, fullWidth = false }) => {
           className="
             text-xs
             font-medium
-            text-zinc-500
+            text-text-muted
             transition
-            group-hover/field:text-zinc-500
+            group-hover/field:text-text-muted
           "
         >
           {label}
         </p>
 
-        <div className="mt-2 break-words text-sm leading-6 text-zinc-600">
+        <div className="mt-2 break-words text-sm leading-6 text-text-body">
           {value || "—"}
         </div>
       </div>
@@ -776,7 +776,7 @@ const formatDynamicValue = (value) => {
   // Objects
   if (typeof value === "object") {
     return (
-      <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-zinc-600">
+      <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-text-body">
         {JSON.stringify(value, null, 2)}
       </pre>
     );
@@ -797,12 +797,12 @@ const formatDynamicValue = (value) => {
           items-start
           gap-1.5
           break-all
-          text-zinc-700
+          text-text-secondary
           underline
           decoration-zinc-300
           underline-offset-4
           transition
-          hover:text-zinc-900
+          hover:text-text-primary
           hover:decoration-zinc-500
         "
       >

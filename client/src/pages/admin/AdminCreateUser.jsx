@@ -101,12 +101,12 @@ const AdminCreateUser = () => {
 
       {created ? (
         <section className="dash-section">
-          <h2 className="text-lg font-medium text-zinc-900">{created.name || "The account"} is ready</h2>
-          <p className="mt-1 text-sm leading-6 text-zinc-500">Send them the link below so they can set a password and log in.</p>
+          <h2 className="text-lg font-medium text-text-primary">{created.name || "The account"} is ready</h2>
+          <p className="mt-1 text-sm leading-6 text-text-muted">Send them the link below so they can set a password and log in.</p>
           <div className="mt-5"><InviteLinkBox link={created.link} expiresAt={created.expiresAt} /></div>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
             {created.id && <button type="button" onClick={() => navigate(`/admin/users/${created.id}`)}
-              className="dashboard-action dashboard-action--secondary inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900">
+              className="dashboard-action dashboard-action--secondary inline-flex items-center justify-center rounded-xl border border-border bg-white px-5 py-3 text-sm font-medium text-text-body transition hover:bg-surface-soft hover:text-text-primary">
               Open their profile
             </button>}
             <button type="button" onClick={() => navigate("/admin/users")}
@@ -140,7 +140,7 @@ const AdminCreateUser = () => {
                   block
                   text-sm
                   font-medium
-                  text-zinc-600
+                  text-text-body
                 "
               >
                 Name
@@ -157,17 +157,17 @@ const AdminCreateUser = () => {
                 className="
                   w-full
                   rounded-xl
-                  border border-zinc-200
-                  bg-zinc-50
+                  border border-border
+                  bg-surface-soft
                   px-4
                   py-3.5
                   text-sm
-                  text-zinc-900
+                  text-text-primary
                   outline-none
                   transition-all
                   duration-200
-                  placeholder:text-zinc-400
-                  hover:border-zinc-300
+                  placeholder:text-text-subtle
+                  hover:border-border-strong
                   hover:bg-white
                   focus:border-zinc-400
                   focus:bg-white
@@ -187,7 +187,7 @@ const AdminCreateUser = () => {
                   block
                   text-sm
                   font-medium
-                  text-zinc-600
+                  text-text-body
                 "
               >
                 Email
@@ -204,17 +204,17 @@ const AdminCreateUser = () => {
                 className="
                   w-full
                   rounded-xl
-                  border border-zinc-200
-                  bg-zinc-50
+                  border border-border
+                  bg-surface-soft
                   px-4
                   py-3.5
                   text-sm
-                  text-zinc-900
+                  text-text-primary
                   outline-none
                   transition-all
                   duration-200
-                  placeholder:text-zinc-400
-                  hover:border-zinc-300
+                  placeholder:text-text-subtle
+                  hover:border-border-strong
                   hover:bg-white
                   focus:border-zinc-400
                   focus:bg-white
@@ -234,7 +234,7 @@ const AdminCreateUser = () => {
                   block
                   text-sm
                   font-medium
-                  text-zinc-600
+                  text-text-body
                 "
               >
                 Username
@@ -251,17 +251,17 @@ const AdminCreateUser = () => {
                 className="
                   w-full
                   rounded-xl
-                  border border-zinc-200
-                  bg-zinc-50
+                  border border-border
+                  bg-surface-soft
                   px-4
                   py-3.5
                   text-sm
-                  text-zinc-900
+                  text-text-primary
                   outline-none
                   transition-all
                   duration-200
-                  placeholder:text-zinc-400
-                  hover:border-zinc-300
+                  placeholder:text-text-subtle
+                  hover:border-border-strong
                   hover:bg-white
                   focus:border-zinc-400
                   focus:bg-white
@@ -281,7 +281,7 @@ const AdminCreateUser = () => {
                   block
                   text-sm
                   font-medium
-                  text-zinc-600
+                  text-text-body
                 "
               >
                 Password
@@ -301,18 +301,18 @@ const AdminCreateUser = () => {
                   className="
                     w-full
                     rounded-xl
-                    border border-zinc-200
-                    bg-zinc-50
+                    border border-border
+                    bg-surface-soft
                     px-4
                     py-3.5
                     pr-12
                     text-sm
-                    text-zinc-900
+                    text-text-primary
                     outline-none
                     transition-all
                     duration-200
-                    placeholder:text-zinc-400
-                    hover:border-zinc-300
+                    placeholder:text-text-subtle
+                    hover:border-border-strong
                     hover:bg-white
                     focus:border-zinc-400
                     focus:bg-white
@@ -326,7 +326,7 @@ const AdminCreateUser = () => {
                   type="button"
                   onClick={() => setShowPassword((visible) => !visible)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-3 flex items-center text-zinc-400 transition hover:text-zinc-700"
+                  className="absolute inset-y-0 right-3 flex items-center text-text-subtle transition hover:text-text-secondary"
                 >
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
@@ -343,7 +343,7 @@ const AdminCreateUser = () => {
                   block
                   text-sm
                   font-medium
-                  text-zinc-600
+                  text-text-body
                 "
               >
                 Role
@@ -375,7 +375,7 @@ const AdminCreateUser = () => {
                 ]}
               />
 
-              <p className="mt-2 text-xs leading-5 text-zinc-400">
+              <p className="mt-2 text-xs leading-5 text-text-subtle">
                 {formData.role === "client"
                   ? "Clients order services and see only their own work."
                   : formData.role === "employee"
@@ -385,7 +385,7 @@ const AdminCreateUser = () => {
             </div>
           </div>
 
-          <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+          <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface-soft p-4">
             <input
               type="checkbox"
               checked={sendInvite}
@@ -394,8 +394,8 @@ const AdminCreateUser = () => {
               className="dash-check mt-0.5"
             />
             <span>
-              <span className="block text-sm font-medium text-zinc-900">Send an invite link instead of a password</span>
-              <span className="mt-1 block text-xs leading-5 text-zinc-500">You get a link to send them. They choose their own password. The link works once and lasts 7 days.</span>
+              <span className="block text-sm font-medium text-text-primary">Send an invite link instead of a password</span>
+              <span className="mt-1 block text-xs leading-5 text-text-muted">You get a link to send them. They choose their own password. The link works once and lasts 7 days.</span>
             </span>
           </label>
 
@@ -404,7 +404,7 @@ const AdminCreateUser = () => {
           {formData.role === "client" && <div className="mt-6"><ServiceAccessEditor value={serviceAccess} onChange={setServiceAccess} disabled={loading} /></div>}
 
           {formData.role === "client" && (
-            <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+            <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface-soft p-4">
               <input
                 type="checkbox"
                 checked={formData.allowMonthEndPayment}
@@ -413,8 +413,8 @@ const AdminCreateUser = () => {
                 className="dash-check mt-0.5"
               />
               <span>
-                <span className="block text-sm font-medium text-zinc-900">Allow pay at month end</span>
-                <span className="mt-1 block text-xs leading-5 text-zinc-500">Payment is due at the end of the month.</span>
+                <span className="block text-sm font-medium text-text-primary">Allow pay at month end</span>
+                <span className="mt-1 block text-xs leading-5 text-text-muted">Payment is due at the end of the month.</span>
               </span>
             </label>
           )}
@@ -436,7 +436,7 @@ const AdminCreateUser = () => {
               flex-col-reverse
               gap-3
               border-t
-              border-zinc-200
+              border-border
               pt-7
               sm:flex-row
               sm:items-center
@@ -452,18 +452,18 @@ const AdminCreateUser = () => {
                 items-center
                 justify-center
                 rounded-xl
-                border border-zinc-200
+                border border-border
                 bg-white
                 px-5
                 py-3
                 text-sm
                 font-medium
-                text-zinc-600
+                text-text-body
                 transition-all
                 duration-200
-                hover:border-zinc-300
-                hover:bg-zinc-50
-                hover:text-zinc-900
+                hover:border-border-strong
+                hover:bg-surface-soft
+                hover:text-text-primary
                 disabled:cursor-not-allowed
                 disabled:opacity-50
               "

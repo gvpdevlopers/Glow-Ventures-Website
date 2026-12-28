@@ -198,15 +198,15 @@ const AdminUsers = () => {
             flex-col
             gap-3
             rounded-xl
-            border border-red-200
-            bg-red-50
+            border border-danger-border
+            bg-danger-bg
             p-5
             sm:flex-row
             sm:items-center
             sm:justify-between
           "
         >
-          <p className="text-sm text-red-600">{error}</p>
+          <p className="text-sm text-danger">{error}</p>
 
           <button
             type="button"
@@ -215,7 +215,7 @@ const AdminUsers = () => {
               self-start
               text-sm
               font-medium
-              text-red-600
+              text-danger
               underline
               underline-offset-4
               transition
@@ -256,7 +256,7 @@ const AdminUsers = () => {
                 top-1/2
                 z-10
                 -translate-y-1/2
-                text-zinc-400
+                text-text-subtle
               "
             />
 
@@ -269,17 +269,17 @@ const AdminUsers = () => {
                 h-10
                 w-full
                 rounded-xl
-                border border-zinc-200
-                bg-zinc-50
+                border border-border
+                bg-surface-soft
                 pl-11
                 pr-4
                 text-sm
-                text-zinc-900
+                text-text-primary
                 outline-none
                 transition-all
                 duration-200
-                placeholder:text-zinc-400
-                hover:border-zinc-300
+                placeholder:text-text-subtle
+                hover:border-border-strong
                 hover:bg-white
                 focus:border-zinc-400
                 focus:bg-white
@@ -365,13 +365,13 @@ const AdminUsers = () => {
             pt-4
           "
         >
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-text-subtle">
             Showing{" "}
-            <span className="font-medium text-zinc-700">
+            <span className="font-medium text-text-secondary">
               {visibleUsers.length}
             </span>{" "}
             of{" "}
-            <span className="font-medium text-zinc-700">
+            <span className="font-medium text-text-secondary">
               {filteredUsers.length}
             </span>{" "}
             matching users
@@ -394,7 +394,7 @@ const AdminUsers = () => {
             items-center
             justify-center
             rounded-xl
-            border border-zinc-200
+            border border-border
             bg-white
           "
         >
@@ -412,17 +412,17 @@ const AdminUsers = () => {
                 flex h-12 w-12
                 items-center justify-center
                 rounded-xl
-                border border-zinc-200
-                bg-zinc-50
+                border border-border
+                bg-surface-soft
               "
             >
-              <Loader2 size={19} className="animate-spin text-zinc-400" />
+              <Loader2 size={19} className="animate-spin text-text-subtle" />
             </div>
 
             <div>
-              <p className="text-sm font-medium text-zinc-700">Loading users</p>
+              <p className="text-sm font-medium text-text-secondary">Loading users</p>
 
-              <p className="mt-1 text-xs text-zinc-400">
+              <p className="mt-1 text-xs text-text-subtle">
                 Fetching account data...
               </p>
             </div>
@@ -441,7 +441,7 @@ const AdminUsers = () => {
               hidden
               overflow-x-auto
               rounded-xl
-              border border-zinc-200
+              border border-border
               bg-white
               lg:block
             "
@@ -453,13 +453,13 @@ const AdminUsers = () => {
                 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_104px_88px_152px]
                 gap-3
                 border-b
-                border-zinc-200
-                bg-zinc-50
+                border-border
+                bg-surface-soft
                 px-6
                 py-4
                 text-xs
                 font-medium
-                text-zinc-500
+                text-text-muted
               "
             >
               <span>User</span>
@@ -519,7 +519,7 @@ const AdminUsers = () => {
                   items-center
                   gap-3
                   text-sm
-                  text-zinc-400
+                  text-text-subtle
                 "
               >
                 <Loader2 size={17} className="animate-spin" />
@@ -534,7 +534,7 @@ const AdminUsers = () => {
 
           {!hasMoreUsers && filteredUsers.length > USERS_PER_BATCH && (
             <div className="py-8 text-center">
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-text-subtle">
                 Showing all {filteredUsers.length} users
               </p>
             </div>
@@ -603,7 +603,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
         last:border-b-0
         transition
         duration-200
-        hover:bg-zinc-50
+        hover:bg-surface-soft
       "
     >
       {/* User */}
@@ -624,7 +624,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
               truncate
               text-sm
               font-medium
-              text-zinc-900
+              text-text-primary
             "
           >
             {user.name || "Unnamed User"}
@@ -635,7 +635,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
               mt-1
               truncate
               text-xs
-              text-zinc-400
+              text-text-subtle
             "
           >
             {user.email || "—"}
@@ -650,7 +650,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
           truncate
           pr-4
           text-sm
-          text-zinc-500
+          text-text-muted
         "
       >
         @{user.username || "—"}
@@ -663,7 +663,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
       </div>
 
       {/* Joined */}
-      <p className="whitespace-nowrap text-xs text-zinc-500">{formatDate(user.createdAt)}</p>
+      <p className="whitespace-nowrap text-xs text-text-muted">{formatDate(user.createdAt)}</p>
       {/* Account */}
       <div><StatusBadge isActive={user.isActive} /></div>
 
@@ -701,12 +701,12 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
       className="
         group
         rounded-xl
-        border border-zinc-200
+        border border-border
         bg-white
         p-5
         transition-all
         duration-300
-        hover:border-zinc-300
+        hover:border-border-strong
       "
     >
       <div
@@ -733,7 +733,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
                 truncate
                 text-sm
                 font-medium
-                text-zinc-900
+                text-text-primary
               "
             >
               {user.name || "Unnamed User"}
@@ -744,7 +744,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
                 mt-1
                 truncate
                 text-xs
-                text-zinc-400
+                text-text-subtle
               "
             >
               {user.email || "—"}
@@ -771,7 +771,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
             className="
               text-xs
               font-medium
-              text-zinc-500
+              text-text-muted
             "
           >
             Username
@@ -782,7 +782,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
               mt-1
               truncate
               text-sm
-              text-zinc-600
+              text-text-body
             "
           >
             @{user.username || "—"}
@@ -794,7 +794,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
             className="
               text-xs
               font-medium
-              text-zinc-500
+              text-text-muted
             "
           >
             Role
@@ -810,13 +810,13 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
             className="
               text-xs
               font-medium
-              text-zinc-500
+              text-text-muted
             "
           >
             Joined
           </p>
 
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-text-muted">
             {formatDate(user.createdAt)}
           </p>
         </div>
@@ -826,13 +826,13 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
             className="
               text-xs
               font-medium
-              text-zinc-500
+              text-text-muted
             "
           >
             Account
           </p>
 
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-text-muted">
             {user.isActive ? "Active" : "Inactive"}
           </p>
         </div>
@@ -849,12 +849,12 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
             justify-center
             gap-2
             rounded-xl
-            border border-zinc-200
+            border border-border
             bg-white
             py-3
             text-sm
             font-medium
-            text-zinc-600
+            text-text-body
             transition-all
             duration-200
             hover:border-zinc-900
@@ -897,11 +897,11 @@ const UserAvatar = ({ user }) => {
         shrink-0
         items-center justify-center
         rounded-xl
-        border border-zinc-200
-        bg-zinc-50
+        border border-border
+        bg-surface-soft
         text-sm
         font-semibold
-        text-zinc-500
+        text-text-muted
       "
     >
       {initial}
@@ -934,9 +934,9 @@ const StatusBadge = ({ isActive }) => {
               text-emerald-700
             `
             : `
-              border-red-200
-              bg-red-50
-              text-red-600
+              border-danger-border
+              bg-danger-bg
+              text-danger
             `
         }
       `}
@@ -977,7 +977,7 @@ const EmptyUsers = ({ hasFilters, onClear }) => {
         justify-center
         overflow-hidden
         rounded-xl
-        border border-zinc-200
+        border border-border
         bg-white
         px-6
         text-center
@@ -990,9 +990,9 @@ const EmptyUsers = ({ hasFilters, onClear }) => {
             flex h-14 w-14
             items-center justify-center
             rounded-xl
-            border border-zinc-200
-            bg-zinc-50
-            text-zinc-400
+            border border-border
+            bg-surface-soft
+            text-text-subtle
           "
         >
           <Users size={22} strokeWidth={1.6} />
@@ -1003,7 +1003,7 @@ const EmptyUsers = ({ hasFilters, onClear }) => {
             mt-5
             text-lg
             font-medium
-            text-zinc-900
+            text-text-primary
           "
         >
           {hasFilters ? "No users found" : "No users yet"}
@@ -1015,7 +1015,7 @@ const EmptyUsers = ({ hasFilters, onClear }) => {
             max-w-sm
             text-sm
             leading-6
-            text-zinc-500
+            text-text-muted
           "
         >
           {hasFilters

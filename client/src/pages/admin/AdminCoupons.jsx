@@ -304,7 +304,7 @@ const AdminCoupons = () => {
   };
 
   const inputClass =
-    "mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-zinc-500";
+    "mt-1.5 w-full rounded-xl border border-border bg-white px-3.5 py-3 text-sm text-text-primary outline-none transition placeholder:text-text-subtle focus:border-zinc-500";
 
   return (
     <div className="max-w-[1500px] space-y-6">
@@ -332,7 +332,7 @@ const AdminCoupons = () => {
         onInvalid={() => setFormError("Please complete the highlighted fields before saving.")}
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-xs font-medium text-zinc-600">
+          <label className="text-xs font-medium text-text-body">
             Coupon code
             <input
               required
@@ -350,7 +350,7 @@ const AdminCoupons = () => {
             />
           </label>
           {/* Date only: a new expiry ends at 11:59 pm that day; an edited coupon keeps its saved time. */}
-          <div className="text-xs font-medium text-zinc-600">
+          <div className="text-xs font-medium text-text-body">
             <label htmlFor="coupon-expiry">Expiry date (optional)</label>
             <DateField id="coupon-expiry" value={form.expiresAt.slice(0, 10)} min={todayIso()}
               placeholder="No expiry"
@@ -362,9 +362,9 @@ const AdminCoupons = () => {
                 }));
               }}
               className={inputClass} />
-            {form.expiresAt && <span className="mt-1 block font-normal text-zinc-500">Ends at {formatExpiryTime(form.expiresAt)} that day</span>}
+            {form.expiresAt && <span className="mt-1 block font-normal text-text-muted">Ends at {formatExpiryTime(form.expiresAt)} that day</span>}
           </div>
-          <label className="text-xs font-medium text-zinc-600">
+          <label className="text-xs font-medium text-text-body">
             Total uses (optional)
             <input
               type="number"
@@ -381,7 +381,7 @@ const AdminCoupons = () => {
               className={inputClass}
             />
           </label>
-          <label className="text-xs font-medium text-zinc-600">
+          <label className="text-xs font-medium text-text-body">
             Uses per client (optional)
             <input
               type="number"
@@ -398,7 +398,7 @@ const AdminCoupons = () => {
               className={inputClass}
             />
           </label>
-          <label className="text-xs font-medium text-zinc-600 sm:col-span-2">
+          <label className="text-xs font-medium text-text-body sm:col-span-2">
             Minimum order amount (optional)
             <input
               type="number"
@@ -414,7 +414,7 @@ const AdminCoupons = () => {
               className={inputClass}
             />
           </label>
-          <label className="flex items-center gap-2 self-end rounded-xl border border-zinc-200 px-3.5 py-3 text-sm text-zinc-700 sm:col-span-2">
+          <label className="flex items-center gap-2 self-end rounded-xl border border-border px-3.5 py-3 text-sm text-text-secondary sm:col-span-2">
             <input
               type="checkbox"
               checked={form.isActive}
@@ -436,18 +436,18 @@ const AdminCoupons = () => {
           {form.scope === "all" && <>
             <CustomSelect label="Discount type" value={form.discountType} onChange={discountType => setForm(current => ({ ...current, discountType }))}
               options={[{ value: "percentage", label: "Percentage" }, { value: "fixed", label: "Fixed amount (INR)" }]} />
-            <label className="text-xs font-medium text-zinc-600">Discount value
+            <label className="text-xs font-medium text-text-body">Discount value
               <input type="number" min="0.01" max={form.discountType === "percentage" ? 100 : undefined} step="0.01" required className={inputClass} value={form.discountValue} onChange={e => setForm(current => ({ ...current, discountValue: e.target.value }))} />
             </label>
           </>}
         </div>
-        <p className="mt-3 text-xs text-zinc-500">Fixed discounts apply once to the eligible charges, capped at their value. Ad spend is excluded. For individual services, leave unused discounts at zero.</p>
+        <p className="mt-3 text-xs text-text-muted">Fixed discounts apply once to the eligible charges, capped at their value. Ad spend is excluded. For individual services, leave unused discounts at zero.</p>
         {form.scope !== "all" && <fieldset className="mt-6">
 
           <legend className="text-sm font-semibold text-zinc-800">
             Service discounts
           </legend>
-          <div className="mt-3 flex flex-wrap gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-1.5" role="tablist" aria-label="Service discount categories">
+          <div className="mt-3 flex flex-wrap gap-2 rounded-xl border border-border bg-surface-soft p-1.5" role="tablist" aria-label="Service discount categories">
             {SERVICE_CATEGORY_TABS.map((category) => {
               const selected = activeServiceCategory === category.key;
               return (
@@ -459,8 +459,8 @@ const AdminCoupons = () => {
                   onClick={() => setActiveServiceCategory(category.key)}
                   className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-1 sm:px-4 ${
                     selected
-                      ? "border border-zinc-200 bg-white text-zinc-900 "
-                      : "border border-transparent text-zinc-500 hover:bg-white/70 hover:text-zinc-800"
+                      ? "border border-border bg-white text-text-primary "
+                      : "border border-transparent text-text-muted hover:bg-white/70 hover:text-zinc-800"
                   }`}
                 >
                   {category.label}
@@ -477,7 +477,7 @@ const AdminCoupons = () => {
               const selectedTargets = discount?.targets || [];
               const unavailable = selectedTargets.filter(key => !targets.some(t => t.key === key));
               return (
-                <div key={service._id} className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/60 p-3.5">
+                <div key={service._id} className="space-y-3 rounded-xl border border-border bg-surface-soft/60 p-3.5">
                   <p className="text-sm font-medium text-zinc-800">{service.name}{service.isActive === false ? " (inactive)" : ""}</p>
                   <div className="grid grid-cols-2 gap-3">
                     <CustomSelect aria-label={`${service.name} discount type`} value={discount?.discountType || "percentage"}
@@ -486,15 +486,15 @@ const AdminCoupons = () => {
                     <input type="number" min="0" max={discount?.discountType === "fixed" ? undefined : 100} step="0.01" required
                       aria-label={`${service.name} discount value`} value={discount?.discountValue ?? discount?.discountPercent ?? "0"}
                       onChange={event => changeDiscount(String(service._id), { discountValue: event.target.value, discountPercent: event.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm" />
+                      className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm" />
                   </div>
                   {form.scope === "options" && <>
                     <CustomSelect label="Eligible options / add-ons" multiple searchable value={selectedTargets}
                       disabled={targets.length === 0 && unavailable.length === 0}
                       options={[...targets.map(t => ({ value: t.key, label: t.label })), ...unavailable.map(key => ({ value: key, label: "Unavailable option - remove before saving" }))]}
                       onChange={targets => changeDiscount(String(service._id), { targets })} />
-                    {targets.length === 0 && <p className="text-xs text-zinc-500">No separately priced options are available.</p>}
-                    {selectedTargets.length > 0 && <ul className="space-y-1 text-xs text-zinc-600">{selectedTargets.map(key => <li key={key} className="flex items-center justify-between gap-2">
+                    {targets.length === 0 && <p className="text-xs text-text-muted">No separately priced options are available.</p>}
+                    {selectedTargets.length > 0 && <ul className="space-y-1 text-xs text-text-body">{selectedTargets.map(key => <li key={key} className="flex items-center justify-between gap-2">
                       <span>{targets.find(t => t.key === key)?.label || "Unavailable option"}</span>
                       <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--icon" aria-label="Remove selected coupon option" onClick={() => changeDiscount(String(service._id), { targets: selectedTargets.filter(t => t !== key) })}><X size={14} /></button>
                     </li>)}</ul>}
@@ -503,7 +503,7 @@ const AdminCoupons = () => {
               );
             })}
             {visibleDiscountServices.length === 0 && (
-              <p className="rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-sm text-zinc-500">
+              <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-text-muted">
                 No services in this category.
               </p>
             )}
@@ -514,18 +514,18 @@ const AdminCoupons = () => {
       </form>
       </SidePanel>
 
-      <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+      <section className="overflow-hidden rounded-xl border border-border bg-white">
         <div className="border-b border-zinc-100 px-5 py-4 sm:px-6">
-          <h2 className="font-semibold text-zinc-900">Existing coupons</h2>
-          <p className="mt-1 text-xs text-zinc-500">
+          <h2 className="font-semibold text-text-primary">Existing coupons</h2>
+          <p className="mt-1 text-xs text-text-muted">
             Used coupons are retained for order history and cannot be deleted.
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">Search coupons by code</span>
-              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle" />
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search coupon codes..."
-                className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm" />
+                className="h-10 w-full rounded-xl border border-border bg-surface-soft pl-9 pr-3 text-sm" />
             </label>
             <div className="w-full sm:w-48">
               <CustomSelect compact aria-label="Filter coupons by status" value={statusFilter} onChange={setStatusFilter}
@@ -533,20 +533,20 @@ const AdminCoupons = () => {
             </div>
           </div>
           <ActiveFilters filters={[{ label: "Search", value: search.trim() }, { label: "Status", value: statusFilter === "all" ? "" : statusFilter }]} onClear={() => { setSearch(""); setStatusFilter("all"); }} />
-          {!loading && !loadError && <p role="status" className="mt-3 text-xs text-zinc-500">Showing {filteredCoupons.length} of {coupons.length} coupons</p>}
+          {!loading && !loadError && <p role="status" className="mt-3 text-xs text-text-muted">Showing {filteredCoupons.length} of {coupons.length} coupons</p>}
           <FormFeedback message={loadError} />
         </div>
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-14 text-sm text-zinc-400">
+          <div className="flex items-center justify-center gap-2 py-14 text-sm text-text-subtle">
             <Loader2 size={17} className="animate-spin" /> Loading coupons...
           </div>
         ) : loadError && coupons.length === 0 ? null : filteredCoupons.length === 0 ? (
           <div className="flex flex-col items-center py-14 text-center">
             <TicketPercent size={24} className="text-zinc-300" />
-            <p className="mt-3 text-sm font-medium text-zinc-700">
+            <p className="mt-3 text-sm font-medium text-text-secondary">
               {coupons.length ? "No matching coupons" : "No coupons yet"}
             </p>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-text-subtle">
               {coupons.length ? "Change your search or clear the active filters." : "Use New coupon to create your first one."}
             </p>
           </div>
@@ -560,20 +560,20 @@ const AdminCoupons = () => {
                   <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold tracking-wide text-zinc-900">
+                        <h3 className="font-semibold tracking-wide text-text-primary">
                           {coupon.code}
                         </h3>
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                             coupon.isActive
                               ? "bg-emerald-50 text-emerald-700"
-                              : "bg-zinc-100 text-zinc-500"
+                              : "bg-surface-muted text-text-muted"
                           }`}
                         >
                           {coupon.isActive ? "Active" : "Inactive"}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-500">
+                      <p className="mt-1 text-xs text-text-muted">
                         {coupon.scope === "all" ? `All services: ${coupon.discountType === "fixed" ? formatRupees(coupon.discountValue) : `${coupon.discountValue}%`}` : (coupon.serviceDiscounts || [])
                           .filter((entry) => Number(entry.discountValue ?? entry.discountPercent) > 0)
                           .map(
@@ -582,7 +582,7 @@ const AdminCoupons = () => {
                           )
                           .join(" · ") || "No service discounts"}
                       </p>
-                      <p className="mt-1 text-xs text-zinc-500">
+                      <p className="mt-1 text-xs text-text-muted">
                         Uses: {coupon.usageCount || 0}
                         {coupon.totalUsageLimit
                           ? ` / ${coupon.totalUsageLimit}`
@@ -632,7 +632,7 @@ const AdminCoupons = () => {
                         onClick={() => removeCoupon(coupon)}
                         disabled={saving || loading || coupon.usageCount > 0}
                         title={coupon.usageCount > 0 ? "A used coupon can't be deleted. Deactivate it instead." : "Delete coupon"}
-                        className="dashboard-action--icon dashboard-action dashboard-action--destructive rounded-lg border border-red-100 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
+                        className="dashboard-action--icon dashboard-action dashboard-action--destructive rounded-lg border border-red-100 px-3 py-2 text-xs font-medium text-danger hover:bg-danger-bg"
                         aria-label={`Delete ${coupon.code}`}
                       >
                         <Trash2 size={16} aria-hidden="true" />
@@ -641,15 +641,15 @@ const AdminCoupons = () => {
                   </div>
 
                   {expanded && (
-                    <div id={`coupon-usage-${coupon._id}`} className="border-t border-zinc-100 bg-zinc-50/60 px-5 py-4 sm:px-6">
+                    <div id={`coupon-usage-${coupon._id}`} className="border-t border-zinc-100 bg-surface-soft/60 px-5 py-4 sm:px-6">
                       {usage.length === 0 ? (
-                        <p className="text-xs text-zinc-500">
+                        <p className="text-xs text-text-muted">
                           No successful redemptions recorded.
                         </p>
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full min-w-[720px] text-left text-xs">
-                            <thead className="text-xs text-zinc-500">
+                            <thead className="text-xs text-text-muted">
                               <tr>
                                 <th className="pb-2 pr-4 font-medium">Client</th>
                                 <th className="pb-2 pr-4 font-medium">Order</th>
@@ -660,29 +660,29 @@ const AdminCoupons = () => {
                                 <th className="pb-2 font-medium">Used on</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-200">
+                            <tbody className="divide-y divide-border">
                               {usage.map((entry) => (
                                 <tr key={entry._id}>
-                                  <td className="py-2.5 pr-4 text-zinc-700">
+                                  <td className="py-2.5 pr-4 text-text-secondary">
                                     {entry.client?.name ||
                                       entry.client?.email ||
                                       "Client"}
                                   </td>
-                                  <td className="py-2.5 pr-4 font-medium text-zinc-700">
+                                  <td className="py-2.5 pr-4 font-medium text-text-secondary">
                                     <span className="block">
                                       {entry.order?.orderNumber || "—"}
                                     </span>
-                                    <span className="mt-0.5 block font-normal text-zinc-400">
+                                    <span className="mt-0.5 block font-normal text-text-subtle">
                                       ID: {entry.order?._id || "—"}
                                     </span>
                                   </td>
-                                  <td className="py-2.5 pr-4 text-zinc-700">
+                                  <td className="py-2.5 pr-4 text-text-secondary">
                                     {formatCurrency(entry.discountTotal)}
                                   </td>
-                                  <td className="py-2.5 pr-4 text-zinc-700">
+                                  <td className="py-2.5 pr-4 text-text-secondary">
                                     {formatCurrency(entry.finalTotal)}
                                   </td>
-                                  <td className="py-2.5 text-zinc-500">
+                                  <td className="py-2.5 text-text-muted">
                                     {formatDate(entry.redeemedAt)}
                                   </td>
                                 </tr>

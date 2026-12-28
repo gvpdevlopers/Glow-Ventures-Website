@@ -6,15 +6,15 @@ const OnlineOnlyRoute = () => {
 
   if (!isOnline) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[var(--color-page)] px-5 py-12 text-[var(--color-text-primary)]">
-        <section className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-7 text-center sm:p-9">
-          <p className="text-xs font-medium text-zinc-400">
+      <main className="flex min-h-screen items-center justify-center bg-page px-5 py-12 text-text-primary">
+        <section className="w-full max-w-md rounded-xl border border-border bg-white p-7 text-center sm:p-9">
+          <p className="text-xs font-medium text-text-subtle">
             Connection required
           </p>
-          <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900">
+          <h1 className="mt-4 text-2xl font-medium tracking-tight text-text-primary">
             You're offline
           </h1>
-          <p className="mt-3 text-sm leading-6 text-zinc-500">
+          <p className="mt-3 text-sm leading-6 text-text-muted">
             Connect to the internet to access your account and dashboard.
           </p>
           <button

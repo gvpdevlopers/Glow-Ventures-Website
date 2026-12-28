@@ -52,8 +52,8 @@ const ROW_GRID = "grid-cols-[2rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.3fr
 const PAYMENT_NOTES = {
   pending: ["Payment due", "text-orange-700"],
   failed: ["Payment failed", "text-red-700"],
-  processing: ["Payment processing", "text-zinc-500"],
-  refunded: ["Refunded", "text-zinc-500"],
+  processing: ["Payment processing", "text-text-muted"],
+  refunded: ["Refunded", "text-text-muted"],
 };
 const PaymentNote = ({ status }) => {
   const note = PAYMENT_NOTES[String(status || "").toLowerCase()];
@@ -332,9 +332,9 @@ const AdminOrders = () => {
       ====================================================== */}
 
       {error && (
-        <div role="alert" className="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-red-600">{error}</p>
-          <button type="button" onClick={() => loadOrders()} className="self-start text-sm font-medium text-red-600 underline underline-offset-4 transition hover:text-red-800 sm:self-auto">
+        <div role="alert" className="mb-6 flex flex-col gap-3 rounded-xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-danger">{error}</p>
+          <button type="button" onClick={() => loadOrders()} className="self-start text-sm font-medium text-danger underline underline-offset-4 transition hover:text-red-800 sm:self-auto">
             Try again
           </button>
         </div>
@@ -373,12 +373,12 @@ const AdminOrders = () => {
       <Modal open={Boolean(saveDialog)} onClose={() => setSaveDialog(null)} titleId="save-view-title" descriptionId="save-view-description" className="max-w-md">
         <form onSubmit={saveView} noValidate>
           <h2 id="save-view-title" className="text-lg font-semibold text-zinc-950">Save view</h2>
-          <p id="save-view-description" className="mt-1 text-sm leading-6 text-zinc-600">Keeps these filters one click away, in this browser only.</p>
+          <p id="save-view-description" className="mt-1 text-sm leading-6 text-text-body">Keeps these filters one click away, in this browser only.</p>
           <label htmlFor="save-view-name" className="mt-5 block text-sm font-medium text-zinc-800">Name</label>
           <input id="save-view-name" data-modal-initial-focus maxLength={MAX_VIEW_NAME} value={saveDialog?.name || ""} autoComplete="off"
             onChange={(event) => setSaveDialog((current) => ({ ...current, name: event.target.value, error: "" }))}
             aria-invalid={Boolean(saveDialog?.error) || undefined} aria-describedby={saveDialog?.error ? "save-view-error" : undefined}
-            className="mt-2 min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5" />
+            className="mt-2 min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5" />
           {saveDialog?.error && <p id="save-view-error" className="mt-2 text-sm text-red-700">{saveDialog.error}</p>}
           <div className="modal-actions mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => setSaveDialog(null)}>Cancel</button>
@@ -395,10 +395,10 @@ const AdminOrders = () => {
         {/* Phones: search on its own line, then the four menus two by two. */}
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="relative col-span-2 flex-1">
-            <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-zinc-400" />
+            <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-text-subtle" />
             <input type="search" value={filters.q} onChange={(event) => setFilter("q", event.target.value)}
               aria-label="Search orders" placeholder="Search orders, clients or services..."
-              className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-900 outline-none transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-300 hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5" />
+              className="h-10 w-full rounded-xl border border-border bg-surface-soft pl-11 pr-4 text-sm text-text-primary outline-none transition-all duration-200 placeholder:text-text-subtle hover:border-border-strong hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5" />
           </div>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter orders by status" value={filters.status} onChange={(value) => setFilter("status", value)}
@@ -420,14 +420,14 @@ const AdminOrders = () => {
         {filters.range === "custom" && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:max-w-xl">
             <div className="min-w-0">
-              <label htmlFor="orders-from" className="mb-1.5 block text-xs font-medium text-zinc-600">Placed from</label>
+              <label htmlFor="orders-from" className="mb-1.5 block text-xs font-medium text-text-body">Placed from</label>
               <DateField id="orders-from" value={filters.from} max={filters.to || undefined} onChange={(event) => setFilter("from", event.target.value)}
-                className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900" />
+                className="h-11 w-full rounded-xl border border-border bg-white px-3.5 text-sm text-text-primary" />
             </div>
             <div className="min-w-0">
-              <label htmlFor="orders-to" className="mb-1.5 block text-xs font-medium text-zinc-600">Placed to</label>
+              <label htmlFor="orders-to" className="mb-1.5 block text-xs font-medium text-text-body">Placed to</label>
               <DateField id="orders-to" value={filters.to} min={filters.from || undefined} onChange={(event) => setFilter("to", event.target.value)}
-                className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900" />
+                className="h-11 w-full rounded-xl border border-border bg-white px-3.5 text-sm text-text-primary" />
             </div>
           </div>
         )}
@@ -447,14 +447,14 @@ const AdminOrders = () => {
       ====================================================== */}
 
       {loading ? (
-        <div role="status" aria-label="Loading orders" className="relative flex min-h-[350px] items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white">
+        <div role="status" aria-label="Loading orders" className="relative flex min-h-[350px] items-center justify-center overflow-hidden rounded-xl border border-border bg-white">
           <div className="relative flex flex-col items-center gap-4 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50">
-              <Loader2 size={19} className="animate-spin text-zinc-400" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-soft">
+              <Loader2 size={19} className="animate-spin text-text-subtle" />
             </div>
             <div>
-              <p className="text-sm font-medium text-zinc-700">Loading orders</p>
-              <p className="mt-1 text-xs text-zinc-500">Fetching the latest order data...</p>
+              <p className="text-sm font-medium text-text-secondary">Loading orders</p>
+              <p className="mt-1 text-xs text-text-muted">Fetching the latest order data...</p>
             </div>
           </div>
         </div>
@@ -463,8 +463,8 @@ const AdminOrders = () => {
       ) : (
         <div id="orders-list" className="scroll-mt-20">
           {/* Desktop */}
-          <div className="hidden overflow-hidden rounded-xl border border-zinc-200 bg-white lg:block">
-            <div className={`grid ${ROW_GRID} items-center border-b border-zinc-200 bg-zinc-50 px-6 py-3 text-xs font-medium text-zinc-500`}>
+          <div className="hidden overflow-hidden rounded-xl border border-border bg-white lg:block">
+            <div className={`grid ${ROW_GRID} items-center border-b border-border bg-surface-soft px-6 py-3 text-xs font-medium text-text-muted`}>
               <span className="flex items-center">
                 <input ref={selectAllRef} type="checkbox" className="dash-check" checked={pageIds.length > 0 && pageSelected === pageIds.length}
                   onChange={togglePage} aria-label="Select every order on this page" />
@@ -518,9 +518,9 @@ const AdminOrders = () => {
       ====================================================== */}
 
       <div className="dash-savebar" data-visible={selectedOrders.length > 0 || undefined} aria-hidden={!selectedOrders.length}>
-        <p className="text-sm font-medium text-zinc-900" role="status">
+        <p className="text-sm font-medium text-text-primary" role="status">
           {selectedOrders.length ? `${selectedOrders.length} selected` : ""}
-          {selectedOrders.length > pageSelected && pageSelected > 0 ? <span className="ml-1 font-normal text-zinc-500">(across pages)</span> : null}
+          {selectedOrders.length > pageSelected && pageSelected > 0 ? <span className="ml-1 font-normal text-text-muted">(across pages)</span> : null}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-[200px]">
@@ -597,8 +597,8 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
         last:border-b-0
         transition
         duration-300
-        hover:bg-zinc-50
-        data-[selected]:bg-zinc-50
+        hover:bg-surface-soft
+        data-[selected]:bg-surface-soft
       `}
     >
       <Link to={`${orderPath}/${order._id}`} data-order-link={order._id} onClick={previewClick(onPreview)}
@@ -615,11 +615,11 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
       {/* Order */}
 
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-zinc-900">
+        <p className="truncate text-sm font-medium text-text-primary">
           {order?.orderNumber || "—"}
         </p>
 
-        <p className="mt-0.5 text-xs text-zinc-500">
+        <p className="mt-0.5 text-xs text-text-muted">
           {formatDate(order?.createdAt)}
         </p>
       </div>
@@ -627,13 +627,13 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
       {/* Client */}
 
       <div className="min-w-0">
-        <p className="truncate text-sm text-zinc-700" title={order?.client?.email || undefined}>{clientName}</p>
+        <p className="truncate text-sm text-text-secondary" title={order?.client?.email || undefined}>{clientName}</p>
       </div>
 
       {/* Service */}
 
       <div className="min-w-0 pr-4">
-        <p className="truncate text-sm text-zinc-600">{serviceName}</p>
+        <p className="truncate text-sm text-text-body">{serviceName}</p>
         <OrderArtifactBadges order={order} />
       </div>
 
@@ -641,10 +641,10 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
 
       {/* The payment method sits under the amount, so every row stays two lines tall. */}
       <div className="min-w-0">
-        <p className="text-sm font-medium tabular-nums text-zinc-900">
+        <p className="text-sm font-medium tabular-nums text-text-primary">
           ₹{Number(amount).toLocaleString("en-IN")}
         </p>
-        <p className="mt-0.5 truncate text-xs text-zinc-500">{paymentMethodLabel(order?.paymentMethod)}</p>
+        <p className="mt-0.5 truncate text-xs text-text-muted">{paymentMethodLabel(order?.paymentMethod)}</p>
       </div>
 
       {/* Status: the order's stage, and its payment only when that still needs doing. */}
@@ -653,7 +653,7 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
         <StatusBadge status={order?.orderStatus} />
         <PaymentNote status={order?.paymentStatus} />
         {order?.paymentMethod === "cheque" && (
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-text-muted">
             {order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}
           </p>
         )}
@@ -699,25 +699,25 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onHide, onUpdated, onArc
   // Phone card: what an admin scans for (number, status, client, service, money) in three short lines.
   // The whole card opens the order; the menu sits above the link layer.
   return (
-    <div className="group relative isolate min-w-0 rounded-xl border border-zinc-200 bg-white p-4 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50">
+    <div className="group relative isolate min-w-0 rounded-xl border border-border bg-white p-4 transition-colors duration-200 hover:border-border-strong hover:bg-surface-soft">
       <Link to={`${orderPath}/${order._id}`} aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 truncate text-sm font-medium text-zinc-900">
+        <p className="min-w-0 truncate text-sm font-medium text-text-primary">
           {order?.orderNumber || "—"}
-          <span className="ml-2 text-xs font-normal text-zinc-500">{formatDate(order?.createdAt)}</span>
+          <span className="ml-2 text-xs font-normal text-text-muted">{formatDate(order?.createdAt)}</span>
         </p>
         <StatusBadge status={order?.orderStatus} />
       </div>
-      <p className="mt-1.5 truncate text-sm text-zinc-700">
-        {clientName}<span className="text-zinc-400"> · </span><span className="text-zinc-600">{serviceName}</span>
+      <p className="mt-1.5 truncate text-sm text-text-secondary">
+        {clientName}<span className="text-text-subtle"> · </span><span className="text-text-body">{serviceName}</span>
       </p>
       <OrderArtifactBadges order={order} />
       <TeamLine order={order} />
       <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span className="text-sm font-semibold tabular-nums text-zinc-900">₹{Number(amount).toLocaleString("en-IN")}</span>
+          <span className="text-sm font-semibold tabular-nums text-text-primary">₹{Number(amount).toLocaleString("en-IN")}</span>
           <PaymentBadge method={order?.paymentMethod} status={order?.paymentStatus} />
-          {order?.paymentMethod === "cheque" && <span className="text-xs text-zinc-500">{order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}</span>}
+          {order?.paymentMethod === "cheque" && <span className="text-xs text-text-muted">{order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}</span>}
         </div>
         <div className="table-actions">
           <OrderArchiveAction iconOnly order={order} user={user} onHide={onHide} onUpdated={onArchiveChanged} />
@@ -741,7 +741,7 @@ const TeamLine = ({ order }) => {
   const name = assigneeNameOf(order);
   if (!day && !name) return null;
   const overdue = isOverdue(order);
-  return <p className="mt-1 truncate text-xs text-zinc-500" title={[day && `Due ${day}`, name && `Assigned to ${name}`].filter(Boolean).join(" · ")}>
+  return <p className="mt-1 truncate text-xs text-text-muted" title={[day && `Due ${day}`, name && `Assigned to ${name}`].filter(Boolean).join(" · ")}>
     {day && <span className={overdue ? "font-medium text-red-700" : undefined}>{overdue ? "Overdue · " : "Due "}{dueFormat.format(new Date(`${day}T12:00:00Z`))}</span>}
     {day && name && <span aria-hidden="true"> · </span>}
     {name}
@@ -752,7 +752,7 @@ const TeamLine = ({ order }) => {
 const PaymentBadge = ({ method, status }) => (
   <div className="flex min-w-0 items-center gap-2">
     <PaymentStatusBadge status={status} />
-    <span className="text-xs text-zinc-500">{paymentMethodLabel(method)}</span>
+    <span className="text-xs text-text-muted">{paymentMethodLabel(method)}</span>
   </div>
 );
 /* =========================================================
@@ -771,7 +771,7 @@ const EmptyOrders = ({ hasFilters, onClear }) => {
         justify-center
         overflow-hidden
         rounded-xl
-        border border-zinc-200
+        border border-border
         bg-white
         px-6
         text-center
@@ -786,9 +786,9 @@ const EmptyOrders = ({ hasFilters, onClear }) => {
             items-center
             justify-center
             rounded-xl
-            border border-zinc-200
-            bg-zinc-50
-            text-zinc-400
+            border border-border
+            bg-surface-soft
+            text-text-subtle
           "
         >
           <ClipboardList className="icon-accent-blue" size={22} strokeWidth={1.6} />
@@ -799,7 +799,7 @@ const EmptyOrders = ({ hasFilters, onClear }) => {
             mt-5
             text-lg
             font-medium
-            text-zinc-900
+            text-text-primary
           "
         >
           {hasFilters ? "No matching orders" : "No orders yet"}
@@ -811,7 +811,7 @@ const EmptyOrders = ({ hasFilters, onClear }) => {
             max-w-sm
             text-sm
             leading-6
-            text-zinc-500
+            text-text-muted
           "
         >
           {hasFilters
@@ -829,13 +829,13 @@ const EmptyOrders = ({ hasFilters, onClear }) => {
               items-center
               gap-2
               rounded-xl
-              border border-zinc-200
+              border border-border
               bg-white
               px-4
               py-2.5
               text-sm
               font-medium
-              text-zinc-600
+              text-text-body
               transition-all
               duration-200
               hover:border-zinc-900

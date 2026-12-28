@@ -17,15 +17,15 @@ owner says so.
 
 Goal: every screen is built from the same parts, sizes and colours, so the whole hub reads as one product.
 
-1. **Type scale.** Add five text sizes to `styles/hub-theme.css` and use only those:
+1. **Type scale.** Add five text sizes to `styles/hub-tokens.css` (shared by the hub and the framed modules) and use only those:
 
-   | Size | Use |
-   |---|---|
-   | 12px | Small labels only |
-   | 13px | Secondary text |
-   | 15px | Body |
-   | 17px | Emphasis |
-   | 20px and up | Headings, using the display font |
+   | Size | Token | Use |
+   |---|---|---|
+   | 12px | `--type-label` | Small labels only |
+   | 13px | `--type-meta` | Secondary text |
+   | 14px | `--type-body` | Body |
+   | 16px | `--type-lead` | Emphasis |
+   | 20px and up | `--type-title`, `--type-heading`, `--type-figure` | Headings, using the display font |
 
    About 460 places now set 11–13px body text by hand.
 2. **Ranking (19 screens, 125 KB of its own CSS in 14 files).** Rebuild page by page on the shared parts in

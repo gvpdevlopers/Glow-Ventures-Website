@@ -224,22 +224,22 @@ const AdminUserDetailsContent = ({ id }) => {
               flex h-12 w-12
               items-center justify-center
               rounded-xl
-              border border-zinc-200
+              border border-border
               bg-white
             "
           >
             <Loader2
               size={19}
-              className="animate-spin text-zinc-400"
+              className="animate-spin text-text-subtle"
             />
           </div>
 
           <div>
-            <p className="text-sm font-medium text-zinc-700">
+            <p className="text-sm font-medium text-text-secondary">
               Loading user
             </p>
 
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-text-subtle">
               Fetching account details...
             </p>
           </div>
@@ -273,8 +273,8 @@ const AdminUserDetailsContent = ({ id }) => {
               flex h-14 w-14
               items-center justify-center
               rounded-xl
-              border border-red-200
-              bg-red-50
+              border border-danger-border
+              bg-danger-bg
             "
           >
             <UserX
@@ -288,7 +288,7 @@ const AdminUserDetailsContent = ({ id }) => {
               mt-5
               text-xl
               font-medium
-              text-zinc-900
+              text-text-primary
             "
           >
             Unable to load user
@@ -299,7 +299,7 @@ const AdminUserDetailsContent = ({ id }) => {
               mt-2
               text-sm
               leading-6
-              text-zinc-500
+              text-text-muted
             "
           >
             {error || "User not found."}
@@ -314,18 +314,18 @@ const AdminUserDetailsContent = ({ id }) => {
               items-center
               gap-2
               rounded-xl
-              border border-zinc-200
+              border border-border
               bg-white
               px-5
               py-3
               text-sm
               font-medium
-              text-zinc-600
+              text-text-body
               transition-all
               duration-200
-              hover:border-zinc-300
-              hover:bg-zinc-50
-              hover:text-zinc-900
+              hover:border-border-strong
+              hover:bg-surface-soft
+              hover:text-text-primary
             "
           >
             <ArrowLeft
@@ -379,7 +379,7 @@ const AdminUserDetailsContent = ({ id }) => {
         { label: "Last updated", value: formatDateTime(user.updatedAt) },
       ]} />
 
-      {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm text-red-700">
         <span>{error}</span>
         <button type="button" onClick={loadUser} className="font-medium underline underline-offset-4">Try again</button>
       </div>}
@@ -401,7 +401,7 @@ const AdminUserDetailsContent = ({ id }) => {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
       {user.role === "client" && (
         <form onSubmit={handlePaymentPermissionSave} className="dash-section">
-          <h2 className="text-base font-semibold text-zinc-900">Payment terms</h2>
+          <h2 className="text-base font-semibold text-text-primary">Payment terms</h2>
           <label className="mt-4 flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
@@ -411,8 +411,8 @@ const AdminUserDetailsContent = ({ id }) => {
               className="dash-check mt-0.5"
             />
             <span>
-              <span className="block text-sm font-medium text-zinc-900">Allow pay at month end</span>
-              <span className="mt-1 block text-xs leading-5 text-zinc-500">Applies to new orders only.</span>
+              <span className="block text-sm font-medium text-text-primary">Allow pay at month end</span>
+              <span className="mt-1 block text-xs leading-5 text-text-muted">Applies to new orders only.</span>
             </span>
           </label>
           <button type="submit" disabled={savingPaymentPermission || monthEndAllowed === (user.allowMonthEndPayment === true)}
@@ -426,8 +426,8 @@ const AdminUserDetailsContent = ({ id }) => {
         onSubmit={handleResetPassword}
         className="dash-section"
       >
-        <h2 className="text-base font-semibold text-zinc-900">Reset password</h2>
-        <p className="mt-1 text-sm text-zinc-500">The current password is not needed.</p>
+        <h2 className="text-base font-semibold text-text-primary">Reset password</h2>
+        <p className="mt-1 text-sm text-text-muted">The current password is not needed.</p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <div className="relative min-w-0 flex-1">
             <input
@@ -439,13 +439,13 @@ const AdminUserDetailsContent = ({ id }) => {
               autoComplete="new-password"
               aria-label="New password"
               placeholder="New password (at least 8 characters)"
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 pr-12 text-sm outline-none transition focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
+              className="w-full rounded-xl border border-border bg-surface-soft px-4 py-3 pr-12 text-sm outline-none transition focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
             />
             <button
               type="button"
               onClick={() => setShowNewPassword((visible) => !visible)}
               aria-label={showNewPassword ? "Hide password" : "Show password"}
-              className="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-700"
+              className="absolute inset-y-0 right-3 flex items-center text-text-subtle hover:text-text-secondary"
             >
               {showNewPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
@@ -471,8 +471,8 @@ const AdminUserDetailsContent = ({ id }) => {
       {user.role === "client" && (
       <section id="user-orders" className="dash-section mt-6 scroll-mt-20">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-zinc-900">Orders</h2>
-          <span className="text-sm text-zinc-500">{orders.length}</span>
+          <h2 className="text-base font-semibold text-text-primary">Orders</h2>
+          <span className="text-sm text-text-muted">{orders.length}</span>
         </div>
 
         {/* Orders Loading */}
@@ -492,7 +492,7 @@ const AdminUserDetailsContent = ({ id }) => {
                 items-center
                 gap-3
                 text-sm
-                text-zinc-400
+                text-text-subtle
               "
             >
               <Loader2
@@ -508,12 +508,12 @@ const AdminUserDetailsContent = ({ id }) => {
             className="
               mt-6
               rounded-xl
-              border border-red-200
-              bg-red-50
+              border border-danger-border
+              bg-danger-bg
               p-5
             "
           >
-            <p className="text-sm text-red-600">
+            <p className="text-sm text-danger">
               {ordersError}
             </p>
 
@@ -526,7 +526,7 @@ const AdminUserDetailsContent = ({ id }) => {
                 mt-3
                 text-sm
                 font-medium
-                text-red-600
+                text-danger
                 underline
                 underline-offset-4
               "
@@ -543,7 +543,7 @@ const AdminUserDetailsContent = ({ id }) => {
               mt-6
               overflow-hidden
               rounded-xl
-              border border-zinc-200
+              border border-border
             "
           >
 
@@ -556,13 +556,13 @@ const AdminUserDetailsContent = ({ id }) => {
                   grid
                   grid-cols-[1.4fr_1.5fr_0.9fr_0.9fr_70px]
                   border-b
-                  border-zinc-200
-                  bg-zinc-50
+                  border-border
+                  bg-surface-soft
                   px-5
                   py-3
                   text-xs
                   font-medium
-                  text-zinc-500
+                  text-text-muted
                 "
               >
                 <span>Order</span>
@@ -639,7 +639,7 @@ const AdminOrderRow = ({
         last:border-b-0
         transition
         duration-200
-        hover:bg-zinc-50
+        hover:bg-surface-soft
       "
     >
 
@@ -649,13 +649,13 @@ const AdminOrderRow = ({
           className="
             text-sm
             font-medium
-            text-zinc-900
+            text-text-primary
           "
         >
           {order.orderNumber}
         </p>
 
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-text-subtle">
           {formatDate(
             order.createdAt
           )}
@@ -668,7 +668,7 @@ const AdminOrderRow = ({
           truncate
           pr-4
           text-sm
-          text-zinc-600
+          text-text-body
         "
       >
         {serviceName}
@@ -678,7 +678,7 @@ const AdminOrderRow = ({
         className="
           text-sm
           font-medium
-          text-zinc-900
+          text-text-primary
         "
       >
         ₹
@@ -704,9 +704,9 @@ const AdminOrderRow = ({
           items-center justify-center
           justify-self-end
           rounded-lg
-          border border-zinc-200
+          border border-border
           bg-white
-          text-zinc-400
+          text-text-subtle
           transition-all
           duration-200
           hover:border-zinc-900
@@ -752,13 +752,13 @@ const AdminOrderMobileCard = ({
             className="
               text-sm
               font-medium
-              text-zinc-900
+              text-text-primary
             "
           >
             {order.orderNumber}
           </p>
 
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-text-subtle">
             {formatDate(
               order.createdAt
             )}
@@ -792,7 +792,7 @@ const AdminOrderMobileCard = ({
             className="
               text-xs
               font-medium
-              text-zinc-500
+              text-text-muted
             "
           >
             Service
@@ -803,7 +803,7 @@ const AdminOrderMobileCard = ({
               mt-1
               truncate
               text-sm
-              text-zinc-600
+              text-text-body
             "
           >
             {serviceName}
@@ -817,7 +817,7 @@ const AdminOrderMobileCard = ({
             className="
               text-xs
               font-medium
-              text-zinc-500
+              text-text-muted
             "
           >
             Amount
@@ -828,7 +828,7 @@ const AdminOrderMobileCard = ({
               mt-1
               text-sm
               font-medium
-              text-zinc-900
+              text-text-primary
             "
           >
             ₹
@@ -847,13 +847,13 @@ const AdminOrderMobileCard = ({
             className="
               text-xs
               font-medium
-              text-zinc-500
+              text-text-muted
             "
           >
             Payment
           </p>
 
-          <p className="mt-1 text-sm text-zinc-600">
+          <p className="mt-1 text-sm text-text-body">
             {formatStatus(
               order.paymentMethod
             )}
@@ -867,13 +867,13 @@ const AdminOrderMobileCard = ({
             className="
               text-xs
               font-medium
-              text-zinc-500
+              text-text-muted
             "
           >
             Payment status
           </p>
 
-          <p className="mt-1 text-sm text-zinc-600">
+          <p className="mt-1 text-sm text-text-body">
             {formatStatus(
               order.paymentStatus
             )}
@@ -894,12 +894,12 @@ const AdminOrderMobileCard = ({
           justify-center
           gap-2
           rounded-xl
-          border border-zinc-200
+          border border-border
           bg-white
           py-3
           text-sm
           font-medium
-          text-zinc-600
+          text-text-body
           transition-all
           duration-200
           hover:border-zinc-900
@@ -956,9 +956,9 @@ const StatusBadge = ({
               text-emerald-700
             `
             : `
-              border-red-200
-              bg-red-50
-              text-red-600
+              border-danger-border
+              bg-danger-bg
+              text-danger
             `
         }
       `}
@@ -998,8 +998,8 @@ const EmptyOrders = () => {
         items-center
         justify-center
         rounded-xl
-        border border-zinc-200
-        bg-zinc-50
+        border border-border
+        bg-surface-soft
         px-6
         text-center
       "
@@ -1009,9 +1009,9 @@ const EmptyOrders = () => {
           flex h-12 w-12
           items-center justify-center
           rounded-xl
-          border border-zinc-200
+          border border-border
           bg-white
-          text-zinc-400
+          text-text-subtle
         "
       >
         <Package className="icon-accent-blue"
@@ -1035,7 +1035,7 @@ const EmptyOrders = () => {
         className="
           mt-1
           text-sm
-          text-zinc-400
+          text-text-subtle
         "
       >
         Orders placed by this user

@@ -38,7 +38,7 @@ export default function BrandKit() {
 
       <Panel className="p-6">
         <h2 className="hub-title">Modules and status</h2>
-        <ul className="mt-4 divide-y divide-[var(--color-border-soft)]">
+        <ul className="mt-4 divide-y divide-border-soft">
           {MODULES.map(([key, name]) => <li key={key} className="flex items-center gap-3 py-2.5 text-sm font-medium"><ModuleMark module={key} />{name}</li>)}
         </ul>
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
@@ -55,7 +55,7 @@ export default function BrandKit() {
         <div className="hub-figure-l">{formatCompactRupees(4650000)} · {formatCompactRupees(124000000)}</div>
         <div className="hub-figure-m">₹1,20,000 collected</div>
         <div className="hub-figure-s">{formatCompactRupees(85000)} still to come in</div>
-        <p className="max-w-[62ch] text-[15px] leading-6 text-[var(--color-text-body)]">Body text stays Inter at 15 px: the oldest order is an SEO audit, waiting 25 days. Figures line up in columns: 1,234 · 9,870.</p>
+        <p className="max-w-[62ch] text-[15px] leading-6 text-text-body">Body text stays Inter at 15 px: the oldest order is an SEO audit, waiting 25 days. Figures line up in columns: 1,234 · 9,870.</p>
       </div>
     </Panel>
   </div>;

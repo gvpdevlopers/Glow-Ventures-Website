@@ -34,7 +34,7 @@ const STATUS_STYLES = {
   contacted: "border-violet-200 bg-violet-50 text-violet-700",
   in_progress: "border-amber-200 bg-amber-50 text-amber-800",
   converted: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  closed: "border-zinc-200 bg-zinc-100 text-zinc-600",
+  closed: "border-border bg-surface-muted text-text-body",
 };
 
 const formatDate = (value) => {
@@ -220,7 +220,7 @@ const AdminContactSubmissions = () => {
 
       <section
         aria-label="Submission totals"
-        className="mb-6 grid grid-cols-2 overflow-hidden rounded-xl border border-zinc-200 bg-white sm:grid-cols-3 lg:grid-cols-6"
+        className="mb-6 grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-white sm:grid-cols-3 lg:grid-cols-6"
       >
         <SummaryItem label="All enquiries" value={submissions.length} />
         {STATUS_OPTIONS.map((option) => (
@@ -234,7 +234,7 @@ const AdminContactSubmissions = () => {
 
       {error && (
         <div
-          className="mb-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+          className="mb-5 flex flex-col gap-3 rounded-xl border border-danger-border bg-danger-bg p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
           role="alert"
         >
           <p>{error}</p>
@@ -253,7 +253,7 @@ const AdminContactSubmissions = () => {
           <span className="sr-only">Search contact submissions</span>
           <Search
             size={17}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-subtle"
             aria-hidden="true"
           />
           <input
@@ -261,7 +261,7 @@ const AdminContactSubmissions = () => {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search name, email, service or message..."
-            className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 hover:border-zinc-300 hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
+            className="h-10 w-full rounded-xl border border-border bg-surface-soft pl-11 pr-4 text-sm text-text-primary outline-none transition placeholder:text-text-subtle hover:border-border-strong hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
           />
         </label>
         <CustomSelect compact aria-label="Filter submissions by status"
@@ -278,13 +278,13 @@ const AdminContactSubmissions = () => {
         <h2 className="text-sm font-semibold text-zinc-800">
           Enquiries
         </h2>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-text-subtle">
           {filteredSubmissions.length} shown
         </p>
       </div>
 
       {loading && submissions.length === 0 ? (
-        <div className="flex min-h-48 items-center justify-center rounded-xl border border-zinc-200 bg-white text-sm text-zinc-500">
+        <div className="flex min-h-48 items-center justify-center rounded-xl border border-border bg-white text-sm text-text-muted">
           <RefreshCw size={17} className="mr-2 animate-spin" aria-hidden="true" />
           Loading contact submissions...
         </div>
@@ -293,30 +293,30 @@ const AdminContactSubmissions = () => {
           {filteredSubmissions.map((submission) => (
             <article
               key={submission._id}
-              className="rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300 sm:p-5"
+              className="rounded-xl border border-border bg-white p-4 transition hover:border-border-strong sm:p-5"
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="max-w-full truncate text-base font-semibold text-zinc-900">
+                    <h3 className="max-w-full truncate text-base font-semibold text-text-primary">
                       {submission.name}
                     </h3>
                     <StatusBadge status={submission.status} />
                   </div>
-                  <p className="mt-1 text-sm text-zinc-500">
+                  <p className="mt-1 text-sm text-text-muted">
                     {submission.service}
                   </p>
-                  <div className="mt-3 flex flex-col gap-x-5 gap-y-2 text-xs text-zinc-500 sm:flex-row sm:flex-wrap">
+                  <div className="mt-3 flex flex-col gap-x-5 gap-y-2 text-xs text-text-muted sm:flex-row sm:flex-wrap">
                     <a
                       href={`mailto:${submission.email}`}
-                      className="inline-flex min-w-0 items-center gap-2 transition hover:text-zinc-900"
+                      className="inline-flex min-w-0 items-center gap-2 transition hover:text-text-primary"
                     >
                       <Mail size={14} className="shrink-0" aria-hidden="true" />
                       <span className="truncate">{submission.email}</span>
                     </a>
                     <a
                       href={`tel:${submission.phone}`}
-                      className="inline-flex items-center gap-2 transition hover:text-zinc-900"
+                      className="inline-flex items-center gap-2 transition hover:text-text-primary"
                     >
                       <Phone size={14} aria-hidden="true" />
                       {submission.phone}
@@ -331,18 +331,18 @@ const AdminContactSubmissions = () => {
                 <button
                   type="button"
                   onClick={() => openDetails(submission._id)}
-                  className="dashboard-action dashboard-action--secondary inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+                  className="dashboard-action dashboard-action--secondary inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-border px-4 py-2 text-sm font-medium text-text-secondary transition hover:border-border-strong hover:bg-surface-soft hover:text-zinc-950"
                 >
                   View details
                 </button>
               </div>
               {submission.message && (
-                <p className="mt-4 line-clamp-2 whitespace-pre-line break-words text-sm leading-6 text-zinc-600">
+                <p className="mt-4 line-clamp-2 whitespace-pre-line break-words text-sm leading-6 text-text-body">
                   {submission.message}
                 </p>
               )}
               {submission.company && (
-                <p className="mt-3 inline-flex items-center gap-2 text-xs text-zinc-400">
+                <p className="mt-3 inline-flex items-center gap-2 text-xs text-text-subtle">
                   <Building2 size={14} aria-hidden="true" />
                   {submission.company}
                 </p>
@@ -351,10 +351,10 @@ const AdminContactSubmissions = () => {
           ))}
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-5 py-14 text-center">
+        <div className="rounded-xl border border-dashed border-border-strong bg-white px-5 py-14 text-center">
           <MessageSquareText
             size={22}
-            className="mx-auto text-zinc-400"
+            className="mx-auto text-text-subtle"
             aria-hidden="true"
           />
           <h3 className="mt-4 text-sm font-semibold text-zinc-800">
@@ -364,7 +364,7 @@ const AdminContactSubmissions = () => {
               ? "No matching enquiries"
               : "No enquiries yet"}
           </h3>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-text-muted">
             {error && submissions.length === 0
               ? "Please try loading the contact submissions again."
               : submissions.length
@@ -377,12 +377,12 @@ const AdminContactSubmissions = () => {
       <Modal open={detailsOpen} titleId="contact-submission-title" onClose={() => setDetailsOpen(false)} busy={updatingStatus} className="max-w-2xl">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-zinc-500">
+                <p className="text-xs font-medium text-text-muted">
                   Contact enquiry
                 </p>
                 <h2
                   id="contact-submission-title"
-                  className="mt-2 break-words text-2xl font-medium tracking-tight text-zinc-900"
+                  className="mt-2 break-words text-2xl font-medium tracking-tight text-text-primary"
                 >
                   {selectedSubmission?.name || "Submission details"}
                 </h2>
@@ -390,7 +390,7 @@ const AdminContactSubmissions = () => {
               <button
                 type="button"
                 onClick={() => setDetailsOpen(false)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-900"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-text-muted transition hover:bg-surface-soft hover:text-text-primary"
                 aria-label="Close submission details"
               >
                 <X size={18} aria-hidden="true" />
@@ -398,7 +398,7 @@ const AdminContactSubmissions = () => {
             </div>
 
             {detailsLoading ? (
-              <div className="flex min-h-48 items-center justify-center text-sm text-zinc-500">
+              <div className="flex min-h-48 items-center justify-center text-sm text-text-muted">
                 <RefreshCw
                   size={17}
                   className="mr-2 animate-spin"
@@ -408,7 +408,7 @@ const AdminContactSubmissions = () => {
               </div>
             ) : detailsError ? (
               <div
-                className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                className="mt-6 rounded-xl border border-danger-border bg-danger-bg p-4 text-sm text-red-700"
                 role="alert"
               >
                 {detailsError}
@@ -450,10 +450,10 @@ const AdminContactSubmissions = () => {
                 {/* Project details are optional on the enquiry form. */}
                 {selectedSubmission.message && (
                   <div className="mt-5">
-                    <h3 className="text-xs font-semibold text-zinc-400">
+                    <h3 className="text-xs font-semibold text-text-subtle">
                       Project details
                     </h3>
-                    <p className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-zinc-50 p-4 text-sm leading-7 text-zinc-700">
+                    <p className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-surface-soft p-4 text-sm leading-7 text-text-secondary">
                       {selectedSubmission.message}
                     </p>
                   </div>
@@ -461,7 +461,7 @@ const AdminContactSubmissions = () => {
 
                 <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                   <div>
-                    <p className="mb-2 text-xs font-semibold text-zinc-400">
+                    <p className="mb-2 text-xs font-semibold text-text-subtle">
                       Follow-up status
                     </p>
                     <CustomSelect aria-label="Submission status"
@@ -474,7 +474,7 @@ const AdminContactSubmissions = () => {
                   <button
                     type="button"
                     onClick={() => deleteSubmission(selectedSubmission)}
-                    className="dashboard-action dashboard-action--destructive inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-medium text-red-700 transition hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="dashboard-action dashboard-action--destructive inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-danger-border px-4 py-2.5 text-sm font-medium text-red-700 transition hover:border-red-300 hover:bg-danger-bg disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Trash2 size={16} aria-hidden="true" />
                     Delete
@@ -482,7 +482,7 @@ const AdminContactSubmissions = () => {
                 </div>
                 <FormFeedback message={detailsFeedback?.message} tone={detailsFeedback?.tone} />
                 {updatingStatus && (
-                  <p className="mt-2 text-xs text-zinc-400" role="status">
+                  <p className="mt-2 text-xs text-text-subtle" role="status">
                     Saving status...
                   </p>
                 )}
@@ -496,8 +496,8 @@ const AdminContactSubmissions = () => {
 
 const SummaryItem = ({ label, value }) => (
   <div className="border-b border-r border-zinc-100 px-4 py-4 last:border-r-0 sm:px-5 lg:border-b-0">
-    <p className="text-xs text-zinc-500">{label}</p>
-    <p className="mt-1 text-2xl font-medium tracking-tight text-zinc-900">
+    <p className="text-xs text-text-muted">{label}</p>
+    <p className="mt-1 text-2xl font-medium tracking-tight text-text-primary">
       {value}
     </p>
   </div>
@@ -518,9 +518,9 @@ const StatusBadge = ({ status }) => (
 
 const DetailValue = ({ icon: Icon, label, value, href }) => (
   <div className="min-w-0">
-    <p className="text-xs text-zinc-400">{label}</p>
+    <p className="text-xs text-text-subtle">{label}</p>
     <div className="mt-1.5 flex min-w-0 items-center gap-2 text-sm text-zinc-800">
-      <Icon size={15} className="shrink-0 text-zinc-400" aria-hidden="true" />
+      <Icon size={15} className="shrink-0 text-text-subtle" aria-hidden="true" />
       {href ? (
         <a href={href} className="truncate hover:text-zinc-950 hover:underline">
           {value}

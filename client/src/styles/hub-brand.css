@@ -4,6 +4,8 @@
    and classes below, never their own colours. Module tints mark identity (a square, a bar, a
    segment); they are never text colour and never a button fill. Buttons stay slate-700. */
 
+@import "./hub-tokens.css";
+
 @font-face {
   font-family: "Glow Display";
   font-style: normal;
@@ -44,10 +46,7 @@
   --tint-m-hr: var(--tint-office);
   --tint-m-tasks: var(--tint-office);
 
-  --radius-mark: 3px;
-  --radius-control: 10px;
-  --radius-panel: 20px;
-  --radius-pill: 999px;
+  /* Radius steps and text sizes live in hub-tokens.css, shared with the framed modules. */
 }
 
 /* Stone page, only while a dashboard is mounted (hubTheme sets data-theme). */

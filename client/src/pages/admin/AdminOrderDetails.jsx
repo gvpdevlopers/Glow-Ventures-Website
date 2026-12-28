@@ -444,18 +444,18 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
               flex h-12 w-12
               items-center justify-center
               rounded-xl
-              border border-zinc-200
+              border border-border
               bg-white
             "
           >
-            <Loader2 size={20} className="animate-spin text-zinc-400" />
+            <Loader2 size={20} className="animate-spin text-text-subtle" />
           </div>
 
-          <p className="mt-4 text-sm font-medium text-zinc-700">
+          <p className="mt-4 text-sm font-medium text-text-secondary">
             Loading order
           </p>
 
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-text-subtle">
             Fetching order details...
           </p>
         </div>
@@ -494,7 +494,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
 
       {order && <OrderProgress status={order.orderStatus} />}
 
-      {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm text-red-700">
         <span className="flex min-w-0 items-center gap-2"><XCircle size={16} className="shrink-0" aria-hidden="true" />{error}</span>
         <button type="button" onClick={() => loadOrder()} className="font-medium underline underline-offset-4">Try again</button>
       </div>}
@@ -594,7 +594,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 {paymentLoading && <LoadingMessage text="Updating payment status..." />}
               </div>
             </div>
-            {(order?.paymentMethod === "month_end" || ["cod", "cheque"].includes(order?.paymentMethod)) && <p className="mt-2 text-xs leading-5 text-zinc-600">
+            {(order?.paymentMethod === "month_end" || ["cod", "cheque"].includes(order?.paymentMethod)) && <p className="mt-2 text-xs leading-5 text-text-body">
               {order?.paymentMethod === "month_end"
                 ? "Due at month end. Mark Paid only after the money arrives."
                 : ["paid", "collected"].includes(order?.paymentStatus)
@@ -615,12 +615,12 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                       ...(order?.assignedTo && !team.data.some((person) => String(person._id) === assigneeIdOf(order))
                         ? [{ value: assigneeIdOf(order), label: `${order.assignedTo.name || `@${order.assignedTo.username}`} (no longer on the team list)` }] : [])]} />
                   {team.error && <p role="alert" className="mt-1.5 text-xs text-red-700">{team.error}</p>}
-                  {!team.loading && !team.error && !team.data.length && <p className="mt-1.5 text-xs text-zinc-500">Staff with Content access appear here.</p>}
+                  {!team.loading && !team.error && !team.data.length && <p className="mt-1.5 text-xs text-text-muted">Staff with Content access appear here.</p>}
                 </div>
                 <div className="min-w-0">
-                  <label htmlFor="order-due-date" className="mb-2 block text-sm font-medium text-zinc-700">Due date</label>
+                  <label htmlFor="order-due-date" className="mb-2 block text-sm font-medium text-text-secondary">Due date</label>
                   <DateField id="order-due-date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} placeholder="No due date"
-                    className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900" />
+                    className="h-11 w-full rounded-xl border border-border bg-white px-3.5 text-sm text-text-primary" />
                 </div>
               </>}
             </div>
@@ -677,7 +677,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     block
                     text-xs
                     font-medium
-                    text-zinc-600
+                    text-text-body
                   "
                 >
                   Google Drive or other HTTPS share link
@@ -695,8 +695,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     min-w-0
                     rounded-xl
                     border
-                    border-zinc-200
-                    bg-zinc-50
+                    border-border
+                    bg-surface-soft
                     px-4
                     py-3
                     text-sm
@@ -739,7 +739,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     block
                     text-xs
                     font-medium
-                    text-zinc-600
+                    text-text-body
                   "
                 >
                   Invoice name
@@ -759,8 +759,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     min-w-0
                     rounded-xl
                     border
-                    border-zinc-200
-                    bg-zinc-50
+                    border-border
+                    bg-surface-soft
                     px-4
                     py-3
                     text-sm
@@ -777,7 +777,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     block
                     text-xs
                     font-medium
-                    text-zinc-600
+                    text-text-body
                   "
                 >
                   Google Drive or other HTTPS invoice link
@@ -795,8 +795,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     min-w-0
                     rounded-xl
                     border
-                    border-zinc-200
-                    bg-zinc-50
+                    border-border
+                    bg-surface-soft
                     px-4
                     py-3
                     text-sm
@@ -821,7 +821,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
           ================================================== */}
 
           {staffMode && canViewOrderPaymentPin(order, user) && <InfoCard icon={KeyRound} eyebrow="Payment collection" title="Payment PIN">
-            <p className="text-sm text-zinc-500">View your assigned PIN and share it with the client after collecting payment. Only the client can verify it.</p>
+            <p className="text-sm text-text-muted">View your assigned PIN and share it with the client after collecting payment. Only the client can verify it.</p>
             <OrderPaymentPinActions order={order} user={user} onUpdated={(update) => setOrder((current) => ({ ...current, ...update, codPin: null }))} />
           </InfoCard>}
           {!staffMode &&
@@ -844,8 +844,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   min-w-0
                   rounded-xl
                   border
-                  border-zinc-200
-                  bg-zinc-50
+                  border-border
+                  bg-surface-soft
                   p-4
                 "
               >
@@ -863,13 +863,13 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                       className="
                         text-xs
                         font-medium
-                        text-zinc-500
+                        text-text-muted
                       "
                     >
                       PIN status
                     </p>
 
-                    <p className="mt-1 break-words text-sm text-zinc-700">
+                    <p className="mt-1 break-words text-sm text-text-secondary">
                       {formatCodPinStatus(order?.codPinStatus)}
                     </p>
                   </div>
@@ -880,9 +880,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
 
               <OrderPaymentPinActions order={order} user={user} onUpdated={(update) => setOrder((current) => ({ ...current, ...update, codPin: null }))} />
               {!["active", "used", "verified"].includes(order?.codPinStatus) && !["paid", "collected"].includes(order?.paymentStatus) && <PinEmployeeSelect assignment={pinAssignment} disabled={codLoading} />}
-              {order?.codPinEmployee && <p className="mt-3 text-xs text-zinc-500">Assigned employee: {pinAssignment.data.find((employee) => String(employee._id) === String(order.codPinEmployee))?.name || "Previously assigned employee"}</p>}
+              {order?.codPinEmployee && <p className="mt-3 text-xs text-text-muted">Assigned employee: {pinAssignment.data.find((employee) => String(employee._id) === String(order.codPinEmployee))?.name || "Previously assigned employee"}</p>}
               {["active", "locked"].includes(order?.codPinStatus) && !["paid", "collected"].includes(order?.paymentStatus) && <div className="mt-4 space-y-2">
-                <p className="text-xs text-zinc-500">No automatic expiry. This PIN remains available until used or disabled; the wrong-attempt limit still applies.</p>
+                <p className="text-xs text-text-muted">No automatic expiry. This PIN remains available until used or disabled; the wrong-attempt limit still applies.</p>
                 <button type="button" className="dashboard-action dashboard-action--destructive" disabled={codLoading} onClick={handleDisableCodPin}><XCircle size={16} />Disable PIN</button>
               </div>}
               {hasCodPin ? (
@@ -892,7 +892,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                       mb-2
                       text-xs
                       font-medium
-                      text-zinc-500
+                      text-text-muted
                     "
                   >
                     {order?.paymentMethod === "cheque" ? "Cheque PIN" : "COD PIN"}
@@ -908,8 +908,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                         overflow-hidden
                         rounded-xl
                         border
-                        border-zinc-200
-                        bg-zinc-50
+                        border-border
+                        bg-surface-soft
                         px-5
                         py-3.5
                       "
@@ -921,7 +921,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                           font-mono
                           text-xl
                           tracking-[0.3em]
-                          text-zinc-900
+                          text-text-primary
                         "
                       >
                         {order.codPin}
@@ -940,14 +940,14 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                         justify-center
                         rounded-xl
                         border
-                        border-zinc-200
+                        border-border
                         bg-white
-                        text-zinc-400
+                        text-text-subtle
                         transition-all
                         duration-200
-                        hover:border-zinc-300
-                        hover:bg-zinc-50
-                        hover:text-zinc-900
+                        hover:border-border-strong
+                        hover:bg-surface-soft
+                        hover:text-text-primary
                       "
                       title="Copy PIN"
                     >
@@ -961,7 +961,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                       break-words
                       text-xs
                       leading-5
-                      text-zinc-400
+                      text-text-subtle
                     "
                   >
                     The assigned employee can view this PIN in their workspace. The client uses
@@ -1027,7 +1027,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                       break-words
                       text-xs
                       leading-5
-                      text-zinc-400
+                      text-text-subtle
                     "
                   >
                     Generate a PIN when the{" "}
@@ -1127,8 +1127,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   min-w-0
                   rounded-xl
                   border
-                  border-zinc-200
-                  bg-zinc-50
+                  border-border
+                  bg-surface-soft
                   p-5
                 "
               >
@@ -1148,7 +1148,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                       className="
                         text-xs
                         font-medium
-                        text-zinc-500
+                        text-text-muted
                       "
                     >
                       Selected Service Option
@@ -1160,7 +1160,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                         break-words
                         text-sm
                         font-medium
-                        text-zinc-900
+                        text-text-primary
                       "
                     >
                       {serviceSnapshot.selectedOption.name}
@@ -1172,7 +1172,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                       shrink-0
                       text-sm
                       font-semibold
-                      text-zinc-900
+                      text-text-primary
                     "
                   >
                     {formatCurrency(serviceSnapshot.selectedOption.price)}
@@ -1186,7 +1186,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                       break-words
                       text-xs
                       leading-5
-                      text-zinc-500
+                      text-text-muted
                     "
                   >
                     {serviceSnapshot.selectedOption.description}
@@ -1233,8 +1233,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   overflow-hidden
                   rounded-xl
                   border
-                  border-zinc-200
-                  bg-zinc-50
+                  border-border
+                  bg-surface-soft
                 "
               >
                 {formDataEntries.map(([key, value]) => (
@@ -1262,8 +1262,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 min-w-0
                 rounded-xl
                 border
-                border-zinc-200
-                bg-zinc-50
+                border-border
+                bg-surface-soft
                 p-5
               "
             >
@@ -1273,7 +1273,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   break-words
                   text-sm
                   leading-7
-                  text-zinc-600
+                  text-text-body
                 "
               >
                 {order.additionalRequirements}
@@ -1293,7 +1293,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 mb-4
                 text-xs
                 leading-5
-                text-zinc-400
+                text-text-subtle
               "
             >
               Not visible to the client.
@@ -1311,18 +1311,18 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 resize-y
                 rounded-xl
                 border
-                border-zinc-200
-                bg-zinc-50
+                border-border
+                bg-surface-soft
                 px-4
                 py-3
                 text-sm
                 leading-6
-                text-zinc-900
+                text-text-primary
                 outline-none
-                placeholder:text-zinc-400
+                placeholder:text-text-subtle
                 transition
                 duration-200
-                hover:border-zinc-300
+                hover:border-border-strong
                 hover:bg-white
                 focus:border-zinc-400
                 focus:bg-white
@@ -1343,7 +1343,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 sm:justify-between
               "
             >
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-text-subtle">
                 {adminNotes.length} characters
               </p>
 
@@ -1367,9 +1367,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
 
 // eslint-disable-next-line no-unused-vars
 const SummaryCard = ({ icon, label, value }) => (
-  <div className="min-w-0 rounded-lg border border-zinc-200 px-3.5 py-2.5">
-    <p className="text-xs text-zinc-500">{label}</p>
-    <p className="mt-0.5 truncate text-sm font-medium text-zinc-900" title={typeof value === "string" ? value : undefined}>{value || "—"}</p>
+  <div className="min-w-0 rounded-lg border border-border px-3.5 py-2.5">
+    <p className="text-xs text-text-muted">{label}</p>
+    <p className="mt-0.5 truncate text-sm font-medium text-text-primary" title={typeof value === "string" ? value : undefined}>{value || "—"}</p>
   </div>
 );
 
@@ -1382,7 +1382,7 @@ const SummaryCard = ({ icon, label, value }) => (
 // eslint-disable-next-line no-unused-vars
 const InfoCard = ({ icon, eyebrow, title, children, allowOverflow = false }) => (
   <section className={`dash-section h-full max-w-full ${allowOverflow ? "overflow-visible" : "overflow-hidden"}`}>
-    {title && <h2 className="mb-4 text-base font-semibold text-zinc-900">{title}</h2>}
+    {title && <h2 className="mb-4 text-base font-semibold text-text-primary">{title}</h2>}
     <div className="relative min-w-0">{children}</div>
   </section>
 );
@@ -1398,7 +1398,7 @@ const DetailItem = ({ label, value, mono = false }) => {
         className="
           text-xs
           font-medium
-          text-zinc-500
+          text-text-muted
         "
       >
         {label}
@@ -1409,7 +1409,7 @@ const DetailItem = ({ label, value, mono = false }) => {
           mt-1.5
           break-words
           text-sm
-          text-zinc-700
+          text-text-secondary
           ${mono ? "font-mono text-xs" : ""}
         `}
       >
@@ -1430,7 +1430,7 @@ const SubmittedField = ({ name, value }) => {
         className="
           text-xs
           font-medium
-          text-zinc-500
+          text-text-muted
         "
       >
         {formatLabel(name)}
@@ -1441,7 +1441,7 @@ const SubmittedField = ({ name, value }) => {
           mt-2
           rounded-xl
           border
-          border-zinc-200
+          border-border
           bg-white
           px-4
           py-3
@@ -1459,7 +1459,7 @@ const SubmittedField = ({ name, value }) => {
 
 const FormattedValue = ({ value }) => {
   if (value === null || value === undefined || value === "") {
-    return <span className="text-sm text-zinc-400">—</span>;
+    return <span className="text-sm text-text-subtle">—</span>;
   }
 
   if (Array.isArray(value)) {
@@ -1472,7 +1472,7 @@ const FormattedValue = ({ value }) => {
                 break-words
                 text-sm
                 leading-6
-                text-zinc-700
+                text-text-secondary
               "
           >
             {formatValue(item)}
@@ -1491,7 +1491,7 @@ const FormattedValue = ({ value }) => {
           break-words
           text-xs
           leading-6
-          text-zinc-600
+          text-text-body
         "
       >
         {JSON.stringify(value, null, 2)}
@@ -1530,7 +1530,7 @@ const FormattedValue = ({ value }) => {
         break-words
         text-sm
         leading-6
-        text-zinc-700
+        text-text-secondary
       "
     >
       {stringValue}
@@ -1549,8 +1549,8 @@ const EmptySubmittedData = () => {
         rounded-xl
         border
         border-dashed
-        border-zinc-200
-        bg-zinc-50
+        border-border
+        bg-surface-soft
         px-5
         py-10
         text-center
@@ -1564,11 +1564,11 @@ const EmptySubmittedData = () => {
           justify-center
           rounded-xl
           border
-          border-zinc-200
+          border-border
           bg-white
         "
       >
-        <Clipboard size={19} className="text-zinc-400" />
+        <Clipboard size={19} className="text-text-subtle" />
       </div>
 
       <p
@@ -1576,7 +1576,7 @@ const EmptySubmittedData = () => {
           mt-4
           text-sm
           font-medium
-          text-zinc-700
+          text-text-secondary
         "
       >
         No additional information
@@ -1587,7 +1587,7 @@ const EmptySubmittedData = () => {
           mt-1
           text-xs
           leading-5
-          text-zinc-400
+          text-text-subtle
         "
       >
         This service has no extra fields.
@@ -1604,7 +1604,7 @@ const CodPinStatusBadge = ({ status }) => {
   const config = {
     not_generated: {
       label: "Not generated",
-      className: "border-zinc-200 bg-zinc-50 text-zinc-500",
+      className: "border-border bg-surface-soft text-text-muted",
     },
 
     active: {
@@ -1622,17 +1622,17 @@ const CodPinStatusBadge = ({ status }) => {
       className: "border-emerald-200 bg-emerald-50 text-emerald-700",
     },
 
-    disabled: { label: "PIN Disabled", className: "border-zinc-200 bg-zinc-50 text-zinc-600", icon: XCircle },
-    locked: { label: "PIN Locked", className: "border-red-200 bg-red-50 text-red-600", icon: XCircle },
+    disabled: { label: "PIN Disabled", className: "border-border bg-surface-soft text-text-body", icon: XCircle },
+    locked: { label: "PIN Locked", className: "border-danger-border bg-danger-bg text-danger", icon: XCircle },
     expired: {
       label: "Expired",
-      className: "border-red-200 bg-red-50 text-red-700",
+      className: "border-danger-border bg-danger-bg text-red-700",
     },
   };
 
   const current = config[status] || {
     label: formatCodPinStatus(status),
-    className: "border-zinc-200 bg-zinc-50 text-zinc-500",
+    className: "border-border bg-surface-soft text-text-muted",
   };
 
   return (
@@ -1667,7 +1667,7 @@ const LoadingMessage = ({ text }) => {
         items-center
         gap-2
         text-xs
-        text-zinc-400
+        text-text-subtle
       "
     >
       <Loader2 size={14} className="animate-spin" />

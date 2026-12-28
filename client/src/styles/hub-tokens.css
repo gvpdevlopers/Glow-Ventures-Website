@@ -1,0 +1,20 @@
+/* Shared size tokens for every dashboard screen, including the modules that run in a frame
+   (CTR Monitor, Relay Desk). Imported by hub-brand.css and by each frame's entry. */
+:root {
+  /* Corner radius steps: marks, small chips, controls, panels, pills. */
+  --radius-mark: 3px;
+  --radius-small: 6px;
+  --radius-control: 10px;
+  --radius-panel: 20px;
+  --radius-pill: 999px;
+
+  /* Text sizes. Screens use only these: labels, secondary text, body, lead, panel titles,
+     page sections and big figures (page titles use the display size in dash.css). */
+  --type-label: 0.75rem;
+  --type-meta: 0.8125rem;
+  --type-body: 0.875rem;
+  --type-lead: 1rem;
+  --type-title: 1.25rem;
+  --type-heading: 1.5rem;
+  --type-figure: 1.875rem;
+}

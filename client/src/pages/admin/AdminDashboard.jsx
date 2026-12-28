@@ -118,7 +118,7 @@ const AdminDashboard = () => {
         actions={<RefreshButton auto={false} onClick={() => loadDashboard(true)} busy={loading} />}
       />
 
-      {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+      {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3">
         <p className="text-sm text-red-700">{error}</p>
         <button type="button" onClick={() => loadDashboard()} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
       </div>}
@@ -166,21 +166,21 @@ const RecentOrderRow = ({ order }) => {
   const to = `/admin/orders/${order._id || order.id}`;
   return (
     <tr className="cursor-pointer" onClick={(event) => { if (!event.target.closest("a")) navigate(to); }}>
-      <td><Link to={to} className="font-medium text-zinc-900 hover:underline">{order.orderNumber || "—"}</Link><div className="text-xs text-zinc-500">{formatDate(order.createdAt)}</div></td>
+      <td><Link to={to} className="font-medium text-text-primary hover:underline">{order.orderNumber || "—"}</Link><div className="text-xs text-text-muted">{formatDate(order.createdAt)}</div></td>
       <td className="max-w-[16rem] truncate">{clientOf(order)}</td>
-      <td className="max-w-[16rem] truncate text-zinc-600">{serviceOf(order)}</td>
-      <td className="text-right font-medium tabular-nums text-zinc-900">{money(order.amount)}</td>
+      <td className="max-w-[16rem] truncate text-text-body">{serviceOf(order)}</td>
+      <td className="text-right font-medium tabular-nums text-text-primary">{money(order.amount)}</td>
       <td><StatusBadge status={order.normalizedOrderStatus} /></td>
     </tr>
   );
 };
 
 const RecentOrderCard = ({ order }) => (
-  <Link to={`/admin/orders/${order._id || order.id}`} className="flex items-start justify-between gap-4 p-4 hover:bg-zinc-50">
+  <Link to={`/admin/orders/${order._id || order.id}`} className="flex items-start justify-between gap-4 p-4 hover:bg-surface-soft">
     <div className="min-w-0">
-      <p className="text-sm font-medium text-zinc-900">{order.orderNumber || "—"} <span className="font-normal text-zinc-500">· {money(order.amount)}</span></p>
-      <p className="mt-0.5 truncate text-sm text-zinc-600">{clientOf(order)} · {serviceOf(order)}</p>
-      <p className="mt-0.5 text-xs text-zinc-500">{formatDate(order.createdAt)} · {formatStatus(order.normalizedPaymentStatus)}</p>
+      <p className="text-sm font-medium text-text-primary">{order.orderNumber || "—"} <span className="font-normal text-text-muted">· {money(order.amount)}</span></p>
+      <p className="mt-0.5 truncate text-sm text-text-body">{clientOf(order)} · {serviceOf(order)}</p>
+      <p className="mt-0.5 text-xs text-text-muted">{formatDate(order.createdAt)} · {formatStatus(order.normalizedPaymentStatus)}</p>
     </div>
     <StatusBadge status={order.normalizedOrderStatus} />
   </Link>

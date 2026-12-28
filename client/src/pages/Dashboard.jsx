@@ -70,7 +70,7 @@ const Dashboard = () => {
       <Band firstName={firstName} loading={loading} orders={orders} needs={needs} stats={stats} />
       <div className="mx-auto max-w-[1500px]">
 
-      {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+      {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3">
         <p className="text-sm text-red-700">{error}</p>
         <button type="button" onClick={() => loadOrders()} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
       </div>}
@@ -88,8 +88,8 @@ const Dashboard = () => {
             onEnterPin={canUseOrderPaymentPin(order, user) ? setPinOrder : undefined} />)}
         </Panel>}
 
-      <p className="mt-8 text-sm text-zinc-500">
-        Need help with an order? Call <a href={`tel:${supportPhone.replace(/\s/g, "")}`} className="font-medium text-zinc-900 underline-offset-4 hover:underline">{supportPhone}</a>
+      <p className="mt-8 text-sm text-text-muted">
+        Need help with an order? Call <a href={`tel:${supportPhone.replace(/\s/g, "")}`} className="font-medium text-text-primary underline-offset-4 hover:underline">{supportPhone}</a>
       </p>
 
       {pinOrder && canUseOrderPaymentPin(pinOrder, user) && (
@@ -224,19 +224,19 @@ function NeedsYou({ loading, items, onEnterPin }) {
     {loading ? <SkeletonRows rows={2} label="Checking your orders" />
       : !items.length ? <Panel className="flex items-center gap-3 px-4 py-4 sm:px-5">
         <span className="grid size-8 flex-none place-items-center rounded-full bg-emerald-50 text-emerald-700"><Check size={16} aria-hidden="true" /></span>
-        <p className="text-sm text-zinc-600">You're all set. Payments and deliveries that need you will show up here.</p>
+        <p className="text-sm text-text-body">You're all set. Payments and deliveries that need you will show up here.</p>
       </Panel>
       : <Panel className="divide-y divide-zinc-100">
         {shownNeeds(items).map((item) => {
-          if (item.more) return <Link key={item.key} to="/dashboard/orders" className="block px-4 py-2.5 pl-15 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 sm:pl-16">{item.more}</Link>;
+          if (item.more) return <Link key={item.key} to="/dashboard/orders" className="block px-4 py-2.5 pl-15 text-sm font-medium text-text-body hover:bg-surface-soft hover:text-text-primary sm:pl-16">{item.more}</Link>;
           const Icon = item.icon;
           const to = `/dashboard/orders/${idOf(item.order)}`;
           return <div key={item.key} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <Link to={to} className="group flex min-w-0 items-start gap-3">
-              <span className="mt-0.5 grid size-8 flex-none place-items-center rounded-lg bg-zinc-100 text-zinc-600"><Icon size={16} aria-hidden="true" /></span>
+              <span className="mt-0.5 grid size-8 flex-none place-items-center rounded-lg bg-surface-muted text-text-body"><Icon size={16} aria-hidden="true" /></span>
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-zinc-900 group-hover:underline group-hover:underline-offset-4">{item.title}</span>
-                <span className="mt-0.5 block text-sm text-zinc-500">{item.detail}</span>
+                <span className="block text-sm font-medium text-text-primary group-hover:underline group-hover:underline-offset-4">{item.title}</span>
+                <span className="mt-0.5 block text-sm text-text-muted">{item.detail}</span>
               </span>
             </Link>
             <div className="flex flex-none gap-2 pl-11 sm:pl-0">
@@ -264,10 +264,10 @@ const RecentOrder = ({ order, onEnterPin }) => {
 
   return (
     <Link to={`/dashboard/orders/${order._id || order.id}`}
-      className="group flex flex-col gap-3 px-4 py-3 hover:bg-zinc-50 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      className="group flex flex-col gap-3 px-4 py-3 hover:bg-surface-soft sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-zinc-900">{serviceName}</p>
-        <p className="mt-0.5 text-sm text-zinc-500">{order.orderNumber} · {date} · ₹{Number(order.amount || 0).toLocaleString("en-IN")}</p>
+        <p className="truncate text-sm font-medium text-text-primary">{serviceName}</p>
+        <p className="mt-0.5 text-sm text-text-muted">{order.orderNumber} · {date} · ₹{Number(order.amount || 0).toLocaleString("en-IN")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge type={status} />
@@ -276,7 +276,7 @@ const RecentOrder = ({ order, onEnterPin }) => {
           onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEnterPin(order); }}
           className="dashboard-action dashboard-action--secondary dashboard-action--compact"
           aria-haspopup="dialog" aria-label={`Enter PIN for ${order.orderNumber || "order"}`}>Enter PIN</button>}
-        <ChevronRight size={16} aria-hidden="true" className="hidden text-zinc-400 transition-transform group-hover:translate-x-0.5 sm:block" />
+        <ChevronRight size={16} aria-hidden="true" className="hidden text-text-subtle transition-transform group-hover:translate-x-0.5 sm:block" />
       </div>
     </Link>
   );

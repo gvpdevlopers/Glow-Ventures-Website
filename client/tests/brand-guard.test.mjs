@@ -31,6 +31,43 @@ test("module tints are marks, never text colour", () => {
   }
 });
 
+// Phase 9: pages moved onto the hub colour tokens (Tailwind utilities from index.css @theme).
+const TOKEN_PAGES = [
+  ...["AdminContactSubmissions", "AdminCoupons", "AdminCreateUser", "AdminDashboard", "AdminEditService", "AdminOrderDetails",
+    "AdminOrders", "AdminPackages", "AdminServices", "AdminUserDetails", "AdminUsers", "CodManagement"].map((name) => `src/pages/admin/${name}.jsx`),
+  "src/pages/hub/AdminActivity.jsx", "src/pages/hub/AdminModules.jsx", "src/pages/hub/BrandKit.jsx",
+  "src/pages/Dashboard.jsx", "src/pages/OrderDetails.jsx", "src/components/OnlineOnlyRoute.jsx",
+];
+// Each of these has a token with the same light value, so a raw class here is a regression.
+const HAS_TOKEN = /(?<![\w[-])(?:[a-z-]+:)*(?:text-zinc-(?:900|700|600|500|400)|bg-zinc-(?:50|100)|border-zinc-(?:200|300)|divide-zinc-200|text-red-600|bg-red-50|border-red-200)(?![\w-])|-\[var\(--color-/g;
+
+test("moved pages use the colour-token utilities", () => {
+  for (const path of TOKEN_PAGES) {
+    const found = [...new Set(read(path).match(HAS_TOKEN) || [])];
+    assert.deepEqual(found, [], `${path} has raw palette classes with a token: ${found.join(", ")}`);
+  }
+});
+
+// Phase 9: module CSS moved onto the type scale (styles/hub-tokens.css) and the shared layer shadow.
+const TOKEN_CSS = [
+  "src/modules/ranking/index.css", "src/modules/ranking/control-states.css",
+  ...["analytics", "automation", "imports", "keywords", "overview", "rankings", "search-console", "tracker", "tracking-history"].map((name) => `src/modules/ranking/pages/${name}.css`),
+  "src/modules/ranking/components/chart-tooltip.css", "src/modules/ranking/components/custom-select.css",
+  "src/modules/ctr/app/index.css", "src/modules/ctr/app/ui.css",
+];
+
+test("moved module CSS uses the type scale and no shadows of its own", () => {
+  for (const path of TOKEN_CSS) {
+    const source = read(path);
+    const sizes = source.match(/font-size:\s*[\d.]+px/g) || [];
+    assert.deepEqual(sizes, [], `${path} sets font sizes by hand`);
+    // Allowed: tokens, focus rings and sticky-column edges (no vertical offset). Not allowed: raised layers.
+    const raised = [...source.matchAll(/box-shadow:\s*([^;}]+)/g)].flatMap(([, value]) => value.split(/,(?![^(]*\))/))
+      .filter((part) => /#[0-9a-f]{3,8}|rgba?\(/i.test(part) && /^\s*-?[\d.]+(?:px)?\s+-?[1-9][\d.]*px/.test(part));
+    assert.deepEqual(raised, [], `${path} has its own raised shadow`);
+  }
+});
+
 test("every module has a tint", () => {
   const source = read("src/styles/hub-brand.css");
   for (const key of ["content", "ranking", "ctr", "relay", "cashbook", "hr", "tasks"]) {
