@@ -46,7 +46,10 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
           includeDependenciesRecursively: false,
           groups: [
             { name: "icons", test: /node_modules[\\/]lucide-react[\\/]/, priority: 30 },
-            { name: "shared", test: /[\\/]src[\\/].*\.(?:js|jsx)$/, minShareCount: 2, maxModuleSize: 6 * 1024, priority: 10 },
+            // Files the framed screens (CTR, Relay) use stay out of this group: the group also holds
+            // helpers that import the dashboard's main file, and loading it inside a frame starts the
+            // whole dashboard there (it then sends the frame to the public home page).
+            { name: "shared", test: /[\\/]src[\\/](?!modules[\\/](?:ctr|relay)[\\/]|theme[\\/]frame|hooks[\\/]|components[\\/]dash[\\/](?:DateField|Pagination|listMotion|usePaged)).*\.(?:js|jsx)$/, minShareCount: 2, maxModuleSize: 6 * 1024, priority: 10 },
           ],
         },
       },
@@ -61,6 +64,29 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
     ] : [])],
   },
   plugins: [
+    // The framed screens must never load the dashboard's main file: it starts the whole dashboard
+    // inside the frame. Stop the build if a shared file links them again (see codeSplitting above).
+    {
+      name: "glow-frames-stay-separate",
+      apply: "build",
+      generateBundle(_, bundle) {
+        const chunks = Object.values(bundle).filter((file) => file.type === "chunk");
+        const main = chunks.find((chunk) => chunk.isEntry && chunk.name === "main");
+        if (!main) return;
+        for (const entry of chunks.filter((chunk) => chunk.isEntry && chunk.name !== "main")) {
+          const from = new Map([[entry.fileName, null]]); const queue = [entry.fileName];
+          while (queue.length) {
+            const name = queue.shift();
+            if (name === main.fileName) {
+              const chain = [];
+              for (let at = name; at; at = from.get(at)) chain.unshift(at);
+              this.error(`The ${entry.name} screen imports the dashboard's main file, so the dashboard would start inside its frame: ${chain.join(" -> ")}. Keep the file that links them out of the "shared" group in vite.config.js.`);
+            }
+            for (const next of bundle[name]?.imports || []) if (!from.has(next)) { from.set(next, name); queue.push(next); }
+          }
+        }
+      },
+    },
     // `npm run dev`: start the local API (if it is not running) and forward /api to it.
     command === "serve" && glowDevApi({
       serverDir: fileURLToPath(new URL("../server", import.meta.url)),
