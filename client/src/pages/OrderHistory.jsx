@@ -7,6 +7,7 @@ import { canEnterPaymentPin, canUseOrderPaymentPin } from "../utils/paymentPin";
 import { toast } from "sonner";
 import PaymentStatusBadge from "../components/PaymentStatusBadge";
 import StatusBadge from "../components/OrderStatusBadge";
+import ClientOrderStatus from "../components/ClientOrderStatus";
 import OrderItemsOverview from "../components/OrderItemsOverview";
 import OrderResourceAction from "../components/OrderResourceAction";
 import { hasProjectDetails, validResourceUrl } from "../utils/orderResources";
@@ -346,7 +347,7 @@ const OrderTableRow = ({ order, onEnterPin }) => {
       {/* Order Status */}
 
       <div>
-        <StatusBadge status={order.orderStatus} />
+        <StatusBadge client status={order.orderStatus} />
       </div>
 
       {/* Date */}
@@ -387,18 +388,17 @@ const OrderMobileCard = ({ order, onEnterPin }) => {
           {order.orderNumber || "—"}
           <span className="ml-2 text-xs font-normal text-zinc-500">{formatDate(order.createdAt)}</span>
         </p>
-        <StatusBadge status={order.orderStatus} />
       </div>
       <p className="mt-1.5 truncate text-sm text-zinc-700">
         {serviceName}
         {order.service?.category && <span className="text-zinc-500"> · {order.service.category}</span>}
         {Number(order.quantity) > 1 && <span className="text-zinc-500"> · Qty {formatQuantity(order.quantity)}</span>}
       </p>
+      <div className="mt-2"><ClientOrderStatus status={order.orderStatus} payment={order.paymentStatus} paymentDone={paymentDone} /></div>
       <OrderArtifactIndicator order={order} />
       <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
           <span className="text-sm font-semibold tabular-nums text-zinc-900">{formatCurrency(order.amount)}</span>
-          <PaymentStatusBadge status={paymentDone ? "paid" : order.paymentStatus} />
           <span className="text-xs text-zinc-500">{paymentMethodLabel(order)}</span>
         </div>
         <button type="button" aria-expanded={expanded} aria-controls={detailsId}

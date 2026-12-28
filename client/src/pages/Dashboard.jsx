@@ -2,8 +2,7 @@ import AdCreditWallet from "../components/AdCreditWallet";
 import useOrderStatusRefresh from "../hooks/useOrderStatusRefresh";
 import useAsyncResource from "../hooks/useAsyncResource";
 import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
-import SharedOrderStatusBadge from "../components/OrderStatusBadge";
-import PaymentStatusBadge from "../components/PaymentStatusBadge";
+import ClientOrderStatus from "../components/ClientOrderStatus";
 import PaymentPinDialog from "../components/PaymentPinDialog";
 import { useCallback, useMemo } from "react";
 import { useState } from "react";
@@ -270,8 +269,7 @@ const RecentOrder = ({ order, onEnterPin }) => {
         <p className="mt-0.5 text-sm text-text-muted">{order.orderNumber} · {date} · ₹{Number(order.amount || 0).toLocaleString("en-IN")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge type={status} />
-        <PaymentBadge paymentStatus={paymentStatus} isCodPaymentDone={isCodPaymentDone} />
+        <ClientOrderStatus status={status} payment={paymentStatus} paymentDone={isCodPaymentDone} />
         {onEnterPin && <button type="button"
           onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEnterPin(order); }}
           className="dashboard-action dashboard-action--secondary dashboard-action--compact"
@@ -282,16 +280,4 @@ const RecentOrder = ({ order, onEnterPin }) => {
   );
 };
 
-/* =========================================================
-   PAYMENT BADGE
-========================================================= */
-
-const PaymentBadge = ({ paymentStatus, isCodPaymentDone }) => (
-  <PaymentStatusBadge status={isCodPaymentDone || ["paid", "completed", "success", "successful"].includes(paymentStatus) ? "paid" : paymentStatus} />
-);
-/* =========================================================
-   STATUS BADGE
-========================================================= */
-
-const StatusBadge = ({ type }) => <SharedOrderStatusBadge status={type} />;
 export default Dashboard;

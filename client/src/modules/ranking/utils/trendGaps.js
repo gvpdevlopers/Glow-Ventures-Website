@@ -9,7 +9,7 @@ export function buildTrendGaps(points, series) {
         const key = `__gap_${gaps.length}`
         previous[key] = previous[line.key]
         point[key] = point[line.key]
-        gaps.push({ key, color: line.color })
+        gaps.push({ key, color: line.color, platform: line.platform })
       }
       previous = point
     }

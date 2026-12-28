@@ -21,9 +21,11 @@ const statuses = {
   period_ended: ["Period ended", Clock3, NEUTRAL],
 };
 
-export default function OrderStatusBadge({ status }) {
+// Clients see Processing and In progress as one step (owner decision D1); staff see both.
+export default function OrderStatusBadge({ status, client = false }) {
   const cue = useChangeCue(String(status ?? ""));
-  const normalized = String(status || "unknown").toLowerCase();
+  const raw = String(status || "unknown").toLowerCase();
+  const normalized = client && raw === "processing" ? "in_progress" : raw;
   const [label, Icon, style, iconTone = ""] = statuses[normalized] || [
     normalized.replace(/_/g, " ").replace(/^\s*\w/, (letter) => letter.toUpperCase()), Clock3, "border-zinc-200 bg-zinc-50 text-zinc-600",
   ];

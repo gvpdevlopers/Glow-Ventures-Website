@@ -4,6 +4,7 @@ import PaymentStatusBadge from "../components/PaymentStatusBadge";
 import ClientPaymentPinSection from "../components/ClientPaymentPinSection";
 import { useAuth } from "../context/authSessionContext";
 import StatusBadge from "../components/OrderStatusBadge";
+import ClientOrderStatus from "../components/ClientOrderStatus";
 import { hasProjectDetails } from "../utils/orderResources";
 import { useCallback } from "react";
 
@@ -213,8 +214,8 @@ const OrderDetailsContent = ({ id }) => {
           <RotateCcw size={15} aria-hidden="true" />Order again
         </Link> : null}>
         <div className="dash-badges">
-          <StatusBadge status={order.orderStatus} />
-          <PaymentStatusBadge labelled status={order.paymentStatus} />
+          {user?.role === "client" ? <ClientOrderStatus status={order.orderStatus} payment={order.paymentStatus} />
+            : <><StatusBadge status={order.orderStatus} /><PaymentStatusBadge labelled status={order.paymentStatus} /></>}
         </div>
       </PageHeader>
 

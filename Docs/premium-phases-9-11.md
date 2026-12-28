@@ -13,6 +13,8 @@ owner says so.
 | D2 | Ranking's trend chart shows four markets. Draw them in ink with labels at the line ends, or give each market a muted tint? | Phase 10, chart | Ink and grey lines with end labels, plus the module tint for the selected market only. |
 | D3 | Instant saves (the screen changes at once and saves in the background, with Undo) on status changes and Mark done? | Phase 11 | Yes, but never for money: payments and Cash Book entries keep asking first. |
 
+The owner chose the recommendations for D1 and D2 (2026-12-28). D1 changes only what clients see: the stored statuses stay as they are, and staff still see both. D3 is still open.
+
 ## Phase 9: one design system
 
 Goal: every screen is built from the same parts, sizes and colours, so the whole hub reads as one product.
