@@ -14,14 +14,14 @@ import {
   Users,
 } from "lucide-react";
 
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import adminUserService from "../../services/adminUserService";
 import CustomSelect from "../../components/CustomSelect";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import RowMenu from "../../components/RowMenu";
 import { toast } from "sonner";
-import { PageHeader, RefreshButton, Stats } from "../../components/dash";
+import { PageHeader, RecordLink, RefreshButton, Stats } from "../../components/dash";
 
 const USERS_PER_BATCH = 20;
 
@@ -589,7 +589,7 @@ const UserStatusAction = ({ user, onStatusChange, iconOnly = false, disabled = f
 
 const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
   return (
-    <div
+    <div data-record-row
       className="
         group
         grid
@@ -619,7 +619,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
         <UserAvatar user={user} />
 
         <div className="min-w-0">
-          <p title={user.name || "Unnamed user"}
+          <p data-record-title title={user.name || "Unnamed user"}
             className="
               truncate
               text-sm
@@ -670,7 +670,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
       {/* Action */}
 
       <div className="table-actions">
-        <Link
+        <RecordLink title={user.name || "Unnamed user"}
           to={`/admin/users/${user._id}`}
           className="dashboard-action dashboard-action--secondary dashboard-action--icon group/view"
           title="View user"
@@ -681,7 +681,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
             strokeWidth={1.8}
             aria-hidden="true"
           />
-        </Link>
+        </RecordLink>
         <UserStatusAction user={user} onStatusChange={onStatusChange} iconOnly disabled={deleting} />
         {user.role !== "admin" && (deleting
           ? <span className="dashboard-action dashboard-action--icon row-menu__trigger" aria-label="Deleting"><Loader2 size={15} className="animate-spin" aria-hidden="true" /></span>
@@ -697,7 +697,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
 
 const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
   return (
-    <div
+    <div data-record-row
       className="
         group
         rounded-xl
@@ -705,7 +705,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
         bg-white
         p-5
         transition-all
-        duration-300
+        duration-(--hub-move)
         hover:border-border-strong
       "
     >
@@ -728,7 +728,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
           <UserAvatar user={user} />
 
           <div className="min-w-0">
-            <p
+            <p data-record-title
               className="
                 truncate
                 text-sm
@@ -839,7 +839,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
       </div>
 
       <div className="mt-5 flex gap-2">
-        <Link
+        <RecordLink title={user.name || "Unnamed user"}
           to={`/admin/users/${user._id}`}
           className="dashboard-action dashboard-action--primary
             group/view
@@ -871,7 +871,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
               group-hover/view:translate-x-0.5
             "
           />
-        </Link>
+        </RecordLink>
 
         <UserStatusAction user={user} onStatusChange={onStatusChange} disabled={deleting} />
 

@@ -3,13 +3,13 @@ import { useCallback, useMemo } from "react";
 
 import { ChevronRight, ClipboardList } from "lucide-react";
 
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 
 import adminOrderService from "../services/adminOrderService";
 import AssignedPaymentPins from "../components/AssignedPaymentPins";
 import PaymentStatusBadge from "../components/PaymentStatusBadge";
 import StatusBadge from "../components/OrderStatusBadge";
-import { EmptyState, PageHeader, Panel, SectionHeader, SkeletonRows, Stats } from "../components/dash";
+import { EmptyState, PageHeader, Panel, RecordLink, SectionHeader, SkeletonRows, Stats } from "../components/dash";
 import OrderTrends from "../components/dash/OrderTrends";
 import useAsyncResource from "../hooks/useAsyncResource";
 import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
@@ -81,10 +81,10 @@ const ManagerOverview = () => {
       {loading ? <SkeletonRows rows={5} label="Loading recent orders" />
         : recentOrders.length === 0 ? <EmptyState icon={ClipboardList} title="No orders yet" description="New client orders show up here." />
         : <Panel className="divide-y divide-zinc-100">
-          {recentOrders.map((order) => <Link key={order._id} to={`/staff/orders/${order._id}`}
+          {recentOrders.map((order) => <RecordLink key={order._id} to={`/staff/orders/${order._id}`} title={order.orderNumber}
             className="group flex flex-col gap-2 px-4 py-3 hover:bg-zinc-50 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-zinc-900">{order.orderNumber || "Order"}</p>
+              <p data-record-title className="truncate text-sm font-medium text-zinc-900">{order.orderNumber || "Order"}</p>
               <p className="truncate text-sm text-zinc-500">{order.client?.name || order.client?.username || order.client?.email || "Client"}</p>
             </div>
             <div className="flex items-center gap-3">
@@ -93,7 +93,7 @@ const ManagerOverview = () => {
               <PaymentStatusBadge status={order.paymentStatus} />
               <ChevronRight size={16} aria-hidden="true" className="hidden text-zinc-400 transition-transform group-hover:translate-x-0.5 sm:block" />
             </div>
-          </Link>)}
+          </RecordLink>)}
         </Panel>}
     </div>
   );

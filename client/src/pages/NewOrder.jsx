@@ -2517,7 +2517,7 @@ const NewOrder = () => {
                       tabIndex={-1}
                       className={`
                         scroll-mt-28 overflow-hidden rounded-xl border
-                        transition-all duration-300
+                        transition-all duration-(--hub-move)
                         ${
                           selected
                             ? "border-zinc-900 bg-white "
@@ -3600,7 +3600,7 @@ const NewOrder = () => {
                           estimatedTotal <= 0 &&
                           adCreditTotal === 0)
                       }
-                      className="dashboard-action dashboard-action--primary group flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-5 py-3.5 text-sm font-semibold text-white transition-all duration-300 ease-out hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="dashboard-action dashboard-action--primary group flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-5 py-3.5 text-sm font-semibold text-white transition-all duration-(--hub-move) ease-out hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {submitting || draftQuoteLoading ? (
                         <>

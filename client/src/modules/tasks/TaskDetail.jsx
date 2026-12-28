@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ExternalLink, Loader2, PencilLine, Repeat2, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { BackLink, EmptyState, SkeletonRows } from "../../components/dash";
@@ -8,7 +8,7 @@ import useAsyncResource from "../../hooks/useAsyncResource";
 import { useConfirm } from "../../components/confirmContext";
 import tasksService from "./tasksService";
 import TaskEditor from "./TaskEditor";
-import { PRIORITY, REPEAT, STATUS, errorText, formatDateTime, isConflict, officeToday, relativeDay } from "./shared";
+import { PRIORITY, REPEAT, STATUS, errorText, formatDateTime, isConflict, moveTask, officeToday, relativeDay } from "./shared";
 import { Avatar, DueLabel, StatusPill } from "./ui";
 
 const VERBS = { created: "created the task", assigned: "", edited: "", checklist: "", comment: "" };
@@ -23,6 +23,7 @@ function describe(entry) {
 export default function TaskDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const load = useCallback(() => tasksService.getTask(id), [id]);
   const detail = useAsyncResource(load, { errorMessage: "Couldn't load this task." });
   const [editing, setEditing] = useState(false);
@@ -74,7 +75,15 @@ export default function TaskDetail() {
     }
   };
 
-  if (detail.loading && !task) return <div className="max-w-(--page-read)"><SkeletonRows rows={6} /></div>;
+  if (detail.loading && !task) {
+    const title = location.state?.recordTitle;
+    return <div className="max-w-(--page-read)">
+      <BackLink to="/m/tasks/board">Tasks</BackLink>
+      <header className="tk-detail__head"><div className="min-w-0"><p className="tk-label tk-label--lg">&nbsp;</p>
+        <h1 className="tk-detail__title"><span className="dash-header__record" data-record-target>{title || <span className="hub-skeleton dash-header__skeleton" role="img" aria-label="Loading" />}</span></h1></div></header>
+      <SkeletonRows rows={6} />
+    </div>;
+  }
   if (!task) return <div className="max-w-[720px]"><BackLink to="/m/tasks/board">Tasks</BackLink><EmptyState title="Task not found" description={detail.error} /></div>;
 
   const canProgress = Boolean(task.rights);
@@ -85,7 +94,7 @@ export default function TaskDetail() {
     <header className="tk-detail__head">
       <div className="min-w-0">
         <p className="tk-label tk-label--lg">{task.label}{task.repeat && <span className="tk-meta"><Repeat2 size={13} aria-hidden="true" />{REPEAT[task.repeat.every]}</span>}</p>
-        <h1 className="tk-detail__title">{task.title}</h1>
+        <h1 className="tk-detail__title"><span className="dash-header__record" data-record-target>{task.title}</span></h1>
       </div>
       <div className="tk-detail__actions">
         {canProgress && <button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => setEditing(true)}><PencilLine size={15} aria-hidden="true" />Edit</button>}
@@ -141,7 +150,7 @@ export default function TaskDetail() {
       <aside className="tk-detail__side tk-panel">
         <dl className="tk-facts">
           <div><dt>Status</dt><dd>{canProgress ? <CustomSelect aria-label="Status" compact value={task.status} disabled={Boolean(busy)}
-            onChange={(status) => (status === "blocked" ? setEditing("blocked") : save({ status }, "status"))}
+            onChange={(status) => (status === "blocked" ? setEditing("blocked") : moveTask(task, status, (next) => detail.setData((current) => ({ ...current, task: next }))))}
             options={Object.entries(STATUS).map(([value, meta]) => ({ value, label: meta.label }))} /> : <StatusPill status={task.status} />}</dd></div>
           <div><dt>Priority</dt><dd>{PRIORITY[task.priority].label}</dd></div>
           <div><dt>Due</dt><dd>{task.dueDate ? <DueLabel task={task} today={today} /> : <span className="tk-muted">No due date</span>}</dd></div>

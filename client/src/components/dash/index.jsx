@@ -1,19 +1,22 @@
 import { useEffect, useId, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { animate, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Loader2, RefreshCw, X } from "lucide-react";
 import Modal from "../Modal";
 import { shortcutModifier } from "../shell/shortcut";
 import useUpdated from "../../hooks/useUpdated";
+import useDragToClose from "../../hooks/useDragToClose";
+import { openRecord } from "../../utils/viewTransition";
 import "./dash.css";
 
 // The few building blocks every dashboard page shares. The top bar already names the
 // module and page, so a page header is a title, at most one line under it, and actions.
 
-export function PageHeader({ title, description, actions, children }) {
+/** record: this page shows one record, and its title is where a row opened from a list lands. */
+export function PageHeader({ title, description, actions, children, record = false }) {
   return <header className="dash-header">
     <div className="dash-header__text">
-      <h1>{title}</h1>
+      <h1>{record ? <span className="dash-header__record" data-record-target>{title}</span> : title}</h1>
       {description && <p>{description}</p>}
       {children}
     </div>
@@ -134,13 +137,18 @@ export function SaveBar({ dirty, saving, onDiscard, onSave, label, saveLabel = "
  */
 export function SidePanel({ open, title, description, onClose, busy = false, footer, size = "md", children }) {
   const id = useId();
+  const drag = useDragToClose(onClose, busy);
   return <Modal open={open} busy={busy} onClose={onClose} titleId={`${id}-title`} descriptionId={description ? `${id}-description` : undefined} className={`dash-sheet dash-sheet--${size}`}>
-    <div className="dash-sheet__head">
-      <div className="min-w-0">
-        <h2 id={`${id}-title`}>{title}</h2>
-        {description && <p id={`${id}-description`}>{description}</p>}
+    {/* On phones this is a bottom sheet: the handle and the head drag it down to close. */}
+    <div className="dash-sheet__top" {...drag}>
+      <span className="dash-sheet__grab" aria-hidden="true" />
+      <div className="dash-sheet__head">
+        <div className="min-w-0">
+          <h2 id={`${id}-title`}>{title}</h2>
+          {description && <p id={`${id}-description`}>{description}</p>}
+        </div>
+        <button type="button" className="dash-sheet__close" aria-label="Close" disabled={busy} onClick={onClose}><X size={18} aria-hidden="true" /></button>
       </div>
-      <button type="button" className="dash-sheet__close" aria-label="Close" disabled={busy} onClick={onClose}><X size={18} aria-hidden="true" /></button>
     </div>
     <div className="dash-sheet__body">{children}</div>
     {footer && <div className="dash-sheet__foot">
@@ -178,3 +186,21 @@ export function Section({ title, note, actions, children, className = "", ...res
 }
 
 export { ModuleMark, StatusDot, Sparkline, SparkLegend, HeroFigure, SegmentBar, InkBand, BandFiguresPlaceholder } from "./brand";
+
+/** A link that opens a record: the row's title (the element marked data-record-title, else the link)
+    moves into the record page's header. */
+export function RecordLink({ to, title, onClick, ...rest }) {
+  const navigate = useNavigate();
+  return <Link to={to} onClick={(event) => { onClick?.(event); openRecord(event, navigate, to, title); }} {...rest} />;
+}
+
+/** A record page while it loads: its back link and header (with the title the row passed, when
+    there is one) above placeholder rows, laid out like the loaded page. */
+export function RecordLoading({ back, backLabel, width = "data", rows = 6 }) {
+  const title = useLocation().state?.recordTitle;
+  return <div className={`mx-auto w-full min-w-0 ${width === "read" ? "max-w-(--page-read)" : "max-w-(--page-data)"}`}>
+    {back && <BackLink to={back}>{backLabel}</BackLink>}
+    <PageHeader record title={title || <span className="hub-skeleton dash-header__skeleton" role="img" aria-label="Loading" />} />
+    <SkeletonRows rows={rows} label="Loading" />
+  </div>;
+}

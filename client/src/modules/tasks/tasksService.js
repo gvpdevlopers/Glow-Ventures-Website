@@ -5,6 +5,8 @@ import api from "../../services/api";
 const base = "/m/tasks";
 const data = async (request) => (await request).data;
 const enc = encodeURIComponent;
+// task id -> the version our last save got back.
+const savedVersions = new Map();
 
 const tasksService = {
   bootstrap: () => data(api.get(`${base}/bootstrap`)),
@@ -13,7 +15,13 @@ const tasksService = {
   getTask: (id) => data(api.get(`${base}/tasks/${enc(id)}`)),
   createTask: (task) => data(api.post(`${base}/tasks`, task)),
   /** `version` is the one the task was loaded at; a newer save answers 409. */
-  updateTask: (id, version, changes) => data(api.patch(`${base}/tasks/${enc(id)}`, { version, ...changes })),
+  // A screen can still hold the version it loaded after our own save moved it on (two quick changes in a
+  // row); send the newer one. Someone else's change still comes back as a conflict.
+  updateTask: async (id, version, changes) => {
+    const result = await data(api.patch(`${base}/tasks/${enc(id)}`, { version: Math.max(version ?? 0, savedVersions.get(id) ?? 0) || version, ...changes }));
+    if (result?.task?.version != null) savedVersions.set(id, result.task.version);
+    return result;
+  },
   commentTask: (id, text) => data(api.post(`${base}/tasks/${enc(id)}/comments`, { text })),
   deleteTask: (id) => api.delete(`${base}/tasks/${enc(id)}`),
 

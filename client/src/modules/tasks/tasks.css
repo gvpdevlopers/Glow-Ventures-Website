@@ -190,7 +190,7 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
 .tk-linklist a { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.75rem; border: 1px solid var(--color-border); border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-primary); }
 .tk-linklist a:hover { border-color: var(--color-border-strong); background: var(--color-surface-hover); }
 .tk-progress { height: 0.375rem; margin-bottom: 0.75rem; overflow: hidden; border-radius: 999px; background: var(--color-surface-muted); }
-.tk-progress span { display: block; height: 100%; border-radius: inherit; background: var(--tk-ink); transform-origin: left; transition: transform 500ms var(--hub-ease); }
+.tk-progress span { display: block; height: 100%; border-radius: inherit; background: var(--tk-ink); transform-origin: left; transition: transform var(--hub-fill) var(--hub-ease); }
 .tk-checklist { display: grid; margin: 0; padding: 0; list-style: none; }
 .tk-checklist li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--color-border-soft); }
 .tk-checklist li:last-child { border-bottom: 0; }
@@ -260,7 +260,7 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
 .tk-person-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tk-rate { display: inline-flex; align-items: center; gap: 0.5rem; }
 .tk-rate__bar { width: 4.5rem; height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--color-surface-muted); }
-.tk-rate__bar span { display: block; height: 100%; border-radius: inherit; background: var(--tk-ink); transform-origin: left; transition: transform 600ms var(--hub-ease); }
+.tk-rate__bar span { display: block; height: 100%; border-radius: inherit; background: var(--tk-ink); transform-origin: left; transition: transform var(--hub-fill) var(--hub-ease); }
 .tk-rate[data-tone="fair"] .tk-rate__bar span { background: var(--color-warning); }
 .tk-rate[data-tone="low"] .tk-rate__bar span { background: var(--color-danger); }
 .tk-rate__value { min-width: 2.5rem; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-primary); }

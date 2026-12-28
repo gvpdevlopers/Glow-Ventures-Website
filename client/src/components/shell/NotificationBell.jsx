@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import hubService from "../../services/hubService";
 import orderService from "../../services/orderService";
 import "../../styles/notifications.css";
+import { EASE, FAST } from "../../utils/motion";
 
 const POLL_MS = 60_000;
 const ICONS = { content: ShoppingBag, relay: LifeBuoy, hr: FileSignature, tasks: SquareCheckBig };
@@ -143,7 +144,7 @@ export default function NotificationBell({ user }) {
     <AnimatePresence>
       {open && <motion.div key="panel" role="dialog" aria-label="Notifications" className="hub-notes__panel"
         initial={reduce ? false : { opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={reduce ? undefined : { opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}>
+        exit={reduce ? undefined : { opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: FAST, ease: EASE }}>
         <div className="hub-notes__head">
           <h2>Notifications</h2>
           <button type="button" className="hub-notes__mark" onClick={markAllRead} disabled={!unread}>

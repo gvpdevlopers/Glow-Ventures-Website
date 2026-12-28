@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { FAST } from "../../utils/motion";
 import { ClipboardList, CornerDownLeft, Keyboard, Loader2, Monitor, Moon, Package, Plus, Search, Sun, UserRound } from "lucide-react";
 import { setThemePreference } from "../../theme/hubTheme";
 import api from "../../services/api";
@@ -138,7 +139,7 @@ export default function CommandPalette({ sections, user, open, onOpenChange }) {
       transition={{ duration: reduce ? 0 : 0.14 }} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <motion.div role="dialog" aria-modal="true" aria-label="Go to" className="hub-palette__panel"
         initial={reduce ? false : { opacity: 0, scale: 0.98, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: -6 }}
-        transition={{ duration: reduce ? 0 : 0.16, ease: [0.2, 0, 0, 1] }}>
+        transition={{ duration: reduce ? 0 : FAST, ease: [0.2, 0, 0, 1] }}>
         <div className="hub-palette__search">
           <Search size={16} aria-hidden="true" />
           <input ref={inputRef} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={onKeyDown}

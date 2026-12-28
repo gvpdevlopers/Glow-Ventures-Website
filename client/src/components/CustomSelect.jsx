@@ -134,9 +134,9 @@ const CustomSelect = ({
         aria-describedby={describedBy} aria-invalid={invalid} aria-required={required || ariaRequired || undefined}
         onBlur={(event) => { if (!menuRef.current?.contains(event.relatedTarget)) onBlur?.(event); }}
         onClick={(event) => { event.stopPropagation(); if (open) setOpen(false); else show(); }} onKeyDown={handleKeyDown}
-        className={`custom-select-trigger flex w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-left text-sm text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 disabled:cursor-not-allowed disabled:opacity-50 ${compact ? "min-h-10 py-2" : "min-h-12 py-3"} ${open ? "border-slate-400 bg-white" : ""}`}>
+        className={`custom-select-trigger flex w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-left text-sm text-zinc-700 transition-colors duration-(--hub-fast) hover:border-zinc-300 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 disabled:cursor-not-allowed disabled:opacity-50 ${compact ? "min-h-10 py-2" : "min-h-12 py-3"} ${open ? "border-slate-400 bg-white" : ""}`}>
         <span className={`min-w-0 break-words ${selectedOption ? "text-zinc-900" : "text-zinc-500"}`}>{multiple && value?.length ? `${value.length} selected` : selectedOption?.label ?? placeholder}</span>
-        <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-slate-400 motion-safe:transition-transform motion-safe:duration-150 ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-slate-400 motion-safe:transition-transform motion-safe:duration-(--hub-fast) ${open ? "rotate-180" : ""}`} />
       </button>
       {open && !disabled && placement && portalTarget && createPortal(
         <div ref={menuRef} aria-label={ariaLabel || label || placeholder} aria-labelledby={labelledBy}
@@ -154,7 +154,7 @@ const CustomSelect = ({
               aria-disabled={option.disabled || undefined} data-option-index={index}
               onPointerMove={() => { if (!option.disabled) setActiveIndex(index); }}
               onMouseDown={(event) => event.preventDefault()} onClick={() => choose(index)}
-              className={`flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2.5 transition-colors duration-150 ${option.disabled ? "cursor-not-allowed text-zinc-400" : "cursor-pointer text-zinc-700"} ${activeIndex === index ? "bg-slate-100" : ""} ${isSelected(option) ? "font-medium text-slate-900" : ""}`}>
+              className={`flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2.5 transition-colors duration-(--hub-fast) ${option.disabled ? "cursor-not-allowed text-zinc-400" : "cursor-pointer text-zinc-700"} ${activeIndex === index ? "bg-slate-100" : ""} ${isSelected(option) ? "font-medium text-slate-900" : ""}`}>
               <span className="min-w-0 break-words">{option.label}</span>
               {isSelected(option) && <Check size={14} className="shrink-0 text-slate-600" aria-hidden="true" />}
             </div>

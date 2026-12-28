@@ -17,6 +17,7 @@ import { BandFiguresPlaceholder, EmptyState, HeroFigure, InkBand, ModuleMark, Re
 import { formatCompactRupees } from "../../utils/money";
 import { recordTotal, subscribe as subscribeTally, tallyFor } from "./dayTally";
 import "./hub-home.css";
+import { BASE, EASE, MOVE } from "../../utils/motion";
 
 // Glow Hub home, the control room: an ink band that says how much needs this person and
 // fills as they clear it, then the queue itself, money in (for those who see it) and each
@@ -203,7 +204,7 @@ function Ticker({ value, className = "" }) {
     <AnimatePresence initial={false} mode="popLayout" custom={direction}>
       <motion.span key={value} aria-hidden="true" className="hh-ticker__n" custom={direction}
         variants={{ enter: (d) => shift(d, -1), center: { opacity: 1, y: 0 }, exit: (d) => shift(d, 1) }}
-        initial="enter" animate="center" exit="exit" transition={{ duration: 0.32, ease: [0.2, 0, 0, 1] }}>
+        initial="enter" animate="center" exit="exit" transition={{ duration: MOVE, ease: EASE }}>
         {value.toLocaleString("en-IN")}
       </motion.span>
     </AnimatePresence>
@@ -296,7 +297,7 @@ function WaitingRecords({ records, onAct }) {
               onClick={() => onAct(record)} aria-label={`${ACTIONS[record.kind].label}: ${record.title}`}>{ACTIONS[record.kind].label}</button>)}
         </>;
         return <motion.li key={record.id} className="hh-record"
-          exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: 0.18, ease: [0.2, 0, 0, 1] } }}>
+          exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: BASE, ease: EASE } }}>
           {touch && record.kind && !ACTIONS[record.kind].link ? <SwipeRow record={record} onAct={onAct}>{row}</SwipeRow> : row}
         </motion.li>;
       })}

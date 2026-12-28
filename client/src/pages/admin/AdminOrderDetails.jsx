@@ -35,8 +35,19 @@ import OrderActivity from "../../components/OrderActivity";
 import OrderMessages from "../../components/OrderMessages";
 import DateField from "../../components/dash/DateField";
 import { toast } from "sonner";
-import { BackLink, PageHeader, RefreshButton, SaveBar, Stats } from "../../components/dash";
+import { withUndo } from "../../utils/undo";
+import { BackLink, PageHeader, RecordLoading, RefreshButton, SaveBar, Stats } from "../../components/dash";
 import useLeaveWarning from "../../hooks/useLeaveWarning";
+
+const ORDER_STATUS_OPTIONS = [
+  { value: "pending", label: "Pending" },
+  { value: "processing", label: "Processing" },
+  { value: "in_progress", label: "In progress" },
+  { value: "on_hold", label: "On hold" },
+  { value: "completed", label: "Completed" },
+  { value: "cancelled", label: "Cancelled" },
+];
+const ORDER_STATUS_LABEL = Object.fromEntries(ORDER_STATUS_OPTIONS.map((option) => [option.value, option.label]));
 
 const AdminOrderDetails = () => {
   const { id } = useParams();
@@ -53,7 +64,6 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
 
   const [proposedStatus, setProposedStatus] = useState("");
   const [statusError, setStatusError] = useState("");
-  const [statusLoading, setStatusLoading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [codLoading, setCodLoading] = useState(false);
   const [progressUpdatingKey, setProgressUpdatingKey] = useState("");
@@ -112,7 +122,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
   |----------------------------------------------------------------------
   */
 
-  const handleStatusChange = async (value, confirmed = false) => {
+  // The page changes at once and the change is sent when its Undo toast closes (owner decision D3).
+  // Reopening a completed order still asks first.
+  const handleStatusChange = (value, confirmed = false) => {
     if (!order || value === order.orderStatus) {
       return;
     }
@@ -120,37 +132,22 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
     if (order.orderStatus === "completed" && !confirmed) {
       setProposedStatus(value); setStatusError(""); return;
     }
-    try {
-      setStatusError("");
-      setStatusLoading(true);
-      setError("");
-
-      const data = await adminOrderService.updateOrderStatus(
-        order._id,
-        value,
-        staffMode,
-        { expectedStatus: order.orderStatus, confirmCompleted: confirmed },
-      );
-
-      setOrder((currentOrder) => ({
-        ...currentOrder,
-        ...data.order,
-      }));
-
-      setProposedStatus("");
-      notifyOrderStatusChange();
-      bumpActivity();
-      toast.success("Order status updated successfully.");
-    } catch (error) {
-      setStatusError(error.response?.data?.message || "Unable to update order status.");
-      console.error("Update order status error:", error);
-
-      toast.error(
-        error.response?.data?.message || "Unable to update order status.",
-      );
-    } finally {
-      setStatusLoading(false);
-    }
+    const id = order._id;
+    const before = order.orderStatus;
+    setProposedStatus("");
+    setStatusError("");
+    setOrder((current) => ({ ...current, orderStatus: value }));
+    withUndo({
+      key: `order:${id}`,
+      message: `${order.orderNumber || "Order"} moved to ${ORDER_STATUS_LABEL[value] || value}.`,
+      commit: () => adminOrderService.updateOrderStatus(id, value, staffMode, { expectedStatus: before, confirmCompleted: before === "completed" }),
+      undo: () => setOrder((current) => (current?._id === id ? { ...current, orderStatus: before } : current)),
+      done: (data) => {
+        setOrder((current) => (current?._id === id ? { ...current, ...data?.order } : current));
+        notifyOrderStatusChange();
+        bumpActivity();
+      },
+    });
   };
 
   const handleServiceDeliverySave = async (itemId, deliverableKey, changes) => {
@@ -429,38 +426,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
   */
 
   if (loading) {
-    return (
-      <div
-        className="
-          flex
-          min-h-[60vh]
-          items-center
-          justify-center
-        "
-      >
-        <div className="flex flex-col items-center text-center">
-          <div
-            className="
-              flex h-12 w-12
-              items-center justify-center
-              rounded-xl
-              border border-border
-              bg-white
-            "
-          >
-            <Loader2 size={20} className="animate-spin text-text-subtle" />
-          </div>
-
-          <p className="mt-4 text-sm font-medium text-text-secondary">
-            Loading order
-          </p>
-
-          <p className="mt-1 text-xs text-text-subtle">
-            Fetching order details...
-          </p>
-        </div>
-      </div>
-    );
+    return <RecordLoading back={orderBasePath} backLabel="Orders" />;
   }
 
   /*
@@ -473,15 +439,15 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
     <div className="mx-auto w-full min-w-0 max-w-(--page-data) overflow-x-clip">
       <ConfirmDialog open={Boolean(proposedStatus)} title="Change completed order status?"
         description={`Order ${order.orderNumber || order._id}: Completed to ${proposedStatus.replace(/_/g, " ")}. Payment status, existing deliveries and order information will be retained.`}
-        confirmLabel="Change status" loading={statusLoading} error={statusError}
+        confirmLabel="Change status" error={statusError}
         onCancel={() => { setProposedStatus(""); setStatusError(""); }}
         onConfirm={() => handleStatusChange(proposedStatus, true)} />
       <BackLink to={orderBasePath}>Orders</BackLink>
-      <PageHeader
+      <PageHeader record
         title={order?.orderNumber || "Order"}
         actions={<>
           {user?.role === "admin" && <OrderArchiveAction order={order} user={user} onUpdated={() => loadOrder()} />}
-          <RefreshButton auto={false} onClick={() => { loadOrder(true); bumpActivity(); }} busy={refreshing || statusLoading || paymentLoading || savingEdits || codLoading} />
+          <RefreshButton auto={false} onClick={() => { loadOrder(true); bumpActivity(); }} busy={refreshing || paymentLoading || savingEdits || codLoading} />
         </>}
       >
         <div className="dash-badges">
@@ -530,37 +496,11 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
           <InfoCard title="Status and team" allowOverflow>
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div className="min-w-0">
-                <CustomSelect label="Order status" disabled={statusLoading}
+                <CustomSelect label="Order status"
                   value={order?.orderStatus || "pending"}
                   onChange={handleStatusChange}
-                  options={[
-                    {
-                      value: "pending",
-                      label: "Pending",
-                    },
-                    {
-                      value: "processing",
-                      label: "Processing",
-                    },
-                    {
-                      value: "in_progress",
-                      label: "In progress",
-                    },
-                    {
-                      value: "on_hold",
-                      label: "On hold",
-                    },
-                    {
-                      value: "completed",
-                      label: "Completed",
-                    },
-                    {
-                      value: "cancelled",
-                      label: "Cancelled",
-                    },
-                  ]}
+                  options={ORDER_STATUS_OPTIONS}
                 />
-                {statusLoading && <LoadingMessage text="Updating order status..." />}
               </div>
               <div className="min-w-0">
                 <CustomSelect label="Payment status" disabled={paymentLoading || (["cod", "cheque"].includes(order?.paymentMethod) && ["paid", "collected"].includes(order.paymentStatus))}

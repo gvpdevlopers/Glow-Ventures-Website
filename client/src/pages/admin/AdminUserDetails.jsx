@@ -21,7 +21,7 @@ import { Link, useParams } from "react-router-dom";
 
 import adminUserService from "../../services/adminUserService";
 import { toast } from "sonner";
-import { BackLink, PageHeader, Stats } from "../../components/dash";
+import { BackLink, PageHeader, RecordLoading, Stats } from "../../components/dash";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
 import { showPage } from "../../components/dash/listMotion";
@@ -201,51 +201,7 @@ const AdminUserDetailsContent = ({ id }) => {
   ====================================================== */
 
   if (loading) {
-    return (
-      <div
-        className="
-          flex
-          min-h-[60vh]
-          items-center
-          justify-center
-        "
-      >
-        <div
-          className="
-            flex
-            flex-col
-            items-center
-            gap-4
-            text-center
-          "
-        >
-          <div
-            className="
-              flex h-12 w-12
-              items-center justify-center
-              rounded-xl
-              border border-border
-              bg-white
-            "
-          >
-            <Loader2
-              size={19}
-              className="animate-spin text-text-subtle"
-            />
-          </div>
-
-          <div>
-            <p className="text-sm font-medium text-text-secondary">
-              Loading user
-            </p>
-
-            <p className="mt-1 text-xs text-text-subtle">
-              Fetching account details...
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return <RecordLoading back="/admin/users" backLabel="Accounts" />;
   }
 
   /* =====================================================
@@ -358,7 +314,7 @@ const AdminUserDetailsContent = ({ id }) => {
     >
 
       <BackLink to="/admin/users">Accounts</BackLink>
-      <PageHeader
+      <PageHeader record
         title={user.name || "Unnamed user"}
                 actions={user.role !== "admin" && <button type="button" onClick={toggleUserStatus} disabled={updatingStatus}
           className={`dashboard-action dashboard-action--secondary ${user.isActive ? "text-red-700" : "text-emerald-700"}`}>

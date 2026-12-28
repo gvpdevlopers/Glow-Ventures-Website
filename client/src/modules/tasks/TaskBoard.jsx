@@ -1,14 +1,14 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { ListChecks, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
-import { EmptyState, PageHeader, RefreshButton, Segmented, SkeletonRows } from "../../components/dash";
+import { EmptyState, PageHeader, RecordLink, RefreshButton, Segmented, SkeletonRows } from "../../components/dash";
 import CustomSelect from "../../components/CustomSelect";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import tasksService from "./tasksService";
 import TaskEditor from "./TaskEditor";
 import TaskRow from "./TaskRow";
-import { BOARD_COLUMNS, PRIORITY, STATUS, errorText, isConflict, officeToday, useTasks } from "./shared";
+import { BOARD_COLUMNS, PRIORITY, STATUS, moveTask, officeToday, useTasks } from "./shared";
 import { Avatar, DueLabel, PriorityMark } from "./ui";
 import useEdgeFade from "../../hooks/useEdgeFade";
 import ModuleState from "../../components/dash/ModuleState";
@@ -43,22 +43,17 @@ export default function TaskBoard() {
     .sort(byUrgency), [list.data, search]);
 
   const replace = (saved) => list.setData((current) => ({ ...current, tasks: current.tasks.some((task) => task._id === saved._id) ? current.tasks.map((task) => (task._id === saved._id ? saved : task)) : [saved, ...current.tasks] }));
-  const afterChange = (saved) => { replace(saved); if (saved.repeat && saved.status === "done") list.reload(true); };
+  // A repeating task that is done gets its next copy on the server; reload once the server has it,
+  // not for the instant (unsaved) change.
+  const afterChange = (saved, { pending = false } = {}) => { replace(saved); if (!pending && saved.repeat && saved.status === "done") list.reload(true); };
 
-  const drop = async (status) => {
+  const drop = (status) => {
     const task = dragging;
     setDragging(null);
     if (!task || task.status === status) return;
     if (!task.rights) { toast.error("You can only move tasks you're doing or gave."); return; }
     if (status === "blocked") { setEditing({ ...task, status: "blocked" }); return; }
-    replace({ ...task, status });
-    try {
-      const { task: saved } = await tasksService.updateTask(task._id, task.version, { status });
-      afterChange(saved);
-    } catch (failure) {
-      replace(task);
-      toast.error(isConflict(failure) ? "This task changed meanwhile. Refresh to see the latest." : errorText(failure, "Couldn't move the task."));
-    }
+    moveTask(task, status, afterChange);
   };
 
   const scopes = [{ value: "mine", label: "Mine" }, { value: "created", label: "I gave" }, ...(isLead ? [{ value: "team", label: "Team" }] : [])];
@@ -114,7 +109,7 @@ export default function TaskBoard() {
                 <ul className="tk-column__list">
                   {column.map((task) => <li key={task._id} className="tk-card" draggable={Boolean(task.rights)} data-dragging={dragging?._id === task._id || undefined}
                     onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; setDragging(task); }} onDragEnd={() => setDragging(null)}>
-                    <Link to={`/m/tasks/t/${task._id}`} className="tk-card__title"><span className="tk-label">{task.label}</span>{task.title}</Link>
+                    <RecordLink to={`/m/tasks/t/${task._id}`} title={task.title} className="tk-card__title"><span className="tk-label">{task.label}</span><span data-record-title>{task.title}</span></RecordLink>
                     {task.status === "blocked" && task.blockedReason && <p className="tk-card__note">{task.blockedReason}</p>}
                     <div className="tk-card__meta">
                       <PriorityMark priority={task.priority} />

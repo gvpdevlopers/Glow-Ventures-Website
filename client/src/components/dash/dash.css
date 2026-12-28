@@ -170,14 +170,14 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
   transform: translateY(0.75rem);
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0.25s;
+  transition: opacity var(--hub-base) ease, transform var(--hub-base) cubic-bezier(0.2, 0, 0, 1), visibility 0s linear var(--hub-base);
 }
 .dash-savebar[data-visible] {
   opacity: 1;
   transform: none;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0, 0, 1), visibility 0s;
+  transition: opacity var(--hub-base) ease, transform var(--hub-base) cubic-bezier(0.2, 0, 0, 1), visibility 0s;
 }
 @media (prefers-reduced-motion: reduce) {
   .dash-savebar, .dash-savebar[data-visible] { transform: none; transition: none; }
@@ -196,7 +196,7 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
   border-radius: 0.3125rem;
   background: var(--color-white);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color var(--hub-fast) ease, border-color var(--hub-fast) ease, box-shadow var(--hub-fast) ease;
 }
 .dash-check::before {
   content: "";
@@ -205,7 +205,7 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
   background: var(--color-white);
   clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
   transform: scale(0);
-  transition: transform 0.15s cubic-bezier(0.2, 0, 0, 1);
+  transition: transform var(--hub-fast) cubic-bezier(0.2, 0, 0, 1);
 }
 .dash-check:checked { border-color: var(--color-zinc-900); background: var(--color-zinc-900); }
 .dash-check:checked::before { transform: scale(1); }
@@ -224,7 +224,7 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
   display: inline-flex; flex: none; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0 0.75rem;
   border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface);
   font-size: 0.8125rem; font-weight: 500; color: var(--color-text-muted); white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--hub-fast) ease, border-color var(--hub-fast) ease, color var(--hub-fast) ease;
 }
 .dash-view__count { min-width: 1.25rem; padding: 0 0.375rem; border-radius: 999px; background: var(--color-surface-muted); font-size: 0.75rem; text-align: center; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
 .dash-view[aria-pressed="true"], .dash-view[aria-current="true"] { border-color: var(--color-zinc-900); background: var(--color-zinc-900); color: var(--color-white); }
@@ -236,7 +236,7 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 /* Saved views: a quick-view chip with its own remove button, and the dashed "Save view" chip. */
 .dash-saved { position: relative; display: inline-flex; flex: none; }
 .dash-saved > .dash-view { padding-right: 2.125rem; }
-.dash-saved__remove { position: absolute; top: 50%; right: 0.3125rem; display: inline-flex; align-items: center; justify-content: center; width: 1.625rem; height: 1.625rem; border-radius: 999px; color: var(--color-text-muted); transform: translateY(-50%); transition: background-color 0.15s ease, color 0.15s ease; }
+.dash-saved__remove { position: absolute; top: 50%; right: 0.3125rem; display: inline-flex; align-items: center; justify-content: center; width: 1.625rem; height: 1.625rem; border-radius: 999px; color: var(--color-text-muted); transform: translateY(-50%); transition: background-color var(--hub-fast) ease, color var(--hub-fast) ease; }
 .dash-saved:has(> .dash-view[aria-pressed="true"]) .dash-saved__remove { color: var(--color-white); }
 @media (hover: hover) { .dash-saved__remove:hover { background: color-mix(in oklab, currentColor 14%, transparent); color: var(--color-text-primary); } .dash-saved:has(> .dash-view[aria-pressed="true"]) .dash-saved__remove:hover { color: var(--color-white); } }
 .dash-saved__remove:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 1px; }
@@ -246,7 +246,7 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 
 /* Sortable column heading. */
 .dash-sort { display: inline-flex; align-items: center; gap: 0.25rem; margin: -0.25rem -0.375rem; padding: 0.25rem 0.375rem; border-radius: 0.375rem; font: inherit; color: inherit; }
-.dash-sort svg { opacity: 0.45; transition: opacity 0.15s ease; }
+.dash-sort svg { opacity: 0.45; transition: opacity var(--hub-fast) ease; }
 .dash-sort[data-active] { color: var(--color-text-primary); }
 .dash-sort[data-active] svg { opacity: 1; }
 @media (hover: hover) { .dash-sort:hover { color: var(--color-text-primary); } .dash-sort:hover svg { opacity: 1; } }
@@ -277,11 +277,11 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 .svc-preview-toggle { border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); }
 .svc-preview-toggle > summary { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; padding: 0 1rem; font-size: 0.875rem; font-weight: 600; color: var(--color-text-primary); cursor: pointer; list-style: none; }
 .svc-preview-toggle > summary::-webkit-details-marker { display: none; }
-.svc-preview-toggle > summary svg { color: var(--color-text-muted); transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+.svc-preview-toggle > summary svg { color: var(--color-text-muted); transition: transform var(--hub-base) cubic-bezier(0.23, 1, 0.32, 1); }
 .svc-preview-toggle[open] > summary svg { transform: rotate(180deg); }
 .svc-preview-toggle > summary:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; border-radius: 0.75rem; }
 .svc-preview__input { min-height: 2.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.svc-preview__option { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--color-border); border-radius: 0.625rem; background: var(--color-surface); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.svc-preview__option { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--color-border); border-radius: 0.625rem; background: var(--color-surface); transition: border-color var(--hub-fast) ease, box-shadow var(--hub-fast) ease; }
 .svc-preview__option[aria-pressed="true"] { border-color: var(--color-zinc-900); box-shadow: inset 0 0 0 1px var(--color-zinc-900); }
 @media (hover: hover) { .svc-preview__option:not([aria-pressed="true"]):hover { border-color: var(--color-zinc-300); } }
 .svc-preview__option:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
@@ -302,7 +302,7 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 .dash-sheet__head h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; color: var(--color-text-primary); }
 .dash-sheet__head p { margin: 0.25rem 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--color-text-muted); }
 .dash-sheet__head > div { flex: 1; }
-.dash-sheet__close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.25rem; height: 2.25rem; margin: -0.25rem -0.25rem 0 0; border-radius: 0.5rem; color: var(--color-text-muted); transition: background-color 0.15s ease, color 0.15s ease; }
+.dash-sheet__close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.25rem; height: 2.25rem; margin: -0.25rem -0.25rem 0 0; border-radius: 0.5rem; color: var(--color-text-muted); transition: background-color var(--hub-fast) ease, color var(--hub-fast) ease; }
 @media (hover: hover) { .dash-sheet__close:hover { background: var(--color-surface-muted); color: var(--color-text-primary); } }
 .dash-sheet__close:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
 @media (pointer: coarse) { .dash-sheet__close { width: 2.75rem; height: 2.75rem; } }
@@ -320,10 +320,27 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
   .dash-sheet__foot { padding-inline: 1.25rem; }
   .dash-sheet__foot > * { flex: 1; }
 }
+.dash-sheet__top { flex: none; }
+.dash-sheet__grab { display: none; }
+/* Phones: a bottom sheet with a gap above it, that slides up and can be dragged down to close. */
+@media (max-width: 639px) {
+  .app-modal.dash-sheet {
+    inset: calc(var(--dialog-viewport-top, 0px) + 1.5rem) 0 auto 0; width: 100%;
+    height: calc(var(--dialog-viewport-height, 100dvh) - 1.5rem);
+    border-width: 1px 0 0; border-radius: 1rem 1rem 0 0; box-shadow: 0 -24px 48px -24px rgb(24 24 27 / 0.28);
+  }
+  .dash-sheet__top { touch-action: none; }
+  .dash-sheet__grab { display: block; width: 2.25rem; height: 0.3125rem; margin: 0.5rem auto 0; border-radius: 999px; background: var(--color-border-strong); }
+  .dash-sheet__top .dash-sheet__head { padding-top: 0.625rem; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .app-modal.dash-sheet[open] { animation: dash-sheet-in 280ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .app-modal.dash-sheet[open] { animation: dash-sheet-in var(--hub-move) cubic-bezier(0.23, 1, 0.32, 1); }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 639px) {
+  .app-modal.dash-sheet[open] { animation-name: dash-sheet-up; }
 }
 @keyframes dash-sheet-in { from { transform: translateX(2.5rem); opacity: 0; } }
+@keyframes dash-sheet-up { from { transform: translateY(100%); } }
 
 /* Order messages: a conversation between the client and the team, newest at the bottom. */
 .order-messages { scroll-margin-top: calc(var(--hub-topbar, 3.5rem) + 1rem); }
@@ -412,3 +429,7 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 [data-fade="end"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
 [data-fade="start"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); }
 [data-fade="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }
+
+/* Row to page: the record title is one box (not split over lines) so it can move as one. */
+.dash-header__record { display: inline-block; max-width: 100%; }
+.dash-header__skeleton { display: inline-block; width: 12rem; max-width: 60%; height: 0.75em; vertical-align: middle; }

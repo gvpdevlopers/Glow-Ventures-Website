@@ -23,7 +23,7 @@ export const PaymentOption = ({
       aria-pressed={selected}
       className={`
         group relative flex min-h-[142px] w-full flex-col items-start gap-3 rounded-xl border p-4
-        text-left transition-all duration-300 sm:p-5
+        text-left transition-all duration-(--hub-move) sm:p-5
         ${
           selected
             ? "border-zinc-900 bg-zinc-900 "

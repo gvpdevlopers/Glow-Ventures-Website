@@ -16,7 +16,6 @@ import {
   CreditCard,
   ExternalLink,
   FileText,
-  Loader2,
   Package,
   RotateCcw,
 } from "lucide-react";
@@ -31,7 +30,7 @@ import "./order-details.css";
 import RetryOnlinePayment from "../components/RetryOnlinePayment";
 import AdCreditBreakdown from "../components/AdCreditBreakdown";
 import { toast } from "sonner";
-import { BackLink, PageHeader, Section } from "../components/dash";
+import { BackLink, PageHeader, RecordLoading, Section } from "../components/dash";
 
 const OrderDetails = () => {
   const { id } = useParams();
@@ -53,31 +52,7 @@ const OrderDetailsContent = ({ id }) => {
   // ---------------------------------------------------------
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div
-            className="
-              flex h-12 w-12
-              items-center justify-center
-              rounded-xl
-              border border-border
-              bg-white
-            "
-          >
-            <Loader2 size={19} className="animate-spin text-text-muted" />
-          </div>
-
-          <div>
-            <p className="text-sm font-medium text-text-secondary">Loading order</p>
-
-            <p className="mt-1 text-xs text-text-subtle">
-              Fetching order details...
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return <RecordLoading back="/dashboard/orders" backLabel="Orders" width="read" />;
   }
 
   // ---------------------------------------------------------
@@ -209,7 +184,7 @@ const OrderDetailsContent = ({ id }) => {
   return (
     <div className="mx-auto max-w-(--page-read)">
       <BackLink to="/dashboard/orders">Orders</BackLink>
-      <PageHeader title={order.orderNumber} description={`Placed ${formatDateTime(order.createdAt)}`}
+      <PageHeader record title={order.orderNumber} description={`Placed ${formatDateTime(order.createdAt)}`}
         actions={user?.role === "client" ? <Link to={`/dashboard/new-order?repeat=${order._id || order.id}`} className="dashboard-action dashboard-action--secondary">
           <RotateCcw size={15} aria-hidden="true" />Order again
         </Link> : null}>
@@ -386,7 +361,7 @@ const OrderDetailsContent = ({ id }) => {
           bg-white
           p-6
           transition
-          duration-300
+          duration-(--hub-move)
           hover:border-border-strong
           sm:p-8
         "

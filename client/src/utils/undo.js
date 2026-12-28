@@ -15,7 +15,9 @@ const LONGEST_WAIT = 30000;
 // moves any toast still waiting back to the page's own Toaster.
 export const DIALOG_TOASTER = "in-dialog";
 
-const waiting = new Map(); // toast id -> { send, undo, show, inDialog }
+const waiting = new Map(); // toast id -> { send, undo, show, inDialog, key }
+// key -> the last send for that item, so a later change to the same item goes after it.
+const lastSend = new Map();
 let counter = 0;
 
 const typing = (element) => element instanceof HTMLElement
@@ -39,22 +41,36 @@ if (typeof window !== "undefined") {
  * @param commit   async () => sends the change; throw to report a failure
  * @param undo     () => puts the screen back (also called when sending fails)
  * @param failed   (error) => message shown when sending fails (default: the server's message)
- * @param done     () => after a successful send (reload, notify other tabs …)
+ * @param done     (result) => after a successful send, with what commit returned (reload, notify other tabs …)
+ * @param key      the item being changed ("task:123"). A second change to the same item sends the first one
+ *                 at once (its Undo is gone) and is itself sent only after the first has been saved.
  */
-export function withUndo({ message, description, commit, undo, failed, done, duration = DURATION }) {
+export function withUndo({ key, message, description, commit, undo, failed, done, duration = DURATION }) {
   counter += 1;
   const id = `undo-${counter}`;
   let state = "waiting";
   let fallback = 0;
+
+  if (key) {
+    const earlier = [...waiting.entries()].find(([, entry]) => entry.key === key);
+    if (earlier) { earlier[1].send(); toast.dismiss(earlier[0]); }
+  }
+  const after = key ? lastSend.get(key) : undefined;
 
   const settle = () => { clearTimeout(fallback); waiting.delete(id); };
   const send = async () => {
     if (state !== "waiting") return;
     state = "sending";
     settle();
+    const run = (async () => { if (after) await after.catch(() => {}); return commit(); })();
+    if (key) {
+      lastSend.set(key, run);
+      const forget = () => { if (lastSend.get(key) === run) lastSend.delete(key); };
+      run.then(forget, forget);
+    }
     try {
-      await commit();
-      done?.();
+      const result = await run;
+      done?.(result);
     } catch (error) {
       undo?.();
       const reason = failed?.(error) || error?.response?.data?.message || error?.message || "It could not be saved.";
@@ -75,7 +91,7 @@ export function withUndo({ message, description, commit, undo, failed, done, dur
     onDismiss: send,
   });
   const inDialog = Boolean(document.querySelector("dialog[open]"));
-  waiting.set(id, { send, undo: cancel, show, inDialog });
+  waiting.set(id, { send, undo: cancel, show, inDialog, key });
   fallback = window.setTimeout(send, LONGEST_WAIT);
   show(inDialog ? DIALOG_TOASTER : undefined);
   return { send, cancel };

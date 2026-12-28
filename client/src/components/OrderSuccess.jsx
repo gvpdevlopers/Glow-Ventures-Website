@@ -195,7 +195,7 @@ const OrderSuccess = ({ order }) => {
     font-medium
     !text-white
     transition-[transform,background-color,box-shadow]
-    duration-300
+    duration-(--hub-move)
     ease-out
     hover:bg-zinc-800
     hover:!text-white
@@ -210,7 +210,7 @@ const OrderSuccess = ({ order }) => {
     className="
       !text-white
       transition-transform
-      duration-300
+      duration-(--hub-move)
       ease-out
       group-hover:translate-x-0.5
     "

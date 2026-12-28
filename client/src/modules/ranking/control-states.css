@@ -12,7 +12,7 @@
 }
 .ranking-module select:not([multiple]):not([size]) option{background:var(--color-white);color:var(--color-slate-700)}
 .ranking-module :where(select,input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea):not(:disabled):not([readonly]):not(.tracker-cell input){
-  transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease;
+  transition:border-color var(--hub-fast) ease,box-shadow var(--hub-fast) ease,background-color var(--hub-fast) ease;
 }
 .ranking-module :where(select,input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea):not(:disabled):not([readonly]):not(.tracker-cell input):hover{border-color:var(--color-slate-400)}
 .ranking-module :where(select,input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea):not(:disabled):not([readonly]):not(.tracker-cell input):focus{
@@ -21,7 +21,7 @@
 .ranking-module :where(select,input,textarea):disabled{cursor:not-allowed;opacity:.6}
 .ranking-module :where(input[type=checkbox],input[type=radio]){accent-color:var(--color-slate-500);cursor:pointer}
 .ranking-module :where(input[type=checkbox],input[type=radio]):disabled{cursor:not-allowed}
-.ranking-module :where(button,.button,summary):not(:disabled){transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
+.ranking-module :where(button,.button,summary):not(:disabled){transition:background-color var(--hub-fast) ease,border-color var(--hub-fast) ease,color var(--hub-fast) ease,box-shadow var(--hub-fast) ease}
 .ranking-module :where(button,.button,summary):not(:disabled):active{filter:brightness(.94)}
 .ranking-module :where(button,.button,summary):focus-visible,.ranking-module :where(a):focus-visible{outline:3px solid var(--color-slate-400);outline-offset:3px}
 .ranking-module :where(button,.button):disabled{cursor:not-allowed;opacity:.55}

@@ -30,7 +30,7 @@ import adminOrderService from "../../services/adminOrderService";
 import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
-import { PageHeader, RefreshButton, Segmented } from "../../components/dash";
+import { PageHeader, RecordLink, RefreshButton, Segmented } from "../../components/dash";
 import DateField from "../../components/dash/DateField";
 import Pagination from "../../components/dash/Pagination";
 import { showPage } from "../../components/dash/listMotion";
@@ -254,16 +254,24 @@ const AdminOrders = () => {
     if (id) focusRow(id);
   };
   const changeStatus = (order, status) => {
-    const before = orders.find((item) => item._id === order._id)?.orderStatus || order.orderStatus;
+    // A change still waiting to be sent counts: the next one is sent after it, from that status.
+    const before = statusOverrides[order._id] || orders.find((item) => item._id === order._id)?.orderStatus || order.orderStatus;
     const label = STATUS_OPTIONS.find((option) => option.value === status)?.label || status;
     setOverride(order._id, status);
     withUndo({
+      key: `order:${order._id}`,
       message: `${order.orderNumber || "Order"} moved to ${label}.`,
       commit: () => adminOrderService.updateOrderStatus(order._id, status, staffMode, { expectedStatus: before, confirmCompleted: before === "completed" }),
-      undo: () => setOverride(order._id, null),
+      undo: () => setOverride(order._id, before),
       done: () => {
         setOrders((current) => current.map((item) => (item._id === order._id ? { ...item, orderStatus: status } : item)));
-        setOverride(order._id, null);
+        // Keep a later change that is still waiting on screen.
+        setStatusOverrides((current) => {
+          if (current[order._id] !== status) return current;
+          const next = { ...current };
+          delete next[order._id];
+          return next;
+        });
         notifyOrderStatusChange();
       },
     });
@@ -596,7 +604,7 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
         py-3.5
         last:border-b-0
         transition
-        duration-300
+        duration-(--hub-move)
         hover:bg-surface-soft
         data-[selected]:bg-surface-soft
       `}
@@ -699,10 +707,10 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onHide, onUpdated, onArc
   // Phone card: what an admin scans for (number, status, client, service, money) in three short lines.
   // The whole card opens the order; the menu sits above the link layer.
   return (
-    <div className="group relative isolate min-w-0 rounded-xl border border-border bg-white p-4 transition-colors duration-200 hover:border-border-strong hover:bg-surface-soft">
-      <Link to={`${orderPath}/${order._id}`} aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
+    <div data-record-row className="group relative isolate min-w-0 rounded-xl border border-border bg-white p-4 transition-colors duration-200 hover:border-border-strong hover:bg-surface-soft">
+      <RecordLink to={`${orderPath}/${order._id}`} title={order.orderNumber} aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 truncate text-sm font-medium text-text-primary">
+        <p data-record-title className="min-w-0 truncate text-sm font-medium text-text-primary">
           {order?.orderNumber || "—"}
           <span className="ml-2 text-xs font-normal text-text-muted">{formatDate(order?.createdAt)}</span>
         </p>

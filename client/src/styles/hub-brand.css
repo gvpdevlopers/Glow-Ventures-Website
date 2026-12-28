@@ -134,7 +134,7 @@
 .hub-band__rest { display: block; color: var(--color-text-muted); }
 /* One entrance per band: the title settles, then the figures follow in turn. */
 @media (prefers-reduced-motion: no-preference) {
-  .hub-band__title, .hub-band-figure { animation: hub-band-in 360ms var(--hub-ease) both; }
+  .hub-band__title, .hub-band-figure { animation: hub-band-in var(--hub-move) var(--hub-ease) both; }
   .hub-band-figure { animation-delay: calc(80ms + var(--i, 0) * 40ms); }
   .hub-band-figure:nth-child(2) { --i: 1; } .hub-band-figure:nth-child(3) { --i: 2; } .hub-band-figure:nth-child(4) { --i: 3; }
   .hub-band-figure:nth-child(5) { --i: 4; } .hub-band-figure:nth-child(n + 6) { --i: 5; }

@@ -1,9 +1,6 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Check, ListChecks, Loader2, MessageSquare, Play, Repeat2 } from "lucide-react";
-import { toast } from "sonner";
-import tasksService from "./tasksService";
-import { errorText, isConflict } from "./shared";
+import { RecordLink } from "../../components/dash";
+import { Check, ListChecks, MessageSquare, Play, Repeat2 } from "lucide-react";
+import { moveTask } from "./shared";
 import { Avatar, DueLabel, PriorityMark, StatusPill } from "./ui";
 
 /** The next step for the quick button: start what hasn't started, finish what has. */
@@ -12,26 +9,15 @@ const nextStep = (task) => (task.status === "todo" ? { status: "in_progress", la
 
 /** One task in a list: what it is, who has it, when it's due, and one button for the next step. */
 export default function TaskRow({ task, today, onChange, showPeople = false }) {
-  const [busy, setBusy] = useState(false);
   const step = task.rights ? nextStep(task) : null;
-  const move = async () => {
-    setBusy(true);
-    try {
-      const { task: saved } = await tasksService.updateTask(task._id, task.version, { status: step.status });
-      toast.success(step.status === "done" ? `${task.label} done${task.repeat ? ", next copy added" : ""}` : `${task.label} started`);
-      onChange?.(saved);
-    } catch (failure) {
-      toast.error(isConflict(failure) ? "This task changed meanwhile. Refresh to see the latest." : errorText(failure, "Couldn't update the task."));
-    } finally {
-      setBusy(false);
-    }
-  };
+  // The row changes at once; the change is sent when its toast closes, and Undo puts it back.
+  const move = () => moveTask(task, step.status, onChange);
   const Icon = step?.icon;
   return <li className="tk-row" data-status={task.status}>
     <div className="tk-row__main">
-      <Link to={`/m/tasks/t/${task._id}`} className="tk-row__title">
-        <span className="tk-label">{task.label}</span>{task.title}
-      </Link>
+      <RecordLink to={`/m/tasks/t/${task._id}`} title={task.title} className="tk-row__title">
+        <span className="tk-label">{task.label}</span><span data-record-title>{task.title}</span>
+      </RecordLink>
       <div className="tk-row__meta">
         <StatusPill status={task.status} />
         <PriorityMark priority={task.priority} />
@@ -46,8 +32,8 @@ export default function TaskRow({ task, today, onChange, showPeople = false }) {
       {task.assignees.slice(0, 3).map((person) => <Avatar key={person.id} name={person.name} size="sm" />)}
       {task.assignees.length > 3 && <span className="tk-avatar tk-avatar--sm tk-avatar--more">+{task.assignees.length - 3}</span>}
     </span>}
-    {step && <button type="button" className="tk-quick" onClick={move} disabled={busy} aria-label={`${step.label}: ${task.title}`}>
-      {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Icon size={14} aria-hidden="true" />}{step.label}
+    {step && <button type="button" className="tk-quick" onClick={move} aria-label={`${step.label}: ${task.title}`}>
+      <Icon size={14} aria-hidden="true" />{step.label}
     </button>}
   </li>;
 }

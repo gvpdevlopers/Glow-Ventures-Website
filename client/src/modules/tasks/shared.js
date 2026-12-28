@@ -1,4 +1,7 @@
 import { createContext, useContext } from "react";
+import { toast } from "sonner";
+import { withUndo } from "../../utils/undo";
+import tasksService from "./tasksService";
 
 // Labels, formatting and the module's shared data (who I am, the team, settings),
 // loaded once by TasksModule and read with useTasks().
@@ -89,3 +92,26 @@ export const errorText = (error, fallback) => error?.response?.data?.message || 
 export const isConflict = (error) => error?.response?.status === 409;
 
 export const DUE_TONE = (task, today) => (task.overdue ? "danger" : task.dueDate === today && !["done", "cancelled"].includes(task.status) ? "warning" : undefined);
+
+const MOVED = { todo: "moved back to To do", in_progress: "started", review: "sent for review", done: "marked done", cancelled: "cancelled" };
+
+/**
+ * Changes a task's status at once and saves it when the Undo toast closes (owner decision D3).
+ * change(task, { pending }) is called with the new task straight away and with the old one on Undo or a
+ * failed save (pending: true, nothing saved yet), then with the saved task once the server answers.
+ */
+export function moveTask(task, status, change) {
+  const before = task;
+  change?.({ ...task, status }, { pending: true });
+  withUndo({
+    key: `task:${task._id}`,
+    message: `${task.label} ${MOVED[status] || "updated"}.`,
+    commit: () => tasksService.updateTask(task._id, task.version, { status }),
+    undo: () => change?.(before, { pending: true }),
+    failed: (failure) => (isConflict(failure) ? "This task changed meanwhile. Refresh to see the latest." : errorText(failure, "Couldn't update the task.")),
+    done: (result) => {
+      if (result?.task) change?.(result.task);
+      if (status === "done" && task.repeat) toast.success(`The next copy of ${task.label} has been added.`);
+    },
+  });
+}

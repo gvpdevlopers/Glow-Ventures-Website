@@ -47,7 +47,8 @@ export default function MyDay() {
   }, [date, today, schedule]);
 
   const data = day.data;
-  const tasks = useMemo(() => data?.tasks || [], [data]);
+  // Finished tasks stay in the data (hidden here), so Undo puts a task back where it was.
+  const tasks = useMemo(() => (data?.tasks || []).filter((task) => task.status !== "done" && task.status !== "cancelled"), [data]);
   const groups = useMemo(() => {
     const overdue = tasks.filter((task) => task.overdue);
     const dueToday = tasks.filter((task) => !task.overdue && task.dueDate === today);
@@ -71,7 +72,7 @@ export default function MyDay() {
     if (writeKey) setParams((current) => { const next = new URLSearchParams(current); next.delete("write"); return next; }, { replace: true });
   };
 
-  const replaceTask = (saved) => day.setData((current) => ({ ...current, tasks: saved.status === "done" || saved.status === "cancelled" ? current.tasks.filter((task) => task._id !== saved._id) : current.tasks.map((task) => (task._id === saved._id ? saved : task)) }));
+  const replaceTask = (saved) => day.setData((current) => ({ ...current, tasks: current.tasks.map((task) => (task._id === saved._id ? saved : task)) }));
 
   return <div className="max-w-(--page-read)">
     <PageHeader title="My day"

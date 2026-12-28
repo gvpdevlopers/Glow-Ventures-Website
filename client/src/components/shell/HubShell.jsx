@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, House, ListChecks, LogOut, Menu, Monitor, Moon, Plus, Search, Sun, X } from "lucide-react";
 import { ModuleMark } from "../dash/brand";
 import CommandPalette from "./CommandPalette";
@@ -12,6 +12,8 @@ import { useDashboardTheme, useThemePreference } from "../../theme/hubTheme";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import "../../styles/hub-theme.css";
 import "../../styles/hub-shell.css";
+import { BASE, EASE, FAST } from "../../utils/motion";
+import { watchLinkIntent } from "../../utils/preload";
 
 /**
  * The frame around every signed-in screen (Ink and tint): an ink top bar with one tab per module,
@@ -57,6 +59,9 @@ export default function HubShell({ sections, user, onLogout }) {
   const [frameModalAt, setFrameModalAt] = useState(null);
   const frameModal = frameModalAt === pathname;
 
+  // Hovering, focusing or touching a link starts loading that page's code.
+  useEffect(() => watchLinkIntent(), []);
+
   useEffect(() => {
     const onMessage = (event) => {
       if (event.origin !== window.location.origin || event.source === window || event.data?.type !== "glow:modal") return;
@@ -73,13 +78,15 @@ export default function HubShell({ sections, user, onLogout }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [drawer]);
 
+  // reducedMotion="user": with Reduce motion on, Framer Motion keeps fades and drops movement.
   return (
+    <MotionConfig reducedMotion="user">
     <div className={`dashboard-ui hub-shell${frameModal ? " hub-shell--frame-modal" : ""}${tabs ? " hub-shell--tabs" : ""}${group ? " hub-shell--subnav" : ""}`}>
       <a className="hub-skip" href="#hub-main">Skip to content</a>
       <Sidebar sections={sections} user={user} onLogout={onLogout} open={drawer} onClose={() => setDrawer(false)} />
       <AnimatePresence>
         {drawer && <motion.button key="scrim" type="button" aria-label="Close menu" className="hub-scrim"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: BASE }}
           onClick={() => setDrawer(false)} />}
       </AnimatePresence>
       <div className="hub-body">
@@ -106,6 +113,7 @@ export default function HubShell({ sections, user, onLogout }) {
         {tabs && <PhoneTabs tabs={tabs} menuOpen={drawer} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
       </div>
     </div>
+    </MotionConfig>
   );
 }
 
@@ -184,7 +192,7 @@ function NavGroup({ group }) {
     <AnimatePresence initial={false}>
       {open && <motion.ul id={id} className="hub-nav__sub" key="sub"
         initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? undefined : { height: 0, opacity: 0 }}
-        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
+        transition={{ duration: BASE, ease: EASE }}>
         {group.items.map((item) => <li key={item.to}><NavItem item={item} nested /></li>)}
       </motion.ul>}
     </AnimatePresence>
@@ -306,7 +314,7 @@ function AccountMenu({ sections, user, onLogout }) {
       <span className="hub-avatar" aria-hidden="true">{initial}</span><ChevronDown size={14} aria-hidden="true" />
     </button>
     <AnimatePresence>
-      {open && <motion.div id={id} className="hub-account__menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: 0.14 }}>
+      {open && <motion.div id={id} className="hub-account__menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: FAST }}>
         <div className="hub-account__who"><strong>{user?.name || "Glow Ventures"}</strong><span>{roleLabel(user)} · {user?.email || user?.username}</span></div>
         {menuLinks.length > 0 && <ul className="hub-account__links">{menuLinks.map((item) => {
           const Icon = item.icon;
@@ -338,7 +346,7 @@ function ThemeToggle() {
     setPreference(next, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
   }} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
     <AnimatePresence mode="wait" initial={false}>
-      <motion.span key={theme} className="hub-theme-toggle__icon" initial={{ rotate: -90, opacity: 0, scale: 0.6 }} animate={{ rotate: 0, opacity: 1, scale: 1 }} exit={{ rotate: 90, opacity: 0, scale: 0.6 }} transition={{ duration: 0.18 }}>
+      <motion.span key={theme} className="hub-theme-toggle__icon" initial={{ rotate: -90, opacity: 0, scale: 0.6 }} animate={{ rotate: 0, opacity: 1, scale: 1 }} exit={{ rotate: 90, opacity: 0, scale: 0.6 }} transition={{ duration: BASE }}>
         {theme === "dark" ? <Moon size={17} /> : <Sun size={17} />}
       </motion.span>
     </AnimatePresence>
@@ -361,7 +369,7 @@ function UserMenu({ user, onLogout }) {
   const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || "G";
   return <div className="hub-user" ref={ref}>
     <AnimatePresence>
-      {open && <motion.div id={id} className="hub-user__menu" initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.98 }} transition={{ duration: 0.14 }}>
+      {open && <motion.div id={id} className="hub-user__menu" initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.98 }} transition={{ duration: FAST }}>
         <p className="hub-user__email">{user?.email || user?.username}</p>
         <div className="hub-segment" role="radiogroup" aria-label="Theme">
           {themeOptions.map(({ value, label, icon: Icon }) => <button key={value} type="button" role="radio" aria-checked={preference === value} onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setPreference(value, { x: box.left + box.width / 2, y: box.top + box.height / 2 }); }}>

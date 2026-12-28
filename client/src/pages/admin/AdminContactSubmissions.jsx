@@ -13,7 +13,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import useHiddenIds from "../../hooks/useHiddenIds";
 import { withUndo } from "../../utils/undo";
@@ -61,7 +60,6 @@ const AdminContactSubmissions = () => {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
-  const [updatingStatus, setUpdatingStatus] = useState(false);
   // Deleted enquiries are hidden at once and removed when the Undo toast closes.
   const [hiddenSubmissions, hideSubmission] = useHiddenIds();
   const [detailsFeedback, setDetailsFeedback] = useState(null);
@@ -166,39 +164,26 @@ const AdminContactSubmissions = () => {
     }
   };
 
-  const updateStatus = async (status) => {
+  // The status changes at once and is sent when its Undo toast closes (owner decision D3).
+  const updateStatus = (status) => {
     if (!selectedSubmission || status === selectedSubmission.status) {
       return;
     }
-
-    try {
-      setUpdatingStatus(true);
-      setDetailsFeedback(null);
-      const data =
-        await contactSubmissionService.updateContactSubmissionStatus(
-          selectedSubmission._id,
-          status,
-        );
-      setSelectedSubmission(data.submission);
-      setSubmissions((current) =>
-        current.map((submission) =>
-          submission._id === data.submission._id
-            ? data.submission
-            : submission,
-        ),
-      );
-      toast.success("Contact submission status updated.");
-      setDetailsFeedback({ message: "Contact submission status updated.", tone: "success" });
-    } catch (updateError) {
-      console.error("Update contact submission status error:", updateError);
-      setDetailsFeedback({ message: updateError.response?.data?.message || "Unable to update contact submission status.", tone: "error" });
-      toast.error(
-        updateError.response?.data?.message ||
-          "Unable to update contact submission status.",
-      );
-    } finally {
-      setUpdatingStatus(false);
-    }
+    const before = selectedSubmission;
+    const show = (next) => {
+      setSelectedSubmission((current) => (current?._id === next._id ? next : current));
+      setSubmissions((current) => current.map((submission) => (submission._id === next._id ? next : submission)));
+    };
+    setDetailsFeedback(null);
+    show({ ...before, status });
+    withUndo({
+      key: `contact:${before._id}`,
+      message: `Marked ${STATUS_OPTIONS.find((option) => option.value === status)?.label.toLowerCase() || status}.`,
+      description: before.name || before.email || undefined,
+      commit: () => contactSubmissionService.updateContactSubmissionStatus(before._id, status),
+      undo: () => show(before),
+      done: (data) => { if (data?.submission) show(data.submission); },
+    });
   };
 
   const deleteSubmission = (submission) => {
@@ -374,7 +359,7 @@ const AdminContactSubmissions = () => {
         </div>
       )}
 
-      <Modal open={detailsOpen} titleId="contact-submission-title" onClose={() => setDetailsOpen(false)} busy={updatingStatus} className="max-w-2xl">
+      <Modal open={detailsOpen} titleId="contact-submission-title" onClose={() => setDetailsOpen(false)} className="max-w-2xl">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-text-muted">
@@ -468,7 +453,6 @@ const AdminContactSubmissions = () => {
                       value={selectedSubmission.status}
                       onChange={updateStatus}
                       options={STATUS_OPTIONS}
-                      disabled={updatingStatus}
                     />
                   </div>
                   <button
@@ -481,11 +465,6 @@ const AdminContactSubmissions = () => {
                   </button>
                 </div>
                 <FormFeedback message={detailsFeedback?.message} tone={detailsFeedback?.tone} />
-                {updatingStatus && (
-                  <p className="mt-2 text-xs text-text-subtle" role="status">
-                    Saving status...
-                  </p>
-                )}
               </>
             ) : null}
       </Modal>

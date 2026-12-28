@@ -8,7 +8,7 @@ import { useCallback, useMemo } from "react";
 import { useState } from "react";
 
 import { Check, ChevronRight, CreditCard, ExternalLink, KeyRound, Package, PackageCheck, Plus } from "lucide-react";
-import { BandFiguresPlaceholder, EmptyState, InkBand, Panel, SectionHeader, SkeletonRows } from "../components/dash";
+import { BandFiguresPlaceholder, EmptyState, InkBand, Panel, RecordLink, SectionHeader, SkeletonRows } from "../components/dash";
 import { formatCompactRupees } from "../utils/money";
 
 import { useAuth } from "../context/authSessionContext";
@@ -263,10 +263,10 @@ const RecentOrder = ({ order, onEnterPin }) => {
     : "—";
 
   return (
-    <Link to={`/dashboard/orders/${order._id || order.id}`}
+    <RecordLink to={`/dashboard/orders/${order._id || order.id}`} title={order.orderNumber}
       className="group flex flex-col gap-3 px-4 py-3 hover:bg-surface-soft sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-text-primary">{serviceName}</p>
+        <p data-record-title className="truncate text-sm font-medium text-text-primary">{serviceName}</p>
         <p className="mt-0.5 text-sm text-text-muted">{order.orderNumber} · {date} · ₹{Number(order.amount || 0).toLocaleString("en-IN")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -277,7 +277,7 @@ const RecentOrder = ({ order, onEnterPin }) => {
           aria-haspopup="dialog" aria-label={`Enter PIN for ${order.orderNumber || "order"}`}>Enter PIN</button>}
         <ChevronRight size={16} aria-hidden="true" className="hidden text-text-subtle transition-transform group-hover:translate-x-0.5 sm:block" />
       </div>
-    </Link>
+    </RecordLink>
   );
 };
 

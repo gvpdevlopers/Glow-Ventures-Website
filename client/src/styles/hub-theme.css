@@ -8,8 +8,11 @@
 :root {
   --hub-page: #f7f7f8;
   --hub-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Durations follow the action: a tap answers in --hub-fast, small changes take --hub-base, sheets and
+     pages move in --hub-move, and bars fill over --hub-fill. Reduced motion turns them off. */
   --hub-fast: 140ms;
   --hub-base: 200ms;
+  --hub-move: 280ms;
   /* Bars filling to a new value (progress, collected, cleared today). */
   --hub-fill: 600ms;
 }
@@ -58,7 +61,7 @@
 .hub-shell { background: var(--hub-page); }
 
 /* Theme switch: the browser cross-fades the old and new page (View Transitions). */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; animation-timing-function: var(--hub-ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--hub-move); animation-timing-function: var(--hub-ease); }
 
 /* ---------- Microinteractions shared by every dashboard screen ---------- */
 .dashboard-ui :is(button, a, [role="button"]) {
@@ -102,12 +105,15 @@
    elsewhere they open at once, as before. */
 .hub-shell details::details-content {
   block-size: 0; overflow: hidden; opacity: 0;
-  transition: block-size 280ms var(--hub-ease), opacity 200ms ease, content-visibility 280ms allow-discrete;
+  transition: block-size var(--hub-move) var(--hub-ease), opacity var(--hub-base) ease, content-visibility var(--hub-move) allow-discrete;
 }
 .hub-shell details[open]::details-content { block-size: auto; opacity: 1; }
 .hub-shell details { interpolate-size: allow-keywords; }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Every hub duration reads these, so this turns movement off everywhere. Not 0, so
+     transitionend and animationend still fire for code that waits on them. */
+  :root { --hub-fast: 1ms; --hub-base: 1ms; --hub-move: 1ms; --hub-fill: 1ms; }
   .dashboard-ui :is(button, [role="button"], .dashboard-action):active { transform: none; }
   .hub-enter, .hub-skeleton, .hub-shell :is(.dash-empty, .table-wrap, .dash-table) { animation: none; }
   .hub-shell details::details-content { transition: none; }
@@ -138,14 +144,14 @@
 /* Press feedback: controls settle slightly under the pointer and colours ease instead of snapping. */
 .hub-shell :is(.dashboard-action, .hub-icon-button, .hub-jump, .dash-segmented button, .dash-back, .dash-link, .hub-user > button) {
   transition-property: background-color, border-color, color, box-shadow, opacity, transform;
-  transition-duration: 160ms;
+  transition-duration: var(--hub-fast);
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 .hub-shell :is(.dashboard-action, .hub-icon-button, .hub-jump, .dash-segmented button):active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96); }
 .hub-shell .dashboard-action.w-full:active:not(:disabled) { transform: scale(0.985); }
 .hub-shell .dash-back:hover svg, .hub-shell .dash-link:hover svg { transform: translateX(var(--nudge, 2px)); }
 .hub-shell .dash-back svg { --nudge: -2px; }
-.hub-shell :is(.dash-back, .dash-link) svg { transition: transform 200ms cubic-bezier(0.2, 0, 0, 1); }
+.hub-shell :is(.dash-back, .dash-link) svg { transition: transform var(--hub-base) cubic-bezier(0.2, 0, 0, 1); }
 @media (prefers-reduced-motion: reduce) {
   .hub-shell :is(.dashboard-action, .hub-icon-button, .hub-jump, .dash-segmented button):active { transform: none; }
 }
@@ -153,5 +159,9 @@
 /* A status badge that changes in place (after an update) settles into its new state once. */
 @keyframes status-badge-settle { from { opacity: 0.35; transform: scale(0.92); } }
 @media (prefers-reduced-motion: no-preference) {
-  .status-badge--changed { animation: status-badge-settle 320ms var(--hub-ease, cubic-bezier(0.2, 0, 0, 1)); }
+  .status-badge--changed { animation: status-badge-settle var(--hub-move) var(--hub-ease, cubic-bezier(0.2, 0, 0, 1)); }
 }
+
+/* Row to page: the opened row's title moves into the record page's header. */
+::view-transition-group(record-title) { animation-duration: var(--hub-move); animation-timing-function: var(--hub-ease); }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(record-title), ::view-transition-old(record-title), ::view-transition-new(record-title) { animation: none; } }
