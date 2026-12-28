@@ -117,7 +117,7 @@ export default function AdminBhwAccounts() {
       {/* HEADER */}
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-          BHW Accounts
+          BHW accounts
         </h2>
 
         <button

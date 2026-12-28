@@ -24,9 +24,17 @@ the setting, never its value). In production it refuses to start without a datab
 
 The admin **Modules** screen shows each module's database and how much of its storage is used.
 
+### nginx
+
+Use `deploy/nginx/dashboard-routes.conf` in the site's `server` block (dev.glowventures.org has it since
+2026-12-28). Without it, opening or refreshing `/hub`, `/staff` or a module page such as `/m/ctr` shows the
+website's "Page not found". `deploy/nginx/security-headers.conf` is the optional set of security headers.
+
 ## 2. Remove the test sign-ins
 
-The dev database has three easy sign-ins (`admin`, `employee`, `user`). Take them out before real data goes in:
+The dev database has three easy sign-ins (`admin`, `employee`, `user`) and six Team Tasks test accounts
+(`neha.hr`, `vikram.lead`, `priya.design`, `rohan.seo`, `aman.content`, `kabir.ops`). Take them out before real
+data goes in:
 
 ```
 cd server
@@ -37,6 +45,9 @@ npm run seed:test-accounts -- --remove
 It only touches accounts the test script made (e-mail ending in `@local.test`). An account with no orders is
 deleted. One that orders point to is switched off instead: it can no longer sign in, its sessions end and its
 password becomes random, so order history stays readable. Running it twice is safe.
+
+The test team's tasks, reports and schedules sit in the Team Tasks database (`MONGODB_URI_TASKS`), which this
+script does not touch: clear that database before real use.
 
 Then sign in with the real owner account and check **Modules** gives each person the right access.
 
