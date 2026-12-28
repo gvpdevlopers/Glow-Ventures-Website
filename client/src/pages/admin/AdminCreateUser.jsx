@@ -5,11 +5,7 @@ import ModuleAccessEditor from "../../components/ModuleAccessEditor";
 import InviteLinkBox from "../../components/InviteLinkBox";
 import { useState } from "react";
 
-import {
-  Eye,
-  EyeOff,
-  UserPlus,
-} from "lucide-react";
+import { Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
 
@@ -17,7 +13,13 @@ import adminUserService from "../../services/adminUserService";
 
 import CustomSelect from "../../components/CustomSelect";
 import { BackLink, PageHeader } from "../../components/dash";
+import { FieldError, FormSection } from "../../components/dash/form";
+import { matchField, useFieldErrors } from "../../components/dash/formState";
 import { toast } from "sonner";
+
+const labelClass = "mb-2 block text-sm font-medium text-text-body";
+const hintClass = "mt-1.5 text-xs leading-5 text-text-muted";
+const inputClass = "w-full rounded-xl border border-border bg-surface-soft px-4 py-3.5 text-sm text-text-primary outline-none transition-colors duration-200 placeholder:text-text-subtle hover:border-border-strong hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5";
 
 const AdminCreateUser = () => {
   const navigate = useNavigate();
@@ -39,6 +41,7 @@ const AdminCreateUser = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const { errors, formRef, fieldProps, showError, clearError, clearErrors } = useFieldErrors();
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -56,6 +59,7 @@ const AdminCreateUser = () => {
     try {
       setLoading(true);
       setError("");
+      clearErrors();
 
       const client = formData.role === "client";
       const response = await adminUserService.createUser({
@@ -75,15 +79,11 @@ const AdminCreateUser = () => {
         navigate("/admin/users");
       }, 700);
     } catch (error) {
-      console.error("Create user error:", error);
-
-      setError(
-        error.response?.data?.message ||
-          "Unable to create user."
-      );
-      toast.error(
-        error.response?.data?.message || "Unable to create user.",
-      );
+      const message = error.response?.data?.message || "Unable to create user.";
+      // A message about one field goes under that field; anything else shows above the buttons.
+      const field = matchField(message, { email: /email/i, username: /username/i, password: /password/i });
+      if (field) showError(field, message);
+      else { setError(message); toast.error(message); }
     } finally {
       setLoading(false);
     }
@@ -116,288 +116,64 @@ const AdminCreateUser = () => {
           </div>
         </section>
       ) : (
-      <form
-        onSubmit={handleSubmit}
-        aria-busy={loading}
-        className="dash-section"
-      >
-
-        <div className="relative">
-
-          {/* =================================================
-              FIELDS
-          ================================================== */}
-
+      <form ref={formRef} onSubmit={handleSubmit} aria-busy={loading} className="dash-section">
+        <FormSection title="Their details" description="Their name and email show on orders and in messages.">
           <div className="grid gap-5 sm:grid-cols-2">
-
-            {/* Name */}
-
             <div>
-              <label
-                htmlFor="name"
-                className="
-                  mb-2.5
-                  block
-                  text-sm
-                  font-medium
-                  text-text-body
-                "
-              >
-                Name
-              </label>
-
-              <input
-                id="name"
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                required
-                placeholder="Full name"
-                className="
-                  w-full
-                  rounded-xl
-                  border border-border
-                  bg-surface-soft
-                  px-4
-                  py-3.5
-                  text-sm
-                  text-text-primary
-                  outline-none
-                  transition-all
-                  duration-200
-                  placeholder:text-text-subtle
-                  hover:border-border-strong
-                  hover:bg-white
-                  focus:border-zinc-400
-                  focus:bg-white
-                  focus:ring-2
-                  focus:ring-zinc-900/5
-                "
-              />
+              <label htmlFor="name" className={labelClass}>Name</label>
+              <input id="name" type="text" autoComplete="off" value={formData.name} onChange={handleChange} required
+                data-error-missing="Enter their full name." placeholder="Full name" className={inputClass} {...fieldProps("name")} />
+              <FieldError name="name" errors={errors} />
             </div>
-
-            {/* Email */}
-
             <div>
-              <label
-                htmlFor="email"
-                className="
-                  mb-2.5
-                  block
-                  text-sm
-                  font-medium
-                  text-text-body
-                "
-              >
-                Email
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-                placeholder="user@example.com"
-                className="
-                  w-full
-                  rounded-xl
-                  border border-border
-                  bg-surface-soft
-                  px-4
-                  py-3.5
-                  text-sm
-                  text-text-primary
-                  outline-none
-                  transition-all
-                  duration-200
-                  placeholder:text-text-subtle
-                  hover:border-border-strong
-                  hover:bg-white
-                  focus:border-zinc-400
-                  focus:bg-white
-                  focus:ring-2
-                  focus:ring-zinc-900/5
-                "
-              />
+              <label htmlFor="email" className={labelClass}>Email</label>
+              <input id="email" type="email" autoComplete="off" value={formData.email} onChange={handleChange} required
+                data-error-missing="Enter their email address." placeholder="name@example.com" className={inputClass} {...fieldProps("email")} />
+              <FieldError name="email" errors={errors} />
             </div>
-
-            {/* Username */}
-
             <div>
-              <label
-                htmlFor="username"
-                className="
-                  mb-2.5
-                  block
-                  text-sm
-                  font-medium
-                  text-text-body
-                "
-              >
-                Username
-              </label>
-
-              <input
-                id="username"
-                type="text"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                required
-                placeholder="username"
-                className="
-                  w-full
-                  rounded-xl
-                  border border-border
-                  bg-surface-soft
-                  px-4
-                  py-3.5
-                  text-sm
-                  text-text-primary
-                  outline-none
-                  transition-all
-                  duration-200
-                  placeholder:text-text-subtle
-                  hover:border-border-strong
-                  hover:bg-white
-                  focus:border-zinc-400
-                  focus:bg-white
-                  focus:ring-2
-                  focus:ring-zinc-900/5
-                "
-              />
-            </div>
-
-            {/* Password */}
-
-            <div>
-              <label
-                htmlFor="password"
-                className="
-                  mb-2.5
-                  block
-                  text-sm
-                  font-medium
-                  text-text-body
-                "
-              >
-                Password
-              </label>
-
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  required={!sendInvite}
-                  disabled={sendInvite}
-                  minLength={8}
-                  placeholder={sendInvite ? "They will set their own" : "Minimum 8 characters"}
-                  className="
-                    w-full
-                    rounded-xl
-                    border border-border
-                    bg-surface-soft
-                    px-4
-                    py-3.5
-                    pr-12
-                    text-sm
-                    text-text-primary
-                    outline-none
-                    transition-all
-                    duration-200
-                    placeholder:text-text-subtle
-                    hover:border-border-strong
-                    hover:bg-white
-                    focus:border-zinc-400
-                    focus:bg-white
-                    focus:ring-2
-                    focus:ring-zinc-900/5
-                    disabled:cursor-not-allowed
-                    disabled:opacity-60
-                  "
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-3 flex items-center text-text-subtle transition hover:text-text-secondary"
-                >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-            </div>
-
-            {/* Role */}
-
-            <div className="sm:col-span-2">
-
-              <label
-                className="
-                  mb-2.5
-                  block
-                  text-sm
-                  font-medium
-                  text-text-body
-                "
-              >
-                Role
-              </label>
-
-              <CustomSelect aria-label="User role"
-                value={formData.role}
-                onChange={(value) =>
-                  handleChange({
-                    target: {
-                      name: "role",
-                      value,
-                    },
-                  })
-                }
-                options={[
-                  {
-                    value: "client",
-                    label: "Client",
-                  },
-                  {
-                    value: "employee",
-                    label: "Staff",
-                  },
-                  {
-                    value: "admin",
-                    label: "Admin",
-                  },
-                ]}
-              />
-
-              <p className="mt-2 text-xs leading-5 text-text-subtle">
-                {formData.role === "client"
-                  ? "Clients order services and see only their own work."
-                  : formData.role === "employee"
-                    ? "Staff open only the Glow Hub modules you tick below."
-                    : "Admins manage Content and people. Only an owner can create an admin."}
-              </p>
+              <label htmlFor="username" className={labelClass}>Username</label>
+              <input id="username" type="text" autoComplete="off" value={formData.username} onChange={handleChange} required
+                data-error-missing="Choose a username." placeholder="e.g. priya.nair" className={inputClass} {...fieldProps("username", "username-hint")} />
+              <FieldError name="username" errors={errors} />
+              {!errors.username && <p id="username-hint" className={hintClass}>They can sign in with this or their email.</p>}
             </div>
           </div>
+        </FormSection>
 
-          <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface-soft p-4">
-            <input
-              type="checkbox"
-              checked={sendInvite}
-              onChange={(event) => setSendInvite(event.target.checked)}
-              disabled={loading}
-              className="dash-check mt-0.5"
-            />
+        <FormSection title="Sign-in" description="Choose how they get their password.">
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface-soft p-4">
+            <input type="checkbox" checked={sendInvite} onChange={(event) => { setSendInvite(event.target.checked); clearError("password"); }} disabled={loading} className="dash-check mt-0.5" />
             <span>
               <span className="block text-sm font-medium text-text-primary">Send an invite link instead of a password</span>
               <span className="mt-1 block text-xs leading-5 text-text-muted">You get a link to send them. They choose their own password. The link works once and lasts 7 days.</span>
             </span>
           </label>
+          {!sendInvite && <div className="mt-5 sm:max-w-[calc(50%-0.625rem)]">
+            <label htmlFor="password" className={labelClass}>Password</label>
+            <div className="relative">
+              <input id="password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={formData.password} onChange={handleChange}
+                required minLength={8} data-error-missing="Set a password, or send an invite link instead." placeholder="At least 8 characters"
+                className={`${inputClass} pr-12`} {...fieldProps("password")} />
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-3 flex items-center text-text-subtle transition hover:text-text-secondary">
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+            <FieldError name="password" errors={errors} />
+          </div>}
+        </FormSection>
+
+        <FormSection title="Role and access" description={formData.role === "client"
+          ? "Clients order services and see only their own work."
+          : formData.role === "employee"
+            ? "Staff open only the Glow Hub modules you tick below."
+            : "Admins manage Content and people. Only an owner can create an admin."}>
+          <div className="sm:max-w-[calc(50%-0.625rem)]">
+            <CustomSelect label="Role" value={formData.role}
+              onChange={(value) => handleChange({ target: { name: "role", value } })}
+              options={[{ value: "client", label: "Client" }, { value: "employee", label: "Staff" }, { value: "admin", label: "Admin" }]} />
+          </div>
 
           {formData.role !== "client" && <div className="mt-6"><ModuleAccessEditor role={formData.role} value={modules} onChange={setModules} disabled={loading} /></div>}
 
@@ -405,107 +181,25 @@ const AdminCreateUser = () => {
 
           {formData.role === "client" && (
             <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface-soft p-4">
-              <input
-                type="checkbox"
-                checked={formData.allowMonthEndPayment}
+              <input type="checkbox" checked={formData.allowMonthEndPayment}
                 onChange={(event) => setFormData((current) => ({ ...current, allowMonthEndPayment: event.target.checked }))}
-                disabled={loading}
-                className="dash-check mt-0.5"
-              />
+                disabled={loading} className="dash-check mt-0.5" />
               <span>
                 <span className="block text-sm font-medium text-text-primary">Allow pay at month end</span>
                 <span className="mt-1 block text-xs leading-5 text-text-muted">Payment is due at the end of the month.</span>
               </span>
             </label>
           )}
+        </FormSection>
 
-          {/* =================================================
-              MESSAGES
-          ================================================== */}
+        <FormFeedback message={error} />
 
-          <FormFeedback message={error} />
-
-          {/* =================================================
-              SUBMIT
-          ================================================== */}
-
-          <div
-            className="
-              mt-8
-              flex
-              flex-col-reverse
-              gap-3
-              border-t
-              border-border
-              pt-7
-              sm:flex-row
-              sm:items-center
-              sm:justify-end
-            "
-          >
-            <button
-              type="button"
-              onClick={() => navigate("/admin/users")}
-              disabled={loading}
-              className="dashboard-action dashboard-action--secondary
-                inline-flex
-                items-center
-                justify-center
-                rounded-xl
-                border border-border
-                bg-white
-                px-5
-                py-3
-                text-sm
-                font-medium
-                text-text-body
-                transition-all
-                duration-200
-                hover:border-border-strong
-                hover:bg-surface-soft
-                hover:text-text-primary
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-              "
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="dashboard-action dashboard-action--primary
-                group
-                inline-flex
-                items-center
-                justify-center
-                gap-2
-                rounded-xl
-                bg-zinc-900
-                px-5
-                py-3
-                text-sm
-                font-medium
-                text-white
-                transition-all
-                duration-200
-                hover:bg-zinc-800
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-              "
-            >
-              <UserPlus
-                size={17}
-                className="
-                  transition-transform
-                  duration-200
-                  group-hover:scale-105
-                "
-              />
-
-              {loading ? "Creating..." : "Create user"}
-            </button>
-          </div>
+        <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border pt-7 sm:flex-row sm:items-center sm:justify-end">
+          <button type="button" onClick={() => navigate("/admin/users")} disabled={loading} className="dashboard-action dashboard-action--secondary">Cancel</button>
+          <button type="submit" disabled={loading} className="dashboard-action dashboard-action--primary">
+            {loading ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}
+            {loading ? "Creating…" : sendInvite ? "Create and get link" : "Create user"}
+          </button>
         </div>
       </form>
       )}

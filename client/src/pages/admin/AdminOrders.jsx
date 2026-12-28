@@ -19,7 +19,6 @@ import {
   ArrowUpDown,
   ClipboardList,
   Download,
-  Loader2,
   Search,
   X,
 } from "lucide-react";
@@ -31,6 +30,7 @@ import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
 import { CompactBand, RecordLink, RefreshButton, Segmented } from "../../components/dash";
+import { ListLoading } from "../../components/dash/list";
 import DateField from "../../components/dash/DateField";
 import Pagination from "../../components/dash/Pagination";
 import { showPage } from "../../components/dash/listMotion";
@@ -466,17 +466,7 @@ const AdminOrders = () => {
       ====================================================== */}
 
       {loading ? (
-        <div role="status" aria-label="Loading orders" className="relative flex min-h-[350px] items-center justify-center overflow-hidden rounded-xl border border-border bg-white">
-          <div className="relative flex flex-col items-center gap-4 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-soft">
-              <Loader2 size={19} className="animate-spin text-text-subtle" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-text-secondary">Loading orders</p>
-              <p className="mt-1 text-xs text-text-muted">Fetching the latest order data...</p>
-            </div>
-          </div>
-        </div>
+        <ListLoading label="Loading orders" />
       ) : error && filteredOrders.length === 0 ? null : filteredOrders.length === 0 ? (
         <EmptyOrders hasFilters={hasFilters} onClear={clearFilters} />
       ) : (

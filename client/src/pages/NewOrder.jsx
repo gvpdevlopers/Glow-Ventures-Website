@@ -20,6 +20,13 @@ import { RepeatableGroup } from "./new-order/RepeatableGroup";
 import { buildServicesPayload, reduceOrderItems, getServiceCategory } from "./new-order/orderPayload";
 import { PackageEntryChoice, PackageCatalogue } from "./new-order/entry";
 
+/* New order runs in three stages. The total and the main button stay in view throughout. */
+const STAGES = [
+  { key: "choose", label: "Choose services", title: "Choose services", line: "Pick one or more. You add the details next." },
+  { key: "brief", label: "Brief and options", title: "Brief and options", line: "Tell us what you need for each service." },
+  { key: "review", label: "Review and pay", title: "Review and pay", line: "Check your order, add a coupon and choose how to pay." },
+];
+
 const NewOrder = () => {
   const [services, setServices] = useState([]);
   const serviceGroups = useMemo(() => {
@@ -163,7 +170,7 @@ const NewOrder = () => {
         }
         return { ...next, formData, selectedPricingOptions, pricingQuantities, selectedPricingOption: entry.pricingOptionId ? (service.pricingOptions || []).find((option) => String(option._id) === String(entry.pricingOptionId)) || null : next.selectedPricingOption };
       }));
-      setOrderItems(loaded); setSelectedPackageId(item._id); setOrderEntryMode("custom"); setActiveServiceIndex(0); setOpenServiceIds(Object.fromEntries(loaded.map((entry) => [String(entry.service._id), true])));
+      setOrderItems(loaded); setSelectedPackageId(item._id); setOrderEntryMode("custom"); setActiveServiceIndex(0); setOpenServiceIds(Object.fromEntries(loaded.map((entry) => [String(entry.service._id), true]))); goToStage("brief", { replace: true });
     } catch (failure) { setError(failure.response?.data?.message || failure.message || "Unable to load this package."); }
     finally { setDraftBusy(false); }
   };
@@ -535,6 +542,7 @@ const NewOrder = () => {
         ),
       );
       setRepeatOrderIssues(restored.issues);
+      goToStage("brief", { replace: true });
     } catch (failure) {
       setError(failure.response?.data?.message || "Unable to check current service access. Please try again.");
     } finally {
@@ -547,6 +555,64 @@ const NewOrder = () => {
      order's services and answers are copied into a new order, then the address is cleaned up. */
   const [searchParams, setSearchParams] = useSearchParams();
   const repeatId = searchParams.get("repeat");
+
+  /* The stage lives in the address (?step=brief), so the browser's Back button steps back a stage. */
+  const requestedStage = searchParams.get("step");
+  const stage = orderItems.length && STAGES.some((entry) => entry.key === requestedStage) ? requestedStage : "choose";
+  const stageIndex = STAGES.findIndex((entry) => entry.key === stage);
+  const stageHeadingRef = useRef(null);
+  const goToStage = (next, { replace = false, focus = true } = {}) => {
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      if (next === "choose") params.delete("step"); else params.set("step", next);
+      return params;
+    }, { replace });
+    if (!focus) return;
+    requestAnimationFrame(() => {
+      const heading = stageHeadingRef.current;
+      if (!heading) return;
+      heading.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      heading.focus({ preventScroll: true });
+    });
+  };
+  /* The first service whose brief is incomplete, said the way Place order says it. */
+  const briefProblem = () => {
+    if (repeatOrderIssues.length) return { message: "Review the service changes and confirm the remaining configuration before you continue." };
+    for (let index = 0; index < orderItems.length; index += 1) {
+      const itemError = validateOrderItem(orderItems[index]);
+      if (itemError) return { index, message: `${orderItems[index].service?.name || "Service"}: ${itemError}` };
+    }
+    return null;
+  };
+  const showBriefProblem = (problem) => {
+    if (problem.index !== undefined) {
+      const serviceId = orderItems[problem.index]?.service?._id;
+      setActiveServiceIndex(problem.index);
+      setValidationServiceId(serviceId || "");
+      if (serviceId) setOpenServiceIds((current) => ({ ...current, [serviceId]: true }));
+    }
+    setError(problem.message);
+  };
+  /* Moving forward checks what the stages in between need; moving back never asks. */
+  const goForwardTo = (target) => {
+    const targetIndex = STAGES.findIndex((entry) => entry.key === target);
+    if (targetIndex <= stageIndex) { goToStage(target); return; }
+    setError("");
+    setValidationServiceId("");
+    if (!orderItems.length) { setError("Choose at least one service to continue."); return; }
+    if (loadingServiceId) return;
+    if (stage === "choose") setOpenServiceIds(Object.fromEntries(orderItems.map((item) => [String(item.service._id), true])));
+    if (targetIndex === 2) {
+      const problem = briefProblem();
+      if (problem) {
+        if (stage !== "brief") goToStage("brief", { focus: false });
+        showBriefProblem(problem);
+        return;
+      }
+    }
+    goToStage(target);
+  };
+  const nextStage = STAGES[stageIndex + 1];
   const repeatHandledRef = useRef("");
   useEffect(() => {
     if (!repeatId || loadingServices || repeatHandledRef.current === repeatId) return;
@@ -638,6 +704,7 @@ const NewOrder = () => {
         restored.items.map((item) => [String(item.service._id), true]),
       ),
     );
+    goToStage("brief", { replace: true });
     return true;
   };
 
@@ -1807,7 +1874,7 @@ const NewOrder = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (submitInFlight.current || draftOperationRef.current || draftBusy) return;
-    if (repeatOrderIssues.length) { setError("Review the service changes and confirm the remaining configuration before submitting."); return; }
+    if (repeatOrderIssues.length) { goToStage("brief", { focus: false }); setError("Review the service changes and confirm the remaining configuration before submitting."); return; }
     setError("");
     setValidationServiceId("");
 
@@ -1853,6 +1920,7 @@ const NewOrder = () => {
       const itemError = validateOrderItem(orderItems[index]);
 
       if (itemError) {
+        goToStage("brief", { focus: false });
         setActiveServiceIndex(index);
 
         const erroredServiceId = orderItems[index]?.service?._id;
@@ -2240,6 +2308,118 @@ const NewOrder = () => {
     return <PackageCatalogue packages={availablePackages} loading={loadingPackages} error={error} onBack={() => { setError(""); setOrderEntryMode(""); }} onChoose={handleChoosePackage} onCustom={() => setOrderEntryMode("custom")} />;
   }
 
+  /* Same checks as before for the summary's Place order button, shared with the phone bar. */
+  const placeBlocked =
+    submitting ||
+    draftQuoteLoading ||
+    draftBusy ||
+    Boolean(editingDraftId && currentDraftQuote && !currentDraftQuote.confirmed) ||
+    currentCouponLoading ||
+    Boolean(appliedCouponCode && (!hasCurrentCouponQuote || currentCouponError)) ||
+    (["online", "month_end"].includes(paymentMethod) && (paymentPricingLoading || !paymentPricing)) ||
+    (paymentMethod === "month_end" && !allowMonthEndPayment) ||
+    Boolean(loadingServiceId) ||
+    !orderItems.length ||
+    (paymentMethod === "online" && estimatedTotal !== null && estimatedTotal <= 0 && adCreditTotal === 0);
+  const placeLabel = editingDraftId && !currentDraftQuote
+    ? "Review current total"
+    : paymentMethod === "online"
+      ? "Continue to payment"
+      : "Place order";
+  /* A resumed draft confirms today's total before it can be placed. Shown beside Place order on every width. */
+  const draftTotalCheck = editingDraftId && (
+                    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                      <p className="text-xs font-semibold text-amber-900">
+                        Confirm order total
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-amber-800">
+                        Review the updated total before placing your order.
+                      </p>
+                      {draftQuoteLoading && (
+                        <p className="mt-3 flex items-center gap-2 text-xs text-amber-800">
+                          <Loader2 size={14} className="animate-spin" />
+                          Verifying current prices...
+                        </p>
+                      )}
+                      {currentDraftQuoteError && (
+                        <p className="mt-3 text-xs text-red-700">
+                          {currentDraftQuoteError}
+                        </p>
+                      )}
+                      {currentDraftQuote && (
+                        <div className="mt-3 space-y-2 border-t border-amber-200 pt-3">
+                          {currentDraftQuote.serviceBreakdown.map((line) => (
+                            <div
+                              key={line.serviceId}
+                              className="flex justify-between gap-3 text-xs text-amber-900"
+                            >
+                              <span className="min-w-0 truncate">
+                                {line.serviceName}
+                                {line.discountAmount > 0 &&
+                                  ` · −${formatCurrency(line.discountAmount)}`}
+                              </span>
+                              <span className="shrink-0">
+                                {formatCurrency(line.amount)}
+                              </span>
+                            </div>
+                          ))}
+                          <div className="flex justify-between border-t border-amber-200 pt-2 text-xs text-amber-900">
+                            <span>
+                              Taxable subtotal · GST (
+                              {currentDraftQuote.gstRate}%)
+                            </span>
+                            <span>
+                              {formatCurrency(
+                                currentDraftQuote.taxableSubtotal,
+                              )}{" "}
+                              · {formatCurrency(currentDraftQuote.gstAmount)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-3 pt-1">
+                            <span className="text-sm font-semibold text-amber-950">
+                              Current payable total
+                            </span>
+                            <span className="text-base font-bold text-amber-950">
+                              {formatCurrency(currentDraftQuote.amount)}
+                            </span>
+                          </div>
+                          {currentDraftQuote.confirmed ? (
+                            <p className="pt-1 text-xs font-medium text-emerald-800">
+                              Current total confirmed.
+                            </p>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraftQuote((current) =>
+                                  current
+                                    ? {
+                                        ...current,
+                                        confirmed:
+                                          current.requestKey ===
+                                          currentDraftQuoteRequestKey,
+                                      }
+                                    : current,
+                                )
+                              }
+                              className="mt-2 w-full rounded-xl bg-amber-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-amber-800"
+                            >
+                              Confirm total of{" "}
+                              {formatCurrency(currentDraftQuote.amount)}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+
+  /* On the brief stage only the chosen services show. */
+  const visibleServiceGroups = stage === "brief"
+    ? serviceGroups
+      .map((group) => ({ ...group, services: group.services.filter((service) => orderItems.some((item) => String(item?.service?._id) === String(service._id))) }))
+      .filter((group) => group.services.length)
+    : serviceGroups;
+
   /*
   |--------------------------------------------------------------------------
   | Render
@@ -2254,14 +2434,77 @@ const NewOrder = () => {
         <div><p className="text-sm font-semibold text-slate-800">{availablePackages.find((item) => String(item._id) === selectedPackageId)?.name || "Package order"}</p><p className="mt-1 text-xs leading-5 text-slate-600">Complete the remaining service details below. Package quantities and saved defaults apply at checkout. Switch to a custom order to change the bundle.</p></div>
         <button type="button" disabled={submitting || draftBusy} className="dashboard-action dashboard-action--secondary" onClick={() => { setSelectedPackageId(""); setAppliedCouponCode(""); }}>Switch to custom order</button>
       </div>}
-      <form onSubmit={handleSubmit}>
+      <nav aria-label="Order stages" className="new-order-stages">
+        <ol>
+          {STAGES.map((entry, index) => (
+            <li key={entry.key}>
+              <button type="button" className="new-order-stage" aria-current={stage === entry.key ? "step" : undefined}
+                data-state={index < stageIndex ? "done" : index === stageIndex ? "current" : "next"}
+                disabled={index > stageIndex && (!orderItems.length || Boolean(loadingServiceId))}
+                onClick={() => goForwardTo(entry.key)}>
+                <span className="new-order-stage__mark" aria-hidden="true">{index < stageIndex ? <Check size={13} strokeWidth={2.5} /> : index + 1}</span>
+                <span className="new-order-stage__label">{entry.label}</span>
+                {index < stageIndex && <span className="sr-only"> (done)</span>}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <form id="new-order-form" onSubmit={handleSubmit}>
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           {/* ================================================================
               LEFT COLUMN
           ================================================================= */}
 
           <div className="min-w-0 space-y-6">
-            <div className="order-actions-panel">
+            <div className="new-order-stage-head">
+              <div className="min-w-0">
+                <h1 ref={stageHeadingRef} tabIndex={-1} className="scroll-mt-28 text-xl font-semibold tracking-tight text-zinc-900 outline-none">
+                  {STAGES[stageIndex].title}
+                </h1>
+                <p className="mt-1.5 text-sm leading-6 text-zinc-500">
+                  {STAGES[stageIndex].line}
+                  {stage === "brief" && <> <button type="button" className="font-medium text-zinc-900 underline underline-offset-4" onClick={() => goToStage("choose")}>Add or remove services</button></>}
+                </p>
+              </div>
+              {stage !== "review" && <div className="shrink-0 self-start rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-500">
+                {orderItems.length} selected
+              </div>}
+            </div>
+
+                  {(error ||
+                    (["online", "month_end"].includes(paymentMethod) &&
+                      paymentPricingError)) && (
+                    <div
+                      ref={errorRef}
+                      tabIndex={-1}
+                      role="alert"
+                      className="scroll-mt-28 rounded-xl border border-red-200 bg-red-50 px-4 py-3"
+                    >
+                      <p className="text-sm font-medium text-red-800">
+                        Your order needs attention
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-red-700">
+                        {error ||
+                          (["online", "month_end"].includes(paymentMethod) &&
+                            paymentPricingError)}
+                      </p>
+                      {validationServiceId &&
+                        orderItems.some(
+                          (item) => item.service._id === validationServiceId,
+                        ) && (
+                          <a
+                            href={`#order-service-${validationServiceId}`}
+                            onClick={() => stage !== "brief" && goToStage("brief", { focus: false })}
+                            className="mt-2 inline-flex min-h-11 items-center text-xs font-medium text-red-800 underline underline-offset-4"
+                          >
+                            Review service configuration
+                          </a>
+                        )}
+                    </div>
+                  )}
+
+            {stage === "choose" && <div className="order-actions-panel">
               <OrderActionSection
                 title="Order again"
                 icon={<History size={16} aria-hidden="true" />}
@@ -2378,30 +2621,13 @@ const NewOrder = () => {
                   </ul>
                 )}
               </OrderActionSection>
-            </div>
+            </div>}
 
             {/* ==============================================================
                 SERVICE CHECKLIST
             ============================================================== */}
 
-            <section className="relative z-30 rounded-xl border border-zinc-200 bg-white px-2 py-5 sm:px-5 sm:py-6">
-              <div>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
-                      Build your order
-                    </h1>
-
-                    <p className="mt-1.5 text-sm leading-6 text-zinc-500">
-                      Pick one or more. You set up each one below.
-                    </p>
-                  </div>
-
-                  <div className="shrink-0 self-start rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-500 sm:self-auto">
-                    {orderItems.length} selected
-                  </div>
-                </div>
-              </div>
+            {stage !== "review" && <section aria-label={stage === "brief" ? "Your services" : "Services"} className="relative z-30 rounded-xl border border-zinc-200 bg-white px-2 py-5 sm:px-5 sm:py-6">
 
               {repeatOrderIssues.length > 0 && (
                 <div role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
@@ -2427,10 +2653,10 @@ const NewOrder = () => {
                 </div>
               )}
 
-              <div className="mt-6 space-y-8">
-                {serviceGroups.map((group) => (
+              <div className="space-y-8">
+                {visibleServiceGroups.map((group) => (
                   <section key={group.category}>
-                    {serviceGroups.length > 1 && (
+                    {visibleServiceGroups.length > 1 && (
                       <div className="mb-4 flex items-center gap-3">
                         <h3 className="text-xs font-semibold text-zinc-500">
                           {group.category}
@@ -2626,7 +2852,7 @@ const NewOrder = () => {
                             </p>
                           )}
 
-                          {selected && (
+                          {selected && stage === "brief" && (
                             <button
                               type="button"
                               onClick={() => handleServiceNameClick(serviceId)}
@@ -2652,7 +2878,7 @@ const NewOrder = () => {
                           SELECTED SERVICE CONFIGURATION
                       ======================================================= */}
 
-                      {selected && item && openServiceIds[serviceId] && (
+                      {selected && item && stage === "brief" && openServiceIds[serviceId] && (
                         <div className="border-t border-zinc-200 p-4 sm:px-4 py-6">
                           {gridPricingModes.length > 0 && (
                             <div className="mb-7">
@@ -3313,7 +3539,7 @@ const NewOrder = () => {
                   Loading service configuration...
                 </div>
               )}
-            </section>
+            </section>}
 
             {/* ==============================================================
                 GLOBAL ADDITIONAL REQUIREMENTS
@@ -3321,7 +3547,7 @@ const NewOrder = () => {
 
             {orderItems.length > 0 && (
               <>
-                <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7">
+                {stage === "brief" && <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7">
 
                   <h2
                     id="new-order-requirements-label"
@@ -3346,7 +3572,33 @@ const NewOrder = () => {
                   />
 
                   <p className="mt-2 text-xs text-zinc-500">References, deadlines or preferences.</p>
-                </section>
+                </section>}
+
+                {stage === "review" && <section aria-labelledby="new-order-recap-title" className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 id="new-order-recap-title" className="text-lg font-semibold text-zinc-900">Your order</h2>
+                    <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--compact" onClick={() => goToStage("brief")}>Edit brief</button>
+                  </div>
+                  <ul className="mt-4 divide-y divide-zinc-100">
+                    {orderItems.map((item, index) => (
+                      <li key={String(item.service._id)} className="flex items-start justify-between gap-4 py-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-zinc-900">{item.service.name}</p>
+                          {getQuantityInfo(item) && <p className="mt-0.5 text-xs text-zinc-500">{getQuantityInfo(item).quantity} {getQuantityInfo(item).unit}</p>}
+                        </div>
+                        <p className="shrink-0 text-sm tabular-nums">
+                          {isCustomUnpricedItem(item)
+                            ? <span className="text-zinc-600">Price confirmed later</span>
+                            : <span className="font-semibold text-zinc-900">{formatCurrency(itemEstimates[index] || 0)}</span>}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-2 border-t border-zinc-100 pt-3">
+                    <p className="text-xs font-medium text-zinc-500">Additional requirements</p>
+                    <p className="mt-1 whitespace-pre-line text-sm leading-6 text-zinc-700 [overflow-wrap:anywhere]">{additionalRequirements.trim() || "None added."}</p>
+                  </div>
+                </section>}
 
                 {/* ==========================================================
                     PAYMENT: on wide screens the sticky summary holds the payment
@@ -3354,7 +3606,7 @@ const NewOrder = () => {
                     and tablets only.
                 =========================================================== */}
 
-                <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7 lg:hidden">
+                {stage === "review" && <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7 lg:hidden">
 
                   <h2 className="text-lg font-semibold text-zinc-900">
                     Payment method
@@ -3438,122 +3690,7 @@ const NewOrder = () => {
                     </div>
                   )}
 
-                  {editingDraftId && (
-                    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
-                      <p className="text-xs font-semibold text-amber-900">
-                        Confirm order total
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-amber-800">
-                        Review the updated total before placing your order.
-                      </p>
-                      {draftQuoteLoading && (
-                        <p className="mt-3 flex items-center gap-2 text-xs text-amber-800">
-                          <Loader2 size={14} className="animate-spin" />
-                          Verifying current prices...
-                        </p>
-                      )}
-                      {currentDraftQuoteError && (
-                        <p className="mt-3 text-xs text-red-700">
-                          {currentDraftQuoteError}
-                        </p>
-                      )}
-                      {currentDraftQuote && (
-                        <div className="mt-3 space-y-2 border-t border-amber-200 pt-3">
-                          {currentDraftQuote.serviceBreakdown.map((line) => (
-                            <div
-                              key={line.serviceId}
-                              className="flex justify-between gap-3 text-xs text-amber-900"
-                            >
-                              <span className="min-w-0 truncate">
-                                {line.serviceName}
-                                {line.discountAmount > 0 &&
-                                  ` · −${formatCurrency(line.discountAmount)}`}
-                              </span>
-                              <span className="shrink-0">
-                                {formatCurrency(line.amount)}
-                              </span>
-                            </div>
-                          ))}
-                          <div className="flex justify-between border-t border-amber-200 pt-2 text-xs text-amber-900">
-                            <span>
-                              Taxable subtotal · GST (
-                              {currentDraftQuote.gstRate}%)
-                            </span>
-                            <span>
-                              {formatCurrency(
-                                currentDraftQuote.taxableSubtotal,
-                              )}{" "}
-                              · {formatCurrency(currentDraftQuote.gstAmount)}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between gap-3 pt-1">
-                            <span className="text-sm font-semibold text-amber-950">
-                              Current payable total
-                            </span>
-                            <span className="text-base font-bold text-amber-950">
-                              {formatCurrency(currentDraftQuote.amount)}
-                            </span>
-                          </div>
-                          {currentDraftQuote.confirmed ? (
-                            <p className="pt-1 text-xs font-medium text-emerald-800">
-                              Current total confirmed.
-                            </p>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDraftQuote((current) =>
-                                  current
-                                    ? {
-                                        ...current,
-                                        confirmed:
-                                          current.requestKey ===
-                                          currentDraftQuoteRequestKey,
-                                      }
-                                    : current,
-                                )
-                              }
-                              className="mt-2 w-full rounded-xl bg-amber-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-amber-800"
-                            >
-                              Confirm total of{" "}
-                              {formatCurrency(currentDraftQuote.amount)}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {(error ||
-                    (["online", "month_end"].includes(paymentMethod) &&
-                      paymentPricingError)) && (
-                    <div
-                      ref={errorRef}
-                      tabIndex={-1}
-                      role="alert"
-                      className="mt-4 scroll-mt-28 rounded-xl border border-red-200 bg-red-50 px-4 py-3"
-                    >
-                      <p className="text-sm font-medium text-red-800">
-                        Your order needs attention
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-red-700">
-                        {error ||
-                          (["online", "month_end"].includes(paymentMethod) &&
-                            paymentPricingError)}
-                      </p>
-                      {validationServiceId &&
-                        orderItems.some(
-                          (item) => item.service._id === validationServiceId,
-                        ) && (
-                          <a
-                            href={`#order-service-${validationServiceId}`}
-                            className="mt-2 inline-flex min-h-11 items-center text-xs font-medium text-red-800 underline underline-offset-4"
-                          >
-                            Review service configuration
-                          </a>
-                        )}
-                    </div>
-                  )}
+                  {draftTotalCheck}
 
                   <div className="mt-5 grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)]">
                     <button
@@ -3643,7 +3780,7 @@ const NewOrder = () => {
                       </p>
                     </div>
                   )}
-                </section>
+                </section>}
               </>
             )}
           </div>
@@ -4253,6 +4390,7 @@ const NewOrder = () => {
 
                   {/* Beside the form (wide screens) this is the one payment choice; below that width the form's own section takes over. */}
                   <div className="mt-5 hidden border-t border-zinc-200 pt-4 lg:block">
+                    {stage === "review" && <>
                     <p className="mb-2.5 text-xs font-medium text-zinc-500">
                       Payment method
                     </p>
@@ -4311,6 +4449,8 @@ const NewOrder = () => {
                         />
                       </div>
                     )}
+                    {draftTotalCheck}
+                    </>}
 
                     <button
                       type="button"
@@ -4321,7 +4461,7 @@ const NewOrder = () => {
                         !orderItems.length ||
                         Boolean(loadingServiceId)
                       }
-                      className="dashboard-action dashboard-action--secondary mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-900 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      className={`dashboard-action dashboard-action--secondary ${stage === "review" ? "mt-3" : ""} flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-900 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50`}
                     >
                       {draftBusy ? (
                         <Loader2 size={14} className="animate-spin" />
@@ -4330,33 +4470,16 @@ const NewOrder = () => {
                       )}
                       {editingDraftId ? "Update draft" : "Save draft"}
                     </button>
+                    {stage !== "review" ? (
+                      <button type="button" onClick={() => goForwardTo(nextStage.key)} disabled={Boolean(loadingServiceId) || draftBusy}
+                        className="dashboard-action dashboard-action--primary mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50">
+                        Continue to {nextStage.label.toLowerCase()}
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </button>
+                    ) : (
                     <button
                       type="submit"
-                      disabled={
-                        submitting ||
-                        draftQuoteLoading ||
-                        draftBusy ||
-                        Boolean(
-                          editingDraftId &&
-                          currentDraftQuote &&
-                          !currentDraftQuote.confirmed,
-                        ) ||
-                        currentCouponLoading ||
-                        Boolean(
-                          appliedCouponCode &&
-                          (!hasCurrentCouponQuote || currentCouponError),
-                        ) ||
-                        (["online", "month_end"].includes(paymentMethod) &&
-                          (paymentPricingLoading || !paymentPricing)) ||
-                        (paymentMethod === "month_end" &&
-                          !allowMonthEndPayment) ||
-                        Boolean(loadingServiceId) ||
-                        !orderItems.length ||
-                        (paymentMethod === "online" &&
-                          estimatedTotal !== null &&
-                          estimatedTotal <= 0 &&
-                          adCreditTotal === 0)
-                      }
+                      disabled={placeBlocked}
                       className="dashboard-action dashboard-action--primary mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {submitting || draftQuoteLoading ? (
@@ -4366,15 +4489,12 @@ const NewOrder = () => {
                         </>
                       ) : (
                         <>
-                          {editingDraftId && !currentDraftQuote
-                            ? "Review current total"
-                            : paymentMethod === "online"
-                              ? "Continue to payment"
-                              : "Place order"}
+                          {placeLabel}
                           <ArrowRight size={14} aria-hidden="true" />
                         </>
                       )}
                     </button>
+                    )}
                   </div>
                 </div>
               </section>
@@ -4394,12 +4514,19 @@ const NewOrder = () => {
                   : formatCurrency(estimatedTotal)}
             </p>
           </div>
-          <a
-            href="#new-order-summary"
-            className="dashboard-action dashboard-action--primary shrink-0"
-          >
-            Review order <ArrowRight size={15} aria-hidden="true" />
-          </a>
+          {stage !== "review" ? (
+            <button type="button" onClick={() => goForwardTo(nextStage.key)} disabled={Boolean(loadingServiceId) || draftBusy}
+              className="dashboard-action dashboard-action--primary shrink-0">
+              {stage === "choose" ? "Continue" : "Review"} <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="submit" form="new-order-form" disabled={placeBlocked}
+              className="dashboard-action dashboard-action--primary shrink-0">
+              {submitting || draftQuoteLoading ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : null}
+              {submitting ? "Processing..." : draftQuoteLoading ? "Checking price..." : placeLabel}
+              {!submitting && !draftQuoteLoading && <ArrowRight size={15} aria-hidden="true" />}
+            </button>
+          )}
         </nav>
       )}
     </div>

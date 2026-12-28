@@ -8,8 +8,6 @@ import {
   Edit3,
   Plus,
   Power,
-  RefreshCw,
-  Search,
   Settings2,
   ToggleLeft,
   ToggleRight,
@@ -20,7 +18,17 @@ import serviceService from "../../services/serviceService";
 import { withUndo } from "../../utils/undo";
 import CustomSelect from "../../components/CustomSelect";
 import { toast } from "sonner";
-import { PageHeader, RefreshButton } from "../../components/dash";
+import { CompactBand, RefreshButton } from "../../components/dash";
+import Pagination from "../../components/dash/Pagination";
+import usePaged from "../../components/dash/usePaged";
+import { ListLoading, ListSearch, QuickViews, SortButton } from "../../components/dash/list";
+import { columnSort, sortItems, useListParams } from "../../components/dash/listState";
+
+const DEFAULTS = { q: "", group: "all", status: "all", sort: "name" };
+const ALLOWED = { group: ["all", "content", "seo", "development"], status: ["all", "active", "inactive"], sort: ["name", "-name", "price", "-price"] };
+const SORT_OPTIONS = [{ value: "name", label: "Name, A to Z" }, { value: "-name", label: "Name, Z to A" }, { value: "price", label: "Price, low to high" }, { value: "-price", label: "Price, high to low" }];
+const SORT_BY = { name: (service) => service.name || "", price: (service) => Number(service.basePrice) || 0 };
+const GROUP_LABEL = { content: "Content", seo: "SEO", development: "Development" };
 
 // ============================================================
 // HELPERS
@@ -93,9 +101,7 @@ const AdminServices = () => {
 
 
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [groupFilter, setGroupFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const { filters, setFilter, setFilters, clear } = useListParams(DEFAULTS, ALLOWED);
 
 
   // ==========================================================
@@ -118,25 +124,24 @@ const AdminServices = () => {
   // FILTERED SERVICES
   // ==========================================================
 
-  const filteredServices = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-
-    return services.filter((service) => {
-      const matchesSearch =
-        !normalizedSearch ||
-        service.name?.toLowerCase().includes(normalizedSearch) ||
-        service.category?.toLowerCase().includes(normalizedSearch) ||
-        service.slug?.toLowerCase().includes(normalizedSearch);
-
-      const matchesStatus =
-        statusFilter === "all" ||
-        (statusFilter === "active" && service.isActive) ||
-        (statusFilter === "inactive" && !service.isActive);
-
-      const matchesGroup = groupFilter === "all" || (service.serviceGroup ?? "content") === groupFilter;
-      return matchesSearch && matchesStatus && matchesGroup;
-    });
-  }, [services, searchTerm, statusFilter, groupFilter]);
+  const matches = useCallback((service, { q, status, group }) => {
+    const query = q.trim().toLowerCase();
+    return (!query || [service.name, service.category, service.slug].some((value) => value?.toLowerCase().includes(query)))
+      && (status === "all" || (status === "active" ? service.isActive : !service.isActive))
+      && (group === "all" || (service.serviceGroup ?? "content") === group);
+  }, []);
+  const filteredServices = useMemo(() => sortItems(services.filter((service) => matches(service, filters)), filters.sort, SORT_BY), [services, filters, matches]);
+  const paged = usePaged(filteredServices, { size: 25, resetKey: JSON.stringify({ ...filters, sort: undefined }) });
+  const count = (group, status) => services.filter((service) => matches(service, { q: "", group, status })).length;
+  const views = [
+    { key: "all", label: "All services", group: "all", status: "all" },
+    { key: "content", label: "Content", group: "content", status: "all" },
+    { key: "seo", label: "SEO", group: "seo", status: "all" },
+    { key: "development", label: "Development", group: "development", status: "all" },
+    { key: "hidden", label: "Hidden from clients", group: "all", status: "inactive" },
+  ].map((view) => ({ ...view, count: count(view.group, view.status), active: !filters.q.trim() && filters.group === view.group && filters.status === view.status,
+    onSelect: () => setFilters((current) => ({ ...current, q: "", group: view.group, status: view.status })) }));
+  const sortColumn = (key) => columnSort(filters.sort, key);
 
   // ==========================================================
   // STATISTICS
@@ -178,43 +183,20 @@ const AdminServices = () => {
   // RENDER LOADING
   // ==========================================================
 
-  if (loading) {
-    return (
-      <div className="mx-auto w-full max-w-(--page-data)">
-        <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-muted">
-              <RefreshCw size={20} className="animate-spin text-text-muted" />
-            </div>
-
-            <div>
-              <p className="font-semibold text-text-primary">Loading services</p>
-
-              <p className="mt-0.5 text-sm text-text-muted">
-                Fetching service configuration...
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   // ==========================================================
   // MAIN UI
   // ==========================================================
 
   return (
-    <div className="mx-auto w-full max-w-(--page-data) space-y-6">
-      {/* Creating services is switched off for now, so the page says so instead of showing a dead button.
-          The working button is kept commented out below. */}
-      <PageHeader title="Services"
-        description={loading ? "What clients can order, with prices and the questions they answer."
-          : `${totalServices} ${totalServices === 1 ? "service" : "services"}, ${inactiveServices ? `${activeServices} active and ${inactiveServices} hidden from clients` : "all active"}.`}
-        actions={<>
-          <RefreshButton onClick={() => fetchServices(true)} busy={refreshing} />
-          <button type="button" onClick={() => navigate("/admin/services/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New service</button>
-        </>} />
+    <>
+    <CompactBand start title="Services"
+      line={loading ? "Loading services…"
+        : `${totalServices} ${totalServices === 1 ? "service" : "services"}, ${inactiveServices ? `${activeServices} active and ${inactiveServices} hidden from clients` : "all active"}.`}
+      actions={<>
+        <RefreshButton onClick={() => fetchServices(true)} busy={refreshing} />
+        <button type="button" onClick={() => navigate("/admin/services/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New service</button>
+      </>} />
+    <div className="w-full max-w-(--page-data) space-y-6">
 
       {/* ======================================================
           ERROR
@@ -246,85 +228,35 @@ const AdminServices = () => {
           SEARCH + FILTERS
       ======================================================= */}
 
-      <div className="dash-filters mb-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Search */}
-          <div className="relative w-full lg:max-w-md">
-            <Search
-              size={18}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-subtle"
-            />
-
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Search services..."
-              className="h-10 w-full rounded-xl border border-border bg-surface-soft pl-10 pr-10 text-sm text-text-primary outline-none transition placeholder:text-text-subtle hover:border-border-strong hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
-            />
-
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-text-subtle transition hover:bg-zinc-200 hover:text-text-secondary"
-                aria-label="Clear search"
-              >
-                <XCircle size={17} />
-              </button>
-            )}
+      <div>
+      <QuickViews views={views} loading={loading} />
+      <section className="dash-filters" aria-label="Filters">
+        <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
+          <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search services" placeholder="Search services..." /></div>
+          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
+            <CustomSelect compact aria-label="Filter services by group" value={filters.group} onChange={(value) => setFilter("group", value)}
+              options={[{ value: "all", label: "All groups" }, { value: "content", label: "Content" }, { value: "seo", label: "SEO" }, { value: "development", label: "Development" }]} />
           </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="w-full sm:min-w-[170px] sm:max-w-[190px]">
-              <CustomSelect compact aria-label="Filter services by group" value={groupFilter} onChange={setGroupFilter}
-                options={[{ value: "all", label: "All groups" }, { value: "content", label: "Content" }, { value: "seo", label: "SEO" }, { value: "development", label: "Development" }]} />
-            </div>
-            {/* Status Filter */}
-            <div className="w-full sm:min-w-[170px] sm:max-w-[190px]">
-              <CustomSelect compact aria-label="Filter services by status"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={[
-                  {
-                    value: "all",
-                    label: "All services",
-                  },
-                  {
-                    value: "active",
-                    label: "Active",
-                  },
-                  {
-                    value: "inactive",
-                    label: "Inactive",
-                  },
-                ]}
-              />
-            </div>
-
+          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
+            <CustomSelect compact aria-label="Filter services by status" value={filters.status} onChange={(value) => setFilter("status", value)}
+              options={[{ value: "all", label: "All services" }, { value: "active", label: "Active" }, { value: "inactive", label: "Hidden from clients" }]} />
+          </div>
+          <div className="col-span-2 min-w-0 lg:hidden">
+            <CustomSelect compact aria-label="Sort services" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
         </div>
-
-        {/* Result count */}
-        {filteredServices.length !== totalServices && <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-medium text-text-muted">
-            Showing{" "}
-            <span className="font-semibold text-zinc-800">
-              {filteredServices.length}
-            </span>{" "}
-            of{" "}
-            <span className="font-semibold text-zinc-800">{totalServices}</span>{" "}
-            services
-          </p>
-        </div>}
-        <ActiveFilters filters={[{ label: "Group", value: groupFilter === "all" ? "" : groupFilter === "seo" ? "SEO" : groupFilter === "development" ? "Development" : "Content" }, { label: "Search", value: searchTerm.trim() }, { label: "Status", value: statusFilter === "all" ? "" : statusFilter }]} onClear={() => { setSearchTerm(""); setStatusFilter("all"); setGroupFilter("all"); }} />
+        <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Group", value: GROUP_LABEL[filters.group] || "" },
+          { label: "Status", value: filters.status === "all" ? "" : filters.status === "active" ? "Active" : "Hidden from clients" }]} onClear={clear} />
+      </section>
       </div>
+
+      {loading && <ListLoading label="Loading services" />}
 
       {/* ======================================================
           EMPTY STATE
       ======================================================= */}
 
-      {filteredServices.length === 0 && (
+      {!loading && filteredServices.length === 0 && (
         <div className="rounded-xl border border-border bg-white px-6 py-14 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-surface-muted text-text-muted">
             <Settings2 size={25} />
@@ -349,13 +281,10 @@ const AdminServices = () => {
           ) : (
             <button
               type="button"
-              onClick={() => {
-                setSearchTerm("");
-                setStatusFilter("all");
-              }}
+              onClick={clear}
               className="dashboard-action dashboard-action--secondary mt-5 inline-flex items-center justify-center rounded-xl border border-border bg-white px-4 text-sm font-semibold text-text-secondary transition hover:bg-surface-soft"
             >
-              Clear Filters
+              Clear filters
             </button>
           )}
         </div>
@@ -365,37 +294,37 @@ const AdminServices = () => {
           DESKTOP TABLE
       ======================================================= */}
 
-      {filteredServices.length > 0 && (
+      {!loading && filteredServices.length > 0 && (
         <div className="hidden overflow-hidden rounded-xl border border-border bg-white lg:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] border-collapse">
               <thead>
                 <tr className="border-b border-border bg-surface-soft/80">
-                  <th className="px-6 py-4 text-left text-xs font-medium text-text-muted">
-                    Service
+                  <th className="px-6 py-3 text-left text-xs font-medium text-text-muted" aria-sort={sortColumn("name").state || "none"}>
+                    <SortButton inTable label="Service" state={sortColumn("name").state} onSort={() => setFilter("sort", sortColumn("name").next)} />
                   </th>
 
-                  <th className="px-4 py-4 text-left text-xs font-medium text-text-muted">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-text-muted">
                     Category
                   </th>
 
-                  <th className="px-4 py-4 text-left text-xs font-medium text-text-muted">
-                    Pricing
+                  <th className="px-4 py-3 text-left text-xs font-medium text-text-muted" aria-sort={sortColumn("price").state || "none"}>
+                    <SortButton inTable label="Pricing" state={sortColumn("price").state} onSort={() => setFilter("sort", sortColumn("price").next)} />
                   </th>
 
 
-                  <th className="px-4 py-4 text-center text-xs font-medium text-text-muted">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-text-muted">
                     Status
                   </th>
 
-                  <th className="px-6 py-4 text-right text-xs font-medium text-text-muted">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-text-muted">
                     Actions
                   </th>
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-zinc-100">
-                {filteredServices.map((service) => {
+                {paged.pageItems.map((service) => {
                   const fieldCount = Array.isArray(service.fields)
                     ? service.fields.length
                     : 0;
@@ -495,9 +424,9 @@ const AdminServices = () => {
           MOBILE / TABLET CARDS
       ======================================================= */}
 
-      {filteredServices.length > 0 && (
+      {!loading && filteredServices.length > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:hidden">
-          {filteredServices.map((service) => {
+          {paged.pageItems.map((service) => {
             const fieldCount = Array.isArray(service.fields)
               ? service.fields.length
               : 0;
@@ -581,7 +510,9 @@ const AdminServices = () => {
         </div>
       )}
 
+      {!loading && <Pagination paged={paged} label="services" />}
     </div>
+    </>
   );
 };
 

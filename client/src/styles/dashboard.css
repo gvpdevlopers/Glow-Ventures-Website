@@ -517,3 +517,28 @@
 @media (prefers-reduced-motion: reduce) {
   .dashboard-ui .order-action-section--collapsible :is(.order-action-body, .order-action-chevron) { transition: none; }
 }
+
+/* New order stages: where you are, what's done, what's next. The current stage is the only filled mark. */
+.dashboard-ui .new-order-stages{margin-bottom:1.25rem}
+.dashboard-ui .new-order-stages ol{display:flex;align-items:center;gap:.25rem;margin:0;padding:0;list-style:none}
+.dashboard-ui .new-order-stages li{display:flex;align-items:center;min-width:0}
+.dashboard-ui .new-order-stages li+li::before{content:"";flex:none;width:1.5rem;height:1px;margin-right:.25rem;background:var(--color-zinc-300)}
+.dashboard-ui .new-order-stage{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;min-width:0;padding:.25rem .5rem;border-radius:.625rem;font-size:.8125rem;font-weight:500;color:var(--color-zinc-600);transition:background-color var(--hub-fast,150ms) ease-out,color var(--hub-fast,150ms) ease-out}
+.dashboard-ui .new-order-stage:disabled{cursor:not-allowed}
+@media (hover:hover){.dashboard-ui .new-order-stage:not(:disabled):not([aria-current]):hover{background:var(--color-zinc-100);color:var(--color-zinc-900)}}
+.dashboard-ui .new-order-stage[aria-current]{color:var(--color-zinc-900);font-weight:600}
+.dashboard-ui .new-order-stage[data-state=done]{color:var(--color-zinc-700)}
+.dashboard-ui .new-order-stage__mark{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;border-radius:999px;border:1px solid var(--color-zinc-300);font-size:.75rem;font-variant-numeric:tabular-nums;color:var(--color-zinc-600)}
+.dashboard-ui .new-order-stage[aria-current] .new-order-stage__mark{border-color:var(--color-slate-700);background:var(--color-slate-700);color:var(--color-white)}
+.dashboard-ui .new-order-stage[data-state=done] .new-order-stage__mark{border-color:var(--color-zinc-300);background:var(--color-zinc-100);color:var(--color-zinc-700)}
+.dashboard-ui .new-order-stage__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dashboard-ui .new-order-stage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}
+/* Phones show the current stage's name; the others keep their number. */
+@media (max-width:639px){
+  .dashboard-ui .new-order-stage:not([aria-current]) .new-order-stage__label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dashboard-ui .new-order-stages li+li::before{width:1rem}
+}
+/* With the hub's bottom tabs, the order bar sits on top of them, not under them. */
+@media (max-width: 767px) {
+  .hub-shell--tabs .dashboard-ui .mobile-order-review, .hub-shell--tabs.dashboard-ui .mobile-order-review { bottom: var(--hub-tabs); padding-bottom: 0.75rem; }
+}

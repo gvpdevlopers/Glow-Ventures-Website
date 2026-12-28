@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Copy,
   KeyRound,
-  Search,
   ShieldCheck,
   XCircle,
 } from "lucide-react";
@@ -19,19 +18,29 @@ import PinEmployeeSelect from "../../components/PinEmployeeSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { getCurrentGeneratedPin } from "../../utils/paymentPin";
 import { useAuth } from "../../context/authSessionContext";
-import { EmptyState, PageHeader, RefreshButton, SkeletonRows, Stats } from "../../components/dash";
+import { CompactBand, EmptyState, RefreshButton } from "../../components/dash";
+import ActiveFilters from "../../components/ActiveFilters";
+import { ListLoading, ListSearch, QuickViews } from "../../components/dash/list";
+import { sortItems, useListParams } from "../../components/dash/listState";
 import Pagination from "../../components/dash/Pagination";
 import { showPage } from "../../components/dash/listMotion";
 import usePaged from "../../components/dash/usePaged";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
+
+// "filter" keeps its old name: the overview and the hub link here with ?filter=pending.
+const DEFAULTS = { q: "", filter: "all", sort: "-placed" };
+const ALLOWED = { filter: ["all", "pending", "active", "collected"], sort: ["-placed", "placed", "-amount"] };
+const SORT_OPTIONS = [{ value: "-placed", label: "Newest first" }, { value: "placed", label: "Oldest first" }, { value: "-amount", label: "Amount, high to low" }];
+const SORT_BY = { placed: (order) => new Date(order.createdAt || 0).getTime(), amount: (order) => Number(order.amount) || 0 };
+const isDone = (order) => ["paid", "collected"].includes(order.paymentStatus);
+const FILTER_TEST = { all: () => true, pending: (order) => !isDone(order), active: (order) => order.codPinStatus === "active", collected: isDone };
+const FILTER_LABEL = { pending: "Payment due", active: "PIN active", collected: "Payment done" };
 
 const CodManagement = () => {
   const { user } = useAuth();
   const pinAssignment = usePinAssignment();
 
-  const [search, setSearch] = useState("");
-  const [params] = useSearchParams();
-  const [filter, setFilter] = useState(() => (["pending", "active", "collected"].includes(params.get("filter")) ? params.get("filter") : "all"));
+  const { filters, setFilter, setFilters, clear, active: hasFilters } = useListParams(DEFAULTS, ALLOWED);
 
   const readOrders = useCallback(async () => {
     const response = await codService.getAdminCodOrders();
@@ -49,60 +58,22 @@ const CodManagement = () => {
   }, [hasActivePins, loadOrders]);
 
   const filteredOrders = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return orders.filter((order) => {
-      const clientName = order.client?.name?.toLowerCase() || "";
-
-      const clientEmail = order.client?.email?.toLowerCase() || "";
-
-      const username = order.client?.username?.toLowerCase() || "";
-
-      const orderNumber = order.orderNumber?.toLowerCase() || "";
-
-      const matchesSearch =
-        !query ||
-        orderNumber.includes(query) ||
-        clientName.includes(query) ||
-        clientEmail.includes(query) ||
-        username.includes(query);
-
-      const paymentDone = ["paid", "collected"].includes(order.paymentStatus);
-      const matchesFilter =
-        filter === "all" ||
-        (filter === "pending" && !paymentDone) ||
-        (filter === "active" && order.codPinStatus === "active") ||
-        (filter === "collected" && paymentDone);
-
-      return matchesSearch && matchesFilter;
-    });
-  }, [orders, search, filter]);
-
-  const stats = useMemo(() => {
-    return {
-      total: orders.length,
-
-      pending: orders.filter(
-        (order) => !["paid", "collected"].includes(order.paymentStatus),
-      )
-        .length,
-
-      active: orders.filter((order) => order.codPinStatus === "active").length,
-
-      collected: orders.filter((order) =>
-        ["paid", "collected"].includes(order.paymentStatus),
-      )
-        .length,
-    };
-  }, [orders]);
-
-  const hasFilters = Boolean(search.trim()) || filter !== "all";
-  const paged = usePaged(filteredOrders, { size: 20, resetKey: `${search}|${filter}` });
+    const query = filters.q.trim().toLowerCase();
+    const matches = (order) => !query || [order.orderNumber, order.client?.name, order.client?.email, order.client?.username].some((value) => value?.toLowerCase().includes(query));
+    return sortItems(orders.filter((order) => matches(order) && FILTER_TEST[filters.filter](order)), filters.sort, SORT_BY);
+  }, [orders, filters]);
+  const paged = usePaged(filteredOrders, { size: 20, resetKey: JSON.stringify({ ...filters, sort: undefined }) });
+  const views = [{ key: "all", label: "All orders" }, ...Object.entries(FILTER_LABEL).map(([key, label]) => ({ key, label }))]
+    .map((view) => ({ ...view, count: orders.filter(FILTER_TEST[view.key]).length, active: !filters.q.trim() && filters.filter === view.key,
+      onSelect: () => setFilters((current) => ({ ...current, q: "", filter: view.key })) }));
+  const due = orders.filter(FILTER_TEST.pending).length;
 
   return (
+    <>
+    <CompactBand start title="COD and cheque payments"
+      line={loading ? "Loading payments…" : due ? `${due} ${due === 1 ? "payment is" : "payments are"} still to collect. Generate a PIN when the team collects.` : "Every cash and cheque payment is collected."}
+      actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} />} />
     <div className="max-w-(--page-data)">
-      <PageHeader title="COD and cheque payments" description="Generate PINs and check who collected what."
-        actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} />} />
 
       {error && (
         <div role="alert" className="mb-6 flex flex-col gap-3 rounded-xl border border-danger-border bg-danger-bg px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -111,36 +82,27 @@ const CodManagement = () => {
         </div>
       )}
 
-      <Stats loading={loading} items={[
-          { label: "COD and cheque orders", value: stats.total },
-          { label: "Payment due", value: stats.pending, tone: stats.pending ? "warning" : undefined, hint: stats.pending ? "Waiting for collection" : undefined },
-          { label: "PIN active", value: stats.active },
-          { label: "Collected", value: stats.collected },
-        ]} />
-
-      <section className="dash-filters mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_minmax(0,320px)] lg:items-start" aria-label="Filters and collection">
-        <div className="relative sm:col-span-2 lg:col-span-1">
-          <span className="sr-only"><label htmlFor="cod-search">Search</label></span>
-          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-5 -translate-y-1/2 text-text-muted" />
-          <input id="cod-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search order, name, email or username"
-            className="h-10 w-full rounded-xl border border-border bg-white pl-10 pr-4 text-sm text-text-primary" />
+      <QuickViews views={views} loading={loading} />
+      <section className="dash-filters mb-5" aria-label="Filters and collection">
+        <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
+          <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search payments" placeholder="Search order, name, email or username" /></div>
+          <div className="min-w-0 lg:w-[180px] lg:shrink-0">
+            <CustomSelect compact aria-label="Filter payment collections" value={filters.filter} onChange={(value) => setFilter("filter", value)}
+              options={[{ value: "all", label: "All orders" }, ...Object.entries(FILTER_LABEL).map(([value, label]) => ({ value, label }))]} />
+          </div>
+          <div className="min-w-0 lg:w-[180px] lg:shrink-0">
+            <CustomSelect compact aria-label="Sort payments" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
+          </div>
+          <div className="col-span-2 min-w-0 lg:w-[300px] lg:shrink-0"><PinEmployeeSelect assignment={pinAssignment} compact /></div>
         </div>
-        <CustomSelect compact aria-label="Filter payment collections" value={filter} onChange={setFilter}
-          options={[
-            { value: "all", label: "All orders" },
-            { value: "pending", label: "Payment due" },
-            { value: "active", label: "PIN active" },
-            { value: "collected", label: "Payment done" },
-          ]} />
-        <PinEmployeeSelect assignment={pinAssignment} compact />
+        <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Showing", value: FILTER_LABEL[filters.filter] || "" }]} onClear={clear} />
       </section>
 
-      {loading ? <SkeletonRows rows={6} label="Loading COD and cheque orders" />
+      {loading ? <ListLoading label="Loading COD and cheque orders" />
         : filteredOrders.length === 0 ? (
           <EmptyState icon={KeyRound} title={hasFilters ? "No orders match" : "No COD or cheque orders yet"}
             description={hasFilters ? "Try another search or filter." : "Orders paid by cash or cheque show up here."}
-            action={hasFilters ? <button type="button" className="dashboard-action dashboard-action--secondary rounded-xl border border-border px-4 py-2 text-sm font-medium" onClick={() => { setSearch(""); setFilter("all"); }}>Clear filters</button> : null} />
+            action={hasFilters ? <button type="button" className="dashboard-action dashboard-action--secondary rounded-xl border border-border px-4 py-2 text-sm font-medium" onClick={clear}>Clear filters</button> : null} />
         ) : (
           <div id="cod-list" className="scroll-mt-20">
             <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-white">
@@ -152,6 +114,7 @@ const CodManagement = () => {
           </div>
         )}
     </div>
+    </>
   );
 };
 

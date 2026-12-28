@@ -11,7 +11,6 @@ import {
   Pencil,
   Plus,
   Power,
-  Search,
   TicketPercent,
   Trash2,
   X,
@@ -21,8 +20,14 @@ import useHiddenIds from "../../hooks/useHiddenIds";
 import { withUndo } from "../../utils/undo";
 
 import couponService from "../../services/couponService";
-import { PageHeader, RefreshButton, SidePanel } from "../../components/dash";
+import { CompactBand, RefreshButton, SidePanel } from "../../components/dash";
+import Pagination from "../../components/dash/Pagination";
+import usePaged from "../../components/dash/usePaged";
+import { ListLoading, ListSearch, QuickViews } from "../../components/dash/list";
+import { sortItems, useListParams } from "../../components/dash/listState";
 import DateField from "../../components/dash/DateField";
+import { FieldError, FormSection } from "../../components/dash/form";
+import { matchField, useFieldErrors } from "../../components/dash/formState";
 import { formatRupees } from "../../utils/money";
 
 
@@ -101,12 +106,17 @@ const couponState = (coupon) => {
   return "available";
 };
 
+const DEFAULTS = { q: "", status: "all", sort: "-created" };
+const ALLOWED = { status: ["all", ...Object.keys(COUPON_STATES)], sort: ["-created", "code", "-uses"] };
+const SORT_OPTIONS = [{ value: "-created", label: "Newest first" }, { value: "code", label: "Code, A to Z" }, { value: "-uses", label: "Most used" }];
+const SORT_BY = { created: (coupon) => new Date(coupon.createdAt || 0).getTime(), code: (coupon) => coupon.code || "", uses: (coupon) => Number(coupon.usageCount || 0) };
+
 const AdminCoupons = () => {
   const confirm = useConfirm();
   const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const { filters, setFilter, setFilters, clear } = useListParams(DEFAULTS, ALLOWED);
   const [formError, setFormError] = useState("");
+  const { errors, formRef, fieldProps, showError, clearErrors } = useFieldErrors();
   const [panelOpen, setPanelOpen] = useState(false);
   const [openedWith, setOpenedWith] = useState("");
   // Deleted coupons are hidden at once and removed when the Undo toast closes.
@@ -149,12 +159,17 @@ const AdminCoupons = () => {
     [sortedServices, activeServiceCategory],
   );
 
-  const filteredCoupons = useMemo(() => coupons.filter((coupon) => !hiddenCoupons.has(coupon._id)).filter((coupon) => {
-    const query = search.trim().toLowerCase();
-    const matchesSearch = !query || String(coupon.code || "").toLowerCase().includes(query);
-    const matchesStatus = statusFilter === "all" || couponState(coupon) === statusFilter;
-    return matchesSearch && matchesStatus;
-  }), [coupons, hiddenCoupons, search, statusFilter]);
+  const shownCoupons = useMemo(() => coupons.filter((coupon) => !hiddenCoupons.has(coupon._id)), [coupons, hiddenCoupons]);
+  const filteredCoupons = useMemo(() => {
+    const query = filters.q.trim().toLowerCase();
+    return sortItems(shownCoupons.filter((coupon) => (!query || String(coupon.code || "").toLowerCase().includes(query))
+      && (filters.status === "all" || couponState(coupon) === filters.status)), filters.sort, SORT_BY);
+  }, [shownCoupons, filters]);
+  const paged = usePaged(filteredCoupons, { size: 25, resetKey: JSON.stringify({ ...filters, sort: undefined }) });
+  const stateCount = (state) => shownCoupons.filter((coupon) => state === "all" || couponState(coupon) === state).length;
+  const views = [{ key: "all", label: "All coupons" }, ...Object.entries(COUPON_STATES).map(([key, state]) => ({ key, label: state.label }))]
+    .map((view) => ({ ...view, count: stateCount(view.key), active: !filters.q.trim() && filters.status === view.key,
+      onSelect: () => setFilters((current) => ({ ...current, q: "", status: view.key })) }));
 
   const blankForm = () => ({
     ...emptyForm,
@@ -170,6 +185,7 @@ const AdminCoupons = () => {
     setOpenedWith(JSON.stringify(nextForm));
     setEditingId(id);
     setFormError("");
+    clearErrors();
     setPanelOpen(true);
   };
 
@@ -179,6 +195,7 @@ const AdminCoupons = () => {
     setPanelOpen(false);
     setEditingId("");
     setFormError("");
+    clearErrors();
   };
 
   const changeDiscount = (serviceId, patch) => {
@@ -221,6 +238,7 @@ const AdminCoupons = () => {
     if (saving) return;
     setSaving(true);
     setFormError("");
+    clearErrors();
     try {
       const payload = {
         ...form,
@@ -247,8 +265,10 @@ const AdminCoupons = () => {
       setEditingId("");
       await loadData();
     } catch (error) {
-      setFormError(errorMessage(error));
-      toast.error(errorMessage(error));
+      const message = errorMessage(error);
+      // A message about the code goes under the code; anything else shows at the end of the form.
+      if (matchField(message, { code: /code/i })) showError("code", message);
+      else { setFormError(message); toast.error(message); }
     } finally {
       setSaving(false);
     }
@@ -322,13 +342,16 @@ const AdminCoupons = () => {
     "mt-1.5 w-full rounded-xl border border-border bg-white px-3.5 py-3 text-sm text-text-primary outline-none transition placeholder:text-text-subtle focus:border-zinc-500";
 
   return (
-    <div className="max-w-(--page-data) space-y-6">
-      <PageHeader title="Coupons" description="Discount codes clients enter at checkout." actions={<>
+    <>
+    <CompactBand start title="Coupons"
+      line={loading ? "Loading coupons…" : `${shownCoupons.length} ${shownCoupons.length === 1 ? "coupon" : "coupons"}, ${stateCount("available")} available to clients.`}
+      actions={<>
         <RefreshButton onClick={() => loadData(true)} busy={loading} />
         <button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || sortedServices.length === 0} onClick={() => openPanel(blankForm())}>
           <Plus size={16} aria-hidden="true" />New coupon
         </button>
       </>} />
+    <div className="max-w-(--page-data) space-y-6">
 
       <SidePanel open={panelOpen} onClose={closePanel} busy={saving}
         title={editingId ? `Edit ${form.code || "coupon"}` : "New coupon"}
@@ -344,8 +367,9 @@ const AdminCoupons = () => {
         id="coupon-form"
         onSubmit={saveCoupon}
         aria-busy={saving}
-        onInvalid={() => setFormError("Please complete the highlighted fields before saving.")}
+        ref={formRef}
       >
+        <FormSection title="Code and limits" description="Clients type the code at checkout. Leave a limit empty for no limit.">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-xs font-medium text-text-body">
             Coupon code
@@ -361,8 +385,11 @@ const AdminCoupons = () => {
                 }))
               }
               placeholder="e.g. SOHAM"
+              data-error-missing="Enter a code for clients to type."
               className={inputClass}
+              {...fieldProps("code")}
             />
+            <FieldError name="code" errors={errors} />
           </label>
           {/* Date only: a new expiry ends at 11:59 pm that day; an edited coupon keeps its saved time. */}
           <div className="text-xs font-medium text-text-body">
@@ -394,7 +421,9 @@ const AdminCoupons = () => {
               }
               placeholder="Unlimited"
               className={inputClass}
+              {...fieldProps("totalUsageLimit")}
             />
+            <FieldError name="totalUsageLimit" errors={errors} />
           </label>
           <label className="text-xs font-medium text-text-body">
             Uses per client (optional)
@@ -411,7 +440,9 @@ const AdminCoupons = () => {
               }
               placeholder="Unlimited"
               className={inputClass}
+              {...fieldProps("perClientUsageLimit")}
             />
+            <FieldError name="perClientUsageLimit" errors={errors} />
           </label>
           <label className="text-xs font-medium text-text-body sm:col-span-2">
             Minimum order amount (optional)
@@ -426,8 +457,11 @@ const AdminCoupons = () => {
                   minimumOrderAmount: event.target.value,
                 }))
               }
+              placeholder="0"
               className={inputClass}
+              {...fieldProps("minimumOrderAmount")}
             />
+            <FieldError name="minimumOrderAmount" errors={errors} />
           </label>
           <label className="flex items-center gap-2 self-end rounded-xl border border-border px-3.5 py-3 text-sm text-text-secondary sm:col-span-2">
             <input
@@ -444,24 +478,27 @@ const AdminCoupons = () => {
             Coupon is active
           </label>
         </div>
+        </FormSection>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <FormSection title="Discount" description="Fixed discounts apply once to the eligible charges, capped at their value. Ad spend is excluded.">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><CustomSelect label="Discount scope" value={form.scope} onChange={scope => setForm(current => ({ ...current, scope }))}
             options={[{ value: "all", label: "All services" }, { value: "service", label: "Individual service" }, { value: "options", label: "Specific service options / add-ons" }]} /></div>
           {form.scope === "all" && <>
             <CustomSelect label="Discount type" value={form.discountType} onChange={discountType => setForm(current => ({ ...current, discountType }))}
               options={[{ value: "percentage", label: "Percentage" }, { value: "fixed", label: "Fixed amount (INR)" }]} />
             <label className="text-xs font-medium text-text-body">Discount value
-              <input type="number" min="0.01" max={form.discountType === "percentage" ? 100 : undefined} step="0.01" required className={inputClass} value={form.discountValue} onChange={e => setForm(current => ({ ...current, discountValue: e.target.value }))} />
+              <input type="number" min="0.01" max={form.discountType === "percentage" ? 100 : undefined} step="0.01" required data-error-missing="Enter the discount." className={inputClass} value={form.discountValue} onChange={e => setForm(current => ({ ...current, discountValue: e.target.value }))} {...fieldProps("discountValue")} />
+              <FieldError name="discountValue" errors={errors} />
             </label>
           </>}
         </div>
-        <p className="mt-3 text-xs text-text-muted">Fixed discounts apply once to the eligible charges, capped at their value. Ad spend is excluded. For individual services, leave unused discounts at zero.</p>
         {form.scope !== "all" && <fieldset className="mt-6">
 
           <legend className="text-sm font-semibold text-zinc-800">
             Service discounts
           </legend>
+          <p className="mt-1 text-xs text-text-muted">Leave a service at zero to keep its full price.</p>
           <div className="mt-3 flex flex-wrap gap-2 rounded-xl border border-border bg-surface-soft p-1.5" role="tablist" aria-label="Service discount categories">
             {SERVICE_CATEGORY_TABS.map((category) => {
               const selected = activeServiceCategory === category.key;
@@ -501,8 +538,9 @@ const AdminCoupons = () => {
                     <input type="number" min="0" max={discount?.discountType === "fixed" ? undefined : 100} step="0.01" required
                       aria-label={`${service.name} discount value`} value={discount?.discountValue ?? discount?.discountPercent ?? "0"}
                       onChange={event => changeDiscount(String(service._id), { discountValue: event.target.value, discountPercent: event.target.value })}
-                      className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm" />
+                      className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm" {...fieldProps(`discount-${service._id}`)} />
                   </div>
+                  <FieldError name={`discount-${service._id}`} errors={errors} />
                   {form.scope === "options" && <>
                     <CustomSelect label="Eligible options / add-ons" multiple searchable value={selectedTargets}
                       disabled={targets.length === 0 && unavailable.length === 0}
@@ -524,38 +562,35 @@ const AdminCoupons = () => {
             )}
           </div>
         </fieldset>}
+        </FormSection>
 
         <FormFeedback message={formError} />
       </form>
       </SidePanel>
 
-      <section className="overflow-hidden rounded-xl border border-border bg-white">
-        <div className="border-b border-zinc-100 px-5 py-4 sm:px-6">
-          <h2 className="font-semibold text-text-primary">Existing coupons</h2>
-          <p className="mt-1 text-xs text-text-muted">
-            Used coupons are retained for order history and cannot be deleted.
-          </p>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Search coupons by code</span>
-              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle" />
-              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search coupon codes..."
-                className="h-10 w-full rounded-xl border border-border bg-surface-soft pl-9 pr-3 text-sm" />
-            </label>
-            <div className="w-full sm:w-48">
-              <CustomSelect compact aria-label="Filter coupons by status" value={statusFilter} onChange={setStatusFilter}
-                options={[{ value: "all", label: "All statuses" }, ...Object.entries(COUPON_STATES).map(([value, state]) => ({ value, label: state.label }))]} />
-            </div>
+      <div>
+      <QuickViews views={views} loading={loading} />
+      <section className="dash-filters" aria-label="Filters">
+        <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
+          <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search coupons by code" placeholder="Search coupon codes..." /></div>
+          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
+            <CustomSelect compact aria-label="Filter coupons by status" value={filters.status} onChange={(value) => setFilter("status", value)}
+              options={[{ value: "all", label: "All statuses" }, ...Object.entries(COUPON_STATES).map(([value, state]) => ({ value, label: state.label }))]} />
           </div>
-          <ActiveFilters filters={[{ label: "Search", value: search.trim() }, { label: "Status", value: statusFilter === "all" ? "" : statusFilter }]} onClear={() => { setSearch(""); setStatusFilter("all"); }} />
-          {!loading && !loadError && <p role="status" className="mt-3 text-xs text-text-muted">Showing {filteredCoupons.length} of {coupons.length} coupons</p>}
-          <FormFeedback message={loadError} />
+          {/* Coupons are rows without column headings, so the sort menu stays on every screen. */}
+          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
+            <CustomSelect compact aria-label="Sort coupons" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
+          </div>
         </div>
-        {loading ? (
-          <div className="flex items-center justify-center gap-2 py-14 text-sm text-text-subtle">
-            <Loader2 size={17} className="animate-spin" /> Loading coupons...
-          </div>
-        ) : loadError && coupons.length === 0 ? null : filteredCoupons.length === 0 ? (
+        <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Status", value: COUPON_STATES[filters.status]?.label || "" }]} onClear={clear} />
+      </section>
+      </div>
+      <FormFeedback message={loadError} />
+
+      {loading ? <ListLoading label="Loading coupons" /> : (
+      <section className="overflow-hidden rounded-xl border border-border bg-white" aria-label="Coupons">
+        <p className="border-b border-zinc-100 px-5 py-3 text-xs text-text-muted sm:px-6">Used coupons are kept for order history and can't be deleted.</p>
+        {loadError && coupons.length === 0 ? null : filteredCoupons.length === 0 ? (
           <div className="flex flex-col items-center py-14 text-center">
             <TicketPercent size={24} className="text-zinc-300" />
             <p className="mt-3 text-sm font-medium text-text-secondary">
@@ -564,10 +599,11 @@ const AdminCoupons = () => {
             <p className="mt-1 text-xs text-text-subtle">
               {coupons.length ? "Change your search or clear the active filters." : "Use New coupon to create your first one."}
             </p>
+            {coupons.length > 0 && <button type="button" onClick={clear} className="dashboard-action dashboard-action--secondary mt-4">Clear filters</button>}
           </div>
         ) : (
           <div className="divide-y divide-zinc-100">
-            {filteredCoupons.map((coupon) => {
+            {paged.pageItems.map((coupon) => {
               const expanded = expandedUsageId === coupon._id;
               const usage = usagesByCoupon[coupon._id] || [];
               return (
@@ -708,7 +744,10 @@ const AdminCoupons = () => {
           </div>
         )}
       </section>
+      )}
+      {!loading && <Pagination paged={paged} label="coupons" />}
     </div>
+    </>
   );
 };
 

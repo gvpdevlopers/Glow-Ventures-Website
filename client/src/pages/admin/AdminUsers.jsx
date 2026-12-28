@@ -1,15 +1,13 @@
-import { initialUserListState, userListReducer } from "../../utils/userListState";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import ActiveFilters from "../../components/ActiveFilters";
 import RoleBadge from "../../components/RoleBadge";
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import {
   ChevronRight,
   Loader2,
   Plus,
   Power,
-  Search,
   Trash2,
   Users,
 } from "lucide-react";
@@ -21,524 +19,142 @@ import CustomSelect from "../../components/CustomSelect";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import RowMenu from "../../components/RowMenu";
 import { toast } from "sonner";
-import { PageHeader, RecordLink, RefreshButton, Stats } from "../../components/dash";
+import { CompactBand, RecordLink, RefreshButton } from "../../components/dash";
+import Pagination from "../../components/dash/Pagination";
+import usePaged from "../../components/dash/usePaged";
+import { ListLoading, ListSearch, QuickViews, SortButton } from "../../components/dash/list";
+import { columnSort, sortItems, useListParams } from "../../components/dash/listState";
 
-const USERS_PER_BATCH = 20;
+const DEFAULTS = { q: "", status: "all", role: "all", sort: "-joined" };
+const ALLOWED = { status: ["all", "active", "inactive"], role: ["all", "client", "employee", "admin"], sort: ["name", "-name", "joined", "-joined"] };
+const SORT_OPTIONS = [
+  { value: "-joined", label: "Newest first" }, { value: "joined", label: "Oldest first" },
+  { value: "name", label: "Name, A to Z" }, { value: "-name", label: "Name, Z to A" },
+];
+const SORT_BY = { name: (user) => user.name || user.username || "", joined: (user) => new Date(user.createdAt || 0).getTime() };
+const ROLE_LABEL = { client: "Clients", employee: "Employees", admin: "Admins" };
 
 const AdminUsers = () => {
   const [deletingUserId, setDeletingUserId] = useState("");
   const [userToDelete, setUserToDelete] = useState(null);
-
-  const [listState, updateList] = useReducer(userListReducer, initialUserListState);
-  const { search, statusFilter, roleFilter, visibleCount } = listState;
-  const setSearch = useCallback((value) => updateList({ field: "search", value }), []);
-  const setStatusFilter = useCallback((value) => updateList({ field: "statusFilter", value }), []);
-  const setRoleFilter = useCallback((value) => updateList({ field: "roleFilter", value }), []);
-  const setVisibleCount = useCallback((value) => updateList({ field: "visibleCount", value }), []);
+  const { filters, setFilter, setFilters, clear, active: hasFilters } = useListParams(DEFAULTS, ALLOWED);
   const navigate = useNavigate();
 
   const readUsers = useCallback(async () => {
     const response = await adminUserService.getUsers();
     return response.users || [];
   }, []);
-  const resetPagination = useCallback(() => setVisibleCount(USERS_PER_BATCH), [setVisibleCount]);
   const { data: users, setData: setUsers, loading, error, setError, reload: loadUsers } = useAsyncResource(readUsers,
-    { initialData: [], errorMessage: "Unable to load users.", onSuccess: resetPagination });
+    { initialData: [], errorMessage: "Unable to load users." });
 
   const handleDeleteUser = (user) => {
-    if (user.role === "admin") {
-      return;
-    }
-
+    if (user.role === "admin") return;
     setUserToDelete(user);
   };
 
   const confirmDeleteUser = async () => {
-    if (!userToDelete) {
-      return;
-    }
-
+    if (!userToDelete) return;
     const user = userToDelete;
     try {
       setDeletingUserId(user._id);
       setError("");
       await adminUserService.deleteUser(user._id);
-      setUsers((current) =>
-        current.filter((entry) => entry._id !== user._id),
-      );
+      setUsers((current) => current.filter((entry) => entry._id !== user._id));
       toast.success("User deleted successfully.");
     } catch (deleteError) {
       console.error("Delete user error:", deleteError);
-      const message =
-        deleteError.response?.data?.message || "Unable to delete user.";
-      toast.error(message);
+      toast.error(deleteError.response?.data?.message || "Unable to delete user.");
     } finally {
       setDeletingUserId("");
       setUserToDelete(null);
     }
   };
 
+  // Search and filters run over the whole list, then it is sorted and shown a page at a time.
+  const matches = useCallback((user, { q, status, role }) => {
+    const query = q.trim().toLowerCase();
+    return (!query || [user.name, user.email, user.username].some((value) => value?.toLowerCase().includes(query)))
+      && (status === "all" || (status === "active" ? user.isActive : !user.isActive))
+      && (role === "all" || user.role === role);
+  }, []);
+  const filteredUsers = useMemo(() => sortItems(users.filter((user) => matches(user, filters)), filters.sort, SORT_BY), [users, filters, matches]);
+  const paged = usePaged(filteredUsers, { size: 25, resetKey: JSON.stringify({ ...filters, sort: undefined }) });
 
-  /*
-   * Search + filters
-   *
-   * Filtering happens BEFORE progressive loading so
-   * search/filter always works across the complete user list.
-   */
-  const filteredUsers = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return users.filter((user) => {
-      const matchesSearch =
-        !query ||
-        user.name?.toLowerCase().includes(query) ||
-        user.email?.toLowerCase().includes(query) ||
-        user.username?.toLowerCase().includes(query);
-
-      const matchesStatus =
-        statusFilter === "all" ||
-        (statusFilter === "active" && user.isActive) ||
-        (statusFilter === "inactive" && !user.isActive);
-
-      const matchesRole = roleFilter === "all" || user.role === roleFilter;
-
-      return matchesSearch && matchesStatus && matchesRole;
-    });
-  }, [users, search, statusFilter, roleFilter]);
-
-  /*
-   * Only render the currently visible batch.
-   */
-  const visibleUsers = useMemo(() => {
-    return filteredUsers.slice(0, visibleCount);
-  }, [filteredUsers, visibleCount]);
-
-  const hasMoreUsers = visibleCount < filteredUsers.length;
-
-  /*
-   * Reset visible count whenever search/filter changes.
-   */
-
-  /*
-   * Infinite / scroll-based loading.
-   */
-  useEffect(() => {
-    if (!hasMoreUsers || loading) {
-      return;
-    }
-
-    const handleScroll = () => {
-      const scrollPosition = window.innerHeight + window.scrollY;
-
-      const threshold = document.documentElement.scrollHeight - 500;
-
-      if (scrollPosition >= threshold) {
-        setVisibleCount((current) => {
-          if (current >= filteredUsers.length) {
-            return current;
-          }
-
-          return Math.min(current + USERS_PER_BATCH, filteredUsers.length);
-        });
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, [hasMoreUsers, loading, filteredUsers.length, setVisibleCount]);
-
-  const activeUsers = users.filter((user) => user.isActive).length;
-
-  const inactiveUsers = users.filter((user) => !user.isActive).length;
-
-  const clientUsers = users.filter((user) => user.role === "client").length;
-
-  const adminUsers = users.filter((user) => user.role === "admin").length;
-
-  const hasFilters =
-    Boolean(search.trim()) || statusFilter !== "all" || roleFilter !== "all";
+  const count = (status, role) => users.filter((user) => matches(user, { q: "", status, role })).length;
+  const inactive = count("inactive", "all");
+  const views = [
+    { key: "all", label: "All accounts", status: "all", role: "all" },
+    { key: "client", label: "Clients", status: "all", role: "client" },
+    { key: "employee", label: "Employees", status: "all", role: "employee" },
+    { key: "admin", label: "Admins", status: "all", role: "admin" },
+    { key: "inactive", label: "Inactive", status: "inactive", role: "all" },
+  ].map((view) => ({ ...view, count: count(view.status, view.role), active: !filters.q.trim() && filters.status === view.status && filters.role === view.role,
+    onSelect: () => setFilters((current) => ({ ...current, q: "", status: view.status, role: view.role })) }));
+  const sortColumn = (key, first) => { const { state, next } = columnSort(filters.sort, key, { first }); return { state, onSort: () => setFilter("sort", next) }; };
+  const line = loading && !users.length ? "Loading accounts…"
+    : `${users.length.toLocaleString("en-IN")} ${users.length === 1 ? "account" : "accounts"}, ${count("all", "client")} clients, ${inactive} inactive.`;
 
   return (
-    <div
-      className="
-        mx-auto
-        max-w-(--page-data)
-      "
-    >
-      <PageHeader title="Accounts" actions={<>
-        <RefreshButton onClick={() => loadUsers(true)} busy={loading} />
-        <button type="button" onClick={() => navigate("/admin/users/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />Add user</button>
-      </>} />
+    <>
+    <CompactBand start title="Accounts" line={line} actions={<>
+      <RefreshButton onClick={() => loadUsers(true)} busy={loading} />
+      <button type="button" onClick={() => navigate("/admin/users/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />Add user</button>
+    </>} />
+    <div className="max-w-(--page-data)">
+      {error && <div role="alert" className="mb-6 flex flex-col gap-3 rounded-xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-danger">{error}</p>
+        <button type="button" onClick={() => loadUsers()} className="self-start text-sm font-medium text-danger underline underline-offset-4 hover:text-red-800 sm:self-auto">Try again</button>
+      </div>}
 
-      {/* =====================================================
-          STATS
-      ====================================================== */}
-
-      <Stats items={[
-          { label: "Accounts", value: users.length },
-          { label: "Clients", value: clientUsers },
-          { label: "Admins", value: adminUsers },
-          { label: "Active", value: activeUsers, hint: inactiveUsers ? `${inactiveUsers} inactive` : undefined },
-        ]} />
-
-      {/* =====================================================
-          ERROR
-      ====================================================== */}
-
-      {error && (
-        <div role="alert"
-          className="
-            mb-6
-            flex
-            flex-col
-            gap-3
-            rounded-xl
-            border border-danger-border
-            bg-danger-bg
-            p-5
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-          "
-        >
-          <p className="text-sm text-danger">{error}</p>
-
-          <button
-            type="button"
-            onClick={loadUsers}
-            className="
-              self-start
-              text-sm
-              font-medium
-              text-danger
-              underline
-              underline-offset-4
-              transition
-              hover:text-red-800
-              sm:self-auto
-            "
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {/* =====================================================
-          FILTERS
-      ====================================================== */}
+      <QuickViews views={views} loading={loading} />
 
       <section className="dash-filters mb-5" aria-label="Filters">
-        <div
-          className="
-            grid
-            gap-3
-            sm:grid-cols-2
-            lg:flex
-            lg:flex-row
-            lg:items-center
-          "
-        >
-          {/* Search */}
-
-          <div className="relative flex-1 sm:col-span-2">
-            <Search
-              size={17}
-              strokeWidth={1.7}
-              className="
-                pointer-events-none
-                absolute
-                left-4
-                top-1/2
-                z-10
-                -translate-y-1/2
-                text-text-subtle
-              "
-            />
-
-            <input
-              type="text"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by name, email or username..."
-              className="
-                h-10
-                w-full
-                rounded-xl
-                border border-border
-                bg-surface-soft
-                pl-11
-                pr-4
-                text-sm
-                text-text-primary
-                outline-none
-                transition-all
-                duration-200
-                placeholder:text-text-subtle
-                hover:border-border-strong
-                hover:bg-white
-                focus:border-zinc-400
-                focus:bg-white
-                focus:ring-2
-                focus:ring-zinc-900/5
-              "
-            />
+        {/* Phones: search on its own line, then the menus two by two. */}
+        <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
+          <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search accounts" placeholder="Search by name, email or username..." /></div>
+          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
+            <CustomSelect compact aria-label="Filter accounts by status" value={filters.status} onChange={(value) => setFilter("status", value)}
+              options={[{ value: "all", label: "All statuses" }, { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />
           </div>
-
-          {/* Status */}
-
-          <div
-            className="
-              w-full
-              lg:w-[176px]
-              lg:shrink-0
-            "
-          >
-            <CustomSelect compact aria-label="Filter users by status"
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={[
-                {
-                  value: "all",
-                  label: "All statuses",
-                },
-                {
-                  value: "active",
-                  label: "Active",
-                },
-                {
-                  value: "inactive",
-                  label: "Inactive",
-                },
-              ]}
-            />
+          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
+            <CustomSelect compact aria-label="Filter accounts by role" value={filters.role} onChange={(value) => setFilter("role", value)}
+              options={[{ value: "all", label: "All roles" }, { value: "client", label: "Clients" }, { value: "employee", label: "Employees" }, { value: "admin", label: "Admins" }]} />
           </div>
-
-          {/* Role */}
-
-          <div
-            className="
-              w-full
-              lg:w-[176px]
-              lg:shrink-0
-            "
-          >
-            <CustomSelect compact aria-label="Filter users by role"
-              value={roleFilter}
-              onChange={setRoleFilter}
-              options={[
-                {
-                  value: "all",
-                  label: "All roles",
-                },
-                {
-                  value: "client",
-                  label: "Clients",
-                },
-                {
-                  value: "employee",
-                  label: "Employees",
-                },
-                {
-                  value: "admin",
-                  label: "Admins",
-                },
-              ]}
-            />
+          {/* Phones and tablets have no column headings to sort by, so they get a sort menu. */}
+          <div className="col-span-2 min-w-0 lg:hidden">
+            <CustomSelect compact aria-label="Sort accounts" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
         </div>
-
-        {/* Results */}
-
-        <div
-          className="
-            mt-4
-            flex
-            items-center
-            justify-between
-            border-t
-            border-zinc-100
-            pt-4
-          "
-        >
-          <p className="text-xs text-text-subtle">
-            Showing{" "}
-            <span className="font-medium text-text-secondary">
-              {visibleUsers.length}
-            </span>{" "}
-            of{" "}
-            <span className="font-medium text-text-secondary">
-              {filteredUsers.length}
-            </span>{" "}
-            matching users
-          </p>
-
-
-        </div>
-        <ActiveFilters filters={[{ label: "Search", value: search.trim() }, { label: "Status", value: statusFilter === "all" ? "" : statusFilter }, { label: "Role", value: roleFilter === "all" ? "" : roleFilter }]} onClear={() => { setSearch(""); setStatusFilter("all"); setRoleFilter("all"); }} />
+        <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Status", value: filters.status === "all" ? "" : filters.status === "active" ? "Active" : "Inactive" },
+          { label: "Role", value: ROLE_LABEL[filters.role] || "" }]} onClear={clear} />
       </section>
 
-      {/* =====================================================
-          LOADING
-      ====================================================== */}
-
-      {loading ? (
-        <div role="status" aria-label="Loading users"
-          className="
-            flex
-            min-h-[350px]
-            items-center
-            justify-center
-            rounded-xl
-            border border-border
-            bg-white
-          "
-        >
-          <div
-            className="
-              flex
-              flex-col
-              items-center
-              gap-4
-              text-center
-            "
-          >
-            <div
-              className="
-                flex h-12 w-12
-                items-center justify-center
-                rounded-xl
-                border border-border
-                bg-surface-soft
-              "
-            >
-              <Loader2 size={19} className="animate-spin text-text-subtle" />
-            </div>
-
-            <div>
-              <p className="text-sm font-medium text-text-secondary">Loading users</p>
-
-              <p className="mt-1 text-xs text-text-subtle">
-                Fetching account data...
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : error && filteredUsers.length === 0 ? null : filteredUsers.length === 0 ? (
-        <EmptyUsers hasFilters={hasFilters} onClear={() => { setSearch(""); setStatusFilter("all"); setRoleFilter("all"); }} />
+      {loading ? <ListLoading label="Loading accounts" />
+        : error && filteredUsers.length === 0 ? null : filteredUsers.length === 0 ? (
+        <EmptyUsers hasFilters={hasFilters} onClear={clear} />
       ) : (
         <>
-          {/* =================================================
-              DESKTOP TABLE
-          ================================================== */}
-
-          <div
-            className="
-              hidden
-              overflow-x-auto
-              rounded-xl
-              border border-border
-              bg-white
-              lg:block
-            "
-          >
+          <div className="hidden overflow-x-auto rounded-xl border border-border bg-white lg:block">
             <div className="min-w-[760px]">
-            <div
-              className="
-                grid
-                grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_104px_88px_152px]
-                gap-3
-                border-b
-                border-border
-                bg-surface-soft
-                px-6
-                py-4
-                text-xs
-                font-medium
-                text-text-muted
-              "
-            >
-              <span>User</span>
-              <span>Username</span>
-              <span>Role</span>
-              <span>Joined</span>
-              <span>Account</span>
-              <span className="text-right">Actions</span>
-            </div>
-
-            <div>
-              {visibleUsers.map((user) => (
-                <UserTableRow
-                  key={user._id}
-                  user={user}
-                  onStatusChange={loadUsers}
-                  onDelete={handleDeleteUser}
-                  deleting={deletingUserId === user._id}
-                />
-              ))}
-            </div>
-            </div>
-          </div>
-
-          {/* =================================================
-              MOBILE CARDS
-          ================================================== */}
-
-          <div className="grid gap-3 md:grid-cols-2 lg:hidden">
-            {visibleUsers.map((user) => (
-              <UserMobileCard
-                key={user._id}
-                user={user}
-                onStatusChange={loadUsers}
-                onDelete={handleDeleteUser}
-                deleting={deletingUserId === user._id}
-              />
-            ))}
-          </div>
-
-          {/* =================================================
-              LOADING MORE
-          ================================================== */}
-
-          {hasMoreUsers && (
-            <div
-              className="
-                flex
-                items-center
-                justify-center
-                py-10
-              "
-            >
-              <div
-                className="
-                  flex
-                  items-center
-                  gap-3
-                  text-sm
-                  text-text-subtle
-                "
-              >
-                <Loader2 size={17} className="animate-spin" />
-                Loading more users...
+              <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_104px_88px_152px] gap-3 border-b border-border bg-surface-soft px-6 py-3 text-xs font-medium text-text-muted">
+                <SortButton label="User" {...sortColumn("name", "asc")} />
+                <span>Username</span>
+                <span>Role</span>
+                <SortButton label="Joined" {...sortColumn("joined", "desc")} ascending="oldest first" descending="newest first" />
+                <span>Account</span>
+                <span className="text-right">Actions</span>
+              </div>
+              <div>
+                {paged.pageItems.map((user) => <UserTableRow key={user._id} user={user} onStatusChange={loadUsers} onDelete={handleDeleteUser} deleting={deletingUserId === user._id} />)}
               </div>
             </div>
-          )}
+          </div>
 
-          {/* =================================================
-              ALL USERS LOADED
-          ================================================== */}
+          <div className="grid gap-3 md:grid-cols-2 lg:hidden">
+            {paged.pageItems.map((user) => <UserMobileCard key={user._id} user={user} onStatusChange={loadUsers} onDelete={handleDeleteUser} deleting={deletingUserId === user._id} />)}
+          </div>
 
-          {!hasMoreUsers && filteredUsers.length > USERS_PER_BATCH && (
-            <div className="py-8 text-center">
-              <p className="text-xs text-text-subtle">
-                Showing all {filteredUsers.length} users
-              </p>
-            </div>
-          )}
+          <Pagination paged={paged} label="accounts" className="mt-4" />
         </>
       )}
       <ConfirmDialog
@@ -552,6 +168,7 @@ const AdminUsers = () => {
         onCancel={() => setUserToDelete(null)}
       />
     </div>
+    </>
   );
 };
 

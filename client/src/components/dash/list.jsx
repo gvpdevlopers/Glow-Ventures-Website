@@ -1,0 +1,46 @@
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
+import useEdgeFade from "../../hooks/useEdgeFade";
+import { SkeletonRows } from "./index";
+
+// The list kit: the parts every admin list shares, with Orders as the model.
+// Order on the page: CompactBand (start) → QuickViews → filters (ListSearch + menus, ActiveFilters)
+// → the list, or ListLoading / EmptyState → Pagination.
+
+/** One-click views over the list, each with its count. views: [{ key, label, count, active, onSelect }]. */
+export function QuickViews({ views, loading = false, label = "Quick views" }) {
+  const fade = useEdgeFade();
+  return <div ref={fade} className="dash-views" role="group" aria-label={label}>
+    {views.map((view) => <button key={view.key} type="button" aria-pressed={Boolean(view.active)} onClick={view.onSelect} className="dash-view">
+      {view.label}<span className="dash-view__count">{loading ? "–" : view.count.toLocaleString("en-IN")}</span>
+    </button>)}
+  </div>;
+}
+
+/** The list's search box, the first thing in its filter bar. */
+export function ListSearch({ value, onChange, label, placeholder }) {
+  return <div className="dash-search">
+    <Search size={17} aria-hidden="true" className="dash-search__icon" />
+    <input type="search" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} placeholder={placeholder}
+      className="dash-search__input" autoComplete="off" />
+  </div>;
+}
+
+/**
+ * A column heading that sorts. state: "ascending", "descending" or null. Most lists are grids of links,
+ * not tables, so the state is spoken with the button; in a real table pass inTable and put
+ * aria-sort={state || "none"} on the th instead.
+ */
+export function SortButton({ label, state, onSort, ascending = "A to Z", descending = "Z to A", inTable = false }) {
+  const Icon = state === "descending" ? ArrowDown : state === "ascending" ? ArrowUp : ArrowUpDown;
+  const spoken = inTable ? "" : state ? `, sorted ${state === "descending" ? descending : ascending}` : ", sort";
+  return <span>
+    <button type="button" onClick={onSort} className="dash-sort" data-active={state ? "" : undefined}>
+      {label}{spoken && <span className="sr-only">{spoken}</span>}<Icon size={13} aria-hidden="true" />
+    </button>
+  </span>;
+}
+
+/** Placeholder rows in the list's own panel while it loads, so nothing jumps when it arrives. */
+export function ListLoading({ label = "Loading", rows = 6 }) {
+  return <div className="dash-panel dash-list-loading"><SkeletonRows rows={rows} label={label} /></div>;
+}

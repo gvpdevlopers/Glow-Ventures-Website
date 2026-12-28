@@ -331,9 +331,10 @@ test("client details offer inline entry only for active collection PINs and conf
 });
 
 
-test("package form exposes numbered workflow, custom category/pricing selectors and safe initial states", () => {
-  const html = render(PackageForm, {});
-  for (const text of ["1. Basic information", "2. Pricing", "3. Included services", "4. Visibility", "Selected clients", "Create package", "Add service"]) assert.ok(html.includes(text), text);
+test("package form exposes titled groups, custom category/pricing selectors and safe initial states", async () => {
+  const { MemoryRouter } = await import("react-router-dom");
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(PackageForm)));
+  for (const text of ["Name", "Price", "Included services", "Who can see it", "Selected clients", "Create package", "Add service"]) assert.ok(html.includes(text), text);
   assert.doesNotMatch(html, /<select/);
   assert.match(html, /role="combobox"/);
   assert.match(html, /dashboard-action--primary/);
