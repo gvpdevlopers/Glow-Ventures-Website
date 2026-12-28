@@ -3,6 +3,8 @@ const { rejectUnsafeKeys } = require("../../middleware/security");
 const { HrError, cleanText } = require("./hiringProcess");
 const { FIELD_TYPES, LIMITS, ANSWER_LIMITS, normalizeBillingForm, formOf, cleanAnswers, agreementOf } = require("./billingForm");
 const { reference, ist, responseTable, responseWorkbook } = require("./responseTable");
+const ActivityLog = require("../../models/ActivityLog");
+const { officeDayStart } = require("../../utils/officeDay");
 
 // Billing & Service Agreement routes.
 //
@@ -249,12 +251,14 @@ function addBillingRoutes(router, { store, logActivity, levelOf, backup }) {
 
   router.get("/summary", async (req, res, next) => {
     try {
-      const [newResponses, form, listed] = await Promise.all([store.countResponses({ status: "new" }), loadForm(), store.listResponses()]);
+      const [newResponses, form, listed, clearedToday] = await Promise.all([store.countResponses({ status: "new" }), loadForm(), store.listResponses(),
+        // Responses this person marked reviewed today, from the activity log the change writes.
+        ActivityLog.countDocuments({ actor: req.user._id, action: "hr.billing_response_updated", "details.status": "reviewed", createdAt: { $gte: officeDayStart() } })]);
       // The oldest few still new, so the home can mark them reviewed in one click.
       const waiting = listed.filter((doc) => doc.status === "new").slice(-3).reverse().map((doc) => ({
         id: String(doc._id), reference: reference(doc.number), title: headline(doc, form), version: doc.version, at: doc.createdAt,
       }));
-      res.set("Cache-Control", "no-store").json({ newResponses, waiting, canReview: ["edit", "manage"].includes(levelOf(req.user)) });
+      res.set("Cache-Control", "no-store").json({ clearedToday, newResponses, waiting, canReview: ["edit", "manage"].includes(levelOf(req.user)) });
     } catch (error) { next(error); }
   });
 

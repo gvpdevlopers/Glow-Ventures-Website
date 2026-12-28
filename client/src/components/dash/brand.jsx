@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Link } from "react-router-dom";
 
 // Brand pieces for the "Ink and tint" dashboards. Their look lives in styles/hub-brand.css.
 
@@ -84,10 +85,10 @@ export function SegmentBar({ segments = [], label }) {
 
 /** Loading stand-in for the band's figures (and its day bar), in the same markup and type styles
     as the real ones, so the band keeps its height when the numbers arrive. */
-export function BandFiguresPlaceholder({ count = 3, day = false }) {
+export function BandFiguresPlaceholder({ count = 3, day = false, compact = false }) {
   const bit = (width) => <><span className="hub-skeleton hub-band-skeleton" style={{ width }} />&nbsp;</>;
   return <div aria-hidden="true">
-    <ul className="hub-band-figures">
+    <ul className={compact ? "hub-band-figures hub-band-figures--compact" : "hub-band-figures"}>
       {Array.from({ length: count }, (_, index) => <li key={index} className="hub-band-figure">
         <span className="hub-band-figure__module">{bit("5rem")}</span>
         <span className="hub-band-figure__count hub-figure-l">{bit("1.2ch")}</span>
@@ -99,6 +100,41 @@ export function BandFiguresPlaceholder({ count = 3, day = false }) {
       <p>{bit("7rem")}</p>
     </div>}
   </div>;
+}
+
+/**
+ * The compact band for work pages (owner decision D4): the page name, one line on what needs
+ * doing, and a row of small figures. figures: [{ key, label, value, note?, to?, exact? }].
+ * The large band stays on Hub home and the client home.
+ */
+export function CompactBand({ title, line, figures = [], actions, loading = false, placeholders = 3, start = false }) {
+  // start: line up with a page whose content sits on the left (data pages) instead of centred.
+  return <InkBand as="header" className={`hub-band hub-band--compact${start ? " hub-band--start" : ""}`}>
+    <div className="hub-band__inner">
+      <div className="hub-band__head">
+        <div className="min-w-0">
+          <h1 className="hub-band-compact__title">{title}</h1>
+          {line && <p className="hub-band-compact__line" aria-live="polite">{line}</p>}
+        </div>
+        {actions && <div className="hub-band-compact__actions">{actions}</div>}
+      </div>
+      {loading ? <BandFiguresPlaceholder count={placeholders} compact />
+        : figures.length > 0 && <ul className="hub-band-figures hub-band-figures--compact">
+          {figures.map((figure) => {
+            const body = <>
+              <span className="hub-band-figure__module">{figure.label}</span>
+              <span className="hub-band-figure__count hub-figure-l">
+                <span aria-hidden={figure.exact ? "true" : undefined}>{figure.value}</span>{figure.exact && <span className="sr-only">{figure.exact}</span>}
+              </span>
+              {figure.note && <span className="hub-band-figure__label">{figure.note}</span>}
+            </>;
+            return <li key={figure.key}>{figure.to
+              ? <Link to={figure.to} className="hub-band-figure">{body}</Link>
+              : <div className="hub-band-figure">{body}</div>}</li>;
+          })}
+        </ul>}
+    </div>
+  </InkBand>;
 }
 
 /** The dark brand surface. Everything inside reads the on-ink colours. */

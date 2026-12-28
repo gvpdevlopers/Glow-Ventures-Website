@@ -7,7 +7,7 @@ import PaymentPinDialog from "../components/PaymentPinDialog";
 import { useCallback, useMemo } from "react";
 import { useState } from "react";
 
-import { Check, ChevronRight, CreditCard, ExternalLink, KeyRound, Package, PackageCheck, Plus } from "lucide-react";
+import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound, Package, Plus } from "lucide-react";
 import { BandFiguresPlaceholder, EmptyState, InkBand, Panel, RecordLink, SectionHeader, SkeletonRows } from "../components/dash";
 import { formatCompactRupees } from "../utils/money";
 
@@ -15,6 +15,7 @@ import { useAuth } from "../context/authSessionContext";
 import { Link } from "react-router-dom";
 import orderService from "../services/orderService";
 import { canUseOrderPaymentPin } from "../utils/paymentPin";
+import { waitingReview } from "../utils/orderReview";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -50,16 +51,10 @@ const Dashboard = () => {
   }, [orders]);
 
   const needs = useMemo(() => needsYou(orders, user), [orders, user]);
-
-  /* =========================================================
-     RECENT ORDERS
-  ========================================================= */
-
-  const recentOrders = useMemo(() => {
-    return [...orders]
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .slice(0, 5);
-  }, [orders]);
+  // Orders still in the works, newest first, each with what happens next.
+  const activeOrders = useMemo(() => orders.filter((order) => !DONE.includes(statusOf(order)) && !CLOSED.includes(statusOf(order)))
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5), [orders]);
+  const deliveries = useMemo(() => recentDeliveries(orders), [orders]);
 
   const firstName = user?.name?.split(" ")[0] || "there";
   const supportPhone = "+91 70452 15444";
@@ -76,16 +71,31 @@ const Dashboard = () => {
 
       {(loading || orders.length > 0) && <NeedsYou loading={loading} items={needs} onEnterPin={setPinOrder} />}
 
-      <AdCreditWallet hideWhenEmpty />
-
-      <SectionHeader title="Recent orders" to="/dashboard/orders" />
+      <SectionHeader title="Active orders" to="/dashboard/orders" linkLabel="All orders" />
       {loading ? <SkeletonRows rows={3} label="Loading your orders" />
-        : recentOrders.length === 0 ? <EmptyState icon={Package} title="No orders yet"
+        : orders.length === 0 ? <EmptyState icon={Package} title="No orders yet"
           action={<Link to="/dashboard/new-order" className="dashboard-action dashboard-action--secondary"><Plus size={16} aria-hidden="true" />Place your first order</Link>} />
+        : activeOrders.length === 0 ? <Panel className="px-4 py-4 text-sm text-text-body sm:px-5">Nothing is in the works right now. <Link to="/dashboard/new-order" className="font-medium text-text-primary underline underline-offset-4">Place a new order</Link></Panel>
         : <Panel className="divide-y divide-zinc-100">
-          {recentOrders.map((order) => <RecentOrder key={order._id || order.id} order={order}
+          {activeOrders.map((order) => <ActiveOrder key={idOf(order)} order={order}
             onEnterPin={canUseOrderPaymentPin(order, user) ? setPinOrder : undefined} />)}
         </Panel>}
+
+      {!loading && deliveries.length > 0 && <>
+        <SectionHeader title="Recent deliveries" to="/dashboard/orders?tab=done" linkLabel="All delivered" />
+        <Panel className="divide-y divide-zinc-100">
+          {deliveries.map((item) => <div key={idOf(item.order)} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <Link to={`/dashboard/orders/${idOf(item.order)}`} className="group min-w-0">
+              <span className="block truncate text-sm font-medium text-text-primary group-hover:underline group-hover:underline-offset-4">{nameOf(item.order)}</span>
+              <span className="mt-0.5 block text-sm text-text-muted">{item.order.orderNumber} · Delivered {shortDate(item.at)}</span>
+            </Link>
+            <a href={item.order.deliveryLink} target="_blank" rel="noopener noreferrer"
+              className="dashboard-action dashboard-action--secondary dashboard-action--compact self-start sm:self-auto">Open delivery<ExternalLink size={14} aria-hidden="true" /></a>
+          </div>)}
+        </Panel>
+      </>}
+
+      <div className="mt-8"><AdCreditWallet hideWhenEmpty /></div>
 
       <p className="mt-8 text-sm text-text-muted">
         Need help with an order? Call <a href={`tel:${supportPhone.replace(/\s/g, "")}`} className="font-medium text-text-primary underline-offset-4 hover:underline">{supportPhone}</a>
@@ -176,7 +186,7 @@ function deliveredAt(order) {
 
 /**
  * The steps waiting on the client, most pressing first: a PIN our team handed over,
- * an online payment, then work delivered in the last two weeks.
+ * an online payment, then deliveries to approve.
  */
 function needsYou(orders, user) {
   const items = [];
@@ -192,24 +202,31 @@ function needsYou(orders, user) {
         title: `Pay ${rupees(order.amount)} for ${nameOf(order)}`,
         detail: `${order.orderNumber} · Placed ${shortDate(order.createdAt)}` });
     }
-    if (DONE.includes(status) && order.deliveryLink) {
-      const at = deliveredAt(order);
-      if (Date.now() - at.getTime() <= DELIVERED_RECENTLY_DAYS * 86400000) {
-        items.push({ key: `done:${idOf(order)}`, rank: 2, order, kind: "delivery", icon: PackageCheck, at,
-          title: `${nameOf(order)} is delivered`, detail: `${order.orderNumber} · Delivered ${shortDate(at)}` });
-      }
+    const review = waitingReview(order);
+    if (review) {
+      items.push({ key: `review:${idOf(order)}`, rank: 2, order, kind: "review", icon: ClipboardCheck,
+        title: `Review ${review === 1 ? "a delivery" : `${review} deliveries`} for ${nameOf(order)}`,
+        detail: `${order.orderNumber} · Approve it or ask for changes` });
     }
   }
-  return items.sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
+  return items.sort((a, b) => a.rank - b.rank);
+}
+
+/** Work delivered in the last two weeks, newest first. */
+function recentDeliveries(orders) {
+  return orders.filter((order) => DONE.includes(statusOf(order)) && order.deliveryLink)
+    .map((order) => ({ order, at: deliveredAt(order) }))
+    .filter((item) => Date.now() - item.at.getTime() <= DELIVERED_RECENTLY_DAYS * 86400000)
+    .sort((a, b) => b.at - a.at).slice(0, 3);
 }
 
 // Each kind gets its own room, so a long list of payments never hides a new delivery.
 const SHOWN_PER_KIND = 3;
-const KIND_MORE = { pay: (n) => `${n} more ${n === 1 ? "order" : "orders"} to pay`, delivery: (n) => `${n} more ${n === 1 ? "delivery" : "deliveries"}` };
+const KIND_MORE = { pay: (n) => `${n} more ${n === 1 ? "order" : "orders"} to pay`, review: (n) => `${n} more ${n === 1 ? "order" : "orders"} to review` };
 
 function shownNeeds(items) {
   const rows = [];
-  for (const kind of ["pin", "pay", "delivery"]) {
+  for (const kind of ["pin", "pay", "review"]) {
     const all = items.filter((item) => item.kind === kind);
     const cap = kind === "pin" ? all.length : SHOWN_PER_KIND;
     rows.push(...all.slice(0, cap));
@@ -224,7 +241,7 @@ function NeedsYou({ loading, items, onEnterPin }) {
     {loading ? <SkeletonRows rows={2} label="Checking your orders" />
       : !items.length ? <Panel className="flex items-center gap-3 px-4 py-4 sm:px-5">
         <span className="grid size-8 flex-none place-items-center rounded-full bg-emerald-50 text-emerald-700"><Check size={16} aria-hidden="true" /></span>
-        <p className="text-sm text-text-body">You're all set. Payments and deliveries that need you will show up here.</p>
+        <p className="text-sm text-text-body">You're all set. Payments and deliveries to review will show up here.</p>
       </Panel>
       : <Panel className="divide-y divide-zinc-100">
         {shownNeeds(items).map((item) => {
@@ -243,8 +260,7 @@ function NeedsYou({ loading, items, onEnterPin }) {
               {item.kind === "pin" && <button type="button" className="dashboard-action dashboard-action--primary dashboard-action--compact"
                 aria-haspopup="dialog" onClick={() => onEnterPin(item.order)}>Enter PIN</button>}
               {item.kind === "pay" && <Link to={to} className="dashboard-action dashboard-action--primary dashboard-action--compact">Pay now</Link>}
-              {item.kind === "delivery" && <a href={item.order.deliveryLink} target="_blank" rel="noopener noreferrer"
-                className="dashboard-action dashboard-action--secondary dashboard-action--compact">Open delivery<ExternalLink size={14} aria-hidden="true" /></a>}
+              {item.kind === "review" && <Link to={`${to}?tab=deliverables`} className="dashboard-action dashboard-action--primary dashboard-action--compact">Review</Link>}
             </div>
           </div>;
         })}
@@ -252,25 +268,27 @@ function NeedsYou({ loading, items, onEnterPin }) {
   </section>;
 }
 
-const RecentOrder = ({ order, onEnterPin }) => {
-  // The service name comes from the snapshot first, so old orders keep the name they were placed under.
-  const serviceName = order.serviceSnapshot?.name || order.service?.name || "Content service";
-  const status = String(order.orderStatus || "pending").toLowerCase();
-  const paymentStatus = String(order.paymentStatus || "pending").toLowerCase();
-  const isCodPaymentDone = ["paid", "collected"].includes(paymentStatus);
-  const date = order.createdAt
-    ? new Date(order.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
-    : "—";
+// What happens next on an order still in the works, in a few words.
+const NEXT_SHORT = {
+  pending: "We'll confirm it soon.", processing: "Confirmed. Work starts next.", confirmed: "Confirmed. Work starts next.",
+  in_progress: "Our team is working on it.", on_hold: "On hold. Check Messages.",
+};
+const nextStepOf = (order) => (waitingReview(order) ? "Ready for your review."
+  : order.paymentMethod === "online" && !isPaid(order) ? "Waiting for your payment."
+    : NEXT_SHORT[statusOf(order)] || "In the works.");
 
+const ActiveOrder = ({ order, onEnterPin }) => {
+  const status = statusOf(order);
+  const paymentStatus = String(order.paymentStatus || "pending").toLowerCase();
   return (
-    <RecordLink to={`/dashboard/orders/${order._id || order.id}`} title={order.orderNumber}
+    <RecordLink to={`/dashboard/orders/${idOf(order)}`} title={order.orderNumber}
       className="group flex flex-col gap-3 px-4 py-3 hover:bg-surface-soft sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div className="min-w-0">
-        <p data-record-title className="truncate text-sm font-medium text-text-primary">{serviceName}</p>
-        <p className="mt-0.5 text-sm text-text-muted">{order.orderNumber} · {date} · ₹{Number(order.amount || 0).toLocaleString("en-IN")}</p>
+        <p data-record-title className="truncate text-sm font-medium text-text-primary">{nameOf(order)}</p>
+        <p className="mt-0.5 text-sm text-text-muted">{order.orderNumber} · {nextStepOf(order)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <ClientOrderStatus status={status} payment={paymentStatus} paymentDone={isCodPaymentDone} />
+        <ClientOrderStatus status={status} payment={paymentStatus} paymentDone={isPaid(order)} />
         {onEnterPin && <button type="button"
           onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEnterPin(order); }}
           className="dashboard-action dashboard-action--secondary dashboard-action--compact"

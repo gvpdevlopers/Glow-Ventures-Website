@@ -6,7 +6,10 @@ import { useCallback, useEffect, useMemo } from "react";
 
 import { ClipboardList } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { EmptyState, PageHeader, Panel, RefreshButton, SectionHeader, SkeletonRows, Stats } from "../../components/dash";
+import { CompactBand, EmptyState, NeedsAttention, Panel, RefreshButton, SectionHeader, SkeletonRows } from "../../components/dash";
+import { useAuth } from "../../context/authSessionContext";
+import { attentionGroups } from "../../utils/orderAttention";
+import { formatCompactRupees } from "../../utils/money";
 import StatusBar from "../../components/dash/StatusBar";
 import OrderTrends from "../../components/dash/OrderTrends";
 
@@ -14,7 +17,7 @@ import adminOrderService from "../../services/adminOrderService";
 import adminUserService from "../../services/adminUserService";
 
 const AdminDashboard = () => {
-
+  const { user } = useAuth();
 
   const readDashboard = useCallback(async () => {
     const [orderResponse, userResponse] = await Promise.all([
@@ -75,6 +78,12 @@ const AdminDashboard = () => {
     ).length;
   }, [normalizedOrders]);
 
+  const groups = useMemo(() => attentionGroups(normalizedOrders, { root: "/admin/orders", userId: user?._id || user?.id, codList: "/admin/cod?filter=pending" }), [normalizedOrders, user]);
+  // Things, not orders: an overdue order with nobody on it is two things to sort out.
+  const attention = groups.filter((group) => group.key !== "mine").reduce((sum, group) => sum + group.count, 0);
+  const codOut = useMemo(() => normalizedOrders.filter((order) => order.normalizedPaymentMethod === "cod" && !["cancelled", "rejected"].includes(order.normalizedOrderStatus)
+    && !["paid", "collected"].includes(order.normalizedPaymentStatus)).reduce((sum, order) => sum + Number(order.amount || 0), 0), [normalizedOrders]);
+
   const pendingCodOrders = useMemo(() => {
     return normalizedOrders.filter((order) => {
       if (order.normalizedPaymentMethod !== "cod" || order.normalizedOrderStatus === "cancelled") {
@@ -112,31 +121,24 @@ const AdminDashboard = () => {
   }, [normalizedOrders]);
 
   return (
-    <div className="max-w-(--page-data)">
-      <PageHeader
-        title="Overview"
+    <div>
+      <CompactBand start title="Overview" loading={loading} placeholders={4}
+        line={loading ? "Checking orders…" : attention ? `${attention.toLocaleString("en-IN")} ${attention === 1 ? "thing needs" : "things need"} attention.` : "Nothing needs attention right now."}
         actions={<RefreshButton auto={false} onClick={() => loadDashboard(true)} busy={loading} />}
-      />
+        figures={[
+          { key: "attention", label: "Needs attention", value: attention.toLocaleString("en-IN"), note: attention ? "Listed below" : "All clear" },
+          { key: "progress", label: "In progress", value: inProgressOrders.toLocaleString("en-IN"), note: "Being worked on", to: "/admin/orders?status=in_progress" },
+          { key: "cod", label: "COD to collect", value: pendingCodOrders.toLocaleString("en-IN"), note: pendingCodOrders ? `${formatCompactRupees(codOut)} still out` : "Nothing out", to: "/admin/cod?filter=pending" },
+          { key: "clients", label: "Clients", value: totalClients.toLocaleString("en-IN"), note: `${totalOrders.toLocaleString("en-IN")} orders in all`, to: "/admin/users" },
+        ]} />
+      <div className="max-w-(--page-data)">
 
       {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3">
         <p className="text-sm text-red-700">{error}</p>
         <button type="button" onClick={() => loadDashboard()} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
       </div>}
 
-      <Stats loading={loading} items={[
-        { label: "Clients", value: totalClients, to: "/admin/users" },
-        { label: "In progress", value: inProgressOrders, to: "/admin/orders?status=in_progress" },
-        { label: "COD pending", value: pendingCodOrders, to: "/admin/cod?filter=pending", tone: pendingCodOrders ? "warning" : undefined, hint: pendingCodOrders ? "Needs collecting" : undefined },
-      ]} />
-
-      <OrderTrends />
-
-      {(loading || totalOrders > 0) && <>
-        <SectionHeader title="Orders by status" />
-        <div className="dash-panel px-5 py-4">
-          <StatusBar label="Orders by status" loading={loading} segments={statusSegments} />
-        </div>
-      </>}
+      <NeedsAttention groups={groups} loading={loading} clear="Nothing needs attention. Overdue, unassigned and unpaid orders show up here." />
 
       <SectionHeader title="Recent orders" to="/admin/orders" />
       {loading ? <SkeletonRows rows={5} label="Loading recent orders" />
@@ -152,6 +154,16 @@ const AdminDashboard = () => {
             {recentOrders.map((order) => <RecentOrderCard key={order._id || order.id} order={order} />)}
           </Panel>
         </>}
+
+      <OrderTrends />
+
+      {(loading || totalOrders > 0) && <>
+        <SectionHeader title="Orders by status" />
+        <div className="dash-panel px-5 py-4">
+          <StatusBar label="Orders by status" loading={loading} segments={statusSegments} />
+        </div>
+      </>}
+      </div>
     </div>
   );
 };

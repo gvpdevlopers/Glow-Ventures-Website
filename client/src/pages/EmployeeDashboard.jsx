@@ -9,7 +9,8 @@ import adminOrderService from "../services/adminOrderService";
 import AssignedPaymentPins from "../components/AssignedPaymentPins";
 import PaymentStatusBadge from "../components/PaymentStatusBadge";
 import StatusBadge from "../components/OrderStatusBadge";
-import { EmptyState, PageHeader, Panel, RecordLink, SectionHeader, SkeletonRows, Stats } from "../components/dash";
+import { CompactBand, EmptyState, NeedsAttention, Panel, RecordLink, SectionHeader, SkeletonRows } from "../components/dash";
+import { attentionGroups } from "../utils/orderAttention";
 import OrderTrends from "../components/dash/OrderTrends";
 import useAsyncResource from "../hooks/useAsyncResource";
 import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
@@ -48,6 +49,9 @@ const ManagerOverview = () => {
     [orders, user],
   );
 
+  const groups = useMemo(() => attentionGroups(orders, { root: "/staff/orders", userId: user?._id || user?.id, codList: "/staff/orders?payment=pending" }), [orders, user]);
+  const mineLine = counts.mine ? `${counts.mine.toLocaleString("en-IN")} ${counts.mine === 1 ? "order is" : "orders are"} yours${counts.mineOverdue ? `, ${counts.mineOverdue} overdue` : ""}.` : "Nothing is assigned to you right now.";
+
   const recentOrders = useMemo(() => {
     return [...orders]
       .sort(
@@ -59,8 +63,15 @@ const ManagerOverview = () => {
   }, [orders]);
 
   return (
-    <div className="mx-auto w-full max-w-(--page-data)">
-      <PageHeader title="Overview" />
+    <div>
+      <CompactBand title="Overview" loading={loading} placeholders={4} line={loading ? "Checking orders…" : mineLine}
+        figures={[
+          { key: "mine", label: "Assigned to you", value: counts.mine.toLocaleString("en-IN"), note: counts.mineOverdue ? `${counts.mineOverdue} overdue` : "None overdue", to: "/staff/orders?assignee=me" },
+          { key: "active", label: "Active", value: counts.active.toLocaleString("en-IN"), note: "Open orders", to: "/staff/orders" },
+          { key: "delivery", label: "Awaiting delivery", value: counts.awaitingDelivery.toLocaleString("en-IN"), note: counts.awaitingDelivery ? "Add the delivery link" : "All delivered", to: "/staff/orders?status=completed&delivery=missing" },
+          { key: "completed", label: "Completed", value: counts.completed.toLocaleString("en-IN"), note: "All time", to: "/staff/orders?status=completed" },
+        ]} />
+      <div className="mx-auto w-full max-w-(--page-data)">
       <AssignedPaymentPins />
 
       {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
@@ -68,14 +79,7 @@ const ManagerOverview = () => {
         <button type="button" onClick={() => reload()} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
       </div>}
 
-      <Stats loading={loading} items={[
-        { label: "Assigned to you", value: counts.mine, to: "/staff/orders?assignee=me", tone: counts.mineOverdue ? "danger" : undefined, hint: counts.mineOverdue ? `${counts.mineOverdue} overdue` : undefined },
-        { label: "Active", value: counts.active, to: "/staff/orders" },
-        { label: "Awaiting delivery", value: counts.awaitingDelivery, to: "/staff/orders?status=completed&delivery=missing", tone: counts.awaitingDelivery ? "warning" : undefined, hint: counts.awaitingDelivery ? "Add the delivery link" : undefined },
-        { label: "Completed", value: counts.completed, to: "/staff/orders?status=completed" },
-      ]} />
-
-      <OrderTrends />
+      <NeedsAttention title="Your priorities" groups={groups} loading={loading} clear="Nothing needs you. Orders assigned to you, overdue work and missing deliveries show up here." />
 
       <SectionHeader title="Recent orders" to="/staff/orders" />
       {loading ? <SkeletonRows rows={5} label="Loading recent orders" />
@@ -95,6 +99,9 @@ const ManagerOverview = () => {
             </div>
           </RecordLink>)}
         </Panel>}
+
+      <OrderTrends />
+      </div>
     </div>
   );
 };

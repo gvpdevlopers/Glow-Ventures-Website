@@ -32,14 +32,12 @@ import AdCreditBreakdown from "../components/AdCreditBreakdown";
 import { toast } from "sonner";
 import { BackLink, PageHeader, RecordLoading, Section, Stats, Tabs } from "../components/dash";
 import { tabPanelProps, useTabParam } from "../components/dash/tabs";
+import { waitingReview as countWaitingReview } from "../utils/orderReview";
 
 const ORDER_TAB_KEYS = ["overview", "deliverables", "messages", "billing"];
 const PAYMENT_METHOD_LABEL = { month_end: "Pay at month end", online: "Pay online", cheque: "Cheque", cod: "Cash on delivery" };
 
-/** Deliveries the team has finished that the client hasn't answered yet. */
-const countWaitingReview = (order) => [order.serviceProgress, ...(order.items || []).map((item) => item.serviceProgress)]
-  .flatMap((progress) => progress?.deliverables || [])
-  .filter((deliverable) => deliverable.status === "completed" && !deliverable.review).length;
+
 
 const OrderDetails = () => {
   const { id } = useParams();

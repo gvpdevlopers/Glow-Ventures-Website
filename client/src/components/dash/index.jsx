@@ -185,7 +185,8 @@ export function Section({ title, note, actions, children, className = "", ...res
   </section>;
 }
 
-export { ModuleMark, StatusDot, Sparkline, SparkLegend, HeroFigure, SegmentBar, InkBand, BandFiguresPlaceholder } from "./brand";
+export { ModuleMark, StatusDot, Sparkline, SparkLegend, HeroFigure, SegmentBar, InkBand, BandFiguresPlaceholder, CompactBand } from "./brand";
+export { default as NeedsAttention } from "./NeedsAttention";
 
 /** A link that opens a record: the row's title (the element marked data-record-title, else the link)
     moves into the record page's header. */

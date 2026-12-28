@@ -41,6 +41,7 @@ import { toast } from "sonner";
 import { withUndo } from "../../utils/undo";
 import { BackLink, PageHeader, RecordLoading, RefreshButton, SaveBar, Stats, Tabs } from "../../components/dash";
 import { tabPanelProps, useTabParam } from "../../components/dash/tabs";
+import { changesAsked } from "../../utils/orderReview";
 import useLeaveWarning from "../../hooks/useLeaveWarning";
 
 const ORDER_STATUS_OPTIONS = [
@@ -58,10 +59,6 @@ const ORDER_TABS = [
   { key: "messages", label: "Messages" },
   { key: "activity", label: "Activity" },
 ];
-/** Deliveries the client sent back with changes: work waiting on the team. */
-const changesAsked = (order) => [order?.serviceProgress, ...(order?.items || []).map((item) => item.serviceProgress)]
-  .flatMap((progress) => progress?.deliverables || [])
-  .filter((deliverable) => deliverable.review?.status === "changes_requested").length;
 const NEXT_STEP = {
   pending: { status: "in_progress", label: "Start order", icon: Play },
   processing: { status: "in_progress", label: "Start order", icon: Play },

@@ -2,6 +2,7 @@ const express = require("express");
 const { mongo } = require("mongoose");
 const { rejectUnsafeKeys } = require("../../middleware/security");
 const R = require("./rules");
+const { officeDayStart } = require("../../utils/officeDay");
 
 const { ObjectId } = mongo;
 
@@ -611,7 +612,10 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
       days.find({ date, $or: [{ userId: self }, { kind: "holiday" }] }).toArray(), settingsOf(meta),
     ]);
     const board = R.dayBoard({ schedule, date, reports: todays, days: marks, userId: self, now: at, settings });
+    // Done today, as saved: this person's tasks finished since the office day began, and their reports sent.
+    const finishedToday = await items.countDocuments({ "assignees.id": self, status: "done", completedAt: { $gte: officeDayStart(at) } });
     const summary = {
+      clearedToday: finishedToday + board.slots.filter((slot) => slot.state === "done" || slot.state === "late").length,
       open: mine.length, overdue: mine.filter((task) => R.isOverdue(task, at)).length,
       dueToday: mine.filter((task) => task.dueDate === date).length,
       reportsDue: board.slots.filter((slot) => slot.state === "due" || slot.state === "missed").length,

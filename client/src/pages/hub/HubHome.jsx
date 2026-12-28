@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Check } from "lucide-react";
@@ -15,7 +15,6 @@ import { canSeeOrderMoney, isHubOwner, levelLabel } from "../../utils/hubAccess"
 import AssignedPaymentPins from "../../components/AssignedPaymentPins";
 import { BandFiguresPlaceholder, EmptyState, HeroFigure, InkBand, ModuleMark, RefreshButton, SegmentBar, Segmented } from "../../components/dash";
 import { formatCompactRupees } from "../../utils/money";
-import { recordTotal, subscribe as subscribeTally, tallyFor } from "./dayTally";
 import "./hub-home.css";
 import { BASE, EASE, MOVE } from "../../utils/motion";
 
@@ -230,9 +229,8 @@ function daySegments(high, total) {
 
 // The ink band: the date, the greeting with how much needs the person, each kind of work as a
 // big number, and a bar that fills as the day's work is cleared.
-function Band({ name, items, loading, total, tally, incomplete = false }) {
-  const high = tally ? Math.max(tally.high, total) : total;
-  const cleared = Math.max(0, high - total);
+function Band({ name, items, loading, total, cleared = 0, incomplete = false }) {
+  const high = total + cleared;
   const things = total === 1 ? "thing needs" : "things need";
   return <InkBand as="header" className="hub-band">
     <div className="hub-band__inner">
@@ -461,12 +459,9 @@ export default function HubHome() {
   const [cleared, setCleared] = useState(() => new Set());
   const items = waitingItems(figures, cleared);
   const total = items.reduce((sum, item) => sum + item.count, 0);
-  // The day's tally follows the server's totals; hidden-for-Undo records only move the display.
-  const userId = String(user?.id || user?._id || "");
-  const serverTotal = live.data && !live.data.partial ? waitingItems(figures).reduce((sum, item) => sum + item.count, 0) : null;
-  useEffect(() => { if (serverTotal !== null) recordTotal(userId, serverTotal); }, [userId, serverTotal]);
-  const tally = useSyncExternalStore(subscribeTally, () => tallyFor(userId), () => null);
-  const clearedToday = tally ? Math.max(0, Math.max(tally.high, total) - total) : 0;
+  // Cleared today is what the server confirms this person finished today, module by module. A record
+  // hidden for its Undo toast is not counted until it is saved, nor is work that left the queue some other way.
+  const clearedToday = ["content", "tasks", "hr", "relay"].reduce((sum, key) => sum + (Number(figures[key]?.clearedToday) || 0), 0);
   const staffMode = user?.role !== "admin";
   const reloadLive = live.reload;
   const act = useCallback((record) => {
@@ -505,7 +500,7 @@ export default function HubHome() {
   const showsMoney = showsOrders && canSeeOrderMoney(user);
 
   return <div className="hh">
-    <Band name={firstName} items={items} loading={waitingLoading} total={total} tally={tally} incomplete={Boolean(live.data?.failed?.some((entry) => !entry.setup))} />
+    <Band name={firstName} items={items} loading={waitingLoading} total={total} cleared={clearedToday} incomplete={Boolean(live.data?.failed?.some((entry) => !entry.setup))} />
 
     {error && <p role="alert" className="hh-error">{error} <button type="button" onClick={() => reload()}>Try again</button></p>}
     {!loading && !error && modules.length === 0 && <EmptyState title="No modules yet" description="Ask an admin to give you access to the modules you work in." />}

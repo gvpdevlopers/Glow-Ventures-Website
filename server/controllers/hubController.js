@@ -13,6 +13,7 @@ const { ACTIONS } = require("../utils/activity");
 const { buildOrderInsights } = require("../utils/orderInsights");
 const { ownsDatabase, getDatabaseUsage } = require("../db/connections");
 const { hasEncryptionKey } = require("../modules/ctr/utils/secretFields");
+const { officeDayStart } = require("../utils/officeDay");
 
 // GET /api/hub/modules — the modules the signed-in person can open.
 const getMyModules = (req, res) => res.json({
@@ -141,7 +142,15 @@ const getContentSummary = async (req, res) => {
     // "To start" leaves out orders assigned to this person: the queue lists those under
     // "assigned to you", and one order must not be counted twice.
     const toStartQuery = { ...live, orderStatus: "pending", assignedTo: { $ne: req.user._id } };
-    const [pendingOrders, toStart, codToCollect, oldest, mineCount, mineFirst] = await Promise.all([
+    // Orders this person moved on today, as the server recorded it: a status they changed, or a
+    // payment they marked. The hub home counts these as cleared, so work that left the queue
+    // for another reason (someone else took it, it was archived) is not counted.
+    const dayStart = officeDayStart();
+    const clearedQuery = { updatedAt: { $gte: dayStart }, $or: [
+      { statusHistory: { $elemMatch: { changedBy: req.user._id, changedAt: { $gte: dayStart }, source: "manual" } } },
+      { activity: { $elemMatch: { actor: req.user._id, at: { $gte: dayStart }, type: "payment_status" } } },
+    ] };
+    const [pendingOrders, toStart, codToCollect, oldest, mineCount, mineFirst, clearedToday] = await Promise.all([
       Order.countDocuments({ ...live, orderStatus: "pending" }),
       Order.countDocuments(toStartQuery),
       req.user.role === "admin"
@@ -159,6 +168,7 @@ const getContentSummary = async (req, res) => {
         { $sort: { dueSort: 1, createdAt: 1 } }, { $limit: PENDING_PREVIEW },
         { $project: { _id: 1 } },
       ]),
+      Order.countDocuments(clearedQuery),
     ]);
     const mineDocs = mineFirst.length ? await Order.find({ _id: { $in: mineFirst.map((entry) => entry._id) } })
       .select("orderNumber client service items.service orderStatus dueDate createdAt")
@@ -181,7 +191,7 @@ const getContentSummary = async (req, res) => {
       placedAt: order.createdAt,
     }));
     res.set("Cache-Control", "no-store");
-    return res.json({ success: true, pendingOrders, toStart, codToCollect, pending, assignedToMe: mineCount, assigned: mine,
+    return res.json({ success: true, clearedToday, pendingOrders, toStart, codToCollect, pending, assignedToMe: mineCount, assigned: mine,
       canStart: hasModuleAccess(req.user, "content", "edit"), canSeeMoney: hasModuleAccess(req.user, "content", "manage") });
   } catch (error) {
     console.error("Content summary error:", error);

@@ -84,11 +84,14 @@ export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfile
   router.get('/summary', async (req, res, next) => {
     try {
       const open = { archivedAt: null, status: { $nin: TERMINAL } };
-      const [openCount, mine] = await Promise.all([
+      // Requests this person closed today: finished now, with a step of theirs since the office day began.
+      const dayStart = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())}T00:00:00+05:30`).toISOString();
+      const [openCount, mine, clearedToday] = await Promise.all([
         SupportRequest.countDocuments(open),
         SupportRequest.countDocuments({ ...open, 'assignedTo.id': String(req.user._id) }),
+        SupportRequest.countDocuments({ status: { $in: TERMINAL }, history: { $elemMatch: { actorId: String(req.user._id), kind: 'closed', at: { $gte: dayStart } } } }),
       ]);
-      res.set('Cache-Control', 'no-store').json({ open: openCount, mine });
+      res.set('Cache-Control', 'no-store').json({ open: openCount, mine, clearedToday });
     } catch (error) { next(error); }
   });
   // The bell in the hub top bar: open requests assigned to the signed-in person,
