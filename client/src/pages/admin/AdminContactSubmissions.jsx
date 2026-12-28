@@ -278,6 +278,7 @@ const AdminContactSubmissions = () => {
           {filteredSubmissions.map((submission) => (
             <article
               key={submission._id}
+              data-saved-key={`contact:${submission._id}`}
               className="rounded-xl border border-border bg-white p-4 transition hover:border-border-strong sm:p-5"
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

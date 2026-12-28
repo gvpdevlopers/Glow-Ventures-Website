@@ -85,6 +85,10 @@
 .dashboard-ui tbody tr { transition: background-color var(--hub-fast) var(--hub-ease); }
 @media (hover: hover) { .dashboard-ui tbody tr:hover { background-color: var(--color-surface-hover); } }
 
+/* A row that has just been saved glows once, in grey: it confirms, it doesn't ask for anything. */
+@keyframes hub-saved { from { background-color: var(--color-surface-muted); } }
+.hub-saved { animation: hub-saved calc(var(--hub-fill) * 2) var(--hub-ease); }
+
 /* Content arrives with a short fade, not a slide. */
 @keyframes hub-enter { from { opacity: 0; } }
 .hub-enter { animation: hub-enter var(--hub-base) var(--hub-ease) both; }

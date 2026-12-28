@@ -20,6 +20,17 @@ const waiting = new Map(); // toast id -> { send, undo, show, inDialog, key }
 const lastSend = new Map();
 let counter = 0;
 
+// Once a change is saved, any row marked data-saved-key="<key>" glows briefly (.hub-saved in hub-theme.css),
+// so the person sees which row the toast was about. After the re-render, so it finds the new row.
+const flashSaved = (key) => requestAnimationFrame(() => {
+  document.querySelectorAll(`[data-saved-key="${CSS.escape(key)}"]`).forEach((row) => {
+    row.classList.remove("hub-saved");
+    void row.offsetWidth; // restart the animation when the same row saves twice
+    row.classList.add("hub-saved");
+    row.addEventListener("animationend", () => row.classList.remove("hub-saved"), { once: true });
+  });
+});
+
 const typing = (element) => element instanceof HTMLElement
   && (element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName));
 
@@ -71,6 +82,7 @@ export function withUndo({ key, message, description, commit, undo, failed, done
     try {
       const result = await run;
       done?.(result);
+      if (key) flashSaved(key);
     } catch (error) {
       undo?.();
       const reason = failed?.(error) || error?.response?.data?.message || error?.message || "It could not be saved.";

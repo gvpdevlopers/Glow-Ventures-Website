@@ -6,7 +6,7 @@ import { useAuth } from "../context/authSessionContext";
 import StatusBadge from "../components/OrderStatusBadge";
 import ClientOrderStatus from "../components/ClientOrderStatus";
 import { hasProjectDetails } from "../utils/orderResources";
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 
 import useAsyncResource from "../hooks/useAsyncResource";
 import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
@@ -30,7 +30,16 @@ import "./order-details.css";
 import RetryOnlinePayment from "../components/RetryOnlinePayment";
 import AdCreditBreakdown from "../components/AdCreditBreakdown";
 import { toast } from "sonner";
-import { BackLink, PageHeader, RecordLoading, Section } from "../components/dash";
+import { BackLink, PageHeader, RecordLoading, Section, Stats, Tabs } from "../components/dash";
+import { tabPanelProps, useTabParam } from "../components/dash/tabs";
+
+const ORDER_TAB_KEYS = ["overview", "deliverables", "messages", "billing"];
+const PAYMENT_METHOD_LABEL = { month_end: "Pay at month end", online: "Pay online", cheque: "Cheque", cod: "Cash on delivery" };
+
+/** Deliveries the team has finished that the client hasn't answered yet. */
+const countWaitingReview = (order) => [order.serviceProgress, ...(order.items || []).map((item) => item.serviceProgress)]
+  .flatMap((progress) => progress?.deliverables || [])
+  .filter((deliverable) => deliverable.status === "completed" && !deliverable.review).length;
 
 const OrderDetails = () => {
   const { id } = useParams();
@@ -46,6 +55,8 @@ const OrderDetailsContent = ({ id }) => {
   const { data: order, setData: setOrder, loading, error, reload } = useAsyncResource(readOrder, { errorMessage: "Unable to load order details." });
   useCollectionPaymentRefresh(order ? [order] : [], reload);
   useOrderStatusRefresh(reload);
+  const tabsId = useId();
+  const [tab, setTab] = useTabParam(ORDER_TAB_KEYS);
 
   // ---------------------------------------------------------
   // Loading
@@ -180,6 +191,8 @@ const OrderDetailsContent = ({ id }) => {
   const isCodOrder = order.paymentMethod === "cod";
   const isChequeOrder = order.paymentMethod === "cheque";
   const hasPinVerification = isCodOrder || isChequeOrder;
+  const closedOrder = ["cancelled", "rejected", "failed"].includes(order.orderStatus);
+  const waitingReview = user?.role === "client" && !closedOrder ? countWaitingReview(order) : 0;
 
   return (
     <div className="mx-auto max-w-(--page-read)">
@@ -195,91 +208,30 @@ const OrderDetailsContent = ({ id }) => {
       </PageHeader>
 
       <OrderProgress status={order.orderStatus} />
-      {/* Next step, then payment, then the rest; side by side on wide screens, payment on the right. */}
+      {/* The next step, anything waiting on the client, then the order in four tabs. */}
       <div className="od-layout">
       <div className="od-next"><NextStep order={order} user={user} onPaid={setOrder} /></div>
-      <aside className="od-side" aria-label="Payment">
-        <InfoCard
-          icon={CreditCard}
-          title="Payment"
-          description="Payment details for this order."
-        >
-          <div className="od-total">
-            <span className="od-total__label">Total</span>
-            <span className="od-total__value hub-figure-m">{formatCurrency(order.amount)}</span>
-          </div>
-          <AdCreditBreakdown order={order} />
-          {order.paymentMethod === "month_end" && !["paid", "collected"].includes(order.paymentStatus) && (
-            <p className="mb-4 text-xs leading-5 text-text-muted">Payment is due at the end of the month and remains pending until receipt is confirmed.</p>
-          )}
-          <InfoRow
-            label="Method"
-            value={
-              order.paymentMethod === "month_end"
-                ? "Pay at month end"
-                : order.paymentMethod === "online"
-                  ? "Pay online"
-                  : order.paymentMethod === "cheque"
-                    ? "Cheque"
-                    : "Cash on delivery"
-            }
-          />
+      <ClientPaymentPinSection order={order} user={user} onVerified={(update) => { setOrder((current) => ({ ...current, ...update })); toast.success("Payment marked as Paid."); }} />
+      {waitingReview > 0 && tab !== "deliverables" && (
+        <div className="od-waiting" role="status">
+          <p>{waitingReview === 1 ? "One delivery is waiting for your review." : `${waitingReview} deliveries are waiting for your review.`}</p>
+          <button type="button" className="dashboard-action dashboard-action--primary" onClick={() => setTab("deliverables")}>Review {waitingReview === 1 ? "it" : "them"}</button>
+        </div>
+      )}
+      <Tabs id={tabsId} label="Order sections" tabs={[
+        { key: "overview", label: "Overview" },
+        { key: "deliverables", label: "Deliverables", count: waitingReview || undefined },
+        { key: "messages", label: "Messages" },
+        { key: "billing", label: "Billing" },
+      ]} value={tab} onChange={setTab} />
 
-          {isChequeOrder && (
-            <InfoRow
-              label="Cheque type"
-              value={
-                order.chequeType === "with_gst"
-                  ? "With GST"
-                  : "Direct collection"
-              }
-            />
-          )}
-
-          {order.couponSnapshot && (
-            <>
-              <InfoRow
-                label="Original subtotal"
-                value={formatCurrency(order.originalSubtotal)}
-              />
-              <InfoRow
-                label={`Coupon (${order.couponSnapshot.code})`}
-                value={`−${formatCurrency(order.discountTotal)}`}
-              />
-              {order.couponSnapshots?.length > 1 && order.couponSnapshots.map(coupon => <InfoRow key={coupon.code} label={`${coupon.code}: ${coupon.serviceBreakdown.filter(line => line.discountAmount > 0).map(line => line.optionBreakdown?.length ? `${line.serviceName} (${line.optionBreakdown.map(option => option.label).join(", ")})` : line.serviceName).join("; ")}`} value={`-${formatCurrency(coupon.discountTotal)}`} />)}
-            </>
-          )}
-
-          <InfoRow
-            label={order.couponSnapshot ? "Taxable subtotal" : "Subtotal"}
-            value={formatCurrency(order.subtotal)}
-          />
-
-          <InfoRow
-            label={`GST (${Number(order.gstRate || 0)}%)`}
-            value={formatCurrency(order.gstAmount)}
-          />
-
-          <InfoRow
-            label="Payment status"
-            value={
-              <PaymentStatus
-                status={order.paymentStatus}
-                codPinStatus={order.codPinStatus}
-                paymentMethod={order.paymentMethod}
-              />
-            }
-          />
-
-          {hasPinVerification && order.codCollectedAt && (
-            <InfoRow
-              label="Collected on"
-              value={formatDateTime(order.codCollectedAt)}
-            />
-          )}
-        </InfoCard>
-      </aside>
-      <div className="od-rest">
+      <div {...tabPanelProps(tabsId, "overview", tab)} className="od-panel">
+      <Stats facts items={[
+        { label: "Service", value: order.packageSnapshot?.name || (order.items?.length > 1 ? `${order.items.length} services` : order.items?.[0]?.serviceSnapshot?.name || serviceName) },
+        { label: "Total", value: formatCurrency(order.amount) },
+        { label: "Payment", value: PAYMENT_METHOD_LABEL[order.paymentMethod] || "Cash on delivery" },
+        { label: "Placed", value: formatDateTime(order.createdAt) },
+      ]} />
 
       {order.packageSnapshot && (
         <Section title={order.packageSnapshot.name} note="Package" className="mb-6">
@@ -302,45 +254,6 @@ const OrderDetailsContent = ({ id }) => {
         <Section title={serviceName} note={[serviceCategory, `${quantity}${quantityUnit ? ` ${quantityUnit}` : ""}`, selectedOption?.name].filter(Boolean).join(" · ")} className="mb-6">
           {selectedOption?.description && <p className="text-sm text-text-body">{selectedOption.description}</p>}
         </Section>
-      )}
-
-      <ClientPaymentPinSection order={order} user={user} onVerified={(update) => { setOrder((current) => ({ ...current, ...update })); toast.success("Payment marked as Paid."); }} />
-      {(order.items?.length > 0 || order.serviceProgress) && (
-        <div className="mt-6">
-          <OrderItemsOverview order={order} onDeliverableReview={async (itemId, key, review) => {
-            const data = await orderService.reviewDeliverable(order._id, itemId, key, review);
-            setOrder(data.order);
-            toast.success(data.message);
-          }} />
-        </div>
-      )}
-
-
-      {/* An order reopened for changes keeps the delivery and invoice it already had. */}
-      {(order.orderStatus === "completed" || order.deliveryLink || order.invoice?.url) && (
-        <section className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-7">
-          <p className="text-xs font-medium text-text-subtle">
-            {order.orderStatus === "completed" ? "Completed order" : "Reopened for changes"}
-          </p>
-
-          <h2 className="mt-1 text-lg font-medium text-text-primary">
-            Delivery & invoice
-          </h2>
-
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <ClientOrderResource
-              title="Delivery"
-              name="View delivery"
-              url={order.deliveryLink}
-            />
-
-            <ClientOrderResource
-              title="Invoice"
-              name={order.invoice?.name || "View invoice"}
-              url={order.invoice?.url}
-            />
-          </div>
-        </section>
       )}
 
       {/* =====================================================
@@ -460,9 +373,125 @@ const OrderDetailsContent = ({ id }) => {
       </div>
       )}
 
-      <div className="mt-6">
+      </div>
+
+      <div {...tabPanelProps(tabsId, "deliverables", tab)} className="od-panel">
+      {(order.items?.length > 0 || order.serviceProgress) && (
+        <div className="mt-6">
+          <OrderItemsOverview order={order} onDeliverableReview={async (itemId, key, review) => {
+            const data = await orderService.reviewDeliverable(order._id, itemId, key, review);
+            setOrder(data.order);
+            toast.success(data.message);
+          }} />
+        </div>
+      )}
+
+
+      {/* An order reopened for changes keeps the delivery and invoice it already had. */}
+      {(order.orderStatus === "completed" || order.deliveryLink || order.invoice?.url) && (
+        <section className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-7">
+          <p className="text-xs font-medium text-text-subtle">
+            {order.orderStatus === "completed" ? "Completed order" : "Reopened for changes"}
+          </p>
+
+          <h2 className="mt-1 text-lg font-medium text-text-primary">
+            Delivery & invoice
+          </h2>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <ClientOrderResource
+              title="Delivery"
+              name="View delivery"
+              url={order.deliveryLink}
+            />
+
+            <ClientOrderResource
+              title="Invoice"
+              name={order.invoice?.name || "View invoice"}
+              url={order.invoice?.url}
+            />
+          </div>
+        </section>
+      )}
+
+      {!(order.items?.length > 0 || order.serviceProgress) && !(order.orderStatus === "completed" || order.deliveryLink || order.invoice?.url) && (
+        <p className="od-empty">Nothing is delivered yet. Deliveries show up here as the team finishes them.</p>
+      )}
+      </div>
+
+      <div {...tabPanelProps(tabsId, "messages", tab)} className="od-panel">
         <OrderMessages orderId={order._id} load={orderService.getMessages} send={orderService.sendMessage} audience="client" />
       </div>
+
+      <div {...tabPanelProps(tabsId, "billing", tab)} className="od-panel">
+        <InfoCard
+          icon={CreditCard}
+          title="Payment"
+          description="Payment details for this order."
+        >
+          <div className="od-total">
+            <span className="od-total__label">Total</span>
+            <span className="od-total__value hub-figure-m">{formatCurrency(order.amount)}</span>
+          </div>
+          <AdCreditBreakdown order={order} />
+          {order.paymentMethod === "month_end" && !["paid", "collected"].includes(order.paymentStatus) && (
+            <p className="mb-4 text-xs leading-5 text-text-muted">Payment is due at the end of the month and remains pending until receipt is confirmed.</p>
+          )}
+          <InfoRow label="Method" value={PAYMENT_METHOD_LABEL[order.paymentMethod] || "Cash on delivery"} />
+
+          {isChequeOrder && (
+            <InfoRow
+              label="Cheque type"
+              value={
+                order.chequeType === "with_gst"
+                  ? "With GST"
+                  : "Direct collection"
+              }
+            />
+          )}
+
+          {order.couponSnapshot && (
+            <>
+              <InfoRow
+                label="Original subtotal"
+                value={formatCurrency(order.originalSubtotal)}
+              />
+              <InfoRow
+                label={`Coupon (${order.couponSnapshot.code})`}
+                value={`−${formatCurrency(order.discountTotal)}`}
+              />
+              {order.couponSnapshots?.length > 1 && order.couponSnapshots.map(coupon => <InfoRow key={coupon.code} label={`${coupon.code}: ${coupon.serviceBreakdown.filter(line => line.discountAmount > 0).map(line => line.optionBreakdown?.length ? `${line.serviceName} (${line.optionBreakdown.map(option => option.label).join(", ")})` : line.serviceName).join("; ")}`} value={`-${formatCurrency(coupon.discountTotal)}`} />)}
+            </>
+          )}
+
+          <InfoRow
+            label={order.couponSnapshot ? "Taxable subtotal" : "Subtotal"}
+            value={formatCurrency(order.subtotal)}
+          />
+
+          <InfoRow
+            label={`GST (${Number(order.gstRate || 0)}%)`}
+            value={formatCurrency(order.gstAmount)}
+          />
+
+          <InfoRow
+            label="Payment status"
+            value={
+              <PaymentStatus
+                status={order.paymentStatus}
+                codPinStatus={order.codPinStatus}
+                paymentMethod={order.paymentMethod}
+              />
+            }
+          />
+
+          {hasPinVerification && order.codCollectedAt && (
+            <InfoRow
+              label="Collected on"
+              value={formatDateTime(order.codCollectedAt)}
+            />
+          )}
+        </InfoCard>
       </div>
       </div>
     </div>
@@ -479,11 +508,11 @@ const NEXT = {
   processing: "Your order is confirmed. Our team starts work on it next.",
   confirmed: "Your order is confirmed. Our team starts work on it next.",
   in_progress: "Our team is working on it. The delivery shows up here when it's ready.",
-  on_hold: "Your order is on hold. The team may need something from you: check the messages below.",
+  on_hold: "Your order is on hold. The team may need something from you: check Messages.",
   completed: "Your order is delivered.",
   delivered: "Your order is delivered.",
   cancelled: "This order was cancelled.",
-  rejected: "This order was declined. The messages below say why, if the team added a note.",
+  rejected: "This order was declined. Messages says why, if the team added a note.",
 };
 
 const NextStep = ({ order, user, onPaid }) => {

@@ -6,15 +6,18 @@ import OrderArchiveAction from "../../components/OrderArchiveAction";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import PaymentStatusBadge from "../../components/PaymentStatusBadge";
 import StatusBadge from "../../components/OrderStatusBadge";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import {
   Check,
+  CheckCircle2,
   Clipboard,
+  CreditCard,
   FileText,
   KeyRound,
   Loader2,
   Package,
+  Play,
   User,
   XCircle,
 } from "lucide-react";
@@ -36,7 +39,8 @@ import OrderMessages from "../../components/OrderMessages";
 import DateField from "../../components/dash/DateField";
 import { toast } from "sonner";
 import { withUndo } from "../../utils/undo";
-import { BackLink, PageHeader, RecordLoading, RefreshButton, SaveBar, Stats } from "../../components/dash";
+import { BackLink, PageHeader, RecordLoading, RefreshButton, SaveBar, Stats, Tabs } from "../../components/dash";
+import { tabPanelProps, useTabParam } from "../../components/dash/tabs";
 import useLeaveWarning from "../../hooks/useLeaveWarning";
 
 const ORDER_STATUS_OPTIONS = [
@@ -47,6 +51,23 @@ const ORDER_STATUS_OPTIONS = [
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
 ];
+const ORDER_TABS = [
+  { key: "overview", label: "Overview" },
+  { key: "deliverables", label: "Deliverables" },
+  { key: "payments", label: "Payments" },
+  { key: "messages", label: "Messages" },
+  { key: "activity", label: "Activity" },
+];
+/** Deliveries the client sent back with changes: work waiting on the team. */
+const changesAsked = (order) => [order?.serviceProgress, ...(order?.items || []).map((item) => item.serviceProgress)]
+  .flatMap((progress) => progress?.deliverables || [])
+  .filter((deliverable) => deliverable.review?.status === "changes_requested").length;
+const NEXT_STEP = {
+  pending: { status: "in_progress", label: "Start order", icon: Play },
+  processing: { status: "in_progress", label: "Start order", icon: Play },
+  on_hold: { status: "in_progress", label: "Resume order", icon: Play },
+  in_progress: { status: "completed", label: "Mark completed", icon: CheckCircle2 },
+};
 const ORDER_STATUS_LABEL = Object.fromEntries(ORDER_STATUS_OPTIONS.map((option) => [option.value, option.label]));
 
 const AdminOrderDetails = () => {
@@ -149,6 +170,12 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
       },
     });
   };
+
+  // The page's sections as tabs (owner decision D5); the summary above them stays in view.
+  const tabsId = useId();
+  const [tab, setTab] = useTabParam(ORDER_TABS.map((entry) => entry.key));
+  // The one step that moves the order on, as the header's main button.
+  const nextStep = NEXT_STEP[order?.orderStatus] || null;
 
   const handleServiceDeliverySave = async (itemId, deliverableKey, changes) => {
     const data = await adminOrderService.updateDeliverable(order._id, itemId, deliverableKey, changes, staffMode);
@@ -446,6 +473,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
       <PageHeader record
         title={order?.orderNumber || "Order"}
         actions={<>
+          {nextStep && <button type="button" className="dashboard-action dashboard-action--primary" onClick={() => handleStatusChange(nextStep.status)}>
+            <nextStep.icon size={15} aria-hidden="true" />{nextStep.label}
+          </button>}
           <RefreshButton auto={false} onClick={() => { loadOrder(true); bumpActivity(); }} busy={refreshing || paymentLoading || savingEdits || codLoading} />
           {user?.role === "admin" && <OrderArchiveAction order={order} user={user} onUpdated={() => loadOrder()} iconOnly />}
         </>}
@@ -469,14 +499,15 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
         { label: "Client", value: clientName },
         { label: "Service", value: serviceSnapshot.name || order?.service?.name || "Service" },
         { label: "Amount", value: formatCurrency(order?.amount) },
+        { label: "Due", value: order?.dueDate ? formatDueDate(order.dueDate) : "No due date" },
+        { label: "Assigned to", value: order?.assignedTo ? order.assignedTo.name || `@${order.assignedTo.username}` : "Not assigned" },
         { label: "Placed", value: formatDateTime(order?.createdAt) },
       ]} />
 
-      {/* =====================================================
-          TOP INFORMATION — 3 CARDS
-      ====================================================== */}
+      <Tabs id={tabsId} label="Order sections" tabs={ORDER_TABS.map((entry) => entry.key === "deliverables" ? { ...entry, count: changesAsked(order) } : entry)} value={tab} onChange={setTab} />
 
-      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+      <div {...tabPanelProps(tabsId, "overview", tab)} className="min-w-0 space-y-6">
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <div className="min-w-0">
           <InfoCard icon={User} eyebrow="Client" title="Client">
             <div className="grid min-w-0 gap-5 sm:grid-cols-2 xl:grid-cols-1">
@@ -491,7 +522,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
           </InfoCard>
         </div>
 
-        {/* Order and payment status share one card: the two choices an admin makes most. */}
+        {/* Where the order stands, who is on it and when it is due. Payment has its own tab. */}
         <div className="min-w-0">
           <InfoCard title="Status and team" allowOverflow>
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
@@ -502,45 +533,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   options={ORDER_STATUS_OPTIONS}
                 />
               </div>
-              <div className="min-w-0">
-                <CustomSelect label="Payment status" disabled={paymentLoading || (["cod", "cheque"].includes(order?.paymentMethod) && ["paid", "collected"].includes(order.paymentStatus))}
-                  value={order?.paymentStatus || "pending"}
-                  onChange={handlePaymentStatusChange}
-                  options={[
-                    {
-                      value: "pending",
-                      label: "Pending",
-                    },
-                    {
-                      value: "processing",
-                      label: "Processing",
-                    },
-                    {
-                      value: "paid",
-                      label: "Paid",
-                    },
-                    {
-                      value: "failed",
-                      label: "Failed",
-                    },
-                    {
-                      value: "collected",
-                      label: "Collected",
-                    },
-                  ].filter((option) => order?.paymentMethod !== "month_end" || option.value !== "collected").map((option) => ({ ...option,
-                    disabled: ["cod", "cheque"].includes(order?.paymentMethod) && ["paid", "collected"].includes(option.value),
-                  }))}
-                />
-                {paymentLoading && <LoadingMessage text="Updating payment status..." />}
-              </div>
             </div>
-            {(order?.paymentMethod === "month_end" || ["cod", "cheque"].includes(order?.paymentMethod)) && <p className="mt-2 text-xs leading-5 text-text-body">
-              {order?.paymentMethod === "month_end"
-                ? "Due at month end. Mark Paid only after the money arrives."
-                : ["paid", "collected"].includes(order?.paymentStatus)
-                  ? "Locked: the client confirmed this payment with the PIN, so it can't be changed here."
-                  : "Paid and Collected are locked: only the client can verify the PIN, which marks the payment Paid."}
-            </p>}
             {/* Who is on the order and when it is due. Admins set them; staff see them. */}
             <div className="mt-5 grid min-w-0 gap-4 border-t border-zinc-100 pt-5 sm:grid-cols-2">
               {staffMode ? <>
@@ -564,39 +557,277 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 </div>
               </>}
             </div>
-            <div className="mt-5 border-t border-zinc-100 pt-5">
-              <OrderPaymentBreakdown order={order} formatCurrency={formatCurrency} />
-            </div>
           </InfoCard>
         </div>
-      </div>
-
-      {/* =====================================================
-          ORDER CONTENT
-      ====================================================== */}
-
-      <div className="mt-6 min-w-0 space-y-6">
+        </div>
         {/* =================================================
-            DELIVERY + COD
+            ORDER CONFIGURATION
         ================================================== */}
 
-        <div
-          className={`
-            grid
-            min-w-0
-            gap-6
-            ${
-              !staffMode &&
-              ["cod", "cheque"].includes(order?.paymentMethod)
-                ? "xl:grid-cols-2"
-                : "xl:grid-cols-1"
-            }
-          `}
-        >
-          {/* =================================================
-              DELIVERY & INVOICE
-          ================================================== */}
+        {!order?.items?.length && (
+          <InfoCard
+            icon={Package}
+            eyebrow="Service"
+            title="Order configuration"
+          >
+            <div
+              className="
+                grid
+                min-w-0
+                gap-x-8
+                gap-y-5
+                sm:grid-cols-2
+                lg:grid-cols-3
+              "
+            >
+              <DetailItem
+                label="Service"
+                value={serviceSnapshot.name || order?.service?.name}
+              />
 
+              <DetailItem
+                label="Category"
+                value={serviceSnapshot.category || order?.service?.category}
+              />
+
+              <DetailItem
+                label="Pricing type"
+                value={formatStatus(serviceSnapshot.pricingType)}
+              />
+
+              <DetailItem label="Quantity" value={order?.quantity} />
+
+              <DetailItem label="Unit" value={serviceSnapshot.unit} />
+
+              <DetailItem
+                label="Base price"
+                value={
+                  serviceSnapshot.basePrice !== undefined
+                    ? formatCurrency(serviceSnapshot.basePrice)
+                    : "—"
+                }
+              />
+            </div>
+
+
+            {serviceSnapshot.selectedOption && (
+              <div
+                className="
+                  mt-6
+                  min-w-0
+                  rounded-xl
+                  border
+                  border-border
+                  bg-surface-soft
+                  p-5
+                "
+              >
+                <div
+                  className="
+                    flex
+                    min-w-0
+                    flex-col
+                    gap-3
+                    sm:flex-row
+                    sm:items-start
+                    sm:justify-between
+                  "
+                >
+                  <div className="min-w-0">
+                    <p
+                      className="
+                        text-xs
+                        font-medium
+                        text-text-muted
+                      "
+                    >
+                      Selected Service Option
+                    </p>
+
+                    <p
+                      className="
+                        mt-1
+                        break-words
+                        text-sm
+                        font-medium
+                        text-text-primary
+                      "
+                    >
+                      {serviceSnapshot.selectedOption.name}
+                    </p>
+                  </div>
+
+                  <p
+                    className="
+                      shrink-0
+                      text-sm
+                      font-semibold
+                      text-text-primary
+                    "
+                  >
+                    {formatCurrency(serviceSnapshot.selectedOption.price)}
+                  </p>
+                </div>
+
+                {serviceSnapshot.selectedOption.description && (
+                  <p
+                    className="
+                      mt-3
+                      break-words
+                      text-xs
+                      leading-5
+                      text-text-muted
+                    "
+                  >
+                    {serviceSnapshot.selectedOption.description}
+                  </p>
+                )}
+              </div>
+            )}
+            <OrderAdCredit order={order} staffMode={staffMode} onUpdated={() => loadOrder(true)} />
+          </InfoCard>
+        )}
+
+        {/* =================================================
+            CLIENT SUBMISSION
+        ================================================== */}
+
+        {!order?.items?.length && (
+          <InfoCard
+            icon={Clipboard}
+            eyebrow="Client submission"
+            title="Submitted information"
+          >
+            {formDataEntries.length > 0 ? (
+              <div
+                className="
+                  min-w-0
+                  divide-y
+                  divide-zinc-100
+                  overflow-hidden
+                  rounded-xl
+                  border
+                  border-border
+                  bg-surface-soft
+                "
+              >
+                {formDataEntries.map(([key, value]) => (
+                  <SubmittedField key={key} name={key} value={value} />
+                ))}
+              </div>
+            ) : (
+              <EmptySubmittedData />
+            )}
+          </InfoCard>
+        )}
+
+        {/* =================================================
+            ADDITIONAL REQUIREMENTS
+        ================================================== */}
+
+        {hasAdditionalRequirements && (
+          <InfoCard
+            icon={FileText}
+            eyebrow="Client submission"
+            title="Additional requirements"
+          >
+            <div
+              className="
+                min-w-0
+                rounded-xl
+                border
+                border-border
+                bg-surface-soft
+                p-5
+              "
+            >
+              <p
+                className="
+                  whitespace-pre-wrap
+                  break-words
+                  text-sm
+                  leading-7
+                  text-text-body
+                "
+              >
+                {order.additionalRequirements}
+              </p>
+            </div>
+          </InfoCard>
+        )}
+
+        {/* =================================================
+            ADMIN NOTES
+        ================================================== */}
+
+        {!staffMode && (
+          <InfoCard icon={FileText} eyebrow="Internal" title="Admin notes">
+            <p
+              className="
+                mb-4
+                text-xs
+                leading-5
+                text-text-subtle
+              "
+            >
+              Not visible to the client.
+            </p>
+
+            <textarea
+              value={adminNotes}
+              onChange={(event) => setAdminNotes(event.target.value)}
+              rows={7}
+              placeholder="Add internal notes about this order..."
+              className="
+                block
+                w-full
+                min-w-0
+                resize-y
+                rounded-xl
+                border
+                border-border
+                bg-surface-soft
+                px-4
+                py-3
+                text-sm
+                leading-6
+                text-text-primary
+                outline-none
+                placeholder:text-text-subtle
+                transition
+                duration-200
+                hover:border-border-strong
+                hover:bg-white
+                focus:border-zinc-400
+                focus:bg-white
+                focus:ring-2
+                focus:ring-zinc-900/5
+              "
+            />
+
+            <div
+              className="
+                mt-4
+                flex
+                min-w-0
+                flex-col
+                gap-3
+                sm:flex-row
+                sm:items-center
+                sm:justify-between
+              "
+            >
+              <p className="text-xs text-text-subtle">
+                {adminNotes.length} characters
+              </p>
+
+            </div>
+          </InfoCard>
+        )}
+
+      </div>
+
+      <div {...tabPanelProps(tabsId, "deliverables", tab)} className="min-w-0 space-y-6">
           <InfoCard
             icon={Package}
             eyebrow="Client handoff"
@@ -755,11 +986,70 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
               </section>
             </div>
           </InfoCard>
+        {/* =================================================
+            ORDER ITEMS
+        ================================================== */}
 
-          {/* =================================================
-              COD PAYMENT
-          ================================================== */}
+        {(order?.items?.length > 0 || order?.serviceProgress) && (
+          <OrderItemsOverview
+            order={order}
+            canManageProgress
+            onDeliverySave={handleServiceDeliverySave}
+            updatingProgressKey={progressUpdatingKey}
+            onProgressUpdate={handleServiceProgressUpdate}
+            renderServiceExtras={(item) => order.items?.length > 0 && item.serviceSnapshot?.slug === "ads"
+              ? <OrderAdCredit order={order} staffMode={staffMode} onUpdated={() => loadOrder(true)} /> : null}
+          />
+        )}
 
+      </div>
+
+      <div {...tabPanelProps(tabsId, "payments", tab)} className="min-w-0 space-y-6">
+          <InfoCard icon={CreditCard} eyebrow="Payment" title="Payment" allowOverflow>
+            <div className="max-w-sm">
+              <div className="min-w-0">
+                <CustomSelect label="Payment status" disabled={paymentLoading || (["cod", "cheque"].includes(order?.paymentMethod) && ["paid", "collected"].includes(order.paymentStatus))}
+                  value={order?.paymentStatus || "pending"}
+                  onChange={handlePaymentStatusChange}
+                  options={[
+                    {
+                      value: "pending",
+                      label: "Pending",
+                    },
+                    {
+                      value: "processing",
+                      label: "Processing",
+                    },
+                    {
+                      value: "paid",
+                      label: "Paid",
+                    },
+                    {
+                      value: "failed",
+                      label: "Failed",
+                    },
+                    {
+                      value: "collected",
+                      label: "Collected",
+                    },
+                  ].filter((option) => order?.paymentMethod !== "month_end" || option.value !== "collected").map((option) => ({ ...option,
+                    disabled: ["cod", "cheque"].includes(order?.paymentMethod) && ["paid", "collected"].includes(option.value),
+                  }))}
+                />
+                {paymentLoading && <LoadingMessage text="Updating payment status..." />}
+              </div>
+            </div>
+            {(order?.paymentMethod === "month_end" || ["cod", "cheque"].includes(order?.paymentMethod)) && <p className="mt-2 text-xs leading-5 text-text-body">
+              {order?.paymentMethod === "month_end"
+                ? "Due at month end. Mark Paid only after the money arrives."
+                : ["paid", "collected"].includes(order?.paymentStatus)
+                  ? "Locked: the client confirmed this payment with the PIN, so it can't be changed here."
+                  : "Paid and Collected are locked: only the client can verify the PIN, which marks the payment Paid."}
+            </p>}
+            <div className="mt-5 border-t border-zinc-100 pt-5">
+              <OrderPaymentBreakdown order={order} formatCurrency={formatCurrency} />
+            </div>
+          </InfoCard>
           {staffMode && canViewOrderPaymentPin(order, user) && <InfoCard icon={KeyRound} eyebrow="Payment collection" title="Payment PIN">
             <p className="text-sm text-text-muted">View your assigned PIN and share it with the client after collecting payment. Only the client can verify it.</p>
             <OrderPaymentPinActions order={order} user={user} onUpdated={(update) => setOrder((current) => ({ ...current, ...update, codPin: null }))} />
@@ -1008,292 +1298,15 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
               )}
             </InfoCard>
           )}
-        </div>
+      </div>
 
-        {/* =================================================
-            ORDER CONFIGURATION
-        ================================================== */}
-
-        {!order?.items?.length && (
-          <InfoCard
-            icon={Package}
-            eyebrow="Service"
-            title="Order configuration"
-          >
-            <div
-              className="
-                grid
-                min-w-0
-                gap-x-8
-                gap-y-5
-                sm:grid-cols-2
-                lg:grid-cols-3
-              "
-            >
-              <DetailItem
-                label="Service"
-                value={serviceSnapshot.name || order?.service?.name}
-              />
-
-              <DetailItem
-                label="Category"
-                value={serviceSnapshot.category || order?.service?.category}
-              />
-
-              <DetailItem
-                label="Pricing type"
-                value={formatStatus(serviceSnapshot.pricingType)}
-              />
-
-              <DetailItem label="Quantity" value={order?.quantity} />
-
-              <DetailItem label="Unit" value={serviceSnapshot.unit} />
-
-              <DetailItem
-                label="Base price"
-                value={
-                  serviceSnapshot.basePrice !== undefined
-                    ? formatCurrency(serviceSnapshot.basePrice)
-                    : "—"
-                }
-              />
-            </div>
-
-
-            {serviceSnapshot.selectedOption && (
-              <div
-                className="
-                  mt-6
-                  min-w-0
-                  rounded-xl
-                  border
-                  border-border
-                  bg-surface-soft
-                  p-5
-                "
-              >
-                <div
-                  className="
-                    flex
-                    min-w-0
-                    flex-col
-                    gap-3
-                    sm:flex-row
-                    sm:items-start
-                    sm:justify-between
-                  "
-                >
-                  <div className="min-w-0">
-                    <p
-                      className="
-                        text-xs
-                        font-medium
-                        text-text-muted
-                      "
-                    >
-                      Selected Service Option
-                    </p>
-
-                    <p
-                      className="
-                        mt-1
-                        break-words
-                        text-sm
-                        font-medium
-                        text-text-primary
-                      "
-                    >
-                      {serviceSnapshot.selectedOption.name}
-                    </p>
-                  </div>
-
-                  <p
-                    className="
-                      shrink-0
-                      text-sm
-                      font-semibold
-                      text-text-primary
-                    "
-                  >
-                    {formatCurrency(serviceSnapshot.selectedOption.price)}
-                  </p>
-                </div>
-
-                {serviceSnapshot.selectedOption.description && (
-                  <p
-                    className="
-                      mt-3
-                      break-words
-                      text-xs
-                      leading-5
-                      text-text-muted
-                    "
-                  >
-                    {serviceSnapshot.selectedOption.description}
-                  </p>
-                )}
-              </div>
-            )}
-            <OrderAdCredit order={order} staffMode={staffMode} onUpdated={() => loadOrder(true)} />
-          </InfoCard>
-        )}
-
-        {/* =================================================
-            ORDER ITEMS
-        ================================================== */}
-
-        {(order?.items?.length > 0 || order?.serviceProgress) && (
-          <OrderItemsOverview
-            order={order}
-            canManageProgress
-            onDeliverySave={handleServiceDeliverySave}
-            updatingProgressKey={progressUpdatingKey}
-            onProgressUpdate={handleServiceProgressUpdate}
-            renderServiceExtras={(item) => order.items?.length > 0 && item.serviceSnapshot?.slug === "ads"
-              ? <OrderAdCredit order={order} staffMode={staffMode} onUpdated={() => loadOrder(true)} /> : null}
-          />
-        )}
-
-        {/* =================================================
-            CLIENT SUBMISSION
-        ================================================== */}
-
-        {!order?.items?.length && (
-          <InfoCard
-            icon={Clipboard}
-            eyebrow="Client submission"
-            title="Submitted information"
-          >
-            {formDataEntries.length > 0 ? (
-              <div
-                className="
-                  min-w-0
-                  divide-y
-                  divide-zinc-100
-                  overflow-hidden
-                  rounded-xl
-                  border
-                  border-border
-                  bg-surface-soft
-                "
-              >
-                {formDataEntries.map(([key, value]) => (
-                  <SubmittedField key={key} name={key} value={value} />
-                ))}
-              </div>
-            ) : (
-              <EmptySubmittedData />
-            )}
-          </InfoCard>
-        )}
-
-        {/* =================================================
-            ADDITIONAL REQUIREMENTS
-        ================================================== */}
-
-        {hasAdditionalRequirements && (
-          <InfoCard
-            icon={FileText}
-            eyebrow="Client submission"
-            title="Additional requirements"
-          >
-            <div
-              className="
-                min-w-0
-                rounded-xl
-                border
-                border-border
-                bg-surface-soft
-                p-5
-              "
-            >
-              <p
-                className="
-                  whitespace-pre-wrap
-                  break-words
-                  text-sm
-                  leading-7
-                  text-text-body
-                "
-              >
-                {order.additionalRequirements}
-              </p>
-            </div>
-          </InfoCard>
-        )}
-
-        {/* =================================================
-            ADMIN NOTES
-        ================================================== */}
-
-        {!staffMode && (
-          <InfoCard icon={FileText} eyebrow="Internal" title="Admin notes">
-            <p
-              className="
-                mb-4
-                text-xs
-                leading-5
-                text-text-subtle
-              "
-            >
-              Not visible to the client.
-            </p>
-
-            <textarea
-              value={adminNotes}
-              onChange={(event) => setAdminNotes(event.target.value)}
-              rows={7}
-              placeholder="Add internal notes about this order..."
-              className="
-                block
-                w-full
-                min-w-0
-                resize-y
-                rounded-xl
-                border
-                border-border
-                bg-surface-soft
-                px-4
-                py-3
-                text-sm
-                leading-6
-                text-text-primary
-                outline-none
-                placeholder:text-text-subtle
-                transition
-                duration-200
-                hover:border-border-strong
-                hover:bg-white
-                focus:border-zinc-400
-                focus:bg-white
-                focus:ring-2
-                focus:ring-zinc-900/5
-              "
-            />
-
-            <div
-              className="
-                mt-4
-                flex
-                min-w-0
-                flex-col
-                gap-3
-                sm:flex-row
-                sm:items-center
-                sm:justify-between
-              "
-            >
-              <p className="text-xs text-text-subtle">
-                {adminNotes.length} characters
-              </p>
-
-            </div>
-          </InfoCard>
-        )}
-
+      <div {...tabPanelProps(tabsId, "messages", tab)} className="min-w-0">
         {order && <OrderMessages orderId={order._id} audience="team"
           load={(orderId) => adminOrderService.getOrderMessages(orderId, staffMode)}
           send={(orderId, message) => adminOrderService.sendOrderMessage(orderId, message, staffMode)} />}
+      </div>
+
+      <div {...tabPanelProps(tabsId, "activity", tab)} className="min-w-0">
         {order && <OrderActivity orderId={order._id} staffMode={staffMode} version={activityVersion} />}
       </div>
       <SaveBar dirty={dirty} saving={savingEdits} onDiscard={discardEdits} onSave={handleSaveEdits} />

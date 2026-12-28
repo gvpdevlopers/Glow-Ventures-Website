@@ -119,7 +119,7 @@ export default function TaskBoard() {
                 onDragOver={(event) => { if (dragging) event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); drop(status); }}>
                 <h2 className="tk-column__title">{STATUS[status].label}<span>{column.length}</span></h2>
                 <ul className="tk-column__list">
-                  {column.map((task) => <li key={task._id} className="tk-card" draggable={Boolean(task.rights)} data-dragging={dragging?._id === task._id || undefined}
+                  {column.map((task) => <li key={task._id} className="tk-card" data-saved-key={`task:${task._id}`} draggable={Boolean(task.rights)} data-dragging={dragging?._id === task._id || undefined}
                     onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; setDragging(task); }} onDragEnd={() => setDragging(null)}>
                     <RecordLink to={`/m/tasks/t/${task._id}`} title={task.title} className="tk-card__title"><span className="tk-label">{task.label}</span><span data-record-title>{task.title}</span></RecordLink>
                     {task.rights && <span className="tk-card__more"><TaskMoveMenu task={task} onChange={afterChange} onBlocked={(chosen) => setEditing({ ...chosen, status: "blocked" })} /></span>}

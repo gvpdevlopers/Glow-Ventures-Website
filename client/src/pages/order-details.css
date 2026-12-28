@@ -1,15 +1,6 @@
-/* Client order page (OrderDetails.jsx). The next step leads in ink; payment sits beside the rest
-   on wide screens and straight after the next step on narrow ones. */
-.od-layout { display: grid; grid-template-areas: "next" "side" "rest"; gap: 1.5rem; margin-top: 1.5rem; }
-.od-next { grid-area: next; min-width: 0; }
-.od-side { grid-area: side; min-width: 0; }
-.od-rest { grid-area: rest; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
-/* The sections inside keep their old spacing classes; the column's gap spaces them instead. */
-.od-rest > * { margin-block: 0; }
-@media (min-width: 1024px) {
-  .od-layout { grid-template-columns: minmax(0, 1fr) 21rem; grid-template-areas: "next side" "rest side"; align-items: start; column-gap: 2rem; }
-  .od-side { position: sticky; top: calc(var(--hub-topbar, 3.5rem) + 1.5rem); }
-}
+/* Client order page (OrderDetails.jsx). The next step leads; the order sits in tabs under it. */
+.od-layout { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1.5rem; }
+.od-next { min-width: 0; }
 
 /* What happens next: the one sentence that matters, in the display face. */
 .od-next-step { padding: 1.5rem 1.5rem 1.375rem; border-radius: var(--radius-panel); }
@@ -24,3 +15,14 @@
 .od-total { display: grid; gap: 0.25rem; padding-bottom: 1rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--color-border-soft); }
 .od-total__label { font-size: 0.8125rem; color: var(--color-text-muted); }
 .od-total__value { font-weight: 700; color: var(--color-text-primary); }
+
+/* Phase 13: the order in tabs. The layout is one column; each panel spaces its own sections. */
+/* The column's gap spaces the tabs; their own margin would double it. */
+.od-layout > .dash-tabs { margin: 0; }
+.od-panel { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+.od-panel[hidden] { display: none; }
+.od-panel.od-panel > * { margin-block: 0; } /* doubled class: outranks .dash-stats and other component margins */
+.od-empty { margin: 0; padding: 1.5rem 0; font-size: 0.9375rem; color: var(--color-text-muted); }
+/* Work waiting on the client sits above the tabs, so it is seen whichever tab is open. */
+.od-waiting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface-soft); }
+.od-waiting p { margin: 0; font-size: 0.9375rem; font-weight: 500; color: var(--color-text-primary); }

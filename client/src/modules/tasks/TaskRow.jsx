@@ -25,7 +25,7 @@ export default function TaskRow({ task, today, onChange, showPeople = false }) {
   // The row changes at once; the change is sent when its toast closes, and Undo puts it back.
   const move = () => moveTask(task, step.status, onChange);
   const Icon = step?.icon;
-  return <li className="tk-row" data-status={task.status}>
+  return <li className="tk-row" data-status={task.status} data-saved-key={`task:${task._id}`}>
     <div className="tk-row__main">
       <RecordLink to={`/m/tasks/t/${task._id}`} title={task.title} className="tk-row__title">
         <span className="tk-label">{task.label}</span><span data-record-title>{task.title}</span>

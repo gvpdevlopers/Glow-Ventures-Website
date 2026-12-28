@@ -592,7 +592,7 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
   const amount = amountOf(order);
 
   return (
-    <div data-selected={selected || undefined} data-order-row=""
+    <div data-selected={selected || undefined} data-order-row="" data-saved-key={`order:${order._id}`}
       className={`relative isolate
         group
         grid
@@ -707,7 +707,7 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onHide, onUpdated, onArc
   // Phone card: what an admin scans for (number, status, client, service, money) in three short lines.
   // The whole card opens the order; the menu sits above the link layer.
   return (
-    <div data-record-row className="group relative isolate min-w-0 rounded-xl border border-border bg-white p-4 transition-colors duration-200 hover:border-border-strong hover:bg-surface-soft">
+    <div data-record-row data-saved-key={`order:${order._id}`} className="group relative isolate min-w-0 rounded-xl border border-border bg-white p-4 transition-colors duration-200 hover:border-border-strong hover:bg-surface-soft">
       <RecordLink to={`${orderPath}/${order._id}`} title={order.orderNumber} aria-label={`View order ${order.orderNumber || order._id}`} className="absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500" />
       <div className="flex items-start justify-between gap-3">
         <p data-record-title className="min-w-0 truncate text-sm font-medium text-text-primary">

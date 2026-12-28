@@ -204,3 +204,27 @@ export function RecordLoading({ back, backLabel, width = "data", rows = 6 }) {
     <SkeletonRows rows={rows} label="Loading" />
   </div>;
 }
+
+/**
+ * Tabs for one page's sections. tabs: [{ key, label, count? }]. Arrow keys, Home and End move between
+ * them; each panel takes tabPanelProps(id, key, value) so it is labelled by its tab.
+ */
+export function Tabs({ id, label, tabs, value, onChange }) {
+  const listRef = useRef(null);
+  const onKey = (event) => {
+    const index = tabs.findIndex((tab) => tab.key === value);
+    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const target = tabs[(next + tabs.length) % tabs.length];
+    onChange(target.key);
+    requestAnimationFrame(() => listRef.current?.querySelector(`[data-tab="${target.key}"]`)?.focus());
+  };
+  return <div className="dash-tabs" role="tablist" aria-label={label} ref={listRef} onKeyDown={onKey}>
+    {tabs.map((tab) => <button key={tab.key} type="button" role="tab" id={`${id}-tab-${tab.key}`} data-tab={tab.key}
+      aria-selected={tab.key === value} aria-controls={`${id}-panel-${tab.key}`} tabIndex={tab.key === value ? 0 : -1}
+      className="dash-tabs__tab" onClick={() => onChange(tab.key)}>
+      {tab.label}{tab.count > 0 && <span className="dash-tabs__count">{tab.count}<span className="sr-only"> waiting</span></span>}
+    </button>)}
+  </div>;
+}
