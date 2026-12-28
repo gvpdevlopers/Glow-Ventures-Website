@@ -1,11 +1,23 @@
 import { RecordLink } from "../../components/dash";
 import { Check, ListChecks, MessageSquare, Play, Repeat2 } from "lucide-react";
-import { moveTask } from "./shared";
+import RowMenu from "../../components/RowMenu";
+import { BOARD_COLUMNS, STATUS, moveTask } from "./shared";
 import { Avatar, DueLabel, PriorityMark, StatusPill } from "./ui";
 
 /** The next step for the quick button: start what hasn't started, finish what has. */
 const nextStep = (task) => (task.status === "todo" ? { status: "in_progress", label: "Start", icon: Play }
   : ["in_progress", "review"].includes(task.status) ? { status: "done", label: "Done", icon: Check } : null);
+
+/**
+ * "Move to…": every other status in one menu, for phones and keyboards (the board also takes drags).
+ * Blocked asks for a reason, so it is offered only where onBlocked can open the form for it.
+ */
+export function TaskMoveMenu({ task, onChange, onBlocked }) {
+  const items = BOARD_COLUMNS.filter((status) => status !== task.status && (status !== "blocked" || onBlocked))
+    .map((status) => ({ key: status, label: `Move to ${STATUS[status].label}`,
+      onSelect: () => (status === "blocked" ? onBlocked(task) : moveTask(task, status, onChange)) }));
+  return <RowMenu label={`Move ${task.label}`} items={items} />;
+}
 
 /** One task in a list: what it is, who has it, when it's due, and one button for the next step. */
 export default function TaskRow({ task, today, onChange, showPeople = false }) {
@@ -35,5 +47,6 @@ export default function TaskRow({ task, today, onChange, showPeople = false }) {
     {step && <button type="button" className="tk-quick" onClick={move} aria-label={`${step.label}: ${task.title}`}>
       <Icon size={14} aria-hidden="true" />{step.label}
     </button>}
+    {task.rights && <TaskMoveMenu task={task} onChange={onChange} />}
   </li>;
 }

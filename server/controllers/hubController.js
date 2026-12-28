@@ -138,13 +138,17 @@ const getContentSummary = async (req, res) => {
   try {
     const live = { archivedAt: null };
     const mineQuery = { ...live, assignedTo: req.user._id, orderStatus: { $nin: ["completed", "cancelled"] } };
-    const [pendingOrders, codToCollect, oldest, mineCount, mineFirst] = await Promise.all([
+    // "To start" leaves out orders assigned to this person: the queue lists those under
+    // "assigned to you", and one order must not be counted twice.
+    const toStartQuery = { ...live, orderStatus: "pending", assignedTo: { $ne: req.user._id } };
+    const [pendingOrders, toStart, codToCollect, oldest, mineCount, mineFirst] = await Promise.all([
       Order.countDocuments({ ...live, orderStatus: "pending" }),
+      Order.countDocuments(toStartQuery),
       req.user.role === "admin"
         ? Order.countDocuments({ ...live, paymentMethod: "cod", paymentStatus: { $nin: ["paid", "collected"] }, orderStatus: { $ne: "cancelled" } })
         : null,
       // The longest-waiting few, so the home can start them in one click.
-      Order.find({ ...live, orderStatus: "pending" }).sort({ createdAt: 1 }).limit(PENDING_PREVIEW)
+      Order.find(toStartQuery).sort({ createdAt: 1 }).limit(PENDING_PREVIEW)
         .select("orderNumber client service items.service createdAt")
         .populate("client", "name username").populate("service", "name").populate("items.service", "name").lean(),
       // Open orders assigned to this person, earliest due first (no due day last).
@@ -177,7 +181,7 @@ const getContentSummary = async (req, res) => {
       placedAt: order.createdAt,
     }));
     res.set("Cache-Control", "no-store");
-    return res.json({ success: true, pendingOrders, codToCollect, pending, assignedToMe: mineCount, assigned: mine,
+    return res.json({ success: true, pendingOrders, toStart, codToCollect, pending, assignedToMe: mineCount, assigned: mine,
       canStart: hasModuleAccess(req.user, "content", "edit"), canSeeMoney: hasModuleAccess(req.user, "content", "manage") });
   } catch (error) {
     console.error("Content summary error:", error);

@@ -86,6 +86,21 @@ const getServiceGroup = (service) => {
   return "content";
 };
 
+// What a coupon does for a client right now. "Active" alone hid coupons that are switched on but
+// expired or used up: switched off wins, then expired, then the use limit.
+const COUPON_STATES = {
+  available: { label: "Available", className: "bg-emerald-50 text-emerald-700" },
+  expired: { label: "Expired", className: "bg-amber-50 text-amber-800" },
+  limit: { label: "Limit reached", className: "bg-amber-50 text-amber-800" },
+  disabled: { label: "Disabled", className: "bg-surface-muted text-text-muted" },
+};
+const couponState = (coupon) => {
+  if (coupon.isActive === false) return "disabled";
+  if (coupon.expiresAt && new Date(coupon.expiresAt) <= new Date()) return "expired";
+  if (coupon.totalUsageLimit && Number(coupon.usageCount || 0) >= Number(coupon.totalUsageLimit)) return "limit";
+  return "available";
+};
+
 const AdminCoupons = () => {
   const confirm = useConfirm();
   const [saving, setSaving] = useState(false);
@@ -137,7 +152,7 @@ const AdminCoupons = () => {
   const filteredCoupons = useMemo(() => coupons.filter((coupon) => !hiddenCoupons.has(coupon._id)).filter((coupon) => {
     const query = search.trim().toLowerCase();
     const matchesSearch = !query || String(coupon.code || "").toLowerCase().includes(query);
-    const matchesStatus = statusFilter === "all" || (statusFilter === "active" ? coupon.isActive : !coupon.isActive);
+    const matchesStatus = statusFilter === "all" || couponState(coupon) === statusFilter;
     return matchesSearch && matchesStatus;
   }), [coupons, hiddenCoupons, search, statusFilter]);
 
@@ -529,7 +544,7 @@ const AdminCoupons = () => {
             </label>
             <div className="w-full sm:w-48">
               <CustomSelect compact aria-label="Filter coupons by status" value={statusFilter} onChange={setStatusFilter}
-                options={[{ value: "all", label: "All statuses" }, { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />
+                options={[{ value: "all", label: "All statuses" }, ...Object.entries(COUPON_STATES).map(([value, state]) => ({ value, label: state.label }))]} />
             </div>
           </div>
           <ActiveFilters filters={[{ label: "Search", value: search.trim() }, { label: "Status", value: statusFilter === "all" ? "" : statusFilter }]} onClear={() => { setSearch(""); setStatusFilter("all"); }} />
@@ -563,14 +578,8 @@ const AdminCoupons = () => {
                         <h3 className="font-semibold tracking-wide text-text-primary">
                           {coupon.code}
                         </h3>
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            coupon.isActive
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-surface-muted text-text-muted"
-                          }`}
-                        >
-                          {coupon.isActive ? "Active" : "Inactive"}
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${COUPON_STATES[couponState(coupon)].className}`}>
+                          {COUPON_STATES[couponState(coupon)].label}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-text-muted">
@@ -589,7 +598,7 @@ const AdminCoupons = () => {
                           : " · Unlimited"}
                         {" · "}Minimum {formatCurrency(coupon.minimumOrderAmount)}
                         {coupon.expiresAt
-                          ? ` · Expires ${formatDate(coupon.expiresAt)}`
+                          ? ` · ${new Date(coupon.expiresAt) <= new Date() ? "Expired" : "Expires"} ${formatDate(coupon.expiresAt)}`
                           : ""}
                       </p>
                     </div>

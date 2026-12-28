@@ -143,10 +143,11 @@
 .hub-band :focus-visible { outline: 2px solid var(--hub-on-ink); outline-offset: 3px; border-radius: 0.25rem; }
 
 /* Figures in the band: a small label, a big number, a line under it. */
-.hub-band-figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1.5rem 2.5rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
-.hub-band-figure { display: grid; gap: 0.25rem; color: var(--color-text-primary); }
+.hub-band-figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1.5rem 2.5rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
+.hub-band-figure { display: grid; gap: 0.25rem; min-width: 0; color: var(--color-text-primary); container-type: inline-size; }
 .hub-band-figure__module { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--color-text-muted); }
-.hub-band-figure__count { padding-top: 0.25rem; font-weight: 700; }
+/* Sized to its own column, so a long amount ("₹99,999.50") never runs into the next figure; at most 40px (D4). */
+.hub-band-figure__count.hub-figure-l { padding-top: 0.25rem; font-weight: 700; font-size: min(2.5rem, 22cqi); white-space: nowrap; }
 .hub-band-figure__label { font-size: 0.875rem; line-height: 1.4; color: var(--color-text-secondary); }
 @media (hover: hover) { .hub-band-figure:hover .hub-band-figure__label { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
 

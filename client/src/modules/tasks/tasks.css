@@ -132,6 +132,10 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
 .tk-card__note { margin: 0; font-size: 0.75rem; line-height: 1.45; color: var(--tk-danger-text); }
 .tk-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; }
 .tk-card__meta .tk-people { margin-left: auto; }
+/* "Move to…" sits in the card's top corner, clear of the title and the facts underneath. */
+.tk-card { position: relative; }
+.tk-card__more { position: absolute; top: 0.375rem; right: 0.375rem; }
+.tk-card__title { padding-right: 2rem; }
 
 /* ---------- forms ---------- */
 .tk-form { display: grid; gap: 1.125rem; }
@@ -292,6 +296,9 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
   .tk-search { max-width: none; margin-left: 0; }
   .tk-row { flex-wrap: wrap; }
   .tk-row__title { white-space: normal; }
+  /* The title gets the full width; the people and the actions sit on the line under it. */
+  .tk-row__main { flex-basis: 100%; }
+  .tk-row > .tk-quick { margin-left: auto; }
   .tk-links-edit li { grid-template-columns: 1fr auto; }
   .tk-links-edit li input:nth-child(2) { grid-column: 1; }
   .tk-slotedit li { grid-template-columns: 1fr 7rem auto; }

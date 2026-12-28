@@ -7,7 +7,7 @@ import CustomSelect from "../../components/CustomSelect";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import tasksService from "./tasksService";
 import TaskEditor from "./TaskEditor";
-import TaskRow from "./TaskRow";
+import TaskRow, { TaskMoveMenu } from "./TaskRow";
 import { BOARD_COLUMNS, PRIORITY, STATUS, moveTask, officeToday, useTasks } from "./shared";
 import { Avatar, DueLabel, PriorityMark } from "./ui";
 import useEdgeFade from "../../hooks/useEdgeFade";
@@ -17,11 +17,23 @@ const byUrgency = (a, b) => (b.overdue - a.overdue) || (PRIORITY[a.priority].ran
   || String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")) || b.number - a.number;
 
 /** Team Tasks > Tasks: a board by status, or a list grouped by status, person or due date. */
+const VIEW_KEY = "glow.tasks.view";
+
 export default function TaskBoard() {
   const { isLead, people, me } = useTasks();
   const [params, setParams] = useSearchParams();
   const scope = ["mine", "created", "team"].includes(params.get("scope")) && (params.get("scope") !== "team" || isLead) ? params.get("scope") : (isLead ? "team" : "mine");
-  const view = params.get("view") === "list" ? "list" : "board";
+  // The view is remembered on this device; phones start on the list, where nothing sits off-screen.
+  const [savedView, setSavedView] = useState(() => {
+    try { const saved = localStorage.getItem(VIEW_KEY); if (saved === "list" || saved === "board") return saved; } catch { /* storage off */ }
+    return window.matchMedia?.("(max-width: 639px)").matches ? "list" : "board";
+  });
+  const view = ["list", "board"].includes(params.get("view")) ? params.get("view") : savedView;
+  const chooseView = (value) => {
+    setSavedView(value);
+    try { localStorage.setItem(VIEW_KEY, value); } catch { /* storage off */ }
+    setParam("view", "");
+  };
   const person = isLead ? params.get("person") || "" : "";
   const setParam = (key, value) => setParams((current) => { const next = new URLSearchParams(current); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true });
   const [query, setQuery] = useState("");
@@ -84,7 +96,7 @@ export default function TaskBoard() {
 
     <div className="tk-toolbar">
       <Segmented label="Whose tasks" value={scope} options={scopes} onChange={(value) => setParam("scope", value === (isLead ? "team" : "mine") ? "" : value)} />
-      <Segmented label="View" value={view} options={[{ value: "board", label: "Board" }, { value: "list", label: "List" }]} onChange={(value) => setParam("view", value === "board" ? "" : value)} />
+      <Segmented label="View" value={view} options={[{ value: "board", label: "Board" }, { value: "list", label: "List" }]} onChange={chooseView} />
       {view === "list" && <Segmented label="Group by" value={groupBy} options={[{ value: "status", label: "Status" }, { value: "person", label: "Person" }, { value: "due", label: "Due" }]} onChange={setGroupBy} />}
       {isLead && scope === "team" && <div className="tk-toolbar__select">
         <CustomSelect aria-label="Person" value={person} onChange={(value) => setParam("person", value)} searchable compact
@@ -110,6 +122,7 @@ export default function TaskBoard() {
                   {column.map((task) => <li key={task._id} className="tk-card" draggable={Boolean(task.rights)} data-dragging={dragging?._id === task._id || undefined}
                     onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; setDragging(task); }} onDragEnd={() => setDragging(null)}>
                     <RecordLink to={`/m/tasks/t/${task._id}`} title={task.title} className="tk-card__title"><span className="tk-label">{task.label}</span><span data-record-title>{task.title}</span></RecordLink>
+                    {task.rights && <span className="tk-card__more"><TaskMoveMenu task={task} onChange={afterChange} onBlocked={(chosen) => setEditing({ ...chosen, status: "blocked" })} /></span>}
                     {task.status === "blocked" && task.blockedReason && <p className="tk-card__note">{task.blockedReason}</p>}
                     <div className="tk-card__meta">
                       <PriorityMark priority={task.priority} />

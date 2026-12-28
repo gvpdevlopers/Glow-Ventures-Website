@@ -155,12 +155,38 @@ function PhoneTabs({ tabs, menuOpen, onSearch, onMenu }) {
   </nav>;
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 function Sidebar({ sections, user, onLogout, open, onClose }) {
+  const panel = useRef(null);
+  const closeButton = useRef(null);
+  // While open the menu holds focus: it starts on Close, Tab cycles inside, and closing returns
+  // focus to whatever opened it. While closed it is inert, so Tab never lands on its hidden links.
+  useEffect(() => {
+    if (!open) return undefined;
+    const opener = document.activeElement;
+    closeButton.current?.focus();
+    const onKey = (event) => {
+      if (event.key !== "Tab" || !panel.current) return;
+      const items = [...panel.current.querySelectorAll(FOCUSABLE)].filter((item) => item.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !panel.current.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !panel.current.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [open]);
   return (
-    <aside className="hub-sidebar" data-open={open || undefined} aria-label="Main">
+    <aside ref={panel} className="hub-sidebar" data-open={open || undefined} aria-label="Main"
+      inert={!open} role={open ? "dialog" : undefined} aria-modal={open ? "true" : undefined}>
       <div className="hub-sidebar__brand">
         <img src="/Logo.png" alt="Glow Ventures" className="hub-logo" width="132" height="34" />
-        <button type="button" className="hub-icon-button hub-only-mobile" aria-label="Close menu" onClick={onClose}><X size={18} /></button>
+        <button ref={closeButton} type="button" className="hub-icon-button hub-only-mobile" aria-label="Close menu" onClick={onClose}><X size={18} /></button>
       </div>
       <nav className="hub-nav">
         {sections.map((section, index) => section.items.length > 0 && <div key={section.label || index} className="hub-nav__section">

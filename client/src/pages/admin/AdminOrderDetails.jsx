@@ -446,8 +446,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
       <PageHeader record
         title={order?.orderNumber || "Order"}
         actions={<>
-          {user?.role === "admin" && <OrderArchiveAction order={order} user={user} onUpdated={() => loadOrder()} />}
           <RefreshButton auto={false} onClick={() => { loadOrder(true); bumpActivity(); }} busy={refreshing || paymentLoading || savingEdits || codLoading} />
+          {user?.role === "admin" && <OrderArchiveAction order={order} user={user} onUpdated={() => loadOrder()} iconOnly />}
         </>}
       >
         <div className="dash-badges">

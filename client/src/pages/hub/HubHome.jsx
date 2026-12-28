@@ -38,6 +38,7 @@ const rupees = (n) => `${n < 0 ? "−" : ""}₹${Math.round(Math.abs(n || 0)).to
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
 const dayFull = (date) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const dayShort = (date) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+const MODULE_NAMES = { content: "Content", ranking: "Ranking", relay: "Relay Desk", ctr: "CTR Monitor", cashbook: "Cash Book", hr: "HR", tasks: "Team Tasks" };
 const settled = (result) => (result?.status === "fulfilled" ? result.value : null);
 
 const ago = (value) => {
@@ -81,6 +82,10 @@ async function loadFigures(modules, user) {
   return {
     // A module that failed this time would look like cleared work, so a partial answer is not counted.
     partial: [content, ranking, relay, ctr, cashbook, hr, tasks].some((result) => result.status === "rejected"),
+    // Modules whose work could not be loaded, so the queue can say so instead of looking empty.
+    // "setup": the module answered that it is not set up on this server, so trying again won't help.
+    failed: Object.entries({ content, relay, ctr, hr, tasks }).filter(([, result]) => result.status === "rejected")
+      .map(([key, result]) => ({ key, setup: result.reason?.response?.status === 503 && /not set up/i.test(result.reason?.response?.data?.message || "") })),
     content: settled(content) && { ...settled(content), ordersPath: isAdmin ? "/admin/orders?status=pending" : "/staff/orders?status=pending", orderRoot: isAdmin ? "/admin/orders" : "/staff/orders" },
     ranking: settled(ranking),
     relay: settled(relay),
@@ -138,7 +143,7 @@ function waitingItems(figures, cleared = new Set()) {
   add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Team Tasks", "tasks");
   add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Team Tasks", "tasks");
   add("team", tasks?.teamMissed, "missed team report", "missed team reports", "to follow up", "/m/tasks/team", "Team Tasks", "tasks");
-  add("orders", content?.pendingOrders, "order", "orders", "to start", content?.ordersPath, "Content", "content");
+  add("orders", content?.toStart ?? content?.pendingOrders, "order", "orders", "to start", content?.ordersPath, "Content", "content");
   add("cod", content?.codToCollect, "COD payment", "COD payments", "to collect", "/admin/cod?filter=pending", "Content", "content");
   add("relay", relay?.mine, "Relay request", "Relay requests", "assigned to you", "/m/relay", "Relay Desk", "relay");
   add("hr", hr?.newResponses, "billing response", "billing responses", "to review", "/m/hr/billing", "HR", "hr");
@@ -166,7 +171,7 @@ function withCleared(figures, cleared) {
   const orders = gone("orders"), overdue = gone("overdue"), hr = gone("hr");
   return {
     ...figures,
-    content: figures.content && { ...figures.content, pendingOrders: less(figures.content.pendingOrders, orders) },
+    content: figures.content && { ...figures.content, pendingOrders: less(figures.content.pendingOrders, orders), toStart: figures.content.toStart == null ? undefined : less(figures.content.toStart, orders) },
     tasks: figures.tasks && { ...figures.tasks, overdue: less(figures.tasks.overdue, overdue), open: less(figures.tasks.open, overdue) },
     hr: figures.hr && { ...figures.hr, newResponses: less(figures.hr.newResponses, hr) },
   };
@@ -225,7 +230,7 @@ function daySegments(high, total) {
 
 // The ink band: the date, the greeting with how much needs the person, each kind of work as a
 // big number, and a bar that fills as the day's work is cleared.
-function Band({ name, items, loading, total, tally }) {
+function Band({ name, items, loading, total, tally, incomplete = false }) {
   const high = tally ? Math.max(tally.high, total) : total;
   const cleared = Math.max(0, high - total);
   const things = total === 1 ? "thing needs" : "things need";
@@ -237,8 +242,9 @@ function Band({ name, items, loading, total, tally }) {
         <span className="hub-band__rest" aria-live="polite">
           {loading ? "Checking your modules…"
             : total ? <><Ticker value={total} /> {things} you.</>
-              : cleared ? `All clear, ${count(cleared, "thing")} done today.`
-                : "Nothing needs you right now."}
+              : incomplete ? "Some modules didn't load."
+                : cleared ? `All clear, ${count(cleared, "thing")} done today.`
+                  : "Nothing needs you right now."}
         </span>
       </h1>
       {loading && <BandFiguresPlaceholder count={3} day />}
@@ -306,7 +312,7 @@ function WaitingRecords({ records, onAct }) {
 }
 
 // The queue: each kind of waiting work, its first few records with the one step that clears them.
-function Queue({ items, loading, updatedAt, onRefresh, refreshing, onAct, cleared }) {
+function Queue({ items, loading, updatedAt, onRefresh, refreshing, onAct, cleared, failed = [] }) {
   const reduce = useReducedMotion();
   // The tick only animates when the list empties while you watch, not when Home opens already clear.
   const [hadItems, setHadItems] = useState(false);
@@ -329,13 +335,21 @@ function Queue({ items, loading, updatedAt, onRefresh, refreshing, onAct, cleare
           <WaitingRecords records={item.records} onAct={onAct} />
         </li>)}
       </ul>
-        : <div className="hh-queue__clear">
+        : failed.length ? null : <div className="hh-queue__clear">
           <motion.span className="hh-queue__tick" initial={celebrate ? { scale: 0.4, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 420, damping: 22 }}>
             <Check size={16} strokeWidth={2.2} aria-hidden="true" />
           </motion.span>
           <p>{cleared ? `All clear. ${count(cleared, "thing")} cleared today. ` : "All clear. "}New orders, requests and responses show up here.</p>
         </div>}
+    {!loading && failed.length > 0 && <ul className="hh-queue__failed" role="status">
+      {failed.map((entry) => <li key={entry.key}>
+        <ModuleMark module={entry.key} />
+        <p>{entry.setup ? `${MODULE_NAMES[entry.key]} isn't set up on this server yet, so its work can't show here.`
+          : `Couldn't load ${MODULE_NAMES[entry.key]}, so its work isn't counted here.`}</p>
+        {!entry.setup && <button type="button" className="hh-link" onClick={onRefresh} disabled={refreshing}>Try again</button>}
+      </li>)}
+    </ul>}
   </section>;
 }
 
@@ -491,7 +505,7 @@ export default function HubHome() {
   const showsMoney = showsOrders && canSeeOrderMoney(user);
 
   return <div className="hh">
-    <Band name={firstName} items={items} loading={waitingLoading} total={total} tally={tally} />
+    <Band name={firstName} items={items} loading={waitingLoading} total={total} tally={tally} incomplete={Boolean(live.data?.failed?.some((entry) => !entry.setup))} />
 
     {error && <p role="alert" className="hh-error">{error} <button type="button" onClick={() => reload()}>Try again</button></p>}
     {!loading && !error && modules.length === 0 && <EmptyState title="No modules yet" description="Ask an admin to give you access to the modules you work in." />}
@@ -499,7 +513,7 @@ export default function HubHome() {
     {modules.length > 0 && <div className="hh-row">
       <div className="hh-col hh-col--work">
         {showsOrders && user?.role === "employee" && <AssignedPaymentPins />}
-        <Queue items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} onAct={act} cleared={clearedToday} />
+        <Queue items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} onAct={act} cleared={clearedToday} failed={live.data?.failed} />
         {isHubOwner(user) && <RecentActivity />}
       </div>
       <div className="hh-col">
