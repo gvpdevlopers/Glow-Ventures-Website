@@ -28,3 +28,7 @@
 .ranking-module .ov-attention a svg{flex:none;color:var(--color-text-subtle)}
 .ranking-module .ov-attention a:hover{background:var(--color-zinc-50)}
 .ranking-module .ov-attention p{margin:8px 0 0;font-size:var(--type-body);color:var(--color-slate-500)}
+/* Loading keeps the finished chart's size: the legend row and the chart area are always there. */
+.ranking-module .ov-legend{min-height:1.125rem}.ranking-module .ov-chart--loading{display:grid;place-items:center}
+/* A list of five rows (what the overview sends) is about this tall. */
+.ranking-module .ov-empty--loading{min-height:24rem}

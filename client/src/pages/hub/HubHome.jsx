@@ -13,7 +13,7 @@ import { notifyOrderStatusChange } from "../../hooks/useOrderStatusRefresh";
 import { withUndo } from "../../utils/undo";
 import { canSeeOrderMoney, isHubOwner, levelLabel } from "../../utils/hubAccess";
 import AssignedPaymentPins from "../../components/AssignedPaymentPins";
-import { EmptyState, HeroFigure, InkBand, ModuleMark, RefreshButton, SegmentBar, Segmented } from "../../components/dash";
+import { BandFiguresPlaceholder, EmptyState, HeroFigure, InkBand, ModuleMark, RefreshButton, SegmentBar, Segmented } from "../../components/dash";
 import { formatCompactRupees } from "../../utils/money";
 import { recordTotal, subscribe as subscribeTally, tallyFor } from "./dayTally";
 import "./hub-home.css";
@@ -240,6 +240,7 @@ function Band({ name, items, loading, total, tally }) {
                 : "Nothing needs you right now."}
         </span>
       </h1>
+      {loading && <BandFiguresPlaceholder count={3} day />}
       {!loading && items.length > 0 && <ul className="hub-band-figures">
         {items.map((item) => <li key={item.key}>
           <Link to={item.to} className="hub-band-figure">
@@ -315,7 +316,7 @@ function Queue({ items, loading, updatedAt, onRefresh, refreshing, onAct, cleare
       <h2 id="hh-queue-title" className="hh-sec__title hub-title">Your queue</h2>
       {updatedAt && <RefreshButton onClick={onRefresh} busy={refreshing} />}
     </div>
-    {loading ? <div className="hh-skeleton" role="img" aria-label="Loading">{[0, 1, 2].map((index) => <span key={index} className="hub-skeleton" />)}</div>
+    {loading ? <div className="hh-skeleton" role="img" aria-label="Loading">{[0, 1, 2, 3, 4].map((index) => <span key={index} className="hub-skeleton" />)}</div>
       : items.length ? <ul className="hh-queue__list">
         {items.map((item) => <li key={item.key}>
           <Link to={item.to} className="hh-waiting__item">
@@ -362,7 +363,7 @@ function MoneyIn({ overviewPath }) {
       <Segmented label="Period" value={days} onChange={setDays} options={PERIODS} />
     </div>
     {error && !data ? <p role="alert" className="hh-error">{error} <button type="button" onClick={() => reload()}>Try again</button></p>
-      : loading && !data ? <div className="hh-money__skeleton" role="img" aria-label="Loading"><span className="hub-skeleton" /><span className="hub-skeleton" /></div>
+      : loading && !data ? <div className="hh-money__skeleton" role="img" aria-label="Loading">{[0, 1, 2, 3].map((index) => <span key={index} className="hub-skeleton" />)}</div>
         : <>
           <HeroFigure label="Order value" value={formatCompactRupees(totals.value)} now={totals.value} before={previous.value}
             beforeLabel={`the ${days} days before`} hint={count(totals.orders, "order")}

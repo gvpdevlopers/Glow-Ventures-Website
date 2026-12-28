@@ -153,6 +153,10 @@
 /* A bar under the figures, such as the day's work filling as it is cleared. */
 .hub-band__day { max-width: 40rem; margin-top: 2.25rem; }
 .hub-band__day p { margin: 0.625rem 0 0; font-size: 0.8125rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+/* Placeholders on the ink read in its own greys, not the page's. */
+.hub-ink .hub-skeleton { --color-surface-muted: var(--hub-ink-raised); --color-border-soft: var(--hub-ink-line); }
+.hub-band-skeleton { display: inline-block; height: 0.7em; vertical-align: middle; max-width: 100%; }
+.hub-band-skeleton--bar { display: block; width: 100%; height: 0.5rem; }
 
 @media (max-width: 640px) {
   .hub-band__date { margin-bottom: 0.625rem; }

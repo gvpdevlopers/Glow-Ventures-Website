@@ -97,7 +97,9 @@ export default function MyDay() {
         <h2 id="tk-reports-title">Reports</h2>
         {owed > 0 && <p className="tk-muted">{sentCount} of {owed} sent</p>}
       </div>
-      {day.loading && !data ? <div className="tk-slots">{[0, 1].map((index) => <span key={index} className="hub-skeleton tk-slot-skeleton" />)}</div>
+      {/* The schedule comes with the module, so the loading shape matches what will show. */}
+      {day.loading && !data ? (!schedule?.active ? <p className="tk-quiet"><ClipboardList size={16} aria-hidden="true" />No daily reports are set for you. HR sets them under Schedules & leave.</p>
+        : <div className="tk-slots">{Array.from({ length: Math.max(1, schedule.slots?.length || 2) }, (_, index) => <span key={index} className="hub-skeleton tk-slot-skeleton" />)}</div>)
         : day.error && !data ? <p className="tk-muted">{day.error}</p>
           : data.off ? <p className="tk-quiet"><CalendarOff size={16} aria-hidden="true" />{data.off.label}{data.off.note ? ` · ${data.off.note}` : ""}. {data.slots.length ? "Only the reports below are expected." : "No reports are expected."}</p>
             : !data.schedule?.active ? <p className="tk-quiet"><ClipboardList size={16} aria-hidden="true" />No daily reports are set for you. HR sets them under Schedules & leave.</p>

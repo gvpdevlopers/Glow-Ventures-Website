@@ -82,6 +82,25 @@ export function SegmentBar({ segments = [], label }) {
   </div>;
 }
 
+/** Loading stand-in for the band's figures (and its day bar), in the same markup and type styles
+    as the real ones, so the band keeps its height when the numbers arrive. */
+export function BandFiguresPlaceholder({ count = 3, day = false }) {
+  const bit = (width) => <><span className="hub-skeleton hub-band-skeleton" style={{ width }} />&nbsp;</>;
+  return <div aria-hidden="true">
+    <ul className="hub-band-figures">
+      {Array.from({ length: count }, (_, index) => <li key={index} className="hub-band-figure">
+        <span className="hub-band-figure__module">{bit("5rem")}</span>
+        <span className="hub-band-figure__count hub-figure-l">{bit("1.2ch")}</span>
+        <span className="hub-band-figure__label">{bit("8rem")}</span>
+      </li>)}
+    </ul>
+    {day && <div className="hub-band__day">
+      <span className="hub-skeleton hub-band-skeleton hub-band-skeleton--bar" />
+      <p>{bit("7rem")}</p>
+    </div>}
+  </div>;
+}
+
 /** The dark brand surface. Everything inside reads the on-ink colours. */
 export function InkBand({ as: Tag = "section", className = "", children, ...rest }) {
   return <Tag className={`hub-ink ${className}`} {...rest}>{children}</Tag>;

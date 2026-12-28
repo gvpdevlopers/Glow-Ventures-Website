@@ -8,7 +8,7 @@ import { useCallback, useMemo } from "react";
 import { useState } from "react";
 
 import { Check, ChevronRight, CreditCard, ExternalLink, KeyRound, Package, PackageCheck, Plus } from "lucide-react";
-import { EmptyState, InkBand, Panel, SectionHeader, SkeletonRows } from "../components/dash";
+import { BandFiguresPlaceholder, EmptyState, InkBand, Panel, SectionHeader, SkeletonRows } from "../components/dash";
 import { formatCompactRupees } from "../utils/money";
 
 import { useAuth } from "../context/authSessionContext";
@@ -139,6 +139,7 @@ function Band({ firstName, loading, orders, needs, stats }) {
         </h1>
         <Link to="/dashboard/new-order" className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New order</Link>
       </div>
+      {loading && <BandFiguresPlaceholder count={4} />}
       {!loading && orders.length > 0 && <ul className="hub-band-figures">
         {figures.map((figure) => {
           const body = <>

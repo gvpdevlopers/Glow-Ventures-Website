@@ -23,13 +23,16 @@ export function PageHeader({ title, description, actions, children }) {
 
 /** A row of key numbers in one strip: label above, number below. Pass `to` to make one a link. */
 export function Stats({ items, loading = false, facts = false }) {
+  // While loading, keep the line under each number too, so nothing moves when the data arrives.
+  const hinted = items.some((item) => item.hint);
   return <dl className={facts ? "dash-stats dash-stats--facts" : "dash-stats"} style={{ "--cols": items.length }}>
     {items.map((item) => {
       // A link tile stays a valid list item: the link sits on the label and its ::after covers the tile.
       const body = <>
         <dt>{item.to ? <Link to={item.to} className="dash-stats__cover">{item.label}</Link> : item.label}</dt>
         <dd>{loading ? <span className="hub-skeleton dash-stats__skeleton" role="img" aria-label="Loading" /> : <AnimatedValue value={item.value} />}</dd>
-        {item.hint && !loading && <dd className="dash-stats__hint" data-tone={item.tone}>{item.hint}</dd>}
+        {loading ? hinted && <dd className="dash-stats__hint" aria-hidden="true"><span className="hub-skeleton dash-stats__hint-skeleton" /></dd>
+          : item.hint && <dd className="dash-stats__hint" data-tone={item.tone}>{item.hint}</dd>}
       </>;
       return item.to
         ? <div key={item.label} className="dash-stats__item dash-stats__item--link">{body}<ArrowUpRight size={15} className="dash-stats__go" aria-hidden="true" /></div>
@@ -174,4 +177,4 @@ export function Section({ title, note, actions, children, className = "", ...res
   </section>;
 }
 
-export { ModuleMark, StatusDot, Sparkline, SparkLegend, HeroFigure, SegmentBar, InkBand } from "./brand";
+export { ModuleMark, StatusDot, Sparkline, SparkLegend, HeroFigure, SegmentBar, InkBand, BandFiguresPlaceholder } from "./brand";

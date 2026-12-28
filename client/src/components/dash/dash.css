@@ -25,6 +25,7 @@
 .dash-stats__hint[data-tone="danger"] { --dot: var(--color-danger); }
 @media (max-width: 639px) { .dash-stats__item { padding: 1rem 1.125rem 1.125rem; } .dash-stats__item dd { font-size: 1.5rem; line-height: 2rem; } }
 .dash-stats__skeleton { display: inline-block; width: 3rem; height: 1.5rem; vertical-align: middle; }
+.dash-stats__hint-skeleton { display: inline-block; width: 6rem; max-width: 70%; height: 0.625rem; vertical-align: middle; }
 .dash-stats__item--link { color: inherit; }
 @media (hover: hover) { .dash-stats__item--link:hover { background: var(--color-surface-hover); } }
 

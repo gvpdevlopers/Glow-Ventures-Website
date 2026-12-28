@@ -63,9 +63,14 @@
 
 /* Money in: one big figure against the period before, then how much has come in. */
 .hh-money .hub-hero-figure { margin-top: 1.5rem; }
-.hh-money__skeleton { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
-.hh-money__skeleton .hub-skeleton:first-child { width: 12rem; height: 4rem; }
-.hh-money__skeleton .hub-skeleton:last-child { height: 5rem; }
+/* The placeholder follows the loaded layout (figure, chart, collected bar, footer) at its height. */
+.hh-money__skeleton { display: grid; align-content: start; gap: 0.75rem; min-height: 25.25rem; margin-top: 1.5rem; }
+/* Money in sits on the page, not in a panel, so its placeholder takes the next grey up. */
+.hh-money__skeleton .hub-skeleton { --color-surface-muted: var(--color-border-soft); --color-border-soft: var(--color-border); }
+.hh-money__skeleton .hub-skeleton:nth-child(1) { width: 12rem; height: 5.5rem; }
+.hh-money__skeleton .hub-skeleton:nth-child(2) { height: 8rem; }
+.hh-money__skeleton .hub-skeleton:nth-child(3) { height: 0.5rem; margin-top: 1rem; }
+.hh-money__skeleton .hub-skeleton:nth-child(4) { width: 60%; height: 2.75rem; }
 .hh-collect { margin-top: 1.75rem; }
 .hh-collect__bar { height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--color-border); }
 .hh-collect__bar span { display: block; height: 100%; border-radius: inherit; background: var(--color-text-primary); transform-origin: left; transition: transform var(--hub-fill) var(--hub-ease); }
