@@ -30,7 +30,7 @@ import adminOrderService from "../../services/adminOrderService";
 import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
-import { PageHeader, RecordLink, RefreshButton, Segmented } from "../../components/dash";
+import { CompactBand, RecordLink, RefreshButton, Segmented } from "../../components/dash";
 import DateField from "../../components/dash/DateField";
 import Pagination from "../../components/dash/Pagination";
 import { showPage } from "../../components/dash/listMotion";
@@ -322,9 +322,19 @@ const AdminOrders = () => {
     ? [filters.from, filters.to].filter(Boolean).join(" to ") || ""
     : filters.range === "any" ? "" : RANGE_OPTIONS.find((option) => option.value === filters.range)?.label;
 
+  // One line of counts for the band. The quick views under it filter by the same things.
+  const OPEN = ["pending", "processing", "confirmed", "in_progress", "on_hold"];
+  const openCount = shownOrders.filter((order) => OPEN.includes(order.orderStatus)).length;
+  const overdueCount = shownOrders.filter((order) => isOverdue(order)).length;
+  const unassignedCount = shownOrders.filter((order) => OPEN.includes(order.orderStatus) && !order.assignedTo).length;
+  const mineCount = shownOrders.filter((order) => OPEN.includes(order.orderStatus) && String(order.assignedTo?._id || order.assignedTo || "") === String(context.userId)).length;
+  const bandLine = loading && !orders.length ? "Loading orders…"
+    : archived ? `${shownOrders.length.toLocaleString("en-IN")} archived ${shownOrders.length === 1 ? "order" : "orders"}.`
+      : [`${openCount.toLocaleString("en-IN")} open`, staffMode ? `${mineCount} assigned to you` : `${unassignedCount} not assigned`, `${overdueCount} overdue`].join(", ") + ".";
+
   return (
-    <div style={{ "--orders-actions-width": user?.role === "admin" ? "40px" : "0px" }} className="w-full min-w-0 max-w-(--page-data)">
-      <PageHeader title="Orders" actions={<>
+    <>
+    <CompactBand start title="Orders" line={bandLine} actions={<>
         {user?.role === "admin" && <Segmented label="Order archive view" value={archived} onChange={(value) => { setArchived(value); clearSelection(); }}
           options={[{ value: false, label: "Active" }, { value: true, label: "Archived" }]} />}
         <button type="button" className="dashboard-action dashboard-action--secondary" disabled={!filteredOrders.length}
@@ -334,6 +344,7 @@ const AdminOrders = () => {
         </button>
         <RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading || refreshing} />
       </>} />
+    <div style={{ "--orders-actions-width": user?.role === "admin" ? "40px" : "0px" }} className="w-full min-w-0 max-w-(--page-data)">
 
       {/* =====================================================
           ERROR
@@ -559,6 +570,7 @@ const AdminOrders = () => {
         onCancel={() => { if (!bulkBusy) setBulkStatus(""); }}
         onConfirm={bulkTargets.length ? runBulkStatus : () => setBulkStatus("")} />
     </div>
+    </>
   );
 };
 

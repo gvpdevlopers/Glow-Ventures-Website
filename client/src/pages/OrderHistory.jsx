@@ -15,7 +15,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, Loader2, RotateCcw, Search, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import orderService from "../services/orderService";
-import { PageHeader, RefreshButton, Segmented } from "../components/dash";
+import { CompactBand, RefreshButton, Segmented } from "../components/dash";
 import Pagination from "../components/dash/Pagination";
 import { showPage } from "../components/dash/listMotion";
 import usePaged from "../components/dash/usePaged";
@@ -65,9 +65,18 @@ const OrderHistory = () => {
   }, [orders, tab, query]);
   const paged = usePaged(filtered, { size: 20, resetKey: `${tab}|${query}` });
 
+  // One line for the band: what is still in the works and what is left to pay (cancelled orders count in neither).
+  const live = orders.filter((order) => !CLOSED.includes(order.orderStatus));
+  const inWorks = live.filter((order) => !DONE.includes(order.orderStatus)).length;
+  const toPay = live.filter((order) => !["paid", "collected"].includes(order.paymentStatus)).length;
+  const bandLine = loading && !orders.length ? "Loading your orders…"
+    : !orders.length ? "No orders yet."
+      : `${inWorks.toLocaleString("en-IN")} in the works, ${toPay ? `${toPay.toLocaleString("en-IN")} to pay` : "nothing to pay"}.`;
+
   return (
+    <>
+    <CompactBand title="Orders" line={bandLine} actions={<RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading} />} />
     <div className="mx-auto max-w-(--page-data)">
-      <PageHeader title="Orders" actions={<RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading} />} />
 
       {/* =====================================================
           ERROR
@@ -221,6 +230,7 @@ const OrderHistory = () => {
           }} />
       )}
     </div>
+    </>
   );
 };
 
