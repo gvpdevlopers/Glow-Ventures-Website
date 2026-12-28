@@ -167,7 +167,7 @@ const AdminUsers = () => {
     <div
       className="
         mx-auto
-        max-w-[1500px]
+        max-w-(--page-data)
       "
     >
       <PageHeader title="Accounts" actions={<>
@@ -304,7 +304,7 @@ const AdminUsers = () => {
               options={[
                 {
                   value: "all",
-                  label: "All Status",
+                  label: "All statuses",
                 },
                 {
                   value: "active",
@@ -333,7 +333,7 @@ const AdminUsers = () => {
               options={[
                 {
                   value: "all",
-                  label: "All Roles",
+                  label: "All roles",
                 },
                 {
                   value: "client",
@@ -619,7 +619,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
         <UserAvatar user={user} />
 
         <div className="min-w-0">
-          <p title={user.name || "Unnamed User"}
+          <p title={user.name || "Unnamed user"}
             className="
               truncate
               text-sm
@@ -627,7 +627,7 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
               text-text-primary
             "
           >
-            {user.name || "Unnamed User"}
+            {user.name || "Unnamed user"}
           </p>
 
           <p title={user.email || ""}
@@ -736,7 +736,7 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
                 text-text-primary
               "
             >
-              {user.name || "Unnamed User"}
+              {user.name || "Unnamed user"}
             </p>
 
             <p

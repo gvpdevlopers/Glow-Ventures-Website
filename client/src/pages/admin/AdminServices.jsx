@@ -48,10 +48,10 @@ const formatPricingType = (pricingType) => {
       return "Fixed";
 
     case "per_unit":
-      return "Per Unit";
+      return "Per unit";
 
     case "starting_from":
-      return "Starting From";
+      return "Starting from";
 
     case "custom":
       return "Custom";
@@ -180,7 +180,7 @@ const AdminServices = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-[1500px]">
+      <div className="mx-auto w-full max-w-(--page-data)">
         <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-muted">
@@ -205,7 +205,7 @@ const AdminServices = () => {
   // ==========================================================
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-6">
+    <div className="mx-auto w-full max-w-(--page-data) space-y-6">
       {/* Creating services is switched off for now, so the page says so instead of showing a dead button.
           The working button is kept commented out below. */}
       <PageHeader title="Services"
@@ -288,7 +288,7 @@ const AdminServices = () => {
                 options={[
                   {
                     value: "all",
-                    label: "All Services",
+                    label: "All services",
                   },
                   {
                     value: "active",

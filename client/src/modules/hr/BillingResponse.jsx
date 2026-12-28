@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Check, CircleCheck, CircleDot, ClipboardCopy, Copy, Loader2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { BackLink, EmptyState, PageHeader, Section, SkeletonRows } from "../../components/dash";
+import { BackLink, PageHeader, Section, SkeletonRows } from "../../components/dash";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import RichParagraphs from "../../components/RichParagraphs";
 import { useAuth } from "../../context/authSessionContext";
@@ -14,6 +14,7 @@ import BillingStatus from "./BillingStatus";
 import { Field } from "./editorKit";
 import { useCopy, useLeaveWarning } from "./editorHooks";
 import { describeDevice, detailsText, formatDateTime, STATUS_LABELS } from "./billingShared";
+import ModuleState from "../../components/dash/ModuleState";
 
 const messageOf = (error, fallback) => error?.response?.data?.message || fallback;
 const INPUT = { email: ["email", "email"], phone: ["tel", "tel"], number: ["text", "decimal"], date: ["date", undefined] };
@@ -151,18 +152,17 @@ export default function BillingResponse() {
   };
 
   if (error && !response) {
-    return <div className="max-w-[1100px]">
+    return <div className="max-w-(--page-read)">
       <BackLink to="/m/hr/billing">Billing responses</BackLink>
-      <div className="mt-6"><EmptyState title="Couldn’t open this response" description={error}
-        action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => reload()}>Try again</button>} /></div>
+      <div className="mt-6"><ModuleState compact what="this response" detail={error} onRetry={() => reload()} /></div>
     </div>;
   }
   if (!response) {
-    return <div className="max-w-[1100px]"><BackLink to="/m/hr/billing">Billing responses</BackLink><div className="mt-6"><SkeletonRows rows={7} label="Loading the response" /></div></div>;
+    return <div className="max-w-(--page-read)"><BackLink to="/m/hr/billing">Billing responses</BackLink><div className="mt-6"><SkeletonRows rows={7} label="Loading the response" /></div></div>;
   }
 
   const record = response.acceptedFrom || {};
-  return <div className="max-w-[1100px]">
+  return <div className="max-w-(--page-read)">
     <BackLink to="/m/hr/billing">Billing responses</BackLink>
     <PageHeader title={response.title || response.reference}
       actions={<>

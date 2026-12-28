@@ -33,6 +33,7 @@ const HubHome = lazy(() => import("./pages/hub/HubHome"));
 const BrandKit = import.meta.env.DEV ? lazy(() => import("./pages/hub/BrandKit")) : null;
 const AdminModules = lazy(() => import("./pages/hub/AdminModules"));
 const AdminActivity = lazy(() => import("./pages/hub/AdminActivity"));
+import ModuleGate from "./components/dash/ModuleGate";
 const RankingModule = lazy(() => import("./modules/ranking/RankingModule"));
 const CashbookModule = lazy(() => import("./modules/cashbook/CashbookModule"));
 const RelayModule = lazy(() => import("./modules/relay/RelayModule"));
@@ -139,12 +140,12 @@ const App = () => {
           >
             <Route path="/hub" element={<HubHome />} />
             {BrandKit && <Route path="/hub/kit" element={<BrandKit />} />}
-            <Route path="/m/ranking/*" element={<RankingModule />} />
+            <Route path="/m/ranking/*" element={<ModuleGate moduleKey="ranking" name="Ranking"><RankingModule /></ModuleGate>} />
             <Route path="/m/cashbook/*" element={<CashbookModule />} />
-            <Route path="/m/relay/*" element={<RelayModule />} />
-            <Route path="/m/ctr/*" element={<CtrModule />} />
-            <Route path="/m/hr/*" element={<HrModule />} />
-            <Route path="/m/tasks/*" element={<TasksModule />} />
+            <Route path="/m/relay/*" element={<ModuleGate moduleKey="relay" name="Relay Desk"><RelayModule /></ModuleGate>} />
+            <Route path="/m/ctr/*" element={<ModuleGate moduleKey="ctr" name="CTR Monitor"><CtrModule /></ModuleGate>} />
+            <Route path="/m/hr/*" element={<ModuleGate moduleKey="hr" name="HR"><HrModule /></ModuleGate>} />
+            <Route path="/m/tasks/*" element={<ModuleGate moduleKey="tasks" name="Team Tasks"><TasksModule /></ModuleGate>} />
           </Route>
 
           {/* EMPLOYEE ORDER OPERATIONS */}

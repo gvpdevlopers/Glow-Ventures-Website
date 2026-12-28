@@ -119,7 +119,7 @@ test("deliverable rows expose links and progress to clients, editing only to act
 });
 
 test("supported order statuses share compact labels and icons", () => {
-  for (const [status, label] of [["pending", "Pending"], ["processing", "Processing"], ["in_progress", "In Progress"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["failed", "Failed"]]) {
+  for (const [status, label] of [["pending", "Pending"], ["processing", "Processing"], ["in_progress", "In progress"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["failed", "Failed"]]) {
     const html = render(Badge, { status }); assert.match(html, /<svg/); assert.ok(html.includes(label));
   }
 });
@@ -199,7 +199,7 @@ test("contact form reuses the accessible service select without changing submiss
 
 test("payment badges distinguish pending, failed, refunded and settled payments across views", () => {
   for (const [status, label, color] of [
-    ["paid", "Payment Done", "emerald"], ["collected", "Payment Done", "emerald"],
+    ["paid", "Payment done", "emerald"], ["collected", "Payment done", "emerald"],
     ["pending", "Payment due", "orange"], ["processing", "Processing", "blue"],
     ["failed", "Failed", "red"], ["refunded", "Refunded", "blue"],
   ]) {
@@ -213,7 +213,7 @@ test("payment badges distinguish pending, failed, refunded and settled payments 
     assert.match(html, /text-zinc-600/);
     assert.doesNotMatch(html, /emerald/);
   }
-  assert.match(render(PaymentBadge, { status: "PAID" }), /Payment: Payment Done/);
+  assert.match(render(PaymentBadge, { status: "PAID" }), /Payment: Payment done/);
 });
 
 test("custom validation can announce required selects without adding browser validation", () => {
@@ -325,7 +325,7 @@ test("client details offer inline entry only for active collection PINs and conf
       assert.doesNotMatch(render(ClientPin, { order: { ...order, codPinStatus }, user }), /<input|Verify PIN/);
     }
     const paid = render(ClientPin, { order: { ...order, paymentStatus: "paid", codPinStatus: "used" }, user });
-    assert.match(paid, /Payment Done/); assert.doesNotMatch(paid, /<input|Verify PIN/);
+    assert.match(paid, /Payment done/); assert.doesNotMatch(paid, /<input|Verify PIN/);
     for (const role of ["admin", "employee"]) assert.equal(render(ClientPin, { order, user: { role } }), "");
   }
 });

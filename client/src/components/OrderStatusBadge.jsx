@@ -7,25 +7,25 @@ const ATTENTION = "border-amber-200 bg-amber-50 text-amber-700";
 const NEUTRAL = "border-zinc-200 bg-zinc-50 text-zinc-700";
 const statuses = {
   pending: ["Pending", Clock3, ATTENTION],
-  pending_start: ["Pending Start", Clock3, ATTENTION],
-  on_hold: ["On Hold", Clock3, ATTENTION],
+  pending_start: ["Pending start", Clock3, ATTENTION],
+  on_hold: ["On hold", Clock3, ATTENTION],
   scheduled: ["Scheduled", Clock3, NEUTRAL],
   confirmed: ["Confirmed", CheckCircle2, NEUTRAL],
   processing: ["Processing", Settings2, NEUTRAL],
-  in_progress: ["In Progress", Activity, NEUTRAL],
+  in_progress: ["In progress", Activity, NEUTRAL],
   completed: ["Completed", CheckCircle2, NEUTRAL, "text-emerald-600"],
   delivered: ["Delivered", CheckCircle2, NEUTRAL, "text-emerald-600"],
   cancelled: ["Cancelled", XCircle, NEUTRAL, "text-zinc-400"],
   rejected: ["Rejected", XCircle, NEUTRAL, "text-zinc-400"],
   failed: ["Failed", XCircle, "border-red-200 bg-red-50 text-red-700"],
-  period_ended: ["Period Ended", Clock3, NEUTRAL],
+  period_ended: ["Period ended", Clock3, NEUTRAL],
 };
 
 export default function OrderStatusBadge({ status }) {
   const cue = useChangeCue(String(status ?? ""));
   const normalized = String(status || "unknown").toLowerCase();
   const [label, Icon, style, iconTone = ""] = statuses[normalized] || [
-    normalized.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()), Clock3, "border-zinc-200 bg-zinc-50 text-zinc-600",
+    normalized.replace(/_/g, " ").replace(/^\s*\w/, (letter) => letter.toUpperCase()), Clock3, "border-zinc-200 bg-zinc-50 text-zinc-600",
   ];
   return (
     <span key={cue.key} className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${style}${cue.changed ? " status-badge--changed" : ""}`}>

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/authSessionContext'
 import { hasModule } from '../../utils/hubAccess'
 import { relayPages } from './navigation'
@@ -17,6 +17,23 @@ export default function RelayModule() {
   const { user } = useAuth()
   const { '*': rest = '' } = useParams()
   const [loaded, setLoaded] = useState(false)
+  const frame = useRef(null)
+  const navigate = useNavigate()
+  const current = `/m/relay${rest ? `/${rest.replace(/\/$/, '')}` : ''}`
+
+  // The frame reports its screen (main.tsx, ReportPath); the hub address and tabs follow.
+  // Replace, so Back steps through the frame's own history.
+  useEffect(() => {
+    const follow = (event) => {
+      if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return
+      if (event.data?.type !== 'glow:relay-path' || typeof event.data.path !== 'string') return
+      const next = relayPages.find((item) => item.hash === (event.data.path.replace(/\/+$/, '') || '/'))
+      if (next && next.path !== current) navigate(next.path, { replace: true })
+    }
+    window.addEventListener('message', follow)
+    return () => window.removeEventListener('message', follow)
+  }, [navigate, current])
+
   if (!hasModule(user, 'relay')) return <Navigate to="/hub" replace />
   const page = relayPages.find((item) => item.hash === `/${rest}`)
   if (!page) return <Navigate to="/m/relay" replace />
@@ -26,6 +43,7 @@ export default function RelayModule() {
   return <div className="hub-bleed">
     {!loaded && <PageLoader overlay label="Loading Relay Desk" />}
     <iframe
+      ref={frame}
       title="Relay Desk"
       src={`${import.meta.env.BASE_URL}hub-apps/relay.html#${page.hash}`}
       onLoad={() => setLoaded(true)}

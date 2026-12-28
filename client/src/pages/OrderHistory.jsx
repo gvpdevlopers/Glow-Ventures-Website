@@ -65,7 +65,7 @@ const OrderHistory = () => {
   const paged = usePaged(filtered, { size: 20, resetKey: `${tab}|${query}` });
 
   return (
-    <div className="mx-auto max-w-[1500px]">
+    <div className="mx-auto max-w-(--page-data)">
       <PageHeader title="Orders" actions={<RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading} />} />
 
       {/* =====================================================

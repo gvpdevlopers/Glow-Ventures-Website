@@ -4,6 +4,7 @@ import { BellRing, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, RefreshButton, SidePanel, SkeletonRows, Stats } from "../../components/dash";
 import useAsyncResource from "../../hooks/useAsyncResource";
+import ModuleState from "../../components/dash/ModuleState";
 import tasksService from "./tasksService";
 import ReportCard from "./ReportCard";
 import TaskRow from "./TaskRow";
@@ -33,7 +34,7 @@ export default function TeamToday() {
     }
   };
 
-  return <div className="max-w-[1280px]">
+  return <div className="max-w-(--page-data)">
     <PageHeader title="Team today" description={date === today ? "Reports and work across the team, updated as people send them." : formatLongDay(date)}
       actions={<RefreshButton onClick={() => team.reload(true)} busy={team.refreshing} />}>
       <div className="tk-daynav" role="group" aria-label="Choose a day">
@@ -53,7 +54,7 @@ export default function TeamToday() {
     ]} />
 
     {team.loading && !data ? <SkeletonRows rows={6} />
-      : team.error && !data ? <EmptyState title="Couldn't load the team" description={team.error} />
+      : team.error && !data ? <ModuleState compact what="the team" detail={team.error} onRetry={() => team.reload()} />
         : !data.people.length ? <EmptyState icon={Users} title="Nobody to show yet" description="People appear here once HR sets their reports under Schedules & leave, or once they have tasks."
           action={<Link className="dashboard-action dashboard-action--secondary" to="/m/tasks/settings">Set report schedules</Link>} />
           : <ul className="tk-team">

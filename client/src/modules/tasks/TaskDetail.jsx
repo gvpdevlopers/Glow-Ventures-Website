@@ -74,13 +74,13 @@ export default function TaskDetail() {
     }
   };
 
-  if (detail.loading && !task) return <div className="max-w-[1000px]"><SkeletonRows rows={6} /></div>;
+  if (detail.loading && !task) return <div className="max-w-(--page-read)"><SkeletonRows rows={6} /></div>;
   if (!task) return <div className="max-w-[720px]"><BackLink to="/m/tasks/board">Tasks</BackLink><EmptyState title="Task not found" description={detail.error} /></div>;
 
   const canProgress = Boolean(task.rights);
   const toggle = (index) => save({ checklist: task.checklist.map((item, at) => (at === index ? { ...item, done: !item.done } : item)) }, `check-${index}`);
 
-  return <div className="max-w-[1000px]">
+  return <div className="max-w-(--page-read)">
     <BackLink to="/m/tasks/board">Tasks</BackLink>
     <header className="tk-detail__head">
       <div className="min-w-0">

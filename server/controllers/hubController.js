@@ -12,6 +12,7 @@ const { canManageAdmins } = require("../utils/ownerRules");
 const { ACTIONS } = require("../utils/activity");
 const { buildOrderInsights } = require("../utils/orderInsights");
 const { ownsDatabase, getDatabaseUsage } = require("../db/connections");
+const { hasEncryptionKey } = require("../modules/ctr/utils/secretFields");
 
 // GET /api/hub/modules — the modules the signed-in person can open.
 const getMyModules = (req, res) => res.json({
@@ -19,6 +20,21 @@ const getMyModules = (req, res) => res.json({
   isOwner: req.user.isOwner === true,
   modules: describeModules(req.user),
 });
+
+// Modules that cannot fall back to the core database: without their own setting they stay offline.
+const NEEDS_OWN_DATABASE = new Set(["ranking", "relay", "ctr", "hr", "tasks"]);
+
+// GET /api/hub/modules/:key/status — whether a module is set up on this server, so the hub can
+// show one "not set up" screen instead of each page failing on its own. Settings are named only
+// to admins.
+const getModuleStatus = (req, res) => {
+  const module = MODULES.find((entry) => entry.key === req.params.key);
+  if (!module || !hasModuleAccess(req.user, module.key)) return res.status(404).json({ success: false, message: "Module not found." });
+  const missing = [];
+  if (NEEDS_OWN_DATABASE.has(module.key) && !ownsDatabase(module.key)) missing.push(module.dbEnv);
+  if (module.key === "ctr" && !hasEncryptionKey()) missing.push("CTR_ENCRYPTION_KEY");
+  return res.json({ success: true, key: module.key, ready: missing.length === 0, missing: req.user.role === "admin" ? missing : [] });
+};
 
 // The nightly backup script (deploy/hub/backup-databases.sh) writes this file.
 const readBackupStatus = async () => {
@@ -368,4 +384,4 @@ const searchHub = async (req, res) => {
   }
 };
 
-module.exports = { getMyModules, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentBreakdown, getContentNotifications, searchHub };
+module.exports = { getMyModules, getModuleStatus, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentBreakdown, getContentNotifications, searchHub };

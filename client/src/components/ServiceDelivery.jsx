@@ -6,7 +6,7 @@ import OrderStatusBadge from "./OrderStatusBadge";
 import OrderResourceAction from "./OrderResourceAction";
 
 const inputClass = "min-h-11 w-full min-w-0 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200 disabled:opacity-60";
-const statusOptions = [{ value: "pending", label: "Pending" }, { value: "in_progress", label: "In Progress" }, { value: "completed", label: "Completed" }];
+const statusOptions = [{ value: "pending", label: "Pending" }, { value: "in_progress", label: "In progress" }, { value: "completed", label: "Completed" }];
 
 const reviewDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
 

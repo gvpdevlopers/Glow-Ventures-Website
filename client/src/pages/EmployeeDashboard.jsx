@@ -59,7 +59,7 @@ const ManagerOverview = () => {
   }, [orders]);
 
   return (
-    <div className="mx-auto w-full max-w-[1500px]">
+    <div className="mx-auto w-full max-w-(--page-data)">
       <PageHeader title="Overview" />
       <AssignedPaymentPins />
 

@@ -5,8 +5,8 @@ import { useChangeCue } from "../hooks/useChangeCue";
 // order status "Pending"), a failed one red. Done payments stay neutral with a green tick.
 const NEUTRAL = "border-zinc-200 bg-zinc-50 text-zinc-700";
 const statuses = {
-  paid: ["Payment Done", CheckCircle2, NEUTRAL, "text-emerald-600"],
-  collected: ["Payment Done", CheckCircle2, NEUTRAL, "text-emerald-600"],
+  paid: ["Payment done", CheckCircle2, NEUTRAL, "text-emerald-600"],
+  collected: ["Payment done", CheckCircle2, NEUTRAL, "text-emerald-600"],
   pending: ["Payment due", Clock3, "border-orange-200 bg-orange-50 text-orange-700"],
   processing: ["Processing", Loader2, NEUTRAL],
   failed: ["Failed", XCircle, "border-red-200 bg-red-50 text-red-700"],
@@ -18,7 +18,7 @@ export default function PaymentStatusBadge({ status, labelled = false }) {
   const cue = useChangeCue(String(status ?? ""));
   const normalized = String(status || "unknown").toLowerCase();
   const [label, Icon, style, iconTone = ""] = statuses[normalized] || [
-    normalized.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
+    normalized.replace(/_/g, " ").replace(/^\s*\w/, (letter) => letter.toUpperCase()),
     Clock3, "border-zinc-200 bg-zinc-50 text-zinc-600",
   ];
   return (

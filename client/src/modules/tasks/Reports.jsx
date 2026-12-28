@@ -4,6 +4,7 @@ import { FileText } from "lucide-react";
 import { EmptyState, PageHeader, RefreshButton, Segmented, SkeletonRows } from "../../components/dash";
 import CustomSelect from "../../components/CustomSelect";
 import useAsyncResource from "../../hooks/useAsyncResource";
+import ModuleState from "../../components/dash/ModuleState";
 import tasksService from "./tasksService";
 import ReportCard from "./ReportCard";
 import { addDays, formatLongDay, officeToday, useTasks } from "./shared";
@@ -31,7 +32,7 @@ export default function Reports() {
   }, [list.data]);
   const update = (saved) => list.setData((current) => ({ ...current, reports: current.reports.map((report) => (report._id === saved._id ? saved : report)) }));
 
-  return <div className="max-w-[900px]">
+  return <div className="max-w-(--page-read)">
     <PageHeader title="Reports" description={isLead ? "What the team sent, newest first. Reply to give feedback; it reaches them in the bell." : "Your sent reports and any feedback on them."}
       actions={<RefreshButton onClick={() => list.reload(true)} busy={list.refreshing} />} />
     <div className="tk-toolbar">
@@ -42,7 +43,7 @@ export default function Reports() {
       </div>}
     </div>
     {list.loading && !list.data ? <SkeletonRows rows={4} />
-      : list.error && !list.data ? <EmptyState title="Couldn't load the reports" description={list.error} />
+      : list.error && !list.data ? <ModuleState compact what="the reports" detail={list.error} onRetry={() => list.reload()} />
         : !byDay.length ? <EmptyState icon={FileText} title="No reports for these dates" description={isLead ? "Reports appear here as people send them." : "Send your reports from My day."} />
           : byDay.map((group) => <section key={group.date} className="tk-reportday">
             <h2 className="tk-group__title">{group.date === today ? "Today" : formatLongDay(group.date)}<span>{group.reports.length}</span></h2>

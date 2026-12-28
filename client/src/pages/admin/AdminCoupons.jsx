@@ -307,7 +307,7 @@ const AdminCoupons = () => {
     "mt-1.5 w-full rounded-xl border border-border bg-white px-3.5 py-3 text-sm text-text-primary outline-none transition placeholder:text-text-subtle focus:border-zinc-500";
 
   return (
-    <div className="max-w-[1500px] space-y-6">
+    <div className="max-w-(--page-data) space-y-6">
       <PageHeader title="Coupons" description="Discount codes clients enter at checkout." actions={<>
         <RefreshButton onClick={() => loadData(true)} busy={loading} />
         <button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || sortedServices.length === 0} onClick={() => openPanel(blankForm())}>

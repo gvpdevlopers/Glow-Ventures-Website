@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
@@ -28,10 +28,20 @@ function Screens() {
   </Routes></div>;
 }
 
+// Tells Glow Hub which screen is showing, so its address and tabs follow a move made inside the
+// frame (a redirect, for example). See ../RelayModule.jsx.
+function ReportPath() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (window.parent !== window) window.parent.postMessage({ type: 'glow:relay-path', path: pathname }, window.location.origin);
+  }, [pathname]);
+  return null;
+}
+
 function ThemedToaster() { const theme = useTheme((state) => state.theme); return <Toaster theme={theme} position="top-right" richColors closeButton />; }
 
 if (!hubSettings()) {
   location.replace('/m/relay');
 } else {
-  createRoot(document.getElementById('root')!).render(<React.StrictMode><HashRouter><Screens /><ThemedToaster /></HashRouter></React.StrictMode>);
+  createRoot(document.getElementById('root')!).render(<React.StrictMode><HashRouter><ReportPath /><Screens /><ThemedToaster /></HashRouter></React.StrictMode>);
 }

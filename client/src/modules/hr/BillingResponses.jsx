@@ -51,7 +51,7 @@ export default function BillingResponses() {
 
   const link = `${window.location.origin}${data?.publicPath || "/billing-agreement"}`;
 
-  return <div className="max-w-[1100px]">
+  return <div className="max-w-(--page-read)">
     <PageHeader title="Billing responses" description="Billing details and terms acceptance that clients sent through the billing form."
       actions={<>
         <RefreshButton onClick={() => reload(true)} busy={loading && Boolean(data)} />

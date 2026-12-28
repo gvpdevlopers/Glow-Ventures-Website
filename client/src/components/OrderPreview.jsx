@@ -12,8 +12,8 @@ import { amountOf, assigneeNameOf, clientNameOf, dueDayOf, isOverdue, paymentMet
 const QUICK_STATUSES = [
   { value: "pending", label: "Pending" },
   { value: "processing", label: "Processing" },
-  { value: "in_progress", label: "In Progress" },
-  { value: "on_hold", label: "On Hold" },
+  { value: "in_progress", label: "In progress" },
+  { value: "on_hold", label: "On hold" },
   { value: "completed", label: "Completed" },
 ];
 

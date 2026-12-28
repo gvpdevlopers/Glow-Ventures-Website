@@ -5,6 +5,9 @@ import api from "./api";
 
 const getMyModules = async () => (await api.get("/hub/modules")).data;
 
+// Whether a module is set up on this server (its own database, CTR's key).
+const getModuleStatus = async (key) => (await api.get(`/hub/modules/${key}/status`)).data;
+
 const getModuleOverview = async () => (await api.get("/hub/admin/modules")).data;
 
 const getActivity = async (params = {}) => (await api.get("/hub/admin/activity", { params })).data;
@@ -34,7 +37,7 @@ const getHrNotifications = async () => (await api.get("/m/hr/notifications")).da
 const getTasksNotifications = async () => (await api.get("/m/tasks/notifications")).data;
 const getTasksSummary = async () => (await api.get("/m/tasks/summary")).data?.summary || null;
 
-const hubService = { getMyModules, getModuleOverview, getActivity, getContentSummary, getRelaySummary, getCashbookSummary, getHrSummary, getRankingSummary, getCtrToday,
+const hubService = { getMyModules, getModuleStatus, getModuleOverview, getActivity, getContentSummary, getRelaySummary, getCashbookSummary, getHrSummary, getRankingSummary, getCtrToday,
   getContentInsights, getContentBreakdown, getContentNotifications, getRelayNotifications, getHrNotifications, getTasksNotifications, getTasksSummary };
 
 export default hubService;

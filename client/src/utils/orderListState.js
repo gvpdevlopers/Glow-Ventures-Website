@@ -6,8 +6,8 @@ export const DEFAULT_FILTERS = { q: "", status: "all", payment: "all", range: "a
 export const STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
   { value: "processing", label: "Processing" },
-  { value: "in_progress", label: "In Progress" },
-  { value: "on_hold", label: "On Hold" },
+  { value: "in_progress", label: "In progress" },
+  { value: "on_hold", label: "On hold" },
   { value: "completed", label: "Completed" },
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
@@ -133,7 +133,7 @@ export function rangeWindow(filters, now = new Date()) {
 }
 
 export const clientNameOf = (order) =>
-  order?.client?.name || order?.client?.username || order?.client?.fullName || order?.client?.email || "Unknown Client";
+  order?.client?.name || order?.client?.username || order?.client?.fullName || order?.client?.email || "Unknown client";
 export const serviceNameOf = (order) => order?.serviceSnapshot?.name || order?.service?.name || "Service";
 export const amountOf = (order) => Number(order?.amount ?? order?.totalAmount ?? order?.pricing?.total ?? 0);
 
@@ -183,7 +183,7 @@ export function applyOrderFilters(orders, filters, now = new Date(), { userId } 
 }
 
 const PAYMENT_METHODS = { month_end: "Pay on Month-End", cod: "COD", online: "Online", cheque: "Cheque" };
-const titleCase = (value) => String(value || "").replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+const titleCase = (value) => String(value || "").replace(/_/g, " ").replace(/^\s*\w/, (letter) => letter.toUpperCase());
 export const paymentMethodName = (method) => PAYMENT_METHODS[method] || (method ? titleCase(method) : "—");
 
 const exportDate = (value) => {

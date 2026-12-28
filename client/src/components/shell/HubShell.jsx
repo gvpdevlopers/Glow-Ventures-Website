@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, ChevronRight, ClipboardList, ExternalLink, House, ListChecks, LogOut, Menu, Monitor, Moon, Plus, Search, Sun, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, House, ListChecks, LogOut, Menu, Monitor, Moon, Plus, Search, Sun, X } from "lucide-react";
 import { ModuleMark } from "../dash/brand";
 import CommandPalette from "./CommandPalette";
 import ShortcutsHelp from "./ShortcutsHelp";
@@ -228,10 +228,12 @@ function ModuleTabs({ sections }) {
   </nav>;
 }
 
-/** The current module's pages, as tabs under the top bar. Scrolls sideways when there are many. */
+/** The current module's pages, as tabs under the top bar. Scrolls sideways when there are many: the
+    side with hidden tabs fades and, with a mouse, gets a scroll button. */
 function PageTabs({ group }) {
   const { pathname } = useLocation();
   const ref = useRef(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
   // Keep the current tab in view when the strip scrolls (CTR has eleven pages).
   useEffect(() => {
     const current = ref.current?.querySelector("[aria-current='page']");
@@ -242,15 +244,39 @@ function PageTabs({ group }) {
     const left = strip.scrollLeft + (tab.left - box.left) - (box.width - tab.width) / 2;
     strip.scrollTo({ left: Math.max(0, left), behavior: "auto" });
   }, [pathname]);
+  // Which sides have tabs out of view.
+  useEffect(() => {
+    const strip = ref.current;
+    if (!strip) return undefined;
+    const measure = () => {
+      const left = strip.scrollLeft > 2;
+      const right = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2;
+      setEdges((was) => (was.left === left && was.right === right ? was : { left, right }));
+    };
+    measure();
+    strip.addEventListener("scroll", measure, { passive: true });
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    observer?.observe(strip);
+    return () => { strip.removeEventListener("scroll", measure); observer?.disconnect(); };
+  }, [group.items.length]);
+  const page = (direction) => {
+    const strip = ref.current;
+    if (strip) strip.scrollBy({ left: direction * strip.clientWidth * 0.7, behavior: "smooth" });
+  };
+  // The buttons repeat what scrolling and Tab already do, so they stay out of the tab order.
   return <nav className="hub-pagetabs" aria-label={`${group.label} pages`}>
     <span className="hub-pagetabs__module">{group.module && <ModuleMark module={group.module} />}{group.label}</span>
-    <ul ref={ref}>{group.items.map((item) => {
-      const current = matches(item, pathname) && bestMatch(group.items, pathname) === item;
-      return <li key={item.to}><Link to={item.to} className="hub-pagetab" aria-current={current ? "page" : undefined}>
-        {item.label}
-        {current && <motion.span layoutId="hub-pagetab-line" className="hub-pagetab__line" transition={{ type: "spring", stiffness: 520, damping: 42 }} />}
-      </Link></li>;
-    })}</ul>
+    <div className="hub-pagetabs__strip" data-left={edges.left || undefined} data-right={edges.right || undefined}>
+      {edges.left && <button type="button" className="hub-pagetabs__scroll" data-side="left" tabIndex={-1} aria-hidden="true" onClick={() => page(-1)}><ChevronLeft size={16} /></button>}
+      <ul ref={ref}>{group.items.map((item) => {
+        const current = matches(item, pathname) && bestMatch(group.items, pathname) === item;
+        return <li key={item.to}><Link to={item.to} className="hub-pagetab" aria-current={current ? "page" : undefined}>
+          {item.label}
+          {current && <motion.span layoutId="hub-pagetab-line" className="hub-pagetab__line" transition={{ type: "spring", stiffness: 520, damping: 42 }} />}
+        </Link></li>;
+      })}</ul>
+      {edges.right && <button type="button" className="hub-pagetabs__scroll" data-side="right" tabIndex={-1} aria-hidden="true" onClick={() => page(1)}><ChevronRight size={16} /></button>}
+    </div>
   </nav>;
 }
 

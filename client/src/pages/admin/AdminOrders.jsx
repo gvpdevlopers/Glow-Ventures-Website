@@ -315,7 +315,7 @@ const AdminOrders = () => {
     : filters.range === "any" ? "" : RANGE_OPTIONS.find((option) => option.value === filters.range)?.label;
 
   return (
-    <div style={{ "--orders-actions-width": user?.role === "admin" ? "40px" : "0px" }} className="w-full min-w-0 max-w-[1500px]">
+    <div style={{ "--orders-actions-width": user?.role === "admin" ? "40px" : "0px" }} className="w-full min-w-0 max-w-(--page-data)">
       <PageHeader title="Orders" actions={<>
         {user?.role === "admin" && <Segmented label="Order archive view" value={archived} onChange={(value) => { setArchived(value); clearSelection(); }}
           options={[{ value: false, label: "Active" }, { value: true, label: "Archived" }]} />}
@@ -402,11 +402,11 @@ const AdminOrders = () => {
           </div>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter orders by status" value={filters.status} onChange={(value) => setFilter("status", value)}
-              options={[{ value: "all", label: "All Statuses" }, ...STATUS_OPTIONS]} />
+              options={[{ value: "all", label: "All statuses" }, ...STATUS_OPTIONS]} />
           </div>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter orders by payment status" value={filters.payment} onChange={(value) => setFilter("payment", value)}
-              options={[{ value: "all", label: "All Payments" }, ...PAYMENT_OPTIONS]} />
+              options={[{ value: "all", label: "All payments" }, ...PAYMENT_OPTIONS]} />
           </div>
           <div className="min-w-0 lg:w-[170px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter orders by date placed" value={filters.range} onChange={(value) => setFilter("range", value)}
@@ -654,7 +654,7 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
         <PaymentNote status={order?.paymentStatus} />
         {order?.paymentMethod === "cheque" && (
           <p className="mt-1 text-xs text-text-muted">
-            {order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}
+            {order.chequeType === "with_gst" ? "With GST" : "Direct collection"}
           </p>
         )}
         <OrderPaymentPinActions order={order} user={user} onUpdated={onUpdated} />
@@ -717,7 +717,7 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onHide, onUpdated, onArc
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
           <span className="text-sm font-semibold tabular-nums text-text-primary">₹{Number(amount).toLocaleString("en-IN")}</span>
           <PaymentBadge method={order?.paymentMethod} status={order?.paymentStatus} />
-          {order?.paymentMethod === "cheque" && <span className="text-xs text-text-muted">{order.chequeType === "with_gst" ? "With GST" : "Direct Collection"}</span>}
+          {order?.paymentMethod === "cheque" && <span className="text-xs text-text-muted">{order.chequeType === "with_gst" ? "With GST" : "Direct collection"}</span>}
         </div>
         <div className="table-actions">
           <OrderArchiveAction iconOnly order={order} user={user} onHide={onHide} onUpdated={onArchiveChanged} />

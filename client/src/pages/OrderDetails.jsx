@@ -206,7 +206,7 @@ const OrderDetailsContent = ({ id }) => {
   const hasPinVerification = isCodOrder || isChequeOrder;
 
   return (
-    <div className="mx-auto max-w-[1100px]">
+    <div className="mx-auto max-w-(--page-read)">
       <BackLink to="/dashboard/orders">Orders</BackLink>
       <PageHeader title={order.orderNumber} description={`Placed ${formatDateTime(order.createdAt)}`}
         actions={user?.role === "client" ? <Link to={`/dashboard/new-order?repeat=${order._id || order.id}`} className="dashboard-action dashboard-action--secondary">
@@ -826,7 +826,7 @@ const formatDisplayValue = (value) => {
   return value
     .replace(/_/g, " ")
     .replace(/-/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .replace(/^\s*\w/, (letter) => letter.toUpperCase());
 };
 
 /* =========================================================
@@ -840,7 +840,8 @@ const formatLabel = (value) => {
     .replace(/([A-Z])/g, " $1")
     .replace(/_/g, " ")
     .replace(/-/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase())
+    .toLowerCase()
+    .replace(/^\s*\w/, (letter) => letter.toUpperCase())
     .trim();
 };
 

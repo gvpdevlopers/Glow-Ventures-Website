@@ -68,7 +68,7 @@ const Dashboard = () => {
   return (
     <div>
       <Band firstName={firstName} loading={loading} orders={orders} needs={needs} stats={stats} />
-      <div className="mx-auto max-w-[1500px]">
+      <div className="mx-auto max-w-(--page-data)">
 
       {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3">
         <p className="text-sm text-red-700">{error}</p>

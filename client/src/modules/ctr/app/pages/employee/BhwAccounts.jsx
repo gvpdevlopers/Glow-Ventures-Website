@@ -202,7 +202,7 @@ export default function BhwAccounts() {
                     >
                       <option value="working">Working</option>
                       <option value="suspicious">Suspicious</option>
-                      <option value="not_working">Not Working</option>
+                      <option value="not_working">Not working</option>
                     </StatusSelect>
                   </td>
 

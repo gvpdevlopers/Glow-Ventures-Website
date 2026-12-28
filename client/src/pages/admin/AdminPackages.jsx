@@ -135,7 +135,7 @@ export default function AdminPackages() {
     });
   };
   const shownPackages = packages.filter((item) => !hiddenPackages.has(item._id));
-  return <div className="mx-auto w-full max-w-[1500px]">
+  return <div className="mx-auto w-full max-w-(--page-data)">
     <PageHeader title="Packages" description="Ready-made bundles of services for eligible clients." actions={
       <button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || Boolean(errors.services)} onClick={() => openPanel(blank())}><Plus size={16} aria-hidden="true" />New package</button>} />
     {Object.values(errors).length > 0 && <div role="alert" className="mt-5 rounded-xl border border-danger-border bg-danger-bg p-4 text-sm text-red-700">{Object.values(errors).map((message) => <p key={message}>{message}</p>)}<button type="button" className="dashboard-action dashboard-action--secondary mt-3" onClick={() => setRetry((value) => value + 1)}>Retry loading</button></div>}

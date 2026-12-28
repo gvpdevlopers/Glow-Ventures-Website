@@ -245,3 +245,27 @@ test("the session keeps a missing module list missing, so older staff keep acces
   assert.equal(req.user.name, "Asha");
   assert.equal(hasModuleAccess(req.user, "content", "edit"), true);
 });
+
+test("module status says which modules are set up, and names missing settings only to admins", () => {
+  let own = new Set(["ranking"]);
+  let key = false;
+  const { getModuleStatus } = load("controllers/hubController.js", {
+    "../db/connections": { ownsDatabase: (k) => own.has(k), getDatabaseUsage: async () => null },
+    "../modules/ctr/utils/secretFields": { hasEncryptionKey: () => key },
+  });
+  const owner = { role: "admin", isOwner: true, modules: [] };
+  const call = (user, k) => { const res = response(); getModuleStatus({ user, params: { key: k } }, res); return res; };
+
+  assert.deepEqual(call(owner, "ranking").body, { success: true, key: "ranking", ready: true, missing: [] });
+  assert.deepEqual(call(owner, "tasks").body.missing, ["MONGODB_URI_TASKS"]);
+  assert.deepEqual(call(owner, "ctr").body.missing, ["MONGODB_URI_CTR", "CTR_ENCRYPTION_KEY"]);
+  own = new Set(["ctr"]); key = true;
+  assert.equal(call(owner, "ctr").body.ready, true);
+  // Cash Book and Content may share the core database.
+  assert.equal(call(owner, "cashbook").body.ready, true);
+
+  const staff = { role: "employee", modules: [{ key: "tasks", level: "view" }] };
+  assert.deepEqual(call(staff, "tasks").body, { success: true, key: "tasks", ready: false, missing: [] });
+  assert.equal(call(staff, "hr").statusCode, 404);
+  assert.equal(call(owner, "nope").statusCode, 404);
+});

@@ -77,7 +77,14 @@ void (async () => {
   if (ownsDatabase("ranking")) await ranking.connectRanking(moduleUri("ranking"));
   else console.warn("Ranking: MONGODB_URI_RANKING is not set; the module stays offline.");
 })().catch((error) => console.error("Ranking module failed to load:", error.message));
-app.use("/api/m/ranking", protect, requireModule("ranking"), (req, res, next) =>
+// A module without its own database setting answers the way HR and Team Tasks do, so the hub can
+// show one "not set up" screen for every module (client: components/dash ModuleState).
+const requireSetup = (key, name, setting) => (req, res, next) => {
+  if (ownsDatabase(key)) return next();
+  const message = `${name} is not set up yet: its database is missing. Ask the admin to add ${setting} on the server.`;
+  return res.status(503).json({ success: false, message, error: message });
+};
+app.use("/api/m/ranking", protect, requireModule("ranking"), requireSetup("ranking", "Ranking", "MONGODB_URI_RANKING"), (req, res, next) =>
   rankingRouter ? rankingRouter(req, res, next) : res.status(503).json({ error: "Ranking is starting. Try again shortly." }));
 
 // Relay Desk module (Phase 3). ES modules, so it loads asynchronously like Ranking.
@@ -97,7 +104,7 @@ void (async () => {
 })().catch((error) => console.error("Relay Desk module failed to load:", error.message));
 app.post("/api/m/relay/webhooks/smmquality", (req, res) =>
   res.json({ success: true, received: true, receivedAt: new Date().toISOString() }));
-app.use("/api/m/relay", protect, requireModule("relay"), (req, res, next) =>
+app.use("/api/m/relay", protect, requireModule("relay"), requireSetup("relay", "Relay Desk", "MONGODB_URI_RELAY"), (req, res, next) =>
   relayRouter ? relayRouter(req, res, next) : res.status(503).json({ error: "Relay Desk is starting. Try again shortly." }));
 
 // Cash Book module (Phase 2). Uses MONGODB_URI_CASHBOOK when set, otherwise the
@@ -129,7 +136,7 @@ app.use("/api/m/relay", protect, requireModule("relay"), (req, res, next) =>
   });
   if (ownsDatabase("ctr")) void ctr.connectCtr(moduleUri("ctr"));
   else console.warn("CTR Monitor: MONGODB_URI_CTR is not set; the module stays offline.");
-  app.use("/api/m/ctr", protect, requireModule("ctr"), ctrRouter);
+  app.use("/api/m/ctr", protect, requireModule("ctr"), requireSetup("ctr", "CTR Monitor", "MONGODB_URI_CTR"), ctrRouter);
 }
 
 // HR module. Needs the HR department's own database (MONGODB_URI_HR): without it

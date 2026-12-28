@@ -73,7 +73,7 @@ export default function MyDay() {
 
   const replaceTask = (saved) => day.setData((current) => ({ ...current, tasks: saved.status === "done" || saved.status === "cancelled" ? current.tasks.filter((task) => task._id !== saved._id) : current.tasks.map((task) => (task._id === saved._id ? saved : task)) }));
 
-  return <div className="max-w-[1100px]">
+  return <div className="max-w-(--page-read)">
     <PageHeader title="My day"
       actions={<>
         <RefreshButton onClick={() => day.reload(true)} busy={day.refreshing} />

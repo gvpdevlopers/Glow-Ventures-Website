@@ -394,7 +394,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
     order?.client?.name ||
     order?.client?.username ||
     order?.client?.email ||
-    "Unknown Client";
+    "Unknown client";
 
   const serviceSnapshot = order?.serviceSnapshot || {};
 
@@ -470,7 +470,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
   */
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1500px] overflow-x-clip">
+    <div className="mx-auto w-full min-w-0 max-w-(--page-data) overflow-x-clip">
       <ConfirmDialog open={Boolean(proposedStatus)} title="Change completed order status?"
         description={`Order ${order.orderNumber || order._id}: Completed to ${proposedStatus.replace(/_/g, " ")}. Payment status, existing deliveries and order information will be retained.`}
         confirmLabel="Change status" loading={statusLoading} error={statusError}
@@ -544,11 +544,11 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     },
                     {
                       value: "in_progress",
-                      label: "In Progress",
+                      label: "In progress",
                     },
                     {
                       value: "on_hold",
-                      label: "On Hold",
+                      label: "On hold",
                     },
                     {
                       value: "completed",
@@ -1689,7 +1689,8 @@ const formatLabel = (value) => {
   return String(value)
     .replace(/([A-Z])/g, " $1")
     .replace(/_/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase())
+    .toLowerCase()
+    .replace(/^\s*\w/, (letter) => letter.toUpperCase())
     .trim();
 };
 
@@ -1716,7 +1717,7 @@ const formatStatus = (status) => {
 
   return String(status)
     .replace(/_/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .replace(/^\s*\w/, (letter) => letter.toUpperCase());
 };
 
 const formatPaymentMethod = (method) => {
@@ -1726,7 +1727,7 @@ const formatPaymentMethod = (method) => {
   }
 
   if (method === "online") {
-    return "Online Payment";
+    return "Online payment";
   }
 
   return formatStatus(method);

@@ -150,7 +150,7 @@ const OrderSuccess = ({ order }) => {
           </div>
           {order.paymentMethod === "month_end" && (
             <div className="pt-4 text-left text-xs leading-5 text-zinc-500">
-              <p>Payment status: {order.paymentStatus === "paid" ? "Payment Done" : "Pending"}</p>
+              <p>Payment status: {order.paymentStatus === "paid" ? "Payment done" : "Pending"}</p>
               {order.paymentStatus !== "paid" && <p>Payment is due at the end of the month.</p>}
             </div>
           )}
@@ -160,7 +160,7 @@ const OrderSuccess = ({ order }) => {
               <span className="text-sm font-medium text-zinc-900">
                 {order.chequeType === "with_gst"
                   ? "With GST"
-                  : "Direct Collection"}
+                  : "Direct collection"}
               </span>
             </div>
           )}

@@ -17,4 +17,7 @@
   --type-title: 1.25rem;
   --type-heading: 1.5rem;
   --type-figure: 1.875rem;
+  /* Page widths: reading and form pages, and data pages (lists, tables, two-column details). */
+  --page-read: 1100px;
+  --page-data: 1400px;
 }

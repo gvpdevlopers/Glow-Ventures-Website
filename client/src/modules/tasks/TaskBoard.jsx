@@ -11,6 +11,7 @@ import TaskRow from "./TaskRow";
 import { BOARD_COLUMNS, PRIORITY, STATUS, errorText, isConflict, officeToday, useTasks } from "./shared";
 import { Avatar, DueLabel, PriorityMark } from "./ui";
 import useEdgeFade from "../../hooks/useEdgeFade";
+import ModuleState from "../../components/dash/ModuleState";
 
 const byUrgency = (a, b) => (b.overdue - a.overdue) || (PRIORITY[a.priority].rank - PRIORITY[b.priority].rank)
   || String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")) || b.number - a.number;
@@ -79,7 +80,7 @@ export default function TaskBoard() {
     return BOARD_COLUMNS.map((status) => ({ key: status, title: STATUS[status].label, tasks: tasks.filter((task) => task.status === status) })).filter((group) => group.tasks.length);
   }, [tasks, groupBy, today]);
 
-  return <div className="max-w-[1280px]">
+  return <div className="max-w-(--page-data)">
     <PageHeader title="Tasks" description={scope === "team" ? "Everyone's work, most urgent first." : scope === "created" ? "Tasks you gave to others or yourself." : "Tasks you're doing."}
       actions={<>
         <RefreshButton onClick={() => list.reload(true)} busy={list.refreshing} />
@@ -101,7 +102,7 @@ export default function TaskBoard() {
     </div>
 
     {list.loading && !list.data ? <SkeletonRows rows={6} />
-      : list.error && !list.data ? <EmptyState title="Couldn't load the tasks" description={list.error} action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => list.reload()}>Try again</button>} />
+      : list.error && !list.data ? <ModuleState compact what="the tasks" detail={list.error} onRetry={() => list.reload()} />
         : !tasks.length ? <EmptyState icon={ListChecks} title={search ? "No tasks match" : "No tasks yet"} description={search ? "Try another word." : "Create one with New task."} />
           : view === "board" ? <div ref={boardFade} className="tk-board" aria-label="Task board">
             {BOARD_COLUMNS.map((status) => {

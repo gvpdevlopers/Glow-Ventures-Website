@@ -3,6 +3,7 @@ import { BarChart3, ChevronLeft, ChevronRight, Download, Loader2, Star } from "l
 import { toast } from "sonner";
 import { EmptyState, PageHeader, RefreshButton, SidePanel, SkeletonRows } from "../../components/dash";
 import useAsyncResource from "../../hooks/useAsyncResource";
+import ModuleState from "../../components/dash/ModuleState";
 import tasksService from "./tasksService";
 import { addMonths, errorText, formatDateTime, formatMonth, monthOf, officeToday, useTasks } from "./shared";
 import { Avatar } from "./ui";
@@ -53,7 +54,7 @@ export default function MonthEnd() {
     </PageHeader>
 
     {data.loading && !data.data ? <SkeletonRows rows={6} />
-      : data.error && !data.data ? <EmptyState title="Couldn't load the month" description={data.error} />
+      : data.error && !data.data ? <ModuleState compact what="the month" detail={data.error} onRetry={() => data.reload()} />
         : !rows.length ? <EmptyState icon={BarChart3} title="Nothing to show for this month" description="Numbers appear once people have report schedules or tasks." />
           : isLead ? <div className="table-wrap tk-table-wrap">
             <table className="dash-table tk-month">

@@ -13,7 +13,8 @@ const formatLabel = (value) =>
   String(value || "")
     .replace(/([A-Z])/g, " $1")
     .replace(/[_-]/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase())
+    .toLowerCase()
+    .replace(/^\s*\w/, (letter) => letter.toUpperCase())
     .trim();
 
 const formatValue = (value) => {

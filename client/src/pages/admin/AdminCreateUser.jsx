@@ -90,7 +90,7 @@ const AdminCreateUser = () => {
   };
 
   return (
-    <div className="max-w-[1000px]">
+    <div className="max-w-(--page-read)">
 
       <BackLink to="/admin/users">Accounts</BackLink>
       <PageHeader title="Add user" />
@@ -503,7 +503,7 @@ const AdminCreateUser = () => {
                 "
               />
 
-              {loading ? "Creating..." : "Create User"}
+              {loading ? "Creating..." : "Create user"}
             </button>
           </div>
         </div>

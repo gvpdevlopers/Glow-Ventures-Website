@@ -131,7 +131,7 @@ export default function AdminBhwCTR() {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="w-full md:w-1/4 px-4 py-2 rounded-lg border bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700"
         >
-          <option value="all">All Status</option>
+          <option value="all">All statuses</option>
           <option value="done">Done</option>
           <option value="partial">Partial</option>
           <option value="failed">Failed</option>
@@ -152,7 +152,7 @@ export default function AdminBhwCTR() {
               <th className="px-4 py-3 text-center">CTR Done By</th>
               <th className="px-4 py-3 text-center">Time</th>
               <th className="px-4 py-3 text-center">Retries</th>
-              <th className="px-4 py-3">Last Retry</th>
+              <th className="px-4 py-3">Last retry</th>
               <th className="px-4 py-3 text-center">Action</th>
             </tr>
           </thead>

@@ -1,6 +1,6 @@
 const express = require("express");
 
-const { getMyModules, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentBreakdown, getContentNotifications, searchHub } = require("../controllers/hubController");
+const { getMyModules, getModuleStatus, getModuleOverview, getActivity, getContentSummary, getContentInsights, getContentBreakdown, getContentNotifications, searchHub } = require("../controllers/hubController");
 const protect = require("../middleware/auth");
 const adminOnly = require("../middleware/admin");
 const orderStaff = require("../middleware/orderStaff");
@@ -14,6 +14,7 @@ router.get("/modules", protect, (req, res, next) => (
     ? next()
     : res.status(403).json({ success: false, message: "Hub access is for team members." })
 ), getMyModules);
+router.get("/modules/:key/status", protect, getModuleStatus);
 
 router.get("/summary/content", protect, orderStaff, getContentSummary);
 // Company money: owners and managers only.

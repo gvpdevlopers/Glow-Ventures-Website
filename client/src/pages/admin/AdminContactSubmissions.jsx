@@ -215,7 +215,7 @@ const AdminContactSubmissions = () => {
   };
 
   return (
-    <div className="max-w-[1500px]">
+    <div className="max-w-(--page-data)">
       <PageHeader title="Contact forms" actions={<RefreshButton onClick={() => loadSubmissions()} busy={loading} />} />
 
       <section

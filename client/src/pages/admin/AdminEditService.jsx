@@ -49,8 +49,8 @@ const FIELD_TYPES = [
 
 const PRICING_TYPES = [
   { value: "fixed", label: "Fixed" },
-  { value: "per_unit", label: "Per Unit" },
-  { value: "starting_from", label: "Starting From" },
+  { value: "per_unit", label: "Per unit" },
+  { value: "starting_from", label: "Starting from" },
   { value: "custom", label: "Custom" },
 ];
 
@@ -1888,7 +1888,7 @@ const AdminEditService = () => {
 
   if (loading) {
     return (
-      <div className="max-w-[1500px]">
+      <div className="max-w-(--page-data)">
         <div className="flex min-h-[60vh] items-center justify-center rounded-xl border border-border bg-white">
           <div className="text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-surface-muted">
@@ -1914,7 +1914,7 @@ const AdminEditService = () => {
 
   if (serviceNotFound) {
     return (
-      <div className="max-w-[1500px]">
+      <div className="max-w-(--page-data)">
         <div className="rounded-xl border border-border bg-white p-8 text-center sm:p-12">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-danger-bg text-red-500">
             <X size={24} />
@@ -1946,7 +1946,7 @@ const AdminEditService = () => {
   ========================================================= */
 
   return (
-    <div className="max-w-[1500px]">
+    <div className="max-w-(--page-data)">
       <BackLink to="/admin/services">Services</BackLink>
       <PageHeader title={isNew ? "New service" : savedForm.name || "Edit service"}>
         <div className="dash-badges"><span className="dash-chip">{form.isActive ? "Active" : "Inactive"}</span></div>

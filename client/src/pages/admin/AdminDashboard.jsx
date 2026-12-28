@@ -112,7 +112,7 @@ const AdminDashboard = () => {
   }, [normalizedOrders]);
 
   return (
-    <div className="max-w-[1500px]">
+    <div className="max-w-(--page-data)">
       <PageHeader
         title="Overview"
         actions={<RefreshButton auto={false} onClick={() => loadDashboard(true)} busy={loading} />}
@@ -197,7 +197,7 @@ const formatStatus = (status) => {
 
   return String(status)
     .replace(/_/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .replace(/^\s*\w/, (letter) => letter.toUpperCase());
 };
 
 const formatDate = (date) => {

@@ -35,7 +35,7 @@ export default function AdminActivity() {
 
   const update = (changes) => { setFilters((current) => ({ ...current, ...changes })); setPage(1); };
 
-  return <div className="max-w-[1100px]">
+  return <div className="max-w-(--page-read)">
     <PageHeader title="Activity log" description="Kept for 12 months." />
 
     <div className="dash-filters grid gap-3 sm:grid-cols-3">

@@ -100,7 +100,7 @@ const CodManagement = () => {
   const paged = usePaged(filteredOrders, { size: 20, resetKey: `${search}|${filter}` });
 
   return (
-    <div className="max-w-[1500px]">
+    <div className="max-w-(--page-data)">
       <PageHeader title="COD and cheque payments" description="Generate PINs and check who collected what."
         actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} />} />
 
