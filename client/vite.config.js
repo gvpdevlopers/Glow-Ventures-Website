@@ -49,7 +49,7 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
             // Files the framed screens (CTR, Relay) use stay out of this group: the group also holds
             // helpers that import the dashboard's main file, and loading it inside a frame starts the
             // whole dashboard there (it then sends the frame to the public home page).
-            { name: "shared", test: /[\\/]src[\\/](?!modules[\\/](?:ctr|relay)[\\/]|theme[\\/]frame|hooks[\\/]|components[\\/]dash[\\/](?:DateField|Pagination|listMotion|usePaged)).*\.(?:js|jsx)$/, minShareCount: 2, maxModuleSize: 6 * 1024, priority: 10 },
+            { name: "shared", test: /[\\/]src[\\/](?!modules[\\/](?:ctr|relay)[\\/]|theme[\\/]frame|hooks[\\/]|components[\\/]dash[\\/](?:DateField|Pagination|listMotion|usePaged|ModuleState)).*\.(?:js|jsx)$/, minShareCount: 2, maxModuleSize: 6 * 1024, priority: 10 },
           ],
         },
       },
