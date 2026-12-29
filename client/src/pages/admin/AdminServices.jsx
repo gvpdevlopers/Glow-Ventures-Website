@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { CompactBand, RefreshButton } from "../../components/dash";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
-import { ListLoading, ListSearch, QuickViews, SortButton } from "../../components/dash/list";
+import { ListLoading, ListSearch, QuickViews, SortButton, PhoneFilters } from "../../components/dash/list";
 import { columnSort, sortItems, useListParams } from "../../components/dash/listState";
 
 const DEFAULTS = { q: "", group: "all", status: "all", sort: "name" };
@@ -101,7 +101,7 @@ const AdminServices = () => {
 
 
 
-  const { filters, setFilter, setFilters, clear } = useListParams(DEFAULTS, ALLOWED);
+  const { filters, setFilter, setFilters, clear, filterCount } = useListParams(DEFAULTS, ALLOWED);
 
 
   // ==========================================================
@@ -233,6 +233,7 @@ const AdminServices = () => {
       <section className="dash-filters" aria-label="Filters">
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search services" placeholder="Search services..." /></div>
+          <PhoneFilters count={filterCount}>
           <div className="min-w-0 lg:w-[176px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter services by group" value={filters.group} onChange={(value) => setFilter("group", value)}
               options={[{ value: "all", label: "All groups" }, { value: "content", label: "Content" }, { value: "seo", label: "SEO" }, { value: "development", label: "Development" }]} />
@@ -244,6 +245,7 @@ const AdminServices = () => {
           <div className="col-span-2 min-w-0 lg:hidden">
             <CustomSelect compact aria-label="Sort services" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
+          </PhoneFilters>
         </div>
         <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Group", value: GROUP_LABEL[filters.group] || "" },
           { label: "Status", value: filters.status === "all" ? "" : filters.status === "active" ? "Active" : "Hidden from clients" }]} onClear={clear} />

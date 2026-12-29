@@ -23,7 +23,7 @@ import couponService from "../../services/couponService";
 import { CompactBand, RefreshButton, SidePanel } from "../../components/dash";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
-import { ListLoading, ListSearch, QuickViews } from "../../components/dash/list";
+import { ListLoading, ListSearch, QuickViews, PhoneFilters } from "../../components/dash/list";
 import { sortItems, useListParams } from "../../components/dash/listState";
 import DateField from "../../components/dash/DateField";
 import { FieldError, FormSection } from "../../components/dash/form";
@@ -114,7 +114,7 @@ const SORT_BY = { created: (coupon) => new Date(coupon.createdAt || 0).getTime()
 const AdminCoupons = () => {
   const confirm = useConfirm();
   const [saving, setSaving] = useState(false);
-  const { filters, setFilter, setFilters, clear } = useListParams(DEFAULTS, ALLOWED);
+  const { filters, setFilter, setFilters, clear, filterCount } = useListParams(DEFAULTS, ALLOWED);
   const [formError, setFormError] = useState("");
   const { errors, formRef, fieldProps, showError, clearErrors } = useFieldErrors();
   const [panelOpen, setPanelOpen] = useState(false);
@@ -573,6 +573,7 @@ const AdminCoupons = () => {
       <section className="dash-filters" aria-label="Filters">
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search coupons by code" placeholder="Search coupon codes..." /></div>
+          <PhoneFilters count={filterCount}>
           <div className="min-w-0 lg:w-[176px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter coupons by status" value={filters.status} onChange={(value) => setFilter("status", value)}
               options={[{ value: "all", label: "All statuses" }, ...Object.entries(COUPON_STATES).map(([value, state]) => ({ value, label: state.label }))]} />
@@ -581,6 +582,7 @@ const AdminCoupons = () => {
           <div className="min-w-0 lg:w-[176px] lg:shrink-0">
             <CustomSelect compact aria-label="Sort coupons" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
+          </PhoneFilters>
         </div>
         <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Status", value: COUPON_STATES[filters.status]?.label || "" }]} onClear={clear} />
       </section>

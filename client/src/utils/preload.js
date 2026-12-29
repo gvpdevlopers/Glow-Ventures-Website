@@ -2,6 +2,8 @@
 // opens, so the page is ready by the time the click lands. Same imports as App.jsx, so the
 // bundler shares the chunks and a second import costs nothing.
 
+import { prefetchGet } from "../services/api";
+
 const ROUTES = [
   [/^\/hub\/?$/, () => import("../pages/hub/HubHome")],
   [/^\/admin\/?$/, () => import("../pages/admin/AdminDashboard")],
@@ -31,6 +33,26 @@ const ROUTES = [
   [/^\/m\/tasks/, () => import("../modules/tasks/TasksModule")],
 ];
 
+// Each list page's first request, started on intent with its code (services/api.js prefetchGet).
+const DATA = [
+  [/^\/admin\/users\/?$/, ["/users"]],
+  [/^\/admin\/services\/?$/, ["/services/admin"]],
+  [/^\/admin\/coupons/, ["/coupons/admin"]],
+  [/^\/admin\/packages/, ["/packages/admin", "/services/admin"]],
+  [/^\/admin\/cod/, ["/orders/admin/cod"]],
+  [/^\/admin\/contact/, ["/contact-submissions"]],
+  [/^\/admin\/modules/, ["/hub/admin/modules"]],
+  [/^\/admin\/orders\/?$/, ["/orders/admin"]],
+  [/^\/staff\/orders\/?$/, ["/orders/staff"]],
+  [/^\/dashboard\/orders\/?$/, ["/orders"]],
+];
+
+/** Starts the first data request of a list page, if it has one. */
+export function preloadData(pathname) {
+  const route = DATA.find(([pattern]) => pattern.test(pathname));
+  if (route) route[1].forEach((url) => prefetchGet(url));
+}
+
 const started = new Set();
 
 /** Starts loading the code for a path (once). Quietly does nothing for unknown paths. */
@@ -52,6 +74,8 @@ export function watchLinkIntent(root = document) {
     const url = new URL(link.href, window.location.href);
     if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
     preloadPath(url.pathname);
+    // Only a link with no query: a filtered address (?status=…) may ask for different data.
+    if (!url.search) preloadData(url.pathname);
   };
   const options = { passive: true, capture: true };
   root.addEventListener("pointerover", onIntent, options);

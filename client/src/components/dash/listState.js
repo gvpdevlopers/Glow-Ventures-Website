@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 /**
@@ -24,7 +24,9 @@ export function useListParams(defaults, allowed = {}) {
   // Clearing keeps the chosen sort: it is how the list is read, not what it shows.
   const clear = () => setFilters((current) => ("sort" in defaults ? { ...defaults, sort: current.sort } : { ...defaults }));
   const active = Object.entries(filters).some(([key, value]) => key !== "sort" && value !== defaults[key]);
-  return { filters, setFilter, setFilters, clear, active };
+  // Menus set away from their default (search and sort aside): the number on the phone Filters button.
+  const filterCount = Object.entries(filters).filter(([key, value]) => key !== "sort" && key !== "q" && value !== defaults[key]).length;
+  return { filters, setFilter, setFilters, clear, active, filterCount };
 }
 
 /**
@@ -47,4 +49,16 @@ export function columnSort(spec, key, { first = "asc" } = {}) {
   const state = spec === key ? "ascending" : spec === `-${key}` ? "descending" : null;
   const next = state === "ascending" ? `-${key}` : state === "descending" ? key : first === "asc" ? key : `-${key}`;
   return { state, next };
+}
+
+
+const PHONE_QUERY = "(max-width: 639px)";
+const subscribePhone = (notify) => {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+/* True on phone widths, kept up to date as the window changes. */
+export function usePhoneLayout() {
+  return useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
 }

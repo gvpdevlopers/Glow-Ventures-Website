@@ -1,6 +1,8 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Search, SlidersHorizontal } from "lucide-react";
 import useEdgeFade from "../../hooks/useEdgeFade";
-import { SkeletonRows } from "./index";
+import { SidePanel, SkeletonRows } from "./index";
+import { usePhoneLayout } from "./listState";
 
 // The list kit: the parts every admin list shares, with Orders as the model.
 // Order on the page: CompactBand (start) → QuickViews → filters (ListSearch + menus, ActiveFilters)
@@ -43,4 +45,28 @@ export function SortButton({ label, state, onSort, ascending = "A to Z", descend
 /** Placeholder rows in the list's own panel while it loads, so nothing jumps when it arrives. */
 export function ListLoading({ label = "Loading", rows = 6 }) {
   return <div className="dash-panel dash-list-loading"><SkeletonRows rows={rows} label={label} /></div>;
+}
+
+
+/*
+ * The filter menus of a list. Wider screens show them in the filter row; phones get one Filters
+ * button (with how many are set) that opens them in a bottom sheet. count: menus set away from default.
+ */
+export function PhoneFilters({ count = 0, label = "Filters", children }) {
+  const phone = usePhoneLayout();
+  const [open, setOpen] = useState(false);
+  if (!phone) return children;
+  return <>
+    <div className="col-span-2 min-w-0">
+      <button type="button" className="dash-filter-button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <SlidersHorizontal size={16} aria-hidden="true" />
+        <span>{label}</span>
+        {count > 0 && <span className="dash-filter-button__count">{count}<span className="sr-only"> set</span></span>}
+      </button>
+    </div>
+    <SidePanel open={open} onClose={() => setOpen(false)} title={label} size="md"
+      footer={<button type="button" className="dashboard-action dashboard-action--primary w-full" onClick={() => setOpen(false)}>Show results</button>}>
+      <div className="dash-filter-sheet">{children}</div>
+    </SidePanel>
+  </>;
 }

@@ -12,7 +12,7 @@ import { CompactBand, SidePanel } from "../../components/dash";
 import ActiveFilters from "../../components/ActiveFilters";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
-import { ListLoading, ListSearch, QuickViews } from "../../components/dash/list";
+import { ListLoading, ListSearch, QuickViews, PhoneFilters } from "../../components/dash/list";
 import { sortItems, useListParams } from "../../components/dash/listState";
 import { FieldError, FormSection } from "../../components/dash/form";
 import { matchField, useFieldErrors } from "../../components/dash/formState";
@@ -33,7 +33,7 @@ const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-"
 
 export default function AdminPackages() {
   const confirm = useConfirm();
-  const { filters, setFilter, setFilters, clear } = useListParams(DEFAULTS, ALLOWED);
+  const { filters, setFilter, setFilters, clear, filterCount } = useListParams(DEFAULTS, ALLOWED);
   const [packages, setPackages] = useState([]);
   const [services, setServices] = useState([]);
   const [clients, setClients] = useState([]);
@@ -174,6 +174,7 @@ export default function AdminPackages() {
     <section className="dash-filters mb-5" aria-label="Filters">
       <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
         <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search packages" placeholder="Search packages..." /></div>
+          <PhoneFilters count={filterCount}>
         <div className="min-w-0 lg:w-[200px] lg:shrink-0">
           <CustomSelect compact aria-label="Filter packages" value={filters.status} onChange={(value) => setFilter("status", value)}
             options={[{ value: "all", label: "All packages" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))]} />
@@ -181,6 +182,7 @@ export default function AdminPackages() {
         <div className="min-w-0 lg:w-[190px] lg:shrink-0">
           <CustomSelect compact aria-label="Sort packages" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
         </div>
+          </PhoneFilters>
       </div>
       <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Showing", value: STATUS_LABEL[filters.status] || "" }]} onClear={clear} />
     </section>

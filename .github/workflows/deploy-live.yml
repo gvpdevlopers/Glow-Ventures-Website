@@ -1,0 +1,122 @@
+name: Deploy live site (glowventures.org)
+
+# The live site deploys from main; dev.glowventures.org keeps deploying from development.
+# Everything here uses LIVE_ names on purpose: the development workflows' DEPLOY_* secrets point at dev,
+# and a missing live setting must stop the run, never fall back to dev's.
+# Settings live in the "production" environment (Settings > Environments > production), see Docs/go-live.md.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: glow-ventures-live-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy live
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Check the live settings are in place
+        env:
+          LIVE_SSH_KEY: ${{ secrets.LIVE_SSH_KEY }}
+          LIVE_HOST: ${{ secrets.LIVE_HOST }}
+          LIVE_USER: ${{ secrets.LIVE_USER }}
+          LIVE_WEB_PATH: ${{ secrets.LIVE_WEB_PATH }}
+          LIVE_RAZORPAY_KEY_ID: ${{ secrets.LIVE_RAZORPAY_KEY_ID }}
+          LIVE_API_DIR: ${{ vars.LIVE_API_DIR }}
+          LIVE_API_RESTART: ${{ vars.LIVE_API_RESTART }}
+          LIVE_URL: ${{ vars.LIVE_URL }}
+        run: |
+          missing=""
+          for name in LIVE_SSH_KEY LIVE_HOST LIVE_USER LIVE_WEB_PATH LIVE_RAZORPAY_KEY_ID LIVE_API_DIR LIVE_API_RESTART LIVE_URL; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Not deployed. Missing in the production environment:$missing (see Docs/go-live.md)."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Build public website
+        working-directory: client
+        env:
+          VITE_PUBLIC_API_URL: /api
+          VITE_DASHBOARD_URL: /login
+          VITE_DASHBOARD_API_URL: /api
+        run: npm run build:public
+
+      - name: Build dashboard
+        working-directory: client
+        env:
+          VITE_API_URL: /api
+          VITE_PUBLIC_API_URL: /api
+          VITE_DASHBOARD_URL: /login
+          VITE_DASHBOARD_API_URL: /api
+          VITE_RAZORPAY_KEY_ID: ${{ secrets.LIVE_RAZORPAY_KEY_ID }}
+        run: npm run build:dashboard
+
+      - name: Configure SSH
+        env:
+          LIVE_SSH_KEY: ${{ secrets.LIVE_SSH_KEY }}
+          LIVE_HOST: ${{ secrets.LIVE_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$LIVE_SSH_KEY" > ~/.ssh/live_key
+          chmod 600 ~/.ssh/live_key
+          ssh-keyscan -H "$LIVE_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy API
+        env:
+          LIVE_HOST: ${{ secrets.LIVE_HOST }}
+          LIVE_USER: ${{ secrets.LIVE_USER }}
+          LIVE_API_DIR: ${{ vars.LIVE_API_DIR }}
+          LIVE_API_RESTART: ${{ vars.LIVE_API_RESTART }}
+        run: |
+          rsync -az -e "ssh -i ~/.ssh/live_key" \
+            --exclude=".env" --exclude="node_modules" \
+            server/ "$LIVE_USER@$LIVE_HOST:$LIVE_API_DIR/server/"
+          ssh -i ~/.ssh/live_key "$LIVE_USER@$LIVE_HOST" "$LIVE_API_RESTART"
+
+      - name: Deploy website and dashboard
+        env:
+          LIVE_HOST: ${{ secrets.LIVE_HOST }}
+          LIVE_USER: ${{ secrets.LIVE_USER }}
+          LIVE_WEB_PATH: ${{ secrets.LIVE_WEB_PATH }}
+        run: |
+          ssh -i ~/.ssh/live_key "$LIVE_USER@$LIVE_HOST" "mkdir -p '$LIVE_WEB_PATH/dashboard-app'"
+          rsync -az --delete --exclude='/dashboard-app/' -e "ssh -i ~/.ssh/live_key" \
+            client/dist-public/ "$LIVE_USER@$LIVE_HOST:$LIVE_WEB_PATH/"
+          rsync -az --delete -e "ssh -i ~/.ssh/live_key" \
+            client/dist-dashboard/ "$LIVE_USER@$LIVE_HOST:$LIVE_WEB_PATH/dashboard-app/"
+
+      - name: Check the live API answers
+        env:
+          LIVE_URL: ${{ vars.LIVE_URL }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 10 "$LIVE_URL/api/health" | grep -q '"database":"connected"'; then
+              echo "Live API is up and connected."; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$LIVE_URL/api/health did not answer with a connected database."
+          exit 1

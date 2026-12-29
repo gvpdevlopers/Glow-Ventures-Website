@@ -30,7 +30,7 @@ import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
 import { CompactBand, RecordLink, RefreshButton, Segmented } from "../../components/dash";
-import { ListLoading } from "../../components/dash/list";
+import { ListLoading, PhoneFilters } from "../../components/dash/list";
 import DateField from "../../components/dash/DateField";
 import Pagination from "../../components/dash/Pagination";
 import { showPage } from "../../components/dash/listMotion";
@@ -419,6 +419,7 @@ const AdminOrders = () => {
               aria-label="Search orders" placeholder="Search orders, clients or services..."
               className="h-10 w-full rounded-xl border border-border bg-surface-soft pl-11 pr-4 text-sm text-text-primary outline-none transition-all duration-200 placeholder:text-text-subtle hover:border-border-strong hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5" />
           </div>
+          <PhoneFilters count={["status", "payment", "range"].filter((key) => filters[key] !== DEFAULT_FILTERS[key]).length}>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter orders by status" value={filters.status} onChange={(value) => setFilter("status", value)}
               options={[{ value: "all", label: "All statuses" }, ...STATUS_OPTIONS]} />
@@ -435,6 +436,7 @@ const AdminOrders = () => {
           <div className="min-w-0 lg:hidden">
             <CustomSelect compact aria-label="Sort orders" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
+          </PhoneFilters>
         </div>
         {filters.range === "custom" && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:max-w-xl">

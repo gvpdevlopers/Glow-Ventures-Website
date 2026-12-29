@@ -8,6 +8,7 @@ import RankingHeader from '../components/RankingHeader'
 import { useRankingAccess } from '../utils/access'
 import { useConfirm } from '../../../components/confirmContext'
 import { RefreshButton } from '../../../components/dash'
+import LoadFailed from '../components/LoadFailed'
 
 const stamp = value => value ? new Date(value).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'}) : 'Not yet'
 export default function SearchConsole() {
@@ -20,7 +21,7 @@ export default function SearchConsole() {
  const running=data?.jobs?.some(job=>job.status==='pending'||job.status==='running')
  return <div className="rankings-page"><RankingHeader title="Search Console" description="Connect the website's Search Console property and sync average positions."/>
  <div className="ranking-banner"><strong>Average position, in context</strong><p>Search Console reports an average across impressions, not an exact live Google rank. Only finalized reporting dates are synced; data is usually delayed. Missing queries are recorded as no data, never as ranking failures.</p></div>
- {error&&<div className="ranking-error" role="alert">{error}</div>}{notice&&<div className="ranking-result" role="status">{notice}</div>}
+ {error&&(data?<div className="ranking-error" role="alert">{error}</div>:<LoadFailed error={error} what="Search Console settings" onRetry={()=>load(true)}/>)}{notice&&<div className="ranking-result" role="status">{notice}</div>}
  <section className="ranking-panel"><div className="ranking-section-head"><div><h2>Property and markets</h2><p>Credentials stay on the server. Grant your service account access to this property before testing.</p></div><ShieldCheck size={19}/></div>
  <div className="ranking-filters gsc-property"><label>Search Console property<input value={form.property} readOnly={!canManage} onChange={e=>setForm({...form,property:e.target.value})} placeholder="sc-domain:example.com" autoComplete="off"/><small>Use the exact domain property or URL-prefix property including its final slash.</small></label></div>
  <div className="gsc-countries"><label><input type="checkbox" checked={form.india} disabled={!canManage} onChange={e=>setForm({...form,india:e.target.checked})}/> India <span>Google web search</span></label><label><input type="checkbox" checked={form.usa} disabled={!canManage} onChange={e=>setForm({...form,usa:e.target.checked})}/> USA <span>Google web search</span></label></div>

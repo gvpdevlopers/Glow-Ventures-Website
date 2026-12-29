@@ -20,7 +20,7 @@ import { getCurrentGeneratedPin } from "../../utils/paymentPin";
 import { useAuth } from "../../context/authSessionContext";
 import { CompactBand, EmptyState, RefreshButton } from "../../components/dash";
 import ActiveFilters from "../../components/ActiveFilters";
-import { ListLoading, ListSearch, QuickViews } from "../../components/dash/list";
+import { ListLoading, ListSearch, QuickViews, PhoneFilters } from "../../components/dash/list";
 import { sortItems, useListParams } from "../../components/dash/listState";
 import Pagination from "../../components/dash/Pagination";
 import { showPage } from "../../components/dash/listMotion";
@@ -40,7 +40,7 @@ const CodManagement = () => {
   const { user } = useAuth();
   const pinAssignment = usePinAssignment();
 
-  const { filters, setFilter, setFilters, clear, active: hasFilters } = useListParams(DEFAULTS, ALLOWED);
+  const { filters, setFilter, setFilters, clear, filterCount, active: hasFilters } = useListParams(DEFAULTS, ALLOWED);
 
   const readOrders = useCallback(async () => {
     const response = await codService.getAdminCodOrders();
@@ -86,6 +86,7 @@ const CodManagement = () => {
       <section className="dash-filters mb-5" aria-label="Filters and collection">
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search payments" placeholder="Search order, name, email or username" /></div>
+          <PhoneFilters count={filterCount}>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter payment collections" value={filters.filter} onChange={(value) => setFilter("filter", value)}
               options={[{ value: "all", label: "All orders" }, ...Object.entries(FILTER_LABEL).map(([value, label]) => ({ value, label }))]} />
@@ -93,6 +94,7 @@ const CodManagement = () => {
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Sort payments" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
+          </PhoneFilters>
           <div className="col-span-2 min-w-0 lg:w-[300px] lg:shrink-0"><PinEmployeeSelect assignment={pinAssignment} compact /></div>
         </div>
         <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Showing", value: FILTER_LABEL[filters.filter] || "" }]} onClear={clear} />

@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { CompactBand, RecordLink, RefreshButton } from "../../components/dash";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
-import { ListLoading, ListSearch, QuickViews, SortButton } from "../../components/dash/list";
+import { ListLoading, ListSearch, QuickViews, SortButton, PhoneFilters } from "../../components/dash/list";
 import { columnSort, sortItems, useListParams } from "../../components/dash/listState";
 
 const DEFAULTS = { q: "", status: "all", role: "all", sort: "-joined" };
@@ -37,7 +37,7 @@ const ROLE_LABEL = { client: "Clients", employee: "Employees", admin: "Admins" }
 const AdminUsers = () => {
   const [deletingUserId, setDeletingUserId] = useState("");
   const [userToDelete, setUserToDelete] = useState(null);
-  const { filters, setFilter, setFilters, clear, active: hasFilters } = useListParams(DEFAULTS, ALLOWED);
+  const { filters, setFilter, setFilters, clear, filterCount, active: hasFilters } = useListParams(DEFAULTS, ALLOWED);
   const navigate = useNavigate();
 
   const readUsers = useCallback(async () => {
@@ -112,6 +112,7 @@ const AdminUsers = () => {
         {/* Phones: search on its own line, then the menus two by two. */}
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search accounts" placeholder="Search by name, email or username..." /></div>
+          <PhoneFilters count={filterCount}>
           <div className="min-w-0 lg:w-[176px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter accounts by status" value={filters.status} onChange={(value) => setFilter("status", value)}
               options={[{ value: "all", label: "All statuses" }, { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />
@@ -124,6 +125,7 @@ const AdminUsers = () => {
           <div className="col-span-2 min-w-0 lg:hidden">
             <CustomSelect compact aria-label="Sort accounts" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
+          </PhoneFilters>
         </div>
         <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Status", value: filters.status === "all" ? "" : filters.status === "active" ? "Active" : "Inactive" },
           { label: "Role", value: ROLE_LABEL[filters.role] || "" }]} onClear={clear} />

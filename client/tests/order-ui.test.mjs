@@ -199,15 +199,18 @@ test("contact form reuses the accessible service select without changing submiss
 
 test("payment badges distinguish pending, failed, refunded and settled payments across views", () => {
   for (const [status, label, color] of [
-    ["paid", "Payment done", "emerald"], ["collected", "Payment done", "emerald"],
-    ["pending", "Payment due", "orange"], ["processing", "Processing", "blue"],
-    ["failed", "Failed", "red"], ["refunded", "Refunded", "blue"],
+    // Colour only where someone has to act: due is orange, failed red; done, processing and refunded stay neutral.
+    ["paid", "Payment done", "zinc"], ["collected", "Payment done", "zinc"],
+    ["pending", "Payment due", "orange"], ["processing", "Processing", "zinc"],
+    ["failed", "Failed", "red"], ["refunded", "Refunded", "zinc"],
   ]) {
     const html = render(PaymentBadge, { status });
     assert.ok(html.includes(`Payment: ${label}`));
     assert.ok(html.includes(`text-${color}-700`));
     assert.match(html, /aria-hidden="true"/);
   }
+  // A done payment keeps a green tick on a neutral badge.
+  assert.match(render(PaymentBadge, { status: "paid" }), /text-emerald-600/);
   for (const status of [undefined, "chargeback_review"]) {
     const html = render(PaymentBadge, { status });
     assert.match(html, /text-zinc-600/);
@@ -324,21 +327,27 @@ test("client details offer inline entry only for active collection PINs and conf
     for (const codPinStatus of ["not_generated", "disabled", "expired", "locked", "used"]) {
       assert.doesNotMatch(render(ClientPin, { order: { ...order, codPinStatus }, user }), /<input|Verify PIN/);
     }
-    const paid = render(ClientPin, { order: { ...order, paymentStatus: "paid", codPinStatus: "used" }, user });
-    assert.match(paid, /Payment done/); assert.doesNotMatch(paid, /<input|Verify PIN/);
+    // Once paid, the page header and the payment card say so; the PIN section steps aside.
+    assert.equal(render(ClientPin, { order: { ...order, paymentStatus: "paid", codPinStatus: "used" }, user }), "");
     for (const role of ["admin", "employee"]) assert.equal(render(ClientPin, { order, user: { role } }), "");
   }
 });
 
 
-test("package form exposes titled groups, custom category/pricing selectors and safe initial states", async () => {
+test("package page shows the list kit, and its form uses titled groups and custom selectors", async () => {
   const { MemoryRouter } = await import("react-router-dom");
+  const { readFileSync } = await import("node:fs");
+  // The form opens in a side panel, which a static render never opens: check the page around it,
+  // and the form's groups in its source (the browser check fills the form itself).
   const html = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(PackageForm)));
-  for (const text of ["Name", "Price", "Included services", "Who can see it", "Selected clients", "Create package", "Add service"]) assert.ok(html.includes(text), text);
-  assert.doesNotMatch(html, /<select/);
-  assert.match(html, /role="combobox"/);
+  for (const text of ["Packages", "New package", "Search packages"]) assert.ok(html.includes(text), text);
+  assert.match(html, /dash-list-loading/);
   assert.match(html, /dashboard-action--primary/);
-  assert.match(html, /Loading services/);
+  assert.doesNotMatch(html, /<select/);
+  const source = readFileSync(new URL("../src/pages/admin/AdminPackages.jsx", import.meta.url), "utf8");
+  for (const title of ['title="Name"', 'title="Price"', 'title="Included services"', 'title="Who can see it"', "Selected clients", "Create package", "Add service"]) assert.ok(source.includes(title), title);
+  assert.match(source, /CustomSelect label="Pricing mode"/);
+  assert.doesNotMatch(source, /<select/);
 });
 
 test("package configuration derives pricing, dynamic and repeated fields from service schema", () => {
