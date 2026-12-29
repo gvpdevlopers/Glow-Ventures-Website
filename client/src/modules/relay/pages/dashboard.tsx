@@ -1,14 +1,16 @@
 import { SignedOut } from "@relay/lib/auth/gates";
 import { useCurrentUserState, type AppUser } from "@relay/lib/auth/use-current-user";
 import { Download, Plus, Search } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { PageHead, Panel, Tabs } from "@relay/components/app/relay-ui";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@relay/lib/api";
 import type { Service } from "@relay/lib/services";
 import { NewRequestDialog } from "@relay/components/app/new-request-dialog";
 import { RequestDetail } from "@relay/components/app/request-detail";
 import { ServiceInsights } from "@relay/components/app/service-insights";
-import { RequestTable } from "@relay/components/app/request-table";
+import { RequestSummary, RequestTable, serviceOf } from "@relay/components/app/request-table";
 import Pagination from "../../../components/dash/Pagination";
 import usePaged from "../../../components/dash/usePaged";
 import { showPage } from "../../../components/dash/listMotion";
@@ -27,12 +29,9 @@ import { isCheckDue } from "@relay/lib/time";
 import { serviceHealth, useDesk } from "@relay/lib/store";
 import {
   REQUEST_TYPES,
-  STATUSES,
-  STATUS_LABEL,
   TYPE_LABEL,
 
   type RequestType,
-  type Status,
   type SupportRequest,
   type Urgency,
 } from "@relay/lib/types";
@@ -40,17 +39,16 @@ import {
 
 
 
-const QUEUE_FILTERS: { id: string; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "open", label: "Open" },
+// The queue tabs. "Need action" (refund window, overdue or due checks, waiting on senior) is where work starts.
+const TABS = [
+  { id: "all", label: "All requests" },
   { id: "action", label: "Need action" },
-  { id: "checks", label: "24h checks" },
-  { id: "refund", label: "Refund window" },
-  { id: "closed", label: "Closed" },
   { id: "pending", label: "Pending" },
-  { id: "waiting_senior", label: "Waiting on senior" },
-  { id: "overdue", label: "Overdue checks" },
-];
+  { id: "in_progress", label: "In progress" },
+  { id: "checks", label: "24h checks" },
+  { id: "closed", label: "Closed" },
+] as const;
+const QUEUE_LABEL: Record<string, string> = { refund: "Refund window", overdue: "Overdue checks", waiting_senior: "Waiting on senior", open: "Open" };
 
 export default function ProtectedHome() {
   const { user, isPending } = useCurrentUserState();
@@ -87,11 +85,11 @@ function Home({ user }: { user: AppUser }) {
   useEffect(() => { useDesk.getState().setRole(user.role === "team" ? "team" : "senior"); }, [user.role]);
   const undo = useDesk((s) => s.undo);
   const now = useNow();
-  const [scope, setScope] = useState<"mine" | "team">("team");
-  const [filter, setFilter] = useState("action");
+  // Team activity links here with ?order=ID: start on that order, in every queue.
+  const orderParam = new URLSearchParams(useLocation().search).get("order") ?? "";
+  const [filter, setFilter] = useState(orderParam ? "all" : "action");
   const [typeFilter, setTypeFilter] = useState<RequestType | "all">("all");
-  const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
-
+  const [assignee, setAssignee] = useState("all");
   const [serviceFilter, setServiceFilter] = useState<string | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [servicesError, setServicesError] = useState(false);
@@ -105,301 +103,114 @@ function Home({ user }: { user: AppUser }) {
     }
     return [...choices].sort((a, b) => a[1].localeCompare(b[1]));
   }, [services, requests]);
-  const serviceFilterLabel = serviceOptions.find(([value]) => value === serviceFilter)?.[1] ?? serviceFilter?.replace(/^name:/, "") ?? "";
-  const [q, setQ] = useState("");
+  const assigneeOptions = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const r of requests) if (r.assignedTo?.id && r.assignedTo.id !== user.id) names.set(r.assignedTo.id, r.assignedTo.name);
+    return [...names].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [requests, user.id]);
+  const [q, setQ] = useState(orderParam);
   const [openNew, setOpenNew] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const wide = useWide();
   const searchRef = useRef<HTMLInputElement>(null);
-  const chooseQueue = (value: string) => {
-    setFilter(value); setStatusFilter("all"); setTypeFilter("all"); setServiceFilter(null); setQ(""); setSelected(new Set());
-  };
 
-  const scopedRequests = useMemo(() => scope === "mine" ? requests.filter(r => r.assignedTo?.id === user.id) : requests, [scope, requests, user.id]);
-  const health = useMemo(() => serviceHealth(scopedRequests, now), [scopedRequests, now]);
-  const stats = useMemo(() => countStats(scopedRequests, now), [scopedRequests, now]);
-
-  const list = useMemo(() => {
+  // Assignee, type, service and search narrow everything, so the tab counts follow them.
+  const scopedRequests = useMemo(() => {
     const query = q.trim().toLowerCase();
-    return scopedRequests
-      .filter((r) => matchesFilter(r, filter, now))
+    return requests
+      .filter((r) => assignee === "all" ? true : assignee === "mine" ? r.assignedTo?.id === user.id : assignee === "none" ? !r.assignedTo : r.assignedTo?.id === assignee)
       .filter((r) => (typeFilter === "all" ? true : r.type === typeFilter))
-      .filter((r) => (statusFilter === "all" ? true : r.status === statusFilter))
-
       .filter((r) => !serviceFilter || (serviceFilter.startsWith("ref:") ? r.service?.ref === serviceFilter.slice(4) : r.order.service === serviceFilter.slice(5)))
-      .filter((r) => {
-        if (!query) return true;
-        return (
-          r.orderId.includes(query) ||
-          r.order.user.toLowerCase().includes(query) ||
-          r.order.service.toLowerCase().includes(query) ||
-          (r.service?.serviceId.toLowerCase().includes(query) ?? false) ||
-          r.order.link.toLowerCase().includes(query) ||
-          r.notes.toLowerCase().includes(query)
-        );
-      })
-      .sort((a, b) => rank(a, now) - rank(b, now));
-  }, [scopedRequests, filter, typeFilter, statusFilter, serviceFilter, q, now]);
-  const paged = usePaged(list, { size: 25, resetKey: [scope, filter, typeFilter, statusFilter, serviceFilter, q].join("|") });
-
+      .filter((r) => !query || r.orderId.includes(query) || r.order.user.toLowerCase().includes(query) || serviceOf(r).toLowerCase().includes(query) || (r.service?.serviceId.toLowerCase().includes(query) ?? false) || r.order.link.toLowerCase().includes(query) || r.notes.toLowerCase().includes(query));
+  }, [requests, assignee, typeFilter, serviceFilter, q, user.id]);
+  const health = useMemo(() => serviceHealth(requests, now), [requests, now]);
+  const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.id, scopedRequests.filter((r) => matchesFilter(r, t.id, now)).length])) as Record<string, number>, [scopedRequests, now]);
+  const list = useMemo(() => scopedRequests.filter((r) => matchesFilter(r, filter, now)).sort((a, b) => rank(a, now) - rank(b, now)), [scopedRequests, filter, now]);
+  const paged = usePaged(list, { size: 25, resetKey: [assignee, filter, typeFilter, serviceFilter, q].join("|") });
 
   const active = requests.find((r) => r.id === activeId) ?? null;
-  const exportRows = list.filter((r) => selected.size === 0 || selected.has(r.id));
+  // The panel shows the chosen request while it is on this page of the list, else the first one.
+  const focused = (focusId && paged.pageItems.find((r) => r.id === focusId)) || paged.pageItems[0] || null;
+  const select = (id: string) => { if (wide) setFocusId(id); else setActiveId(id); };
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
-      const typing =
-        t &&
-        (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-      if (e.key === "Escape") {
-        setOpenNew(false);
-        setActiveId(null);
-        return;
-      }
+      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      if (e.key === "Escape") { setOpenNew(false); setActiveId(null); return; }
       if (typing) return;
-      if (e.key === "n" || e.key === "N") {
-        e.preventDefault();
-        setOpenNew(true);
-      } else if (e.key === "/") {
-        e.preventDefault();
-        searchRef.current?.focus();
-      } else if (e.key === "u" || e.key === "U" || ((e.key === "z" || e.key === "Z") && (e.metaKey || e.ctrlKey))) {
-        e.preventDefault();
-        void undo().then((ok) => { if (ok) toast.message("Undid last change"); });
-      }
+      if (e.key === "n" || e.key === "N") { e.preventDefault(); setOpenNew(true); }
+      else if (e.key === "/") { e.preventDefault(); searchRef.current?.focus(); }
+      else if (e.key === "u" || e.key === "U" || ((e.key === "z" || e.key === "Z") && (e.metaKey || e.ctrlKey))) { e.preventDefault(); void undo().then((ok) => { if (ok) toast.message("Undid last change"); }); }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [undo]);
 
+  const tabs: { id: string; label: string; count?: number }[] = TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }));
+  if (!TABS.some((t) => t.id === filter)) tabs.push({ id: filter, label: QUEUE_LABEL[filter] || "Filtered", count: list.length });
+
   return (
     <div className="min-h-dvh bg-bg text-fg">
-      <main className="max-w-[1400px] space-y-6 px-5 pt-6 pb-10 min-[776px]:px-8 min-[776px]:pt-8 min-[1030px]:px-10">
-        <div className="flex flex-wrap items-center gap-3"><h1 className="mr-auto text-2xl font-semibold tracking-[-0.015em]">Request queue</h1><div role="group" aria-label="Request view" className="inline-flex rounded-lg border border-border bg-surface p-1"><Button variant={scope === "team" ? "secondary" : "ghost"} aria-pressed={scope === "team"} onClick={() => { setScope("team"); setSelected(new Set()); }}>Team queue</Button><Button variant={scope === "mine" ? "secondary" : "ghost"} aria-pressed={scope === "mine"} onClick={() => { setScope("mine"); setSelected(new Set()); }}>My tasks</Button></div>{user.role !== "viewer" && <Button onClick={() => setOpenNew(true)}><Plus />New request</Button>}</div>
+      <main className="relay-page space-y-6">
+        <PageHead title="Requests" line="Order issues from intake to a fix: refills, speedups and cancellations." actions={<>
+          <Button variant="secondary" className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => { downloadCsv(`relay-desk-${filter}.csv`, requestsToCsv(list)); toast.success(`Exported ${list.length} row${list.length === 1 ? "" : "s"}`); }}><Download />Export CSV</Button>
+          {user.role !== "viewer" && <Button className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => setOpenNew(true)}><Plus />New request</Button>}
+        </>} />
         {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger"><span>{loaded ? "Could not refresh requests. Showing the last available data." : "Could not load requests."} {loadError}</span><Button variant="outline" size="sm" onClick={() => void load()} disabled={retrying}>{retrying ? "Retrying..." : "Try again"}</Button></div>}
         {!loaded && !loadError && <p role="status" className="rounded-xl border border-border bg-surface p-6 text-sm text-muted">Loading requests...</p>}
         {servicesError && <p role="alert" className="rounded-xl border border-warn/30 bg-warn/10 p-4 text-sm text-warn">Could not load the service list. Previously recorded services are still shown.</p>}
         {loaded && <>
-        <p className="text-xs text-muted lg:hidden">Swipe to see all request totals</p>
-        <section aria-label="Request summary" className="grid grid-flow-col auto-cols-[minmax(128px,1fr)] overflow-x-auto rounded-xl border border-border bg-surface lg:grid-flow-row lg:auto-cols-auto lg:grid-cols-7">
-          <Stat label="Pending" value={stats.pending} onClick={() => chooseQueue("pending")} />
-          <Stat label="Overdue checks" value={stats.overdue} warn={stats.overdue > 0} onClick={() => chooseQueue("overdue")} />
-          <Stat label="Closed" value={stats.closed} onClick={() => chooseQueue("closed")} />
-          <Stat
-            label="Waiting on senior"
-            value={stats.waiting}
-            onClick={() => chooseQueue("waiting_senior") }
+        <Tabs label="Request queues" items={tabs} value={filter} onChange={setFilter} />
 
-          />
-          <Stat
-            label="24h check due"
-            value={stats.checks}
-            accent={stats.checks > 0}
-            onClick={() => chooseQueue("checks") }
+        {health.length > 0 && <section className="rounded-xl border border-warn/30 bg-warn/10 p-4">
+          <p className="text-sm font-medium text-warn">Consider disabling a service</p>
+          <ul className="mt-2 space-y-1 text-sm text-fg">{health.map((h) => <li key={h.service}><button type="button" className="text-left hover:underline" onClick={() => { setServiceFilter(`name:${h.service}`); setFilter("all"); }}><span className="font-medium">{h.count} issues</span><span className="text-muted"> in 7 days · </span>{h.service}</button></li>)}</ul>
+        </section>}
 
-          />
-          <Stat
-            label="Suggest refund"
-            value={stats.refund}
-            warn={stats.refund > 0}
-            onClick={() => chooseQueue("refund") }
-
-          />
-          <Stat
-            label="Open"
-            value={stats.open}
-            onClick={() => chooseQueue("open") }
-          />
-
-        </section>
-
-        {health.length > 0 ? (
-          <section className="rounded-xl border border-warn/30 bg-warn/10 p-4">
-            <p className="text-sm font-medium text-warn">Consider disabling a service</p>
-            <ul className="mt-2 space-y-1 text-sm text-fg">
-              {health.map((h) => (
-                <li key={h.service}>
-                  <button
-                    type="button"
-                    className="text-left hover:underline"
-                    onClick={() => {
-                      setServiceFilter(`name:${h.service}`);
-                      setFilter("all");
-                    }}
-                  >
-                    <span className="font-medium">{h.count} issues</span>
-                    <span className="text-muted"> in 7 days · </span>
-                    {h.service}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {serviceFilter ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-            <span className="text-muted">Service</span>
-            <span className="min-w-0 truncate text-fg">{serviceFilterLabel}</span>
-            <Button size="sm" variant="ghost" onClick={() => setServiceFilter(null)}>
-              Clear
-            </Button>
+        <Panel id="request-list" className="scroll-mt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(320px,370px)]">
+          <div className="min-w-0">
+            <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
+              <div className="relative min-w-0 sm:col-span-2 lg:col-span-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
+                <Input ref={searchRef} className="pl-9" aria-label="Search requests" placeholder="Search order, customer, service, notes  (/)" value={q} onChange={(e) => setQ(e.target.value)} />
+              </div>
+              <Select value={serviceFilter ?? "all"} onValueChange={(value) => setServiceFilter(value === "all" ? null : value)}>
+                <SelectTrigger aria-label="Filter by service"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">All services</SelectItem>{serviceOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+              </Select>
+              <Select value={assignee} onValueChange={setAssignee}>
+                <SelectTrigger aria-label="Filter by assignee"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">All assignees</SelectItem><SelectItem value="mine">Assigned to me</SelectItem><SelectItem value="none">Unassigned</SelectItem>{assigneeOptions.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
+              </Select>
+              <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as RequestType | "all")}>
+                <SelectTrigger aria-label="Filter by type of request"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">All types</SelectItem>{REQUEST_TYPES.map((t) => <SelectItem key={t} value={t}>{TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="border-t border-border"><RequestTable rows={paged.pageItems} now={now} focusId={wide ? focused?.id ?? null : null} onSelect={select} /></div>
+            <div className="border-t border-border px-4 empty:hidden"><Pagination paged={paged} label="requests" onPage={() => showPage("request-list")} /></div>
           </div>
-        ) : null}
+          {wide && <aside aria-label="Selected request" className="border-l border-border"><RequestSummary request={focused} now={now} onOpen={() => focused && setActiveId(focused.id)} /></aside>}
+        </Panel>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-base font-semibold">Requests</h3>
-          <div className="flex items-center gap-3">
-            <p className="text-sm text-muted">{list.length} {list.length === 1 ? "request" : "requests"} shown</p>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                downloadCsv(`relay-desk-${filter}.csv`, requestsToCsv(exportRows));
-                toast.success(
-                  `Exported ${exportRows.length} row${exportRows.length === 1 ? "" : "s"}`,
-                );
-              }}
-            >
-              <Download />
-              {selected.size > 0 ? `Export ${selected.size}` : "Export CSV"}
-            </Button>
-          </div>
-        </div>
-        {/* One filter panel, laid out like Content's order filters: search first, then unlabelled selects. */}
-        <div className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
-          <div className="relative min-w-0 sm:col-span-2 lg:col-span-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-            <Input
-              ref={searchRef}
-              className="pl-9"
-              aria-label="Search requests"
-              placeholder="Search ID, user, service, link, notes  (/)"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
-          <Select
-            value={typeFilter}
-            onValueChange={(v) => setTypeFilter(v as RequestType | "all")}
-          >
-            <SelectTrigger aria-label="Filter by type of request">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All types</SelectItem>
-              {REQUEST_TYPES.map((t) => (
-                <SelectItem key={t} value={t}>
-                  {TYPE_LABEL[t]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={statusFilter}
-            onValueChange={(v) => {
-              const next = v as Status | "all";
-              setStatusFilter(next);
-              if (next !== "all") setFilter("all");
-            }}
-          >
-            <SelectTrigger aria-label="Filter by status">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              {STATUSES.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={serviceFilter ?? "all"} onValueChange={(value) => setServiceFilter(value === "all" ? null : value)}>
-            <SelectTrigger aria-label="Filter by service"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">All services</SelectItem>{serviceOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
-          </Select>
-          <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger aria-label="Queue">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {QUEUE_FILTERS.map((f) => (
-                <SelectItem key={f.id} value={f.id}>
-                  {f.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div id="request-list" className="scroll-mt-4">
-        <RequestTable
-          rows={paged.pageItems}
-          now={now}
-          selected={selected}
-          onToggle={(id) => {
-            setSelected((prev) => {
-              const next = new Set(prev);
-              if (next.has(id)) next.delete(id);
-              else next.add(id);
-              return next;
-            });
-          }}
-          onToggleAll={(ids, on) => {
-            setSelected((prev) => {
-              const next = new Set(prev);
-              for (const id of ids) {
-                if (on) next.add(id);
-                else next.delete(id);
-              }
-              return next;
-            });
-          }}
-          onOpen={setActiveId}
-        />
-        <Pagination paged={paged} label="requests" onPage={() => showPage("request-list")} />
-        </div>
-
-        <ServiceInsights requests={scopedRequests} services={services} />
+        <ServiceInsights requests={requests} services={services} />
         </>}
-
       </main>
 
-      <NewRequestDialog
-        open={openNew}
-        onOpenChange={setOpenNew}
-        onCreated={(id) => setActiveId(id)}
-      />
+      <NewRequestDialog open={openNew} onOpenChange={setOpenNew} onCreated={(id) => { setFocusId(id); setActiveId(id); }} />
       <RequestDetail request={active} now={now} onClose={() => setActiveId(null)} readOnly={user.role === "viewer"} />
     </div>
   );
 }
 
-function Stat({
-  label,
-  value,
-  accent,
-  warn,
-  onClick,
-}: {
-  label: string;
-  value: number;
-  accent?: boolean;
-  warn?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="px-4 py-3.5 text-left shadow-[-1px_0_0_var(--app-border)] transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-    >
-      <p className={`text-xs text-muted${warn || accent ? " relay-tone" : ""}`}
-        style={warn ? { "--tone": "var(--app-danger)" } as CSSProperties : accent ? { "--tone": "var(--app-warn)" } as CSSProperties : undefined}>{label}</p>
-      <p className="relay-figure mt-1 text-fg">{value}</p>
-    </button>
-  );
+/** True when the list has room for the request panel beside it. */
+function useWide() {
+  const query = "(min-width: 1280px)";
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => { const m = window.matchMedia(query); const on = () => setWide(m.matches); m.addEventListener("change", on); return () => m.removeEventListener("change", on); }, []);
+  return wide;
 }
 
 function matchesFilter(r: SupportRequest, filter: string, now: number) {
@@ -409,6 +220,7 @@ function matchesFilter(r: SupportRequest, filter: string, now: number) {
   if (filter === "closed") return u === "closed";
   if (filter === "waiting_senior") return u === "waiting_senior";
   if (filter === "pending") return r.status === "pending" || r.status === "pending_again";
+  if (filter === "in_progress") return r.status === "in_progress" || r.status === "raised_again";
   if (filter === "overdue") return isCheckDue(r, now) && !!r.nextCheckAt && new Date(r.nextCheckAt).getTime() <= now;
   if (filter === "checks") return isCheckDue(r, now);
   if (filter === "refund") return u === "refund";
@@ -426,25 +238,4 @@ function rank(r: SupportRequest, now: number) {
     closed: 5,
   };
   return order[urgency(r, now)] * 1e15 - new Date(r.createdAt).getTime();
-}
-
-function countStats(requests: SupportRequest[], now: number) {
-  let waiting = 0;
-  let checks = 0;
-  let refund = 0;
-  let open = 0;
-  let pending = 0;
-  let overdue = 0;
-  let closed = 0;
-  for (const r of requests) {
-    const u = urgency(r, now);
-    if (u !== "closed") open += 1;
-    else closed += 1;
-    if (r.status === "pending" || r.status === "pending_again") pending += 1;
-    if (isCheckDue(r, now) && r.nextCheckAt && new Date(r.nextCheckAt).getTime() <= now) overdue += 1;
-    if (u === "waiting_senior") waiting += 1;
-    if (isCheckDue(r, now)) checks += 1;
-    if (u === "refund") refund += 1;
-  }
-  return { waiting, checks, refund, open, pending, overdue, closed };
 }

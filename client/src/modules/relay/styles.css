@@ -136,3 +136,27 @@ html.light {
 
 /* Touch screens: 16px field text so phones do not zoom in when a field is tapped. */
 @media (pointer: coarse) { :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px; } }
+
+/* Dec 2026 screens: page titles at the hub's page-head size, underlined tabs, tinted pills. */
+:root, html.dark { --app-tint-info: #26303d; --app-select: #1c1c1f; --app-avatar: #2a2a2e; }
+html.light { --app-tint-info: #e6ebf1; --app-select: #f6f6f5; --app-avatar: #e9e9e6; }
+.relay-title { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 1.6rem + 1.4vw, 2.75rem); line-height: 1.08; font-weight: 700; letter-spacing: -0.03em; }
+.relay-page { max-width: 1480px; margin: 0 auto; padding: 1.5rem 1.25rem 2.5rem; }
+@media (min-width: 776px) { .relay-page { padding: 2rem 2rem 2.5rem; } }
+@media (min-width: 1030px) { .relay-page { padding: 2rem 2.5rem 2.5rem; } }
+.relay-tabs { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--app-border); }
+.relay-tabs::-webkit-scrollbar { display: none; }
+.relay-tabs button { position: relative; display: inline-flex; flex: none; align-items: center; gap: 0.625rem; height: 3rem; padding: 0 1rem; font-size: 1rem; color: var(--app-muted); transition: color 150ms ease; }
+.relay-tabs button:hover { color: var(--app-fg); }
+.relay-tabs button[aria-selected="true"] { color: var(--app-fg); font-weight: 600; }
+.relay-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0.5rem; right: 0.5rem; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--app-fg); }
+.relay-tabs button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -4px; border-radius: 0.5rem; }
+.relay-tabs__count { min-width: 1.5rem; padding: 0.0625rem 0.4375rem; border-radius: 999px; background: var(--app-surface-2); font-size: 0.8125rem; font-weight: 500; color: var(--app-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.relay-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9375rem; }
+.relay-table th { padding: 0.875rem 1rem; font-size: 0.875rem; font-weight: 600; color: var(--app-muted); white-space: nowrap; border-bottom: 1px solid var(--app-border); }
+.relay-table td { padding: 0.875rem 1rem; border-bottom: 1px solid var(--app-border); vertical-align: middle; }
+.relay-table tbody tr:last-child td { border-bottom: 0; }
+.relay-table tbody tr[data-row] { cursor: pointer; transition: background-color 120ms ease; }
+.relay-table tbody tr[data-row]:hover { background: var(--app-surface-2); }
+.relay-table tbody tr[aria-selected="true"] { background: var(--app-select); }
+.relay-table tbody tr[aria-selected="true"]:hover { background: var(--app-surface-2); }

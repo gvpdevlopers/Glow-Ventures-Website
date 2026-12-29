@@ -134,4 +134,10 @@ test("full flow on a throwaway database", { skip: !TEST_URI && "set RELAY_TEST_M
   const tara = activity.people.find((p) => p.id === ids.team);
   assert.equal(tara.open, 1);
   assert.ok(tara.actions >= 1);
+  // A date window: today's actions, newest first; a window far in the future of nothing.
+  const today = (await apps.admin.call("/admin/activity?days=1")).body;
+  assert.match(today.since, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(today.recent.length >= 1);
+  assert.ok(today.recent.every((event) => event.at >= today.since));
+  assert.equal((await apps.admin.call("/admin/activity?days=500")).body.since, null);
 });

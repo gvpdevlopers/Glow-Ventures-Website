@@ -3,12 +3,17 @@ import { SupportRequest } from './request-model.js';
 // `relayPeople.everyone()` lists hub accounts with Relay access: { id, name, role, disabled }.
 export function createActivityRouter(relayPeople) {
 const router = Router();
-router.get('/', async (_req, res, next) => {
+router.get('/', async (req, res, next) => {
   try {
+    // ?days=N (1-90): actions recorded since the start of the day N-1 days ago (UTC), up to 1000.
+    // Without it, the latest 100, as before.
+    const days = Number.parseInt(req.query.days, 10);
+    const since = Number.isInteger(days) && days >= 1 && days <= 90 ? new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10) : null;
+    const inWindow = since ? { 'history.at': { $gte: since } } : {};
     const [users, requests, recent] = await Promise.all([
       relayPeople.everyone(),
       SupportRequest.aggregate([{ $match: { archivedAt: null } }, { $group: { _id: { id: '$assignedTo.id', name: '$assignedTo.name', status: '$status' }, count: { $sum: 1 } } }]),
-      SupportRequest.aggregate([{ $unwind: '$history' }, { $match: { 'history.actorId': { $exists: true, $ne: null } } }, { $sort: { 'history.at': -1, _id: -1 } }, { $limit: 100 }, { $project: { _id: 0, requestId: '$_id', orderId: 1, history: 1 } }]),
+      SupportRequest.aggregate([{ $unwind: '$history' }, { $match: { 'history.actorId': { $exists: true, $ne: null }, ...inWindow } }, { $sort: { 'history.at': -1, _id: -1 } }, { $limit: since ? 1000 : 100 }, { $project: { _id: 0, requestId: '$_id', orderId: 1, history: 1 } }]),
     ]);
     const activityCounts = await SupportRequest.aggregate([{ $unwind: '$history' }, { $match: { 'history.actorId': { $exists: true, $ne: null } } }, { $sort: { 'history.at': -1 } }, { $group: { _id: { actorId: '$history.actorId', kind: '$history.kind' }, actorName: { $first: '$history.actorName' }, count: { $sum: 1 } } }]);
     const terminal = new Set(['completed','rejected','made_partial','refunded','processed_manually']);
@@ -26,7 +31,7 @@ router.get('/', async (_req, res, next) => {
       if (!people.has(item._id.actorId)) people.set(item._id.actorId, {id: item._id.actorId, name: item.actorName || 'Removed employee', role: 'removed', disabled: true, open: 0, assigned: 0, completedActions: 0, actions: 0});
       const person = people.get(item._id.actorId); person.actions += item.count; if (item._id.kind === 'closed') person.completedActions += item.count;
     }
-    res.json({ people: [...people.values()].sort((a,b) => a.name.localeCompare(b.name)), unassigned, recent: recent.map(item => ({ requestId:String(item.requestId), orderId:item.orderId, ...item.history })) });
+    res.json({ since, people: [...people.values()].sort((a,b) => a.name.localeCompare(b.name)), unassigned, recent: recent.map(item => ({ requestId:String(item.requestId), orderId:item.orderId, ...item.history })) });
   } catch (error) { next(error); }
 });
 return router;
