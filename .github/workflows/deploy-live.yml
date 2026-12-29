@@ -1,9 +1,10 @@
 name: Deploy live site (glowventures.org)
 
 # The live site deploys from main; dev.glowventures.org keeps deploying from development.
-# Everything here uses LIVE_ names on purpose: the development workflows' DEPLOY_* secrets point at dev,
-# and a missing live setting must stop the run, never fall back to dev's.
-# Settings live in the "production" environment (Settings > Environments > production), see Docs/go-live.md.
+# Live and dev share one server, so this reuses dev's SSH login (DEPLOY_SSH_KEY, DEPLOY_HOST, DEPLOY_USER).
+# Where things go is live-only: the LIVE_ folders and restart command must be set, and the run stops if a
+# live folder is missing or is one of dev's, so it can never overwrite dev.glowventures.org.
+# Live settings sit in the "production" environment (Settings > Environments > production), see Docs/go-live.md.
 
 on:
   push:
@@ -24,23 +25,30 @@ jobs:
     steps:
       - name: Check the live settings are in place
         env:
-          LIVE_SSH_KEY: ${{ secrets.LIVE_SSH_KEY }}
-          LIVE_HOST: ${{ secrets.LIVE_HOST }}
-          LIVE_USER: ${{ secrets.LIVE_USER }}
-          LIVE_WEB_PATH: ${{ secrets.LIVE_WEB_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           LIVE_RAZORPAY_KEY_ID: ${{ secrets.LIVE_RAZORPAY_KEY_ID }}
+          LIVE_WEB_PATH: ${{ vars.LIVE_WEB_PATH }}
           LIVE_API_DIR: ${{ vars.LIVE_API_DIR }}
           LIVE_API_RESTART: ${{ vars.LIVE_API_RESTART }}
           LIVE_URL: ${{ vars.LIVE_URL }}
         run: |
           missing=""
-          for name in LIVE_SSH_KEY LIVE_HOST LIVE_USER LIVE_WEB_PATH LIVE_RAZORPAY_KEY_ID LIVE_API_DIR LIVE_API_RESTART LIVE_URL; do
+          for name in DEPLOY_SSH_KEY DEPLOY_HOST DEPLOY_USER LIVE_RAZORPAY_KEY_ID LIVE_WEB_PATH LIVE_API_DIR LIVE_API_RESTART LIVE_URL; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
-            echo "::error::Not deployed. Missing in the production environment:$missing (see Docs/go-live.md)."
+            echo "::error::Not deployed. Missing:$missing (see Docs/go-live.md)."
             exit 1
           fi
+          strip() { printf '%s' "${1%/}"; }
+          if [ "$(strip "$LIVE_WEB_PATH")" = "$(strip "$DEPLOY_PATH")" ] || [ "$(strip "$LIVE_API_DIR")" = "/opt/glow-ventures-api" ]; then
+            echo "::error::Not deployed. LIVE_WEB_PATH or LIVE_API_DIR is dev's folder; live needs its own."
+            exit 1
+          fi
+          case "$LIVE_URL" in *dev.glowventures.org*) echo "::error::LIVE_URL points at dev."; exit 1;; esac
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -76,37 +84,37 @@ jobs:
 
       - name: Configure SSH
         env:
-          LIVE_SSH_KEY: ${{ secrets.LIVE_SSH_KEY }}
-          LIVE_HOST: ${{ secrets.LIVE_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "$LIVE_SSH_KEY" > ~/.ssh/live_key
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/live_key
           chmod 600 ~/.ssh/live_key
-          ssh-keyscan -H "$LIVE_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
       - name: Deploy API
         env:
-          LIVE_HOST: ${{ secrets.LIVE_HOST }}
-          LIVE_USER: ${{ secrets.LIVE_USER }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           LIVE_API_DIR: ${{ vars.LIVE_API_DIR }}
           LIVE_API_RESTART: ${{ vars.LIVE_API_RESTART }}
         run: |
           rsync -az -e "ssh -i ~/.ssh/live_key" \
             --exclude=".env" --exclude="node_modules" \
-            server/ "$LIVE_USER@$LIVE_HOST:$LIVE_API_DIR/server/"
-          ssh -i ~/.ssh/live_key "$LIVE_USER@$LIVE_HOST" "$LIVE_API_RESTART"
+            server/ "$DEPLOY_USER@$DEPLOY_HOST:$LIVE_API_DIR/server/"
+          ssh -i ~/.ssh/live_key "$DEPLOY_USER@$DEPLOY_HOST" "$LIVE_API_RESTART"
 
       - name: Deploy website and dashboard
         env:
-          LIVE_HOST: ${{ secrets.LIVE_HOST }}
-          LIVE_USER: ${{ secrets.LIVE_USER }}
-          LIVE_WEB_PATH: ${{ secrets.LIVE_WEB_PATH }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          LIVE_WEB_PATH: ${{ vars.LIVE_WEB_PATH }}
         run: |
-          ssh -i ~/.ssh/live_key "$LIVE_USER@$LIVE_HOST" "mkdir -p '$LIVE_WEB_PATH/dashboard-app'"
+          ssh -i ~/.ssh/live_key "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$LIVE_WEB_PATH/dashboard-app'"
           rsync -az --delete --exclude='/dashboard-app/' -e "ssh -i ~/.ssh/live_key" \
-            client/dist-public/ "$LIVE_USER@$LIVE_HOST:$LIVE_WEB_PATH/"
+            client/dist-public/ "$DEPLOY_USER@$DEPLOY_HOST:$LIVE_WEB_PATH/"
           rsync -az --delete -e "ssh -i ~/.ssh/live_key" \
-            client/dist-dashboard/ "$LIVE_USER@$LIVE_HOST:$LIVE_WEB_PATH/dashboard-app/"
+            client/dist-dashboard/ "$DEPLOY_USER@$DEPLOY_HOST:$LIVE_WEB_PATH/dashboard-app/"
 
       - name: Check the live API answers
         env:

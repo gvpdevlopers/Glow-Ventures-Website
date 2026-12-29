@@ -99,36 +99,116 @@ the API (from their working folder).
 
 ## 4. Set up the live site
 
-`.github/workflows/deploy-live.yml` deploys glowventures.org whenever `main` changes (or by hand from the Actions
-tab). It uses only its own `LIVE_` settings, so it can never deploy to the dev server by mistake, and it stops at
-the first step if one is missing.
+glowventures.org runs on the same server as dev. It gets its own copy of the API, its own settings file, its own
+port and its own databases, so the two never share data. `.github/workflows/deploy-live.yml` deploys it whenever
+`main` changes (or by hand from the Actions tab). It signs in with dev's deploy login, but it only writes to the
+live folders below, and it stops at its first step if a live folder is missing or is one of dev's.
 
-1. On the live server, make the API folder (e.g. `/opt/glow-api/server`), its `.env` with the settings from
-   step 1 using **live** values, and a restart script like dev's `deploy-glow-api` that runs `npm ci --omit=dev`
-   and restarts the API service (and the workers). Allow the deploy user to run it with `sudo -n`.
-   - `NODE_ENV=production`
-   - a new `JWT_SECRET`, never dev's
+The names below are suggestions; use your own if you prefer, and put the same ones in step 4.6.
+
+| | Dev (today) | Live |
+|---|---|---|
+| API folder | `/opt/glow-ventures-api` | `/opt/glow-ventures-api-live` |
+| API port | `5000` | `5001` |
+| Website folder | dev's `DEPLOY_PATH` | e.g. `/var/www/glowventures.org` |
+| Databases | `glow_*_dev` | `glow_core`, `glow_ranking`, … |
+
+1. **Folders.** Make the API folder and the website folder, owned by the deploy user:
+
+   ```bash
+   sudo mkdir -p /opt/glow-ventures-api-live/server /var/www/glowventures.org
+   sudo chown -R <deploy user>: /opt/glow-ventures-api-live /var/www/glowventures.org
+   ```
+
+2. **Settings.** Create `/opt/glow-ventures-api-live/server/.env` with the settings from step 1, using **live**
+   values, readable only by the account the API runs as (`chmod 600`):
+   - `PORT=5001` and `NODE_ENV=production`
+   - a new `JWT_SECRET` (never dev's) and a new `CTR_ENCRYPTION_KEY`
    - `CLIENT_URL=https://glowventures.org`
-   - live database names (`glow_core`, `glow_ranking`, …)
-   - live Razorpay keys and webhook secret, with the webhook pointing at the live address
-2. Add `deploy/nginx/dashboard-routes.conf` to the live site's nginx `server` block, then
+   - every `MONGODB_URI_*` with a live database name
+   - live Razorpay keys and webhook secret, with the webhook in Razorpay pointing at
+     `https://glowventures.org/api/...` (same path as dev's)
+
+3. **API service.** Copy dev's API service (`systemctl cat <dev api service>` shows it) to `glow-api-live.service`
+   and change only the folder and the name:
+
+   ```ini
+   [Unit]
+   Description=Glow Ventures API (live)
+   After=network-online.target
+
+   [Service]
+   User=<same as dev>
+   WorkingDirectory=/opt/glow-ventures-api-live/server
+   Environment=NODE_ENV=production
+   ExecStart=/usr/bin/node server.js
+   Restart=on-failure
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+4. **Restart script** `/usr/local/sbin/deploy-glow-api-live`, which the deploy runs after copying the files:
+
+   ```bash
+   #!/bin/sh
+   set -e
+   cd /opt/glow-ventures-api-live/server
+   sudo -u <api user> npm ci --omit=dev
+   systemctl restart glow-api-live glow-live-ranking-worker glow-live-ctr-worker
+   ```
+
+   Make it executable, and let the deploy user run it without a password, as with dev's script
+   (`sudo visudo -f /etc/sudoers.d/glow-deploy-live`:
+   `<deploy user> ALL=(root) NOPASSWD: /usr/local/sbin/deploy-glow-api-live`).
+
+5. **Workers.** Copy the two files from `deploy/hub/` as `glow-live-ranking-worker.service` and
+   `glow-live-ctr-worker.service`, with `WorkingDirectory=/opt/glow-ventures-api-live/server` (see step 3 for the
+   rest). If dev and live use the same YouTube key, turn dev's schedulers off once live runs
+   (`GSC_SCHEDULER_ENABLED=false`, `YOUTUBE_SCHEDULER_ENABLED=false` in dev's `.env`), so they don't share the daily
+   limit.
+
+6. **nginx.** Give glowventures.org its own `server` block (and HTTPS certificate, e.g. `sudo certbot --nginx -d
+   glowventures.org -d www.glowventures.org`) with `root /var/www/glowventures.org;`, the blocks from
+   `deploy/nginx/dashboard-routes.conf`, and the API on the live port:
+
+   ```nginx
+   location /api/ {
+       proxy_pass http://127.0.0.1:5001;
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+   }
+   ```
+
+   Copy the rest of the `location /api/` block from dev's site so both behave the same. Then
    `sudo nginx -t && sudo systemctl reload nginx`.
-3. On GitHub: **Settings → Environments → New environment → `production`**. Add:
+
+7. **Start it once by hand** before the first deploy, to see the settings are right:
+
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable glow-api-live glow-live-ranking-worker glow-live-ctr-worker
+   ```
+
+   (They start properly after the first deploy copies the code in.)
+
+8. **GitHub.** **Settings → Environments → New environment → `production`**. The deploy login comes from the
+   repository secrets dev already uses (`DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_USER`). Add only:
 
    | Kind | Name | Value |
    |---|---|---|
-   | Secret | `LIVE_SSH_KEY` | Private key of a deploy user on the live server |
-   | Secret | `LIVE_HOST` | The live server's address |
-   | Secret | `LIVE_USER` | That deploy user |
-   | Secret | `LIVE_WEB_PATH` | The website folder nginx serves |
-   | Secret | `LIVE_RAZORPAY_KEY_ID` | The live Razorpay key id (public part only) |
-   | Variable | `LIVE_API_DIR` | The API folder from step 1, without `/server` |
-   | Variable | `LIVE_API_RESTART` | The restart command, e.g. `sudo -n /usr/local/sbin/deploy-glow-api-live` |
+   | Secret | `LIVE_RAZORPAY_KEY_ID` | The live Razorpay key id (the public part) |
+   | Variable | `LIVE_WEB_PATH` | `/var/www/glowventures.org` |
+   | Variable | `LIVE_API_DIR` | `/opt/glow-ventures-api-live` |
+   | Variable | `LIVE_API_RESTART` | `sudo -n /usr/local/sbin/deploy-glow-api-live` |
    | Variable | `LIVE_URL` | `https://glowventures.org` |
 
    Optionally add yourself under **Required reviewers**, so each live deploy waits for your click.
-4. Open a pull request from `development` to `main` and merge it. The workflow builds, copies the files, restarts
-   the API and waits for `/api/health` to say the database is connected.
+
+9. **Go live.** Open a pull request from `development` to `main` and merge it. The workflow builds, copies the
+   files, restarts the API and waits for `https://glowventures.org/api/health` to say the database is connected.
+   Then add the live databases to the nightly backup (`/etc/glow-hub/backup.env`).
 
 ## 5. Watch it
 
