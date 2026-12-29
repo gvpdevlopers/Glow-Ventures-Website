@@ -2,13 +2,15 @@ const express = require("express");
 const { rejectUnsafeKeys } = require("../../middleware/security");
 const { HrError, normalizeHiringProcess, contentOf } = require("./hiringProcess");
 const billing = require("./billingRoutes");
+const { addCandidateRoutes } = require("./candidates");
 
 // HR module for Glow Hub. Mounted at /api/m/hr behind `protect` and
 // requireModule("hr"), so reading needs view access and saving needs edit.
 //
 //   GET /hiring-process   the page as the editor shows it, with who saved it last
 //   PUT /hiring-process   saves { page, revision } and returns the same shape
-//   ...and the Billing & Service Agreement routes in billingRoutes.js.
+//   ...the Billing & Service Agreement routes in billingRoutes.js,
+//   and the hiring pipeline (candidates) in candidates.js.
 //
 // The website reads the hiring process page and the billing form without a
 // login (the public routers below): HR shares both links outside Glow Hub.
@@ -62,6 +64,7 @@ function createHrRouter({ store, logActivity = async () => {}, levelOf = () => n
   });
 
   billing.addBillingRoutes(router, { store, logActivity, levelOf, backup });
+  addCandidateRoutes(router, { store, logActivity, levelOf });
 
   router.use((req, res) => res.status(404).json({ message: "Not found." }));
   router.use(handleError("HR"));

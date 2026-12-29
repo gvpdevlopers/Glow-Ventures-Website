@@ -137,7 +137,7 @@ export default function HiringProcessEditor() {
   };
 
   return <div className="max-w-(--page-read)">
-    <PageHeader title="Hiring process" description="The page HR shares with candidates. Saved changes show on the website straight away." />
+    <PageHeader title="Careers page" description="The hiring process page HR shares with candidates. Saved changes show on the website straight away." />
 
     {error && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
       {error} <button type="button" className="font-medium underline" onClick={() => reload()}>Try again</button>

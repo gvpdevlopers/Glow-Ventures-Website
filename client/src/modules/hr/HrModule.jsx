@@ -4,11 +4,14 @@ import { useAuth } from "../../context/authSessionContext";
 import { hasModule } from "../../utils/hubAccess";
 import PageLoader from "../../components/PageLoader";
 import "./hr.css";
+import "./hr-design.css";
 
+const HiringPipeline = lazy(() => import("./HiringPipeline"));
 const HiringProcessEditor = lazy(() => import("./HiringProcessEditor"));
 const BillingResponses = lazy(() => import("./BillingResponses"));
 const BillingResponse = lazy(() => import("./BillingResponse"));
 const BillingFormEditor = lazy(() => import("./BillingFormEditor"));
+const BillingFormPage = lazy(() => import("./BillingFormPage"));
 
 // Everything under /m/hr. Paths here are relative to that prefix.
 export default function HrModule() {
@@ -19,10 +22,12 @@ export default function HrModule() {
   return <div className="hr-module">
     <div key={pathname} className="hub-enter"><Suspense fallback={<PageLoader />}>
       <Routes>
-        <Route index element={<HiringProcessEditor />} />
+        <Route index element={<HiringPipeline />} />
+        <Route path="careers-page" element={<HiringProcessEditor />} />
         <Route path="billing" element={<BillingResponses />} />
         <Route path="billing/:id" element={<BillingResponse />} />
-        <Route path="billing-form" element={<BillingFormEditor />} />
+        <Route path="billing-form" element={<BillingFormPage />} />
+        <Route path="billing-form/edit" element={<BillingFormEditor />} />
         <Route path="*" element={<Navigate to="/m/hr" replace />} />
       </Routes>
     </Suspense></div>

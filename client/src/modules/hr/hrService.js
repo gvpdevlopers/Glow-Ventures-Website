@@ -31,6 +31,12 @@ const downloadBillingResponses = async () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
+// Hiring pipeline (candidates). `version` is the one a candidate was loaded at.
+const getCandidates = async () => (await api.get("/m/hr/candidates")).data;
+const addCandidate = async (candidate) => (await api.post("/m/hr/candidates", candidate)).data.candidate;
+const updateCandidate = async (id, version, changes) => (await api.patch(`/m/hr/candidates/${encodeURIComponent(id)}`, { version, ...changes })).data.candidate;
+const removeCandidate = async (id) => { await api.delete(`/m/hr/candidates/${encodeURIComponent(id)}`); };
+
 const getSheetBackup = async () => (await api.get("/m/hr/billing/backup")).data;
 /** Connects the Google Sheet at `sheet` (a link); an empty link disconnects it. */
 const connectSheetBackup = async (sheet) => (await api.put("/m/hr/billing/backup", { sheet })).data;
@@ -41,4 +47,5 @@ export default {
   getBillingForm, saveBillingForm,
   getBillingResponses, getBillingResponse, updateBillingResponse, deleteBillingResponse, downloadBillingResponses,
   getSheetBackup, connectSheetBackup, syncSheetBackup,
+  getCandidates, addCandidate, updateCandidate, removeCandidate,
 };

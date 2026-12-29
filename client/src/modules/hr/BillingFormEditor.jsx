@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader, SkeletonRows } from "../../components/dash";
+import { BackLink, PageHeader, SkeletonRows } from "../../components/dash";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import { hasModule } from "../../utils/hubAccess";
@@ -161,7 +161,8 @@ export default function BillingFormEditor() {
   };
 
   return <div className="max-w-(--page-read)">
-    <PageHeader title="Billing form" description="The questions, terms and declaration clients see on the billing & service agreement form." />
+    <BackLink to="/m/hr/billing-form">Billing form</BackLink>
+    <PageHeader title="Edit billing form" description="The questions, terms and declaration clients see on the billing & service agreement form." />
 
     {error && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
       {error} <button type="button" className="font-medium underline" onClick={() => reload()}>Try again</button>

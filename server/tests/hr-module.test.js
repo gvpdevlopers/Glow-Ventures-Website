@@ -517,3 +517,47 @@ test("without its own database, HR says it is not set up instead of using anothe
     assert.match((await response.json()).message, /MONGODB_URI_HR/);
   }
 });
+
+test("candidates: edit adds and moves them through stages, with a timeline; view only reads", async (t) => {
+  const store = createMemoryStore();
+  const editor = await buildApp(hrEditor, store);
+  const reader = await buildApp(viewer, store);
+  const manager = await buildApp(hrManager, store);
+  t.after(() => Promise.all([editor.close(), reader.close(), manager.close()]));
+
+  let res = await editor.send("POST", "/candidates", { name: "  Aarav   Sharma ", role: "Content Writer", email: "Aarav@Example.com" });
+  assert.equal(res.status, 201);
+  let { candidate } = await res.json();
+  assert.equal(candidate.name, "Aarav Sharma");
+  assert.equal(candidate.email, "aarav@example.com");
+  assert.equal(candidate.stage, "screening");
+  assert.equal(candidate.history[0].kind, "added");
+
+  assert.equal((await reader.send("POST", "/candidates", { name: "X", role: "Y" })).status, 403);
+  assert.equal((await editor.send("POST", "/candidates", { name: "", role: "Y" })).status, 400);
+  assert.equal((await editor.send("POST", "/candidates", { name: "X", role: "Y", email: "nope" })).status, 400);
+  assert.equal((await editor.send("POST", "/candidates", { name: "X", role: "Y", stage: "maybe" })).status, 400);
+
+  res = await editor.send("PATCH", `/candidates/${candidate.id}`, { version: 1, stage: "interview", nextStep: "Panel interview", nextAt: "2027-01-30T09:30:00.000Z" });
+  assert.equal(res.status, 200);
+  ({ candidate } = await res.json());
+  assert.equal(candidate.stage, "interview");
+  assert.equal(candidate.history[0].kind, "stage");
+  assert.equal(candidate.history[0].from, "screening");
+  assert.equal(candidate.history[0].by.name, "Priya Desai");
+  assert.equal(new Date(candidate.nextAt).toISOString(), "2027-01-30T09:30:00.000Z");
+
+  // A stale copy is refused.
+  assert.equal((await editor.send("PATCH", `/candidates/${candidate.id}`, { version: 1, notes: "late" })).status, 409);
+
+  res = await reader.get("/candidates");
+  const list = await res.json();
+  assert.equal(list.candidates.length, 1);
+  assert.equal(list.counts.all, 1);
+  assert.equal(list.counts.interview, 1);
+  assert.ok(!JSON.stringify(editor.logged).includes("Aarav"), "the activity log leaves out candidate names");
+
+  assert.equal((await editor.send("DELETE", `/candidates/${candidate.id}`)).status, 403);
+  assert.equal((await manager.send("DELETE", `/candidates/${candidate.id}`)).status, 204);
+  assert.equal((await reader.get("/candidates").then((r) => r.json())).candidates.length, 0);
+});

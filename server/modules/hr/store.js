@@ -3,6 +3,7 @@
 //   hr_pages               one document per editable page or form (hiring process, billing form)
 //   hr_billing_responses   what clients sent through the billing form
 //   hr_meta                counters and settings (response numbers, Google Sheet backup)
+//   hr_candidates          the hiring pipeline: candidates, their stage and timeline (candidates.js)
 //
 // Saves of pages, forms and responses carry the revision or version they started
 // from. If someone else saved in the meantime the save is refused, so nobody
@@ -10,7 +11,8 @@
 
 const { HrError } = require("./hiringProcess");
 
-const COLLECTIONS = Object.freeze({ pages: "hr_pages", responses: "hr_billing_responses", meta: "hr_meta" });
+const COLLECTIONS = Object.freeze({ pages: "hr_pages", responses: "hr_billing_responses", meta: "hr_meta", candidates: "hr_candidates" });
+const CANDIDATE_LIMIT = 2000;
 const CONNECT_TIMEOUT_MS = 8000;
 const LIST_LIMIT = 2000;
 // Left out of response lists: they are only needed on a response's own page.
@@ -125,6 +127,36 @@ function createMongoStore(getConnection) {
       return docs.map(plain);
     },
 
+    async listCandidates() {
+      const docs = await (await collection("candidates")).find({}).sort({ updatedAt: -1 }).limit(CANDIDATE_LIMIT).toArray();
+      return docs.map(plain);
+    },
+    async getCandidate(id) {
+      if (!isResponseId(id)) return null;
+      return plain(await (await collection("candidates")).findOne({ _id: objectId(id) }));
+    },
+    async addCandidate(doc) {
+      const saved = { ...doc, version: 1 };
+      const result = await (await collection("candidates")).insertOne(saved);
+      return plain({ ...saved, _id: result.insertedId });
+    },
+    /** Applies `set` if the candidate is still at `version`; adds `entry` to their timeline. */
+    async updateCandidate(id, version, set, entry) {
+      if (!isResponseId(id)) return null;
+      const updated = await (await collection("candidates")).findOneAndUpdate(
+        { _id: objectId(id), version },
+        { $set: set, $inc: { version: 1 }, $push: { history: { $each: [entry], $slice: -50 } } },
+        { returnDocument: "after" },
+      );
+      if (updated) return plain(updated);
+      if (await this.getCandidate(id)) throw conflict("this candidate");
+      return null;
+    },
+    async removeCandidate(id) {
+      if (!isResponseId(id)) return false;
+      return (await (await collection("candidates")).deleteOne({ _id: objectId(id) })).deletedCount === 1;
+    },
+
     async getMeta(id) {
       return (await collection("meta")).findOne({ _id: id });
     },
@@ -139,6 +171,7 @@ function createMemoryStore(seed = {}) {
   const data = new Map(Object.entries(JSON.parse(JSON.stringify(seed))));
   const responses = new Map();
   const meta = new Map();
+  const candidates = new Map();
   let counter = 0;
   let lastId = 0;
   const copy = (value) => (value == null ? null : structuredClone(value));
@@ -181,6 +214,23 @@ function createMemoryStore(seed = {}) {
     async recentResponses(since, limit = 20) {
       return newest().filter((doc) => new Date(doc.createdAt) >= since).slice(0, limit).map(listView);
     },
+    async listCandidates() { return [...candidates.values()].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).map(copy); },
+    async getCandidate(id) { return copy(candidates.get(id) || null); },
+    async addCandidate(doc) {
+      lastId += 1;
+      const saved = { ...copy(doc), _id: lastId.toString(16).padStart(24, "0"), version: 1 };
+      candidates.set(saved._id, saved);
+      return copy(saved);
+    },
+    async updateCandidate(id, version, set, entry) {
+      const current = candidates.get(id);
+      if (!current) return null;
+      if (current.version !== version) throw conflict("this candidate");
+      const next = { ...current, ...copy(set), version: version + 1, history: [...(current.history || []), copy(entry)].slice(-50) };
+      candidates.set(id, next);
+      return copy(next);
+    },
+    async removeCandidate(id) { return candidates.delete(id); },
     async getMeta(id) { return copy(meta.get(id) || null); },
     async setMeta(id, fields) { meta.set(id, { ...(meta.get(id) || { _id: id }), ...copy(fields) }); },
   };

@@ -3,5 +3,6 @@
 export const hrPages = [
   { path: "/m/hr", title: "Hiring process", level: "view" },
   { path: "/m/hr/billing", title: "Billing responses", level: "view", end: false },
-  { path: "/m/hr/billing-form", title: "Billing form", level: "view" },
+  { path: "/m/hr/billing-form", title: "Billing form", level: "view", end: false },
+  { path: "/m/hr/careers-page", title: "Careers page", level: "view" },
 ];
