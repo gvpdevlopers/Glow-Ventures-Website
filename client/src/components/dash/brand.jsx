@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
+import { useOnTabPage } from "../shell/tabPage";
 
 // Brand pieces for the "Ink and tint" dashboards. Their look lives in styles/hub-brand.css.
 
@@ -109,11 +110,13 @@ export function BandFiguresPlaceholder({ count = 3, day = false, compact = false
  * (Was the dark compact band, D4; the work pages moved to this light head in Dec 2026.)
  */
 export function CompactBand({ title, line, figures = [], actions, loading = false, placeholders = 3, start = false, eyebrow, updated = false }) {
-  return <header className={`hub-page-head${start ? " hub-page-head--start" : ""}${updated ? " hub-page-head--updated" : ""}`}>
+  // On a page the tabs already name, the title is kept for screen readers only.
+  const hideTitle = useOnTabPage();
+  return <header className={`hub-page-head${start ? " hub-page-head--start" : ""}${updated ? " hub-page-head--updated" : ""}${hideTitle ? " hub-page-head--untitled" : ""}`}>
     <div className="hub-page-head__top">
       <div className="min-w-0">
-        {eyebrow && <p className="hub-page-head__eyebrow">{eyebrow}</p>}
-        <h1 className="hub-page-head__title">{title}</h1>
+        {eyebrow && !hideTitle && <p className="hub-page-head__eyebrow">{eyebrow}</p>}
+        <h1 className={hideTitle ? "sr-only" : "hub-page-head__title"}>{title}</h1>
         {line && <p className="hub-page-head__line" aria-live="polite">{line}</p>}
       </div>
       {actions && <div className="hub-page-head__actions">{actions}</div>}

@@ -6,6 +6,8 @@
 .ctr-page{display:grid;gap:20px;color:var(--ink);min-width:0}
 .ctr-page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .ctr-page-title{min-width:0}
+/* The tab names the screen: the line and the actions share one row. */
+.ctr-page-head--untitled{align-items:center}.ctr-page-head--untitled p:not(.ctr-kicker){margin-top:0}
 .ctr-page-head h1{margin:0;font-size:var(--type-heading);line-height:1.25;font-weight:600;letter-spacing:-.015em}
 .ctr-page-head p:not(.ctr-kicker){margin:6px 0 0;font-size:var(--type-body);line-height:1.55;color:var(--muted);max-width:72ch}
 .ctr-kicker{margin:0 0 8px;font-size:var(--type-label);font-weight:600;color:var(--muted)}

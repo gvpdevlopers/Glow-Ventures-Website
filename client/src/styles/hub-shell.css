@@ -358,12 +358,12 @@
 @media (max-width: 1279px) { .hub-brand__name { font-size: 1.125rem; } .hub-brand { margin-right: 0.75rem; } }
 
 .hub-modtabs ul { align-items: center; gap: 0.25rem; }
-.hub-modtab { height: 2.375rem; padding: 0 0.875rem; border-radius: 0.625rem; font-size: 1rem; color: var(--hub-on-ink); transition: background-color var(--hub-fast) var(--hub-ease), color var(--hub-fast) var(--hub-ease); }
-@media (hover: hover) { .hub-modtab:hover { background: var(--hub-ink-raised); } }
-.hub-modtab[aria-current] { background: var(--hub-on-ink); color: var(--hub-ink); font-weight: 600; }
-.hub-modtab[aria-current]::after { content: none; }
-.hub-modtab:focus-visible { outline-offset: 2px; }
-@media (max-width: 1365px) { .hub-modtab { padding: 0 0.625rem; font-size: 0.9375rem; } }
+/* Active module: white text with a line along the bottom of the bar; the others a step dimmer. */ .hub-modtab { height: var(--hub-bar); padding: 0 0.875rem; border-radius: 0; font-size: 1rem; color: var(--hub-on-ink-muted); transition: color var(--hub-fast) var(--hub-ease); }
+@media (hover: hover) { .hub-modtab:hover { background: none; color: var(--hub-on-ink); } }
+.hub-modtab[aria-current] { background: none; color: var(--hub-on-ink); font-weight: 600; }
+.hub-modtab[aria-current]::after { content: ""; left: 0.875rem; right: 0.875rem; height: 3px; border-radius: 3px 3px 0 0; background: var(--hub-on-ink); }
+.hub-modtab:focus-visible { outline-offset: -6px; border-radius: 0.5rem; }
+@media (max-width: 1365px) { .hub-modtab { padding: 0 0.625rem; font-size: 0.9375rem; } .hub-modtab[aria-current]::after { left: 0.625rem; right: 0.625rem; } }
 
 .hub-topbar__divider { flex: none; width: 1px; height: 2rem; margin: 0 0.5rem 0 0.75rem; background: var(--hub-ink-line); }
 @media (max-width: 1023px) { .hub-topbar__divider { display: none; } }
@@ -384,3 +384,14 @@
   .hub-pagetabs__strip { margin-left: -0.875rem; }
 }
 @media (max-width: 1023px) { .hub-pagetab { font-size: 0.9375rem; padding: 0 0.625rem; } }
+
+/* The full logo (Logo.png: black on transparent) shown pure white on the ink bar. */
+.hub-brand__logo { width: 120px; height: auto; filter: brightness(0) invert(1); mix-blend-mode: normal; }
+@media (max-width: 1279px) { .hub-brand__logo { width: 108px; } }
+/* Many pages: smaller tabs, closer together. */
+.hub-pagetabs[data-dense] .hub-pagetab { padding: 0 0.625rem; font-size: 0.875rem; }
+.hub-pagetabs[data-dense] .hub-pagetab__line { left: 0.375rem; right: 0.375rem; }
+@media (min-width: 1024px) {
+  .hub-pagetabs[data-dense] ul { gap: 0.25rem; }
+  .hub-pagetabs[data-dense] .hub-pagetabs__strip { margin-left: -0.625rem; }
+}

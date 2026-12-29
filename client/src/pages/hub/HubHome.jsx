@@ -229,7 +229,8 @@ const MODULE_ICONS = { content: Package, ranking: TrendingUp, cashbook: Coins, r
 function PageHead({ onRefresh, busy, ready }) {
   const { label, refresh } = useUpdated({ onRefresh, busy, auto: ready });
   return <header className="hh-head">
-    <h1 className="hh-head__title">Overview</h1>
+    {/* The top bar already says Home; the name stays for screen readers. */}
+    <h1 className="sr-only">Overview</h1>
     <div className="hh-head__meta">
       <p className="hh-head__date">{today()}</p>
       <button type="button" className="hh-head__refresh" onClick={refresh} disabled={busy || !ready} aria-busy={busy || undefined} title={ready ? label : undefined}>

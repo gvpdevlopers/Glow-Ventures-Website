@@ -17,6 +17,9 @@
 .hh-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding-top: 0.5rem; }
 .hh-head__title { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 1.55rem + 1.6vw, 2.875rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.035em; color: var(--color-text-primary); font-synthesis: none; }
 .hh-head__meta { display: flex; align-items: center; gap: 1rem; }
+/* No visible title (the top bar says Home): the date opens the row, Refresh closes it. */
+.hh-head__meta { flex: 1; justify-content: space-between; }
+.hh-head__refresh { border-left: 0; padding-left: 0; }
 .hh-head__date { margin: 0; font-size: 0.9375rem; color: var(--color-text-secondary); }
 .hh-head__refresh { display: inline-flex; align-items: center; gap: 0.4375rem; min-height: 2.5rem; padding: 0 0 0 1rem; border-left: 1px solid var(--color-border); font-size: 0.9375rem; font-weight: 500; color: var(--color-text-primary); }
 .hh-head__refresh:disabled { cursor: default; color: var(--color-text-muted); }

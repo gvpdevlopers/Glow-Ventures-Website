@@ -14,6 +14,7 @@ import "../../styles/hub-theme.css";
 import "../../styles/hub-shell.css";
 import { BASE, EASE, FAST } from "../../utils/motion";
 import { watchLinkIntent } from "../../utils/preload";
+import { TabPageContext } from "./tabPage";
 
 /**
  * The frame around every signed-in screen (Ink and tint): an ink top bar with one tab per module,
@@ -96,7 +97,7 @@ export default function HubShell({ sections, user, onLogout }) {
         <header className="hub-chrome">
           <div className="hub-topbar">
             <button type="button" className="hub-icon-button hub-only-mobile hub-menu-button" aria-label="Open menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Menu size={18} /></button>
-            <Link to={homeOf(sections)} className="hub-brand" aria-label="Glow Ventures, home"><img src="/small_logo.png" alt="" className="hub-brand__mark" width="40" height="24" /><span className="hub-brand__name" aria-hidden="true">Glow Ventures</span></Link>
+            <Link to={homeOf(sections)} className="hub-brand" aria-label="Glow Ventures, home"><img src="/Logo.png" alt="" className="hub-brand__logo" width="120" height="40" /></Link>
             <ModuleTabs sections={sections} />
             <span className="hub-topbar__divider" aria-hidden="true" />
             <button type="button" className="hub-jump" onClick={() => setPalette(true)} aria-haspopup="dialog" aria-keyshortcuts={shortcutKeys}>
@@ -112,7 +113,9 @@ export default function HubShell({ sections, user, onLogout }) {
         <ShortcutsHelp open={keysHelp} onClose={() => setKeysHelp(false)} />
         <main id="hub-main" tabIndex={-1} className="hub-main">
           {/* A module keeps one key across its pages, so its frame is not reloaded on every click. */}
-          <div key={pathname.startsWith("/m/") ? pathname.split("/").slice(0, 3).join("/") : pathname} className="hub-enter"><Outlet /></div>
+          <div key={pathname.startsWith("/m/") ? pathname.split("/").slice(0, 3).join("/") : pathname} className="hub-enter">
+            <TabPageContext.Provider value={isTabPage(sections, group, pathname)}><Outlet /></TabPageContext.Provider>
+          </div>
         </main>
         {tabs && <PhoneTabs tabs={tabs} menuOpen={drawer} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
       </div>
@@ -302,7 +305,8 @@ function PageTabs({ group }) {
     if (strip) strip.scrollBy({ left: direction * strip.clientWidth * 0.7, behavior: "smooth" });
   };
   // The buttons repeat what scrolling and Tab already do, so they stay out of the tab order.
-  return <nav className="hub-pagetabs" aria-label={`${group.label} pages`}>
+  // Modules with many pages (CTR Monitor) get a tighter strip so more tabs fit.
+  return <nav className="hub-pagetabs" data-dense={group.items.length > 8 || undefined} aria-label={`${group.label} pages`}>
     <span className="hub-pagetabs__module">{group.module && <ModuleMark module={group.module} />}{group.label}</span>
     <div className="hub-pagetabs__strip" data-left={edges.left || undefined} data-right={edges.right || undefined}>
       {edges.left && <button type="button" className="hub-pagetabs__scroll" data-side="left" tabIndex={-1} aria-hidden="true" onClick={() => page(-1)}><ChevronLeft size={16} /></button>}
@@ -457,6 +461,13 @@ function findCrumbs(sections, pathname) {
 function homeOf(sections) {
   for (const section of sections) for (const item of section.items) if (!item.items && !item.external) return item.to;
   return "/";
+}
+
+/** Whether the address is exactly a page tab, or a top-bar link with no tabs of its own (Home). */
+function isTabPage(sections, group, pathname) {
+  const path = trimSlash(pathname);
+  if (group) return group.items.some((item) => !item.external && trimSlash(item.to) === path);
+  return sections.some((section) => !section.menu && section.items.some((item) => !item.items && !item.external && trimSlash(item.to) === path));
 }
 
 /** The module group holding the current page, when it has pages to switch between. */

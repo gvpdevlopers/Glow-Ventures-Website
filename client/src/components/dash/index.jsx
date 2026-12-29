@@ -7,16 +7,20 @@ import { shortcutModifier } from "../shell/shortcut";
 import useUpdated from "../../hooks/useUpdated";
 import useDragToClose from "../../hooks/useDragToClose";
 import { openRecord } from "../../utils/viewTransition";
+import { useOnTabPage } from "../shell/tabPage";
 import "./dash.css";
 
 // The few building blocks every dashboard page shares. The top bar already names the
 // module and page, so a page header is a title, at most one line under it, and actions.
 
 /** record: this page shows one record, and its title is where a row opened from a list lands. */
+// On a page the tabs already name, the title is kept for screen readers only.
 export function PageHeader({ title, description, actions, children, record = false }) {
-  return <header className="dash-header">
+  const hideTitle = useOnTabPage() && !record;
+  if (hideTitle && !description && !actions && !children) return <h1 className="sr-only">{title}</h1>;
+  return <header className={hideTitle ? "dash-header dash-header--untitled" : "dash-header"}>
     <div className="dash-header__text">
-      <h1>{record ? <span className="dash-header__record" data-record-target>{title}</span> : title}</h1>
+      <h1 className={hideTitle ? "sr-only" : undefined}>{record ? <span className="dash-header__record" data-record-target>{title}</span> : title}</h1>
       {description && <p>{description}</p>}
       {children}
     </div>

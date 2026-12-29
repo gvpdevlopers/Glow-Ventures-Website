@@ -4,6 +4,9 @@
 .dash-header__text { min-width: 0; }
 .dash-header h1 { margin: 0; font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; letter-spacing: -0.025em; color: var(--color-text-primary); }
 .dash-header p { margin: 0.25rem 0 0; max-width: 60ch; font-size: 0.875rem; line-height: 1.375rem; color: var(--color-text-muted); }
+/* Title shown by the tabs: what is left (a line, the actions) sits in one quiet row. */
+.dash-header--untitled { align-items: center; margin-bottom: 1rem; }
+.dash-header--untitled p { margin-top: 0; }
 .dash-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 
 .dash-stats {
