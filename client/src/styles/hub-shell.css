@@ -345,3 +345,42 @@
   .dashboard-ui .dash-back { padding-block: 0.75rem; margin-top: -0.75rem; margin-bottom: 0; }
   .dashboard-ui :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { font-size: 1rem; }
 }
+
+/* Dec 2026 header: the mark with the name, plain module tabs with a light pill on the current one,
+   a divider before Search, two-letter avatar, and a taller page-tab strip whose tabs line up with
+   the page. Phones keep the drawer and the module name in the strip. */
+@media (min-width: 1024px) {
+  .hub-shell { --hub-bar: 4.25rem; --hub-subbar: 3.625rem; }
+}
+.hub-brand { gap: 0.625rem; height: 2.5rem; margin-right: 1.5rem; padding: 0 0.25rem; color: var(--hub-on-ink); text-decoration: none; }
+.hub-brand__mark { width: 40px; height: auto; filter: invert(1); mix-blend-mode: screen; }
+.hub-brand__name { font-family: var(--font-display); font-size: 1.375rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
+@media (max-width: 1279px) { .hub-brand__name { font-size: 1.125rem; } .hub-brand { margin-right: 0.75rem; } }
+
+.hub-modtabs ul { align-items: center; gap: 0.25rem; }
+.hub-modtab { height: 2.375rem; padding: 0 0.875rem; border-radius: 0.625rem; font-size: 1rem; color: var(--hub-on-ink); transition: background-color var(--hub-fast) var(--hub-ease), color var(--hub-fast) var(--hub-ease); }
+@media (hover: hover) { .hub-modtab:hover { background: var(--hub-ink-raised); } }
+.hub-modtab[aria-current] { background: var(--hub-on-ink); color: var(--hub-ink); font-weight: 600; }
+.hub-modtab[aria-current]::after { content: none; }
+.hub-modtab:focus-visible { outline-offset: 2px; }
+@media (max-width: 1365px) { .hub-modtab { padding: 0 0.625rem; font-size: 0.9375rem; } }
+
+.hub-topbar__divider { flex: none; width: 1px; height: 2rem; margin: 0 0.5rem 0 0.75rem; background: var(--hub-ink-line); }
+@media (max-width: 1023px) { .hub-topbar__divider { display: none; } }
+.hub-jump { height: 2.5rem; margin-left: 0.25rem; padding: 0 0.5rem 0 0.875rem; border-radius: 0.625rem; font-size: 0.9375rem; color: var(--hub-on-ink-muted); }
+.hub-jump__text { min-width: 4.5rem; }
+.hub-account .hub-avatar { width: 2.375rem; height: 2.375rem; background: #e5e5e5; color: var(--hub-ink); font-size: 0.875rem; font-weight: 700; letter-spacing: 0.01em; }
+.hub-account__button { height: 2.75rem; gap: 0.375rem; color: var(--hub-on-ink); }
+
+.hub-pagetabs { gap: 0; }
+.hub-pagetab { padding: 0 0.875rem; font-size: 1rem; color: var(--color-text-secondary); }
+.hub-pagetab[aria-current="page"] { font-weight: 600; color: var(--color-text-primary); }
+.hub-pagetab__line { left: 0.5rem; right: 0.5rem; height: 3px; border-radius: 3px 3px 0 0; }
+@media (min-width: 1024px) {
+  /* The module name is in the top bar already; the tabs start where the page does. */
+  .hub-pagetabs__module { display: none; }
+  .hub-pagetabs ul { gap: 1rem; }
+  .hub-pagetabs li:first-child { padding-left: 0; }
+  .hub-pagetabs__strip { margin-left: -0.875rem; }
+}
+@media (max-width: 1023px) { .hub-pagetab { font-size: 0.9375rem; padding: 0 0.625rem; } }

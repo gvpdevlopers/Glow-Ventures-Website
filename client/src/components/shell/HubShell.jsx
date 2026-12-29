@@ -23,6 +23,9 @@ import { watchLinkIntent } from "../../utils/preload";
  * ({ to, label, icon, end?, external? }) or a module group ({ label, icon, module?, items }).
  * A `menu` section (Admin) sits in the account menu instead of the top bar.
  */
+/** Two initials, as "GV" for Glow Ventures; one when the name is a single word. */
+const initialsOf = (name) => (name || "Glow Ventures").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase() || "G";
+
 export default function HubShell({ sections, user, onLogout }) {
   useHubKeyboard();
   useDashboardTheme();
@@ -93,10 +96,11 @@ export default function HubShell({ sections, user, onLogout }) {
         <header className="hub-chrome">
           <div className="hub-topbar">
             <button type="button" className="hub-icon-button hub-only-mobile hub-menu-button" aria-label="Open menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Menu size={18} /></button>
-            <Link to={homeOf(sections)} className="hub-brand" aria-label="Glow Ventures, home"><img src="/Logo.png" alt="" className="hub-brand__logo" width="112" height="29" /></Link>
+            <Link to={homeOf(sections)} className="hub-brand" aria-label="Glow Ventures, home"><img src="/small_logo.png" alt="" className="hub-brand__mark" width="40" height="24" /><span className="hub-brand__name" aria-hidden="true">Glow Ventures</span></Link>
             <ModuleTabs sections={sections} />
+            <span className="hub-topbar__divider" aria-hidden="true" />
             <button type="button" className="hub-jump" onClick={() => setPalette(true)} aria-haspopup="dialog" aria-keyshortcuts={shortcutKeys}>
-              <Search size={15} aria-hidden="true" /><span className="hub-jump__text">Go to…</span><kbd>{shortcutLabel}</kbd>
+              <Search size={15} aria-hidden="true" /><span className="hub-jump__text">Search</span><kbd>{shortcutLabel}</kbd>
             </button>
             {["admin", "employee", "client"].includes(user?.role) && <NotificationBell user={user} />}
             <ThemeToggle />
@@ -251,7 +255,7 @@ function ModuleTabs({ sections }) {
       if (item.items) {
         const current = item.items.some((child) => matches(child, pathname));
         return <li key={item.label}><Link to={item.items[0].to} className="hub-modtab" aria-current={current ? "true" : undefined}>
-          {item.module && <ModuleMark module={item.module} />}<span>{item.label}</span>
+          <span>{item.label}</span>
         </Link></li>;
       }
       if (item.external) return <li key={item.to}><a href={item.to} className="hub-modtab" target="_blank" rel="noopener noreferrer">
@@ -333,7 +337,7 @@ function AccountMenu({ sections, user, onLogout }) {
     return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
   }, [open]);
   const menuLinks = sections.filter((section) => section.menu).flatMap((section) => section.items);
-  const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || "G";
+  const initial = initialsOf(user?.name);
   return <div className="hub-account" ref={ref}>
     <button type="button" className="hub-account__button" aria-expanded={open} aria-controls={id} aria-label={`Account: ${user?.name || "Glow Ventures"}`}
       onClick={() => { setOpenedAt(pathname); setOpen((value) => !value); }}>
@@ -392,7 +396,7 @@ function UserMenu({ user, onLogout }) {
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
   }, [open]);
-  const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || "G";
+  const initial = initialsOf(user?.name);
   return <div className="hub-user" ref={ref}>
     <AnimatePresence>
       {open && <motion.div id={id} className="hub-user__menu" initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.98 }} transition={{ duration: FAST }}>
