@@ -1,24 +1,16 @@
 import FormFeedback from "../../components/FormFeedback";
 import Modal from "../../components/Modal";
-import { useEffect, useMemo, useState } from "react";
-import {
-  Building2,
-  CalendarDays,
-  CheckCircle2,
-  Mail,
-  MessageSquareText,
-  Phone,
-  RefreshCw,
-  Search,
-  Trash2,
-  X,
-} from "lucide-react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { MessageSquareText, RefreshCw, Trash2, X } from "lucide-react";
 
 import useHiddenIds from "../../hooks/useHiddenIds";
 import { withUndo } from "../../utils/undo";
 import CustomSelect from "../../components/CustomSelect";
 import contactSubmissionService from "../../services/contactSubmissionService";
-import { PageHeader, RefreshButton } from "../../components/dash";
+import { CompactBand, RefreshButton } from "../../components/dash";
+import { ListSearch, QuickViews } from "../../components/dash/list";
+import Pagination from "../../components/dash/Pagination";
+import usePaged from "../../components/dash/usePaged";
 
 const STATUS_OPTIONS = [
   { value: "new", label: "New" },
@@ -28,12 +20,31 @@ const STATUS_OPTIONS = [
   { value: "closed", label: "Closed" },
 ];
 
+// Tinted like every other status: amber while a new enquiry waits for a reply, blue while it is being
+// followed up, green once converted, grey once closed.
 const STATUS_STYLES = {
-  new: "border-sky-200 bg-sky-50 text-sky-700",
-  contacted: "border-violet-200 bg-violet-50 text-violet-700",
-  in_progress: "border-amber-200 bg-amber-50 text-amber-800",
-  converted: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  closed: "border-border bg-surface-muted text-text-body",
+  new: "bg-warning-bg text-warning",
+  contacted: "bg-info-bg text-info",
+  in_progress: "bg-info-bg text-info",
+  converted: "bg-success-bg text-success",
+  closed: "bg-surface-muted text-text-secondary",
+};
+
+// The list and its details sit side by side from 1024px; narrower screens open the details in a dialog.
+const WIDE = "(min-width: 1024px)";
+const subscribeWide = (onChange) => { const query = window.matchMedia(WIDE); query.addEventListener("change", onChange); return () => query.removeEventListener("change", onChange); };
+const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
+
+// Shows the start and the last three digits; the full number is one click away.
+const maskPhone = (phone = "") => {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 7) return phone;
+  return `${phone.trim().slice(0, phone.trim().startsWith("+") ? 3 : 0)} ${digits.slice(phone.trim().startsWith("+") ? 2 : 0, (phone.trim().startsWith("+") ? 2 : 0) + 2)}••• ••${digits.slice(-3)}`.trim();
+};
+
+const shortDate = (value) => {
+  const date = new Date(value || "");
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 };
 
 const formatDate = (value) => {
@@ -44,7 +55,7 @@ const formatDate = (value) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Date unavailable"
-    : date.toLocaleString();
+    : date.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 };
 
 const formatStatus = (status) =>
@@ -63,6 +74,8 @@ const AdminContactSubmissions = () => {
   // Deleted enquiries are hidden at once and removed when the Undo toast closes.
   const [hiddenSubmissions, hideSubmission] = useHiddenIds();
   const [detailsFeedback, setDetailsFeedback] = useState(null);
+  const [selectedId, setSelectedId] = useState("");
+  const wide = useWide();
 
   const loadSubmissions = async () => {
     try {
@@ -139,11 +152,9 @@ const AdminContactSubmissions = () => {
     });
   }, [hiddenSubmissions, search, statusFilter, submissions]);
 
-  const countByStatus = (status) =>
-    submissions.filter((submission) => submission.status === status).length;
-
   const openDetails = async (submissionId) => {
-    setDetailsOpen(true);
+    setSelectedId(submissionId);
+    if (!window.matchMedia(WIDE).matches) setDetailsOpen(true);
     setDetailsLoading(true);
     setDetailsFeedback(null);
     setDetailsError("");
@@ -190,6 +201,7 @@ const AdminContactSubmissions = () => {
     if (!submission) return;
     setDetailsOpen(false);
     setSelectedSubmission(null);
+    setSelectedId("");
     hideSubmission(submission._id);
     withUndo({
       message: `Enquiry from ${submission.name || submission.email || "this person"} deleted.`,
@@ -199,23 +211,36 @@ const AdminContactSubmissions = () => {
     });
   };
 
-  return (
-    <div className="max-w-(--page-data)">
-      <PageHeader title="Contact forms" actions={<RefreshButton onClick={() => loadSubmissions()} busy={loading} />} />
+  const paged = usePaged(filteredSubmissions, { size: 20, resetKey: `${search}|${statusFilter}` });
+  const shown = submissions.filter((submission) => !hiddenSubmissions.has(submission._id));
+  const views = [{ value: "all", label: "All enquiries" }, ...STATUS_OPTIONS].map((option) => ({
+    key: option.value, label: option.label,
+    count: option.value === "all" ? shown.length : shown.filter((submission) => submission.status === option.value).length,
+    active: !search.trim() && statusFilter === option.value,
+    onSelect: () => { setSearch(""); setStatusFilter(option.value); },
+  }));
+  const fresh = shown.filter((submission) => submission.status === "new").length;
 
-      <section
-        aria-label="Submission totals"
-        className="mb-6 grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-white sm:grid-cols-3 lg:grid-cols-6"
-      >
-        <SummaryItem label="All enquiries" value={submissions.length} />
-        {STATUS_OPTIONS.map((option) => (
-          <SummaryItem
-            key={option.value}
-            label={option.label}
-            value={countByStatus(option.value)}
-          />
-        ))}
-      </section>
+  // On wide screens the first enquiry on the page is shown until another is picked.
+  const firstId = paged.pageItems[0]?._id || "";
+  useEffect(() => {
+    if (!wide || loading || !firstId) return;
+    if (selectedId && paged.pageItems.some((item) => item._id === selectedId)) return;
+    // Loads the remote details for the shown enquiry; openDetails is recreated each render, the ids are what matter.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    openDetails(firstId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wide, loading, firstId, selectedId]);
+
+  const details = <SubmissionDetails submission={selectedSubmission} loading={detailsLoading} error={detailsError}
+    feedback={detailsFeedback} onStatus={updateStatus} onDelete={deleteSubmission} />;
+
+  return (
+    <>
+    <CompactBand start title="Contact forms"
+      line={loading && !submissions.length ? "Loading enquiries…" : `${shown.length} ${shown.length === 1 ? "enquiry" : "enquiries"} · ${fresh} new`}
+      actions={<RefreshButton onClick={() => loadSubmissions()} busy={loading} />} />
+    <div className="w-full max-w-(--page-data)">
 
       {error && (
         <div
@@ -233,22 +258,9 @@ const AdminContactSubmissions = () => {
         </div>
       )}
 
+      <QuickViews views={views} loading={loading && !submissions.length} />
       <section className="dash-filters mb-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]" aria-label="Filters">
-        <label className="relative block">
-          <span className="sr-only">Search contact submissions</span>
-          <Search
-            size={17}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-subtle"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search name, email, service or message..."
-            className="h-10 w-full rounded-xl border border-border bg-surface-soft pl-11 pr-4 text-sm text-text-primary outline-none transition placeholder:text-text-subtle hover:border-border-strong hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
-          />
-        </label>
+        <ListSearch value={search} onChange={setSearch} label="Search contact submissions" placeholder="Search name, email, service or message..." />
         <CustomSelect compact aria-label="Filter submissions by status"
           value={statusFilter}
           onChange={setStatusFilter}
@@ -259,82 +271,40 @@ const AdminContactSubmissions = () => {
         />
       </section>
 
-      <div className="mb-3 flex items-center justify-between px-1">
-        <h2 className="text-sm font-semibold text-zinc-800">
-          Enquiries
-        </h2>
-        <p className="text-xs text-text-subtle">
-          {filteredSubmissions.length} shown
-        </p>
-      </div>
-
       {loading && submissions.length === 0 ? (
         <div className="flex min-h-48 items-center justify-center rounded-xl border border-border bg-white text-sm text-text-muted">
           <RefreshCw size={17} className="mr-2 animate-spin" aria-hidden="true" />
           Loading contact submissions...
         </div>
       ) : filteredSubmissions.length ? (
-        <div className="space-y-3">
-          {filteredSubmissions.map((submission) => (
-            <article
-              key={submission._id}
-              data-saved-key={`contact:${submission._id}`}
-              className="rounded-xl border border-border bg-white p-4 transition hover:border-border-strong sm:p-5"
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="max-w-full truncate text-base font-semibold text-text-primary">
-                      {submission.name}
-                    </h3>
-                    <StatusBadge status={submission.status} />
-                  </div>
-                  <p className="mt-1 text-sm text-text-muted">
-                    {submission.service}
-                  </p>
-                  <div className="mt-3 flex flex-col gap-x-5 gap-y-2 text-xs text-text-muted sm:flex-row sm:flex-wrap">
-                    <a
-                      href={`mailto:${submission.email}`}
-                      className="inline-flex min-w-0 items-center gap-2 transition hover:text-text-primary"
-                    >
-                      <Mail size={14} className="shrink-0" aria-hidden="true" />
-                      <span className="truncate">{submission.email}</span>
-                    </a>
-                    <a
-                      href={`tel:${submission.phone}`}
-                      className="inline-flex items-center gap-2 transition hover:text-text-primary"
-                    >
-                      <Phone size={14} aria-hidden="true" />
-                      {submission.phone}
-                    </a>
-                    <span className="inline-flex items-center gap-2">
-                      <CalendarDays size={14} aria-hidden="true" />
-                      {formatDate(submission.createdAt)}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => openDetails(submission._id)}
-                  className="dashboard-action dashboard-action--secondary inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-border px-4 py-2 text-sm font-medium text-text-secondary transition hover:border-border-strong hover:bg-surface-soft hover:text-zinc-950"
-                >
-                  View details
-                </button>
-              </div>
-              {submission.message && (
-                <p className="mt-4 line-clamp-2 whitespace-pre-line break-words text-sm leading-6 text-text-body">
-                  {submission.message}
-                </p>
-              )}
-              {submission.company && (
-                <p className="mt-3 inline-flex items-center gap-2 text-xs text-text-subtle">
-                  <Building2 size={14} aria-hidden="true" />
-                  {submission.company}
-                </p>
-              )}
-            </article>
-          ))}
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+          <div className="min-w-0">
+            <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-border bg-white" aria-label="Enquiries">
+              {paged.pageItems.map((submission) => {
+                const current = wide && submission._id === selectedId;
+                return (
+                  <li key={submission._id} data-saved-key={`contact:${submission._id}`}>
+                    <button type="button" onClick={() => openDetails(submission._id)} aria-current={current || undefined}
+                      className={`block w-full px-5 py-4 text-left transition hover:bg-surface-soft/70 ${current ? "bg-surface-muted hover:bg-surface-muted" : ""}`}>
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="min-w-0">
+                          <span className="block truncate text-[0.9375rem] font-semibold text-text-primary">{submission.name}</span>
+                          <span className="mt-0.5 block truncate text-[0.8125rem] text-text-secondary">{[submission.service, submission.company].filter(Boolean).join(" · ")}</span>
+                        </span>
+                        <span className="flex shrink-0 flex-col items-end gap-1.5">
+                          <StatusBadge status={submission.status} />
+                          <span className="text-xs text-text-muted">{shortDate(submission.createdAt)}</span>
+                        </span>
+                      </span>
+                      {submission.message && <span className="mt-2 line-clamp-1 break-words text-[0.8125rem] text-text-secondary">{submission.message}</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <Pagination paged={paged} label="enquiries" className="mt-4" />
+          </div>
+          {wide && <section aria-label="Enquiry details" className="sticky top-24 min-w-0 rounded-xl border border-border bg-white p-6">{details}</section>}
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-border-strong bg-white px-5 py-14 text-center">
@@ -343,7 +313,7 @@ const AdminContactSubmissions = () => {
             className="mx-auto text-text-subtle"
             aria-hidden="true"
           />
-          <h3 className="mt-4 text-sm font-semibold text-zinc-800">
+          <h3 className="mt-4 text-sm font-semibold text-text-primary">
             {error && submissions.length === 0
               ? "Unable to load enquiries"
               : submissions.length
@@ -360,155 +330,83 @@ const AdminContactSubmissions = () => {
         </div>
       )}
 
-      <Modal open={detailsOpen} titleId="contact-submission-title" onClose={() => setDetailsOpen(false)} className="max-w-2xl">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-text-muted">
-                  Contact enquiry
-                </p>
-                <h2
-                  id="contact-submission-title"
-                  className="mt-2 break-words text-2xl font-medium tracking-tight text-text-primary"
-                >
-                  {selectedSubmission?.name || "Submission details"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailsOpen(false)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-text-muted transition hover:bg-surface-soft hover:text-text-primary"
-                aria-label="Close submission details"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-
-            {detailsLoading ? (
-              <div className="flex min-h-48 items-center justify-center text-sm text-text-muted">
-                <RefreshCw
-                  size={17}
-                  className="mr-2 animate-spin"
-                  aria-hidden="true"
-                />
-                Loading submission...
-              </div>
-            ) : detailsError ? (
-              <div
-                className="mt-6 rounded-xl border border-danger-border bg-danger-bg p-4 text-sm text-red-700"
-                role="alert"
-              >
-                {detailsError}
-              </div>
-            ) : selectedSubmission ? (
-              <>
-                <div className="mt-6 grid gap-4 border-y border-zinc-100 py-5 sm:grid-cols-2">
-                  <DetailValue
-                    icon={Mail}
-                    label="Email"
-                    value={selectedSubmission.email}
-                    href={`mailto:${selectedSubmission.email}`}
-                  />
-                  <DetailValue
-                    icon={Phone}
-                    label="Phone"
-                    value={selectedSubmission.phone}
-                    href={`tel:${selectedSubmission.phone}`}
-                  />
-                  {selectedSubmission.company && (
-                    <DetailValue
-                      icon={Building2}
-                      label="Company"
-                      value={selectedSubmission.company}
-                    />
-                  )}
-                  <DetailValue
-                    icon={CalendarDays}
-                    label="Submitted"
-                    value={formatDate(selectedSubmission.createdAt)}
-                  />
-                  <DetailValue
-                    icon={MessageSquareText}
-                    label="Service"
-                    value={selectedSubmission.service}
-                  />
-                </div>
-
-                {/* Project details are optional on the enquiry form. */}
-                {selectedSubmission.message && (
-                  <div className="mt-5">
-                    <h3 className="text-xs font-semibold text-text-subtle">
-                      Project details
-                    </h3>
-                    <p className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-surface-soft p-4 text-sm leading-7 text-text-secondary">
-                      {selectedSubmission.message}
-                    </p>
-                  </div>
-                )}
-
-                <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                  <div>
-                    <p className="mb-2 text-xs font-semibold text-text-subtle">
-                      Follow-up status
-                    </p>
-                    <CustomSelect aria-label="Submission status"
-                      value={selectedSubmission.status}
-                      onChange={updateStatus}
-                      options={STATUS_OPTIONS}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteSubmission(selectedSubmission)}
-                    className="dashboard-action dashboard-action--destructive inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-danger-border px-4 py-2.5 text-sm font-medium text-red-700 transition hover:border-red-300 hover:bg-danger-bg disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                    Delete
-                  </button>
-                </div>
-                <FormFeedback message={detailsFeedback?.message} tone={detailsFeedback?.tone} />
-              </>
-            ) : null}
+      <Modal open={detailsOpen && !wide} titleId="contact-submission-title" onClose={() => setDetailsOpen(false)} className="max-w-2xl">
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen(false)}
+            className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-full border border-border text-text-muted transition hover:bg-surface-soft hover:text-text-primary"
+            aria-label="Close submission details"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+          {details}
+        </div>
       </Modal>
 
     </div>
+    </>
   );
 };
 
-const SummaryItem = ({ label, value }) => (
-  <div className="border-b border-r border-zinc-100 px-4 py-4 last:border-r-0 sm:px-5 lg:border-b-0">
-    <p className="text-xs text-text-muted">{label}</p>
-    <p className="mt-1 text-2xl font-medium tracking-tight text-text-primary">
-      {value}
-    </p>
-  </div>
-);
+/* One enquiry: who, what they asked about and how to reach them, then its follow-up status. */
+const SubmissionDetails = ({ submission, loading, error, feedback, onStatus, onDelete }) => {
+  const [showPhone, setShowPhone] = useState(false);
+  const [phoneFor, setPhoneFor] = useState("");
+  if (submission && phoneFor !== submission._id) { setPhoneFor(submission._id); setShowPhone(false); }
+  if (loading) return <div className="flex min-h-48 items-center justify-center text-sm text-text-muted"><RefreshCw size={17} className="mr-2 animate-spin" aria-hidden="true" />Loading submission...</div>;
+  if (error) return <div className="rounded-xl border border-danger-border bg-danger-bg p-4 text-sm text-red-700" role="alert">{error}</div>;
+  if (!submission) return <p className="py-10 text-center text-sm text-text-muted">Pick an enquiry to see its details.</p>;
+  return <>
+    <p className="text-sm text-text-secondary">View details</p>
+    <div className="mt-1 flex flex-wrap items-center gap-3 pr-12 lg:pr-0">
+      <h2 id="contact-submission-title" className="break-words font-display text-2xl font-semibold tracking-tight text-text-primary">{submission.name}</h2>
+      <StatusBadge status={submission.status} />
+    </div>
+    <dl className="mt-5 grid gap-x-6 gap-y-4 border-y border-zinc-100 py-5 sm:grid-cols-2">
+      <DetailValue label="Service interest" value={submission.service} />
+      {submission.company && <DetailValue label="Company" value={submission.company} />}
+      <DetailValue label="Email" value={submission.email} href={`mailto:${submission.email}`} />
+      <div className="min-w-0">
+        <dt className="text-[0.8125rem] text-text-secondary">Phone</dt>
+        <dd className="mt-1 flex flex-wrap items-center gap-x-3 text-[0.9375rem] text-text-primary">
+          {showPhone ? <a href={`tel:${submission.phone}`} className="hover:underline">{submission.phone}</a> : <span className="tabular-nums">{maskPhone(submission.phone)}</span>}
+          <button type="button" onClick={() => setShowPhone((value) => !value)} className="text-[0.8125rem] font-medium text-text-secondary underline underline-offset-4 hover:text-text-primary">{showPhone ? "Hide" : "Show number"}</button>
+        </dd>
+      </div>
+      <DetailValue label="Received" value={formatDate(submission.createdAt)} />
+    </dl>
+    {/* Project details are optional on the enquiry form. */}
+    <div className="mt-5">
+      <h3 className="text-[0.8125rem] text-text-secondary">Message</h3>
+      <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-surface-soft p-4 text-sm leading-7 text-text-primary">{submission.message || "No message left."}</p>
+    </div>
+    <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+      <div>
+        <p className="mb-2 text-[0.8125rem] text-text-secondary">Follow-up status</p>
+        <CustomSelect aria-label="Submission status" value={submission.status} onChange={onStatus} options={STATUS_OPTIONS} />
+      </div>
+      <button type="button" onClick={() => onDelete(submission)} className="dashboard-action dashboard-action--destructive">
+        <Trash2 size={16} aria-hidden="true" />
+        Delete
+      </button>
+    </div>
+    <FormFeedback message={feedback?.message} tone={feedback?.tone} />
+  </>;
+};
 
 const StatusBadge = ({ status }) => (
-  <span
-    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
-      STATUS_STYLES[status] || STATUS_STYLES.closed
-    }`}
-  >
-    {status === "converted" && (
-      <CheckCircle2 className="icon-accent-green" size={12} aria-hidden="true" />
-    )}
+  <span className={`inline-flex shrink-0 items-center rounded-md px-2.5 py-1 text-[0.8125rem] font-medium leading-tight ${STATUS_STYLES[status] || STATUS_STYLES.closed}`}>
     {formatStatus(status)}
   </span>
 );
 
-const DetailValue = ({ icon: Icon, label, value, href }) => (
+const DetailValue = ({ label, value, href }) => (
   <div className="min-w-0">
-    <p className="text-xs text-text-subtle">{label}</p>
-    <div className="mt-1.5 flex min-w-0 items-center gap-2 text-sm text-zinc-800">
-      <Icon size={15} className="shrink-0 text-text-subtle" aria-hidden="true" />
-      {href ? (
-        <a href={href} className="truncate hover:text-zinc-950 hover:underline">
-          {value}
-        </a>
-      ) : (
-        <span className="break-words">{value}</span>
-      )}
-    </div>
+    <dt className="text-[0.8125rem] text-text-secondary">{label}</dt>
+    <dd className="mt-1 min-w-0 text-[0.9375rem] text-text-primary">
+      {href ? <a href={href} className="block truncate hover:underline">{value}</a> : <span className="break-words">{value}</span>}
+    </dd>
   </div>
 );
 

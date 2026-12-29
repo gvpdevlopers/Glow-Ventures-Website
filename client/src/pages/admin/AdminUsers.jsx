@@ -92,7 +92,7 @@ const AdminUsers = () => {
     onSelect: () => setFilters((current) => ({ ...current, q: "", status: view.status, role: view.role })) }));
   const sortColumn = (key, first) => { const { state, next } = columnSort(filters.sort, key, { first }); return { state, onSort: () => setFilter("sort", next) }; };
   const line = loading && !users.length ? "Loading accounts…"
-    : `${users.length.toLocaleString("en-IN")} ${users.length === 1 ? "account" : "accounts"}, ${count("all", "client")} clients, ${inactive} inactive.`;
+    : `${users.length.toLocaleString("en-IN")} ${users.length === 1 ? "account" : "accounts"} · ${count("all", "client")} clients · ${inactive} inactive`;
 
   return (
     <>
@@ -138,16 +138,17 @@ const AdminUsers = () => {
         <>
           <div className="hidden overflow-x-auto rounded-xl border border-border bg-white lg:block">
             <div className="min-w-[760px]">
-              <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_104px_88px_152px] gap-3 border-b border-border bg-surface-soft px-6 py-3 text-xs font-medium text-text-muted">
-                <SortButton label="User" {...sortColumn("name", "asc")} />
+              <div className="grid grid-cols-[40px_minmax(0,1.6fr)_minmax(0,1fr)_88px_112px_96px_220px] gap-3 border-b border-border bg-surface-muted px-6 py-3.5 text-sm font-semibold text-text-primary">
+                <span>#</span>
+                <SortButton label="Account" {...sortColumn("name", "asc")} />
                 <span>Username</span>
                 <span>Role</span>
                 <SortButton label="Joined" {...sortColumn("joined", "desc")} ascending="oldest first" descending="newest first" />
-                <span>Account</span>
-                <span className="text-right">Actions</span>
+                <span>Status</span>
+                <span>Actions</span>
               </div>
               <div>
-                {paged.pageItems.map((user) => <UserTableRow key={user._id} user={user} onStatusChange={loadUsers} onDelete={handleDeleteUser} deleting={deletingUserId === user._id} />)}
+                {paged.pageItems.map((user, index) => <UserTableRow key={user._id} number={paged.from + index} user={user} onStatusChange={loadUsers} onDelete={handleDeleteUser} deleting={deletingUserId === user._id} />)}
               </div>
             </div>
           </div>
@@ -178,7 +179,7 @@ const AdminUsers = () => {
    DESKTOP USER ROW
 ========================================================= */
 
-const UserStatusAction = ({ user, onStatusChange, iconOnly = false, disabled = false }) => {
+const UserStatusAction = ({ user, onStatusChange, iconOnly = false, compact = false, disabled = false }) => {
   const [updating, setUpdating] = useState(false);
   const action = user.isActive ? "Disable" : "Enable";
   const toggleStatus = async () => {
@@ -199,32 +200,33 @@ const UserStatusAction = ({ user, onStatusChange, iconOnly = false, disabled = f
   return (
     <button type="button" onClick={toggleStatus} disabled={updating || disabled}
       aria-label={`${action} ${user.name || user.username || "user"}`} title={`${action} account`}
-      className={`dashboard-action dashboard-action--secondary ${iconOnly ? "dashboard-action--icon" : ""}`}>
+      className={`dashboard-action dashboard-action--secondary ${iconOnly ? "dashboard-action--icon" : compact ? "dashboard-action--compact" : ""}`}>
       {updating ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> :
         iconOnly ? <Power size={16} aria-hidden="true" /> : action}
     </button>
   );
 };
 
-const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
+const UserTableRow = ({ user, number, onStatusChange, onDelete, deleting }) => {
   return (
     <div data-record-row
       className="
         group
         grid
-        grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_104px_88px_152px]
+        grid-cols-[40px_minmax(0,1.6fr)_minmax(0,1fr)_88px_112px_96px_220px]
         gap-3
         items-center
         border-b
         border-zinc-100
         px-6
-        py-5
+        py-3.5
         last:border-b-0
         transition
         duration-200
         hover:bg-surface-soft
       "
     >
+      <span className="text-sm tabular-nums text-text-primary">{number}</span>
       {/* User */}
 
       <div
@@ -241,8 +243,8 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
           <p data-record-title title={user.name || "Unnamed user"}
             className="
               truncate
-              text-sm
-              font-medium
+              text-[0.9375rem]
+              font-semibold
               text-text-primary
             "
           >
@@ -251,10 +253,10 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
 
           <p title={user.email || ""}
             className="
-              mt-1
+              mt-0.5
               truncate
-              text-xs
-              text-text-subtle
+              text-sm
+              text-text-secondary
             "
           >
             {user.email || "—"}
@@ -269,39 +271,34 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
           truncate
           pr-4
           text-sm
-          text-text-muted
+          text-text-primary
         "
       >
-        @{user.username || "—"}
+        {user.username || "—"}
       </p>
 
       {/* Role */}
 
       <div>
-        <RoleBadge role={user.role} isOwner={user.isOwner} />
+        <RoleBadge plain role={user.role} isOwner={user.isOwner} />
       </div>
 
       {/* Joined */}
-      <p className="whitespace-nowrap text-xs text-text-muted">{formatDate(user.createdAt)}</p>
+      <p className="whitespace-nowrap text-sm text-text-primary">{formatDate(user.createdAt)}</p>
       {/* Account */}
       <div><StatusBadge isActive={user.isActive} /></div>
 
       {/* Action */}
 
-      <div className="table-actions">
+      <div className="table-actions justify-start">
         <RecordLink title={user.name || "Unnamed user"}
           to={`/admin/users/${user._id}`}
-          className="dashboard-action dashboard-action--secondary dashboard-action--icon group/view"
-          title="View user"
+          className="dashboard-action dashboard-action--secondary dashboard-action--compact"
           aria-label={`View ${user.name || "user"}`}
         >
-          <ChevronRight
-            size={16}
-            strokeWidth={1.8}
-            aria-hidden="true"
-          />
+          View
         </RecordLink>
-        <UserStatusAction user={user} onStatusChange={onStatusChange} iconOnly disabled={deleting} />
+        <UserStatusAction user={user} onStatusChange={onStatusChange} compact disabled={deleting} />
         {user.role !== "admin" && (deleting
           ? <span className="dashboard-action dashboard-action--icon row-menu__trigger" aria-label="Deleting"><Loader2 size={15} className="animate-spin" aria-hidden="true" /></span>
           : <RowMenu label={`More actions for ${user.name || "user"}`} items={[{ key: "delete", label: "Delete user", icon: Trash2, tone: "danger", onSelect: () => onDelete(user) }]} />)}
@@ -507,72 +504,22 @@ const UserMobileCard = ({ user, onStatusChange, onDelete, deleting }) => {
 ========================================================= */
 
 const UserAvatar = ({ user }) => {
-  const initial = user.name?.charAt(0)?.toUpperCase() || "U";
-
-  return (
-    <div
-      className="
-        flex h-10 w-10
-        shrink-0
-        items-center justify-center
-        rounded-xl
-        border border-border
-        bg-surface-soft
-        text-sm
-        font-semibold
-        text-text-muted
-      "
-    >
-      {initial}
-    </div>
-  );
+  const words = String(user.name || user.username || "U").trim().split(/\s+/);
+  const initials = (words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0].slice(0, 2)).toUpperCase();
+  return <div aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-sm font-semibold text-text-primary">{initials}</div>;
 };
 
 /* =========================================================
    STATUS BADGE
 ========================================================= */
 
-const StatusBadge = ({ isActive }) => {
-  return (
-    <span
-      className={`
-        inline-flex
-        items-center
-        gap-1.5
-        rounded-full
-        border
-        px-2.5
-        py-1
-        text-xs
-        font-medium
-        ${
-          isActive
-            ? `
-              border-emerald-200
-              bg-emerald-50
-              text-emerald-700
-            `
-            : `
-              border-danger-border
-              bg-danger-bg
-              text-danger
-            `
-        }
-      `}
-    >
-      <span
-        className={`
-          h-1.5
-          w-1.5
-          rounded-full
-          ${isActive ? "bg-emerald-500" : "bg-red-500"}
-        `}
-      />
-
-      {isActive ? "Active" : "Inactive"}
-    </span>
-  );
-};
+// A dot and a word: green while the account can sign in, red once it is switched off.
+const StatusBadge = ({ isActive }) => (
+  <span className={`inline-flex items-center gap-2 text-sm font-medium ${isActive ? "text-success" : "text-danger"}`}>
+    <span className={`h-2 w-2 rounded-full ${isActive ? "bg-success" : "bg-danger"}`} aria-hidden="true" />
+    {isActive ? "Active" : "Inactive"}
+  </span>
+);
 
 /* =========================================================
    ROLE BADGE

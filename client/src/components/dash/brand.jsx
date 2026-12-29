@@ -103,38 +103,37 @@ export function BandFiguresPlaceholder({ count = 3, day = false, compact = false
 }
 
 /**
- * The compact band for work pages (owner decision D4): the page name, one line on what needs
- * doing, and a row of small figures. figures: [{ key, label, value, note?, to?, exact? }].
- * The large band stays on Hub home and the client home.
+ * The head of a work page: its name, one line on where things stand, the page's actions on the right
+ * and, when given, a strip of figures under it. figures: [{ key, label, value, note?, to?, exact? }].
+ * eyebrow: a small line above the name. updated: show "Updated …" beside a Refresh button in actions.
+ * (Was the dark compact band, D4; the work pages moved to this light head in Dec 2026.)
  */
-export function CompactBand({ title, line, figures = [], actions, loading = false, placeholders = 3, start = false }) {
-  // start: line up with a page whose content sits on the left (data pages) instead of centred.
-  return <InkBand as="header" className={`hub-band hub-band--compact${start ? " hub-band--start" : ""}`}>
-    <div className="hub-band__inner">
-      <div className="hub-band__head">
-        <div className="min-w-0">
-          <h1 className="hub-band-compact__title">{title}</h1>
-          {line && <p className="hub-band-compact__line" aria-live="polite">{line}</p>}
-        </div>
-        {actions && <div className="hub-band-compact__actions">{actions}</div>}
+export function CompactBand({ title, line, figures = [], actions, loading = false, placeholders = 3, start = false, eyebrow, updated = false }) {
+  return <header className={`hub-page-head${start ? " hub-page-head--start" : ""}${updated ? " hub-page-head--updated" : ""}`}>
+    <div className="hub-page-head__top">
+      <div className="min-w-0">
+        {eyebrow && <p className="hub-page-head__eyebrow">{eyebrow}</p>}
+        <h1 className="hub-page-head__title">{title}</h1>
+        {line && <p className="hub-page-head__line" aria-live="polite">{line}</p>}
       </div>
-      {loading ? <BandFiguresPlaceholder count={placeholders} compact />
-        : figures.length > 0 && <ul className="hub-band-figures hub-band-figures--compact">
-          {figures.map((figure) => {
-            const body = <>
-              <span className="hub-band-figure__module">{figure.label}</span>
-              <span className="hub-band-figure__count hub-figure-l">
-                <span aria-hidden={figure.exact ? "true" : undefined}>{figure.value}</span>{figure.exact && <span className="sr-only">{figure.exact}</span>}
-              </span>
-              {figure.note && <span className="hub-band-figure__label">{figure.note}</span>}
-            </>;
-            return <li key={figure.key}>{figure.to
-              ? <Link to={figure.to} className="hub-band-figure">{body}</Link>
-              : <div className="hub-band-figure">{body}</div>}</li>;
-          })}
-        </ul>}
+      {actions && <div className="hub-page-head__actions">{actions}</div>}
     </div>
-  </InkBand>;
+    {loading ? <ul className="hub-strip" aria-hidden="true">
+      {Array.from({ length: placeholders }, (_, index) => <li key={index}><div className="hub-strip__item"><span className="hub-skeleton hub-strip__skeleton" /></div></li>)}
+    </ul>
+      : figures.length > 0 && <ul className="hub-strip">
+        {figures.map((figure) => {
+          const body = <>
+            <span className="hub-strip__value"><span aria-hidden={figure.exact ? "true" : undefined}>{figure.value}</span>{figure.exact && <span className="sr-only">{figure.exact}</span>}</span>
+            <span className="hub-strip__label">{figure.label}</span>
+            {figure.note && <span className="hub-strip__note">{figure.note}</span>}
+          </>;
+          return <li key={figure.key}>{figure.to
+            ? <Link to={figure.to} className="hub-strip__item">{body}</Link>
+            : <div className="hub-strip__item">{body}</div>}</li>;
+        })}
+      </ul>}
+  </header>;
 }
 
 /** The dark brand surface. Everything inside reads the on-ink colours. */

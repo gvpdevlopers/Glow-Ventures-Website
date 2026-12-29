@@ -30,19 +30,19 @@ export default function Pagination({ paged, label = "items", onPage, className =
   return (
     <nav className={`dash-pager ${className}`} aria-label={`${label} pages`}>
       <p className="dash-pager__count" aria-live="polite">
-        <span className="tabular-nums">{from}–{to}</span> of <span className="tabular-nums">{total}</span> {label}
+        Showing <span className="tabular-nums">{from}–{to}</span> of <span className="tabular-nums">{total}</span> {label}
       </p>
       {pageCount > 1 && (
         <div className="dash-pager__pages">
-          <button type="button" className="dash-pager__btn" onClick={() => go(page - 1)} disabled={page === 1} aria-label="Previous page">
-            <ChevronLeft size={16} aria-hidden="true" />
+          <button type="button" className="dash-pager__btn dash-pager__step" onClick={() => go(page - 1)} disabled={page === 1} aria-label="Previous page">
+            <ChevronLeft size={16} aria-hidden="true" /><span aria-hidden="true">Prev</span>
           </button>
           {pagesToShow(page, pageCount).map((p) => typeof p === "string"
             ? <span key={p} className="dash-pager__gap" aria-hidden="true">…</span>
             : <button key={p} type="button" className="dash-pager__btn dash-pager__num" aria-current={p === page ? "page" : undefined}
                 aria-label={`Page ${p}`} onClick={() => go(p)}>{p}</button>)}
-          <button type="button" className="dash-pager__btn" onClick={() => go(page + 1)} disabled={page === pageCount} aria-label="Next page">
-            <ChevronRight size={16} aria-hidden="true" />
+          <button type="button" className="dash-pager__btn dash-pager__step" onClick={() => go(page + 1)} disabled={page === pageCount} aria-label="Next page">
+            <span aria-hidden="true">Next</span><ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
       )}

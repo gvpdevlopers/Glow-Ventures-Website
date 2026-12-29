@@ -11,7 +11,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Clock3,
   ArrowDown,
   Bookmark,
   BookmarkPlus,
@@ -46,19 +45,18 @@ import {
 } from "../../utils/orderListState";
 
 // Desktop grid: select box, order, client, service, amount, payment, status, actions.
-const ROW_GRID = "grid-cols-[2rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1.1fr)_var(--orders-actions-width,0px)]";
+const ROW_GRID = "grid-cols-[2rem_minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.75fr)_minmax(0,1fr)_minmax(0,1.1fr)_var(--orders-actions-width,0px)]";
 
-// Under the order status, the payment shows only when it still needs something, as one short line.
-const PAYMENT_NOTES = {
-  pending: ["Payment due", "text-orange-700"],
-  failed: ["Payment failed", "text-red-700"],
-  processing: ["Payment processing", "text-text-muted"],
-  refunded: ["Refunded", "text-text-muted"],
-};
-const PaymentNote = ({ status }) => {
-  const note = PAYMENT_NOTES[String(status || "").toLowerCase()];
-  if (!note) return null;
-  return <p className={`mt-1 flex items-center gap-1 text-xs font-medium ${note[1]}`}><Clock3 size={12} aria-hidden="true" />{note[0]}</p>;
+// The payment column: method and state as one tinted label, amber while it is due, green once paid.
+const PaymentPill = ({ method, status }) => {
+  const state = String(status || "pending").toLowerCase();
+  const name = method === "cod" ? "COD" : method === "cheque" ? "Cheque" : "";
+  const [text, tone] = ["paid", "collected"].includes(state) ? [name ? `${name} paid` : "Paid", "bg-success-bg text-success"]
+    : state === "failed" ? [name ? `${name} / Payment failed` : "Payment failed", "bg-danger-bg text-danger"]
+      : state === "refunded" ? ["Refunded", "bg-surface-muted text-text-secondary"]
+        : state === "processing" ? ["Payment processing", "bg-surface-muted text-text-secondary"]
+          : [name ? `${name} / Payment due` : "Payment due", "bg-warning-bg text-warning"];
+  return <span className={`inline-flex max-w-full items-center rounded-md px-2.5 py-1 text-[0.8125rem] font-medium leading-tight ${tone}`}><span className="truncate">{text}</span></span>;
 };
 
 const AdminOrders = () => {
@@ -330,7 +328,7 @@ const AdminOrders = () => {
   const mineCount = shownOrders.filter((order) => OPEN.includes(order.orderStatus) && String(order.assignedTo?._id || order.assignedTo || "") === String(context.userId)).length;
   const bandLine = loading && !orders.length ? "Loading orders…"
     : archived ? `${shownOrders.length.toLocaleString("en-IN")} archived ${shownOrders.length === 1 ? "order" : "orders"}.`
-      : [`${openCount.toLocaleString("en-IN")} open`, staffMode ? `${mineCount} assigned to you` : `${unassignedCount} not assigned`, `${overdueCount} overdue`].join(", ") + ".";
+      : [`${openCount.toLocaleString("en-IN")} open`, staffMode ? `${mineCount} assigned to you` : `${unassignedCount} not assigned`, `${overdueCount} overdue`].join(" · ");
 
   return (
     <>
@@ -475,7 +473,7 @@ const AdminOrders = () => {
         <div id="orders-list" className="scroll-mt-20">
           {/* Desktop */}
           <div className="hidden overflow-hidden rounded-xl border border-border bg-white lg:block">
-            <div className={`grid ${ROW_GRID} items-center border-b border-border bg-surface-soft px-6 py-3 text-xs font-medium text-text-muted`}>
+            <div className={`grid ${ROW_GRID} items-center border-b border-border bg-surface-muted px-6 py-3.5 text-sm font-semibold text-text-primary`}>
               <span className="flex items-center">
                 <input ref={selectAllRef} type="checkbox" className="dash-check" checked={pageIds.length > 0 && pageSelected === pageIds.length}
                   onChange={togglePage} aria-label="Select every order on this page" />
@@ -484,8 +482,9 @@ const AdminOrders = () => {
               <SortHeader label="Client" column="client" sort={filters.sort} onSort={sortBy} />
               <span>Service</span>
               <SortHeader label="Amount" column="amount" sort={filters.sort} onSort={sortBy} />
+              <span>Payment</span>
               <span>Status</span>
-              <span />
+              <span className="text-right">{user?.role === "admin" ? <span className="max-xl:sr-only">Actions</span> : null}</span>
             </div>
 
             <div>
@@ -627,11 +626,11 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
       {/* Order */}
 
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-text-primary">
+        <p className="truncate text-[0.9375rem] font-semibold text-text-primary">
           {order?.orderNumber || "—"}
         </p>
 
-        <p className="mt-0.5 text-xs text-text-muted">
+        <p className="mt-0.5 text-[0.8125rem] text-text-secondary">
           {formatDate(order?.createdAt)}
         </p>
       </div>
@@ -639,37 +638,38 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
       {/* Client */}
 
       <div className="min-w-0">
-        <p className="truncate text-sm text-text-secondary" title={order?.client?.email || undefined}>{clientName}</p>
+        <p className="truncate text-[0.9375rem] text-text-primary" title={order?.client?.email || undefined}>{clientName}</p>
       </div>
 
       {/* Service */}
 
       <div className="min-w-0 pr-4">
-        <p className="truncate text-sm text-text-body">{serviceName}</p>
+        <p className="truncate text-[0.9375rem] text-text-primary">{serviceName}</p>
         <OrderArtifactBadges order={order} />
       </div>
 
       {/* Amount */}
 
-      {/* The payment method sits under the amount, so every row stays two lines tall. */}
       <div className="min-w-0">
-        <p className="text-sm font-medium tabular-nums text-text-primary">
+        <p className="text-[0.9375rem] font-semibold tabular-nums text-text-primary">
           ₹{Number(amount).toLocaleString("en-IN")}
         </p>
-        <p className="mt-0.5 truncate text-xs text-text-muted">{paymentMethodLabel(order?.paymentMethod)}</p>
       </div>
 
-      {/* Status: the order's stage, and its payment only when that still needs doing. */}
-
+      {/* Payment: method and state in one label. */}
       <div className="min-w-0">
-        <StatusBadge status={order?.orderStatus} />
-        <PaymentNote status={order?.paymentStatus} />
+        <PaymentPill method={order?.paymentMethod} status={order?.paymentStatus} />
         {order?.paymentMethod === "cheque" && (
           <p className="mt-1 text-xs text-text-muted">
             {order.chequeType === "with_gst" ? "With GST" : "Direct collection"}
           </p>
         )}
         <OrderPaymentPinActions order={order} user={user} onUpdated={onUpdated} />
+      </div>
+
+      {/* Status: the order's stage, then its due day and who has it. */}
+      <div className="min-w-0">
+        <StatusBadge status={order?.orderStatus} />
         <TeamLine order={order} />
       </div>
 

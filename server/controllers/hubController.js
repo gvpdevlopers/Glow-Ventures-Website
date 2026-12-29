@@ -150,12 +150,14 @@ const getContentSummary = async (req, res) => {
       { statusHistory: { $elemMatch: { changedBy: req.user._id, changedAt: { $gte: dayStart }, source: "manual" } } },
       { activity: { $elemMatch: { actor: req.user._id, at: { $gte: dayStart }, type: "payment_status" } } },
     ] };
-    const [pendingOrders, toStart, codToCollect, oldest, mineCount, mineFirst, clearedToday] = await Promise.all([
+    const codQuery = { ...live, paymentMethod: "cod", paymentStatus: { $nin: ["paid", "collected"] }, orderStatus: { $ne: "cancelled" } };
+    const admin = req.user.role === "admin";
+    const [pendingOrders, toStart, codToCollect, codFirst, oldest, mineCount, mineFirst, clearedToday] = await Promise.all([
       Order.countDocuments({ ...live, orderStatus: "pending" }),
       Order.countDocuments(toStartQuery),
-      req.user.role === "admin"
-        ? Order.countDocuments({ ...live, paymentMethod: "cod", paymentStatus: { $nin: ["paid", "collected"] }, orderStatus: { $ne: "cancelled" } })
-        : null,
+      admin ? Order.countDocuments(codQuery) : null,
+      // The longest-waiting COD payments, so the home can name them.
+      admin ? Order.find(codQuery).sort({ createdAt: 1 }).limit(PENDING_PREVIEW).select("orderNumber client createdAt").populate("client", "name username").lean() : [],
       // The longest-waiting few, so the home can start them in one click.
       Order.find(toStartQuery).sort({ createdAt: 1 }).limit(PENDING_PREVIEW)
         .select("orderNumber client service items.service createdAt")
@@ -190,8 +192,14 @@ const getContentSummary = async (req, res) => {
       services: Math.max(order.items?.length || 0, 1),
       placedAt: order.createdAt,
     }));
+    const cod = codFirst.map((order) => ({
+      id: String(order._id),
+      number: order.orderNumber || "",
+      client: order.client?.name || order.client?.username || "",
+      placedAt: order.createdAt,
+    }));
     res.set("Cache-Control", "no-store");
-    return res.json({ success: true, clearedToday, pendingOrders, toStart, codToCollect, pending, assignedToMe: mineCount, assigned: mine,
+    return res.json({ success: true, clearedToday, pendingOrders, toStart, codToCollect, cod, pending, assignedToMe: mineCount, assigned: mine,
       canStart: hasModuleAccess(req.user, "content", "edit"), canSeeMoney: hasModuleAccess(req.user, "content", "manage") });
   } catch (error) {
     console.error("Content summary error:", error);

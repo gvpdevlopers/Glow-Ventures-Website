@@ -108,8 +108,9 @@ export function RefreshButton({ onClick, busy = false, auto = true }) {
   const { label, refresh } = useUpdated({ onRefresh: onClick, busy, auto });
   return <button type="button" onClick={refresh} disabled={busy} className="dash-updated" data-state={busy ? "busy" : undefined}
     aria-busy={busy || undefined} title="Refresh now">
-    <RefreshCw size={13} className="dash-updated__icon" aria-hidden="true" />
-    <span aria-live="polite">{label}</span>
+    {/* In a page head this shows as a bordered "Refresh" button; elsewhere as the icon and "Updated …" line. */}
+    <span className="dash-updated__when" aria-live="polite">{label}</span>
+    <span className="dash-updated__do" aria-hidden="true"><RefreshCw size={13} className="dash-updated__icon" /><span className="dash-updated__do-text">Refresh</span></span>
   </button>;
 }
 

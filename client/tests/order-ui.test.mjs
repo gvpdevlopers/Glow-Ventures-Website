@@ -118,9 +118,10 @@ test("deliverable rows expose links and progress to clients, editing only to act
   assert.match(render(Delivery, { item: { delivery: { url: "https://example.com/old" } } }), /Open delivery/);
 });
 
-test("supported order statuses share compact labels and icons", () => {
-  for (const [status, label] of [["pending", "Pending"], ["processing", "Processing"], ["in_progress", "In progress"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["failed", "Failed"]]) {
-    const html = render(Badge, { status }); assert.match(html, /<svg/); assert.ok(html.includes(label));
+test("supported order statuses share compact tinted labels", () => {
+  // Dec 2026 design: words on a tint, no icon. Amber waits, green moves, grey stopped, red failed.
+  for (const [status, label, tone] of [["pending", "Pending", "warning"], ["processing", "Processing", "success"], ["in_progress", "In progress", "success"], ["completed", "Completed", "success"], ["cancelled", "Cancelled", "text-secondary"], ["failed", "Failed", "danger"]]) {
+    const html = render(Badge, { status }); assert.doesNotMatch(html, /<svg/); assert.ok(html.includes(label)); assert.ok(html.includes(`text-${tone}`));
   }
 });
 
@@ -198,23 +199,20 @@ test("contact form reuses the accessible service select without changing submiss
 
 
 test("payment badges distinguish pending, failed, refunded and settled payments across views", () => {
-  for (const [status, label, color] of [
-    // Colour only where someone has to act: due is orange, failed red; done, processing and refunded stay neutral.
-    ["paid", "Payment done", "zinc"], ["collected", "Payment done", "zinc"],
-    ["pending", "Payment due", "orange"], ["processing", "Processing", "zinc"],
-    ["failed", "Failed", "red"], ["refunded", "Refunded", "zinc"],
+  for (const [status, label, tone] of [
+    // Tinted labels (Dec 2026 design): done green, due amber, failed red; processing and refunded grey.
+    ["paid", "Payment done", "success"], ["collected", "Payment done", "success"],
+    ["pending", "Payment due", "warning"], ["processing", "Processing", "text-secondary"],
+    ["failed", "Failed", "danger"], ["refunded", "Refunded", "text-secondary"],
   ]) {
     const html = render(PaymentBadge, { status });
     assert.ok(html.includes(`Payment: ${label}`));
-    assert.ok(html.includes(`text-${color}-700`));
-    assert.match(html, /aria-hidden="true"/);
+    assert.ok(html.includes(`text-${tone}`));
   }
-  // A done payment keeps a green tick on a neutral badge.
-  assert.match(render(PaymentBadge, { status: "paid" }), /text-emerald-600/);
   for (const status of [undefined, "chargeback_review"]) {
     const html = render(PaymentBadge, { status });
-    assert.match(html, /text-zinc-600/);
-    assert.doesNotMatch(html, /emerald/);
+    assert.match(html, /bg-surface-muted/);
+    assert.doesNotMatch(html, /success/);
   }
   assert.match(render(PaymentBadge, { status: "PAID" }), /Payment: Payment done/);
 });

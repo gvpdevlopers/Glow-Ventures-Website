@@ -94,10 +94,10 @@ const getServiceGroup = (service) => {
 // What a coupon does for a client right now. "Active" alone hid coupons that are switched on but
 // expired or used up: switched off wins, then expired, then the use limit.
 const COUPON_STATES = {
-  available: { label: "Available", className: "bg-emerald-50 text-emerald-700" },
-  expired: { label: "Expired", className: "bg-amber-50 text-amber-800" },
-  limit: { label: "Limit reached", className: "bg-amber-50 text-amber-800" },
-  disabled: { label: "Disabled", className: "bg-surface-muted text-text-muted" },
+  available: { label: "Available", className: "bg-success-bg text-success", dot: "bg-success" },
+  expired: { label: "Expired", className: "bg-warning-bg text-warning", dot: "bg-warning" },
+  limit: { label: "Limit reached", className: "bg-warning-bg text-warning", dot: "bg-warning" },
+  disabled: { label: "Disabled", className: "bg-surface-muted text-text-secondary", dot: "bg-text-muted" },
 };
 const couponState = (coupon) => {
   if (coupon.isActive === false) return "disabled";
@@ -344,7 +344,7 @@ const AdminCoupons = () => {
   return (
     <>
     <CompactBand start title="Coupons"
-      line={loading ? "Loading coupons…" : `${shownCoupons.length} ${shownCoupons.length === 1 ? "coupon" : "coupons"}, ${stateCount("available")} available to clients.`}
+      line={loading ? "Loading coupons…" : `${shownCoupons.length} ${shownCoupons.length === 1 ? "coupon" : "coupons"} · ${stateCount("available")} available to clients`}
       actions={<>
         <RefreshButton onClick={() => loadData(true)} busy={loading} />
         <button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || sortedServices.length === 0} onClick={() => openPanel(blankForm())}>
@@ -591,7 +591,6 @@ const AdminCoupons = () => {
 
       {loading ? <ListLoading label="Loading coupons" /> : (
       <section className="overflow-hidden rounded-xl border border-border bg-white" aria-label="Coupons">
-        <p className="border-b border-zinc-100 px-5 py-3 text-xs text-text-muted sm:px-6">Used coupons are kept for order history and can't be deleted.</p>
         {loadError && coupons.length === 0 ? null : filteredCoupons.length === 0 ? (
           <div className="flex flex-col items-center py-14 text-center">
             <TicketPercent size={24} className="text-zinc-300" />
@@ -613,14 +612,15 @@ const AdminCoupons = () => {
                   <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold tracking-wide text-text-primary">
+                        <h3 className="rounded-md border border-border bg-surface-muted px-2.5 py-1 text-[0.875rem] font-semibold tracking-wide text-text-primary">
                           {coupon.code}
                         </h3>
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${COUPON_STATES[couponState(coupon)].className}`}>
+                        <span className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold ${COUPON_STATES[couponState(coupon)].className}`}>
+                          <span className={`h-2 w-2 rounded-full ${COUPON_STATES[couponState(coupon)].dot}`} aria-hidden="true" />
                           {COUPON_STATES[couponState(coupon)].label}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-text-muted">
+                      <p className="mt-2 text-sm text-text-primary">
                         {coupon.scope === "all" ? `All services: ${coupon.discountType === "fixed" ? formatRupees(coupon.discountValue) : `${coupon.discountValue}%`}` : (coupon.serviceDiscounts || [])
                           .filter((entry) => Number(entry.discountValue ?? entry.discountPercent) > 0)
                           .map(
@@ -629,7 +629,7 @@ const AdminCoupons = () => {
                           )
                           .join(" · ") || "No service discounts"}
                       </p>
-                      <p className="mt-1 text-xs text-text-muted">
+                      <p className="mt-1 text-[0.8125rem] text-text-secondary">
                         Uses: {coupon.usageCount || 0}
                         {coupon.totalUsageLimit
                           ? ` / ${coupon.totalUsageLimit}`
@@ -748,6 +748,7 @@ const AdminCoupons = () => {
       </section>
       )}
       {!loading && <Pagination paged={paged} label="coupons" />}
+      {!loading && coupons.length > 0 && <p className="mt-3 text-[0.8125rem] text-text-muted">Used coupons are kept for order history and can't be deleted.</p>}
     </div>
     </>
   );

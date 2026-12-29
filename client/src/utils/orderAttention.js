@@ -24,12 +24,12 @@ const completedAt = (order) => (order?.statusHistory || []).filter((entry) => en
  */
 export function attentionGroups(orders, { root, userId, codList }) {
   const row = (order, detail, action, tab) => ({
-    id: String(idOf(order)), to: `${root}/${idOf(order)}`,
+    id: String(idOf(order)), to: `${root}/${idOf(order)}`, order,
     title: `${order.orderNumber || "Order"} · ${clientOf(order)}`, detail,
     owner: assigneeNameOf(order) || "Not assigned",
     action: { label: action, to: `${root}/${idOf(order)}${tab ? `?tab=${tab}` : ""}` },
   });
-  const group = (key, title, list, to, make) => ({ key, title, count: list.length, to, rows: list.slice(0, SHOWN).map(make) });
+  const group = (key, title, list, to, make) => ({ key, title, count: list.length, to, rows: list.slice(0, SHOWN).map((order) => ({ ...make(order), kind: key })) });
   const now = new Date();
   const byDue = (a, b) => dueDayOf(a || {}).localeCompare(dueDayOf(b || {})) || new Date(a.createdAt) - new Date(b.createdAt);
   const oldest = (a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0);

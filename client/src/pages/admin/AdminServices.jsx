@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
-  CheckCircle2,
   Edit3,
   Plus,
   Power,
@@ -73,23 +72,13 @@ const formatPricingType = (pricingType) => {
 // CUSTOM STATUS BADGE
 // ============================================================
 
-const StatusBadge = ({ isActive }) => {
-  if (isActive) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-        <CheckCircle2 className="icon-accent-green" size={13} />
-        Active
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-semibold text-text-body">
-      <XCircle size={13} />
-      Inactive
-    </span>
-  );
-};
+// A tinted label with a dot: green while clients can order it, amber while it is switched off.
+const StatusBadge = ({ isActive }) => (
+  <span className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold ${isActive ? "bg-success-bg text-success" : "bg-warning-bg text-warning"}`}>
+    <span className={`h-2 w-2 rounded-full ${isActive ? "bg-success" : "bg-warning"}`} aria-hidden="true" />
+    {isActive ? "Active" : "Inactive"}
+  </span>
+);
 
 // ============================================================
 // STAT CARD
@@ -191,7 +180,7 @@ const AdminServices = () => {
     <>
     <CompactBand start title="Services"
       line={loading ? "Loading services…"
-        : `${totalServices} ${totalServices === 1 ? "service" : "services"}, ${inactiveServices ? `${activeServices} active and ${inactiveServices} hidden from clients` : "all active"}.`}
+        : `${totalServices} ${totalServices === 1 ? "service" : "services"} · ${activeServices} active · ${inactiveServices} hidden`}
       actions={<>
         <RefreshButton onClick={() => fetchServices(true)} busy={refreshing} />
         <button type="button" onClick={() => navigate("/admin/services/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New service</button>
@@ -301,25 +290,25 @@ const AdminServices = () => {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] border-collapse">
               <thead>
-                <tr className="border-b border-border bg-surface-soft/80">
-                  <th className="px-6 py-3 text-left text-xs font-medium text-text-muted" aria-sort={sortColumn("name").state || "none"}>
+                <tr className="border-b border-border bg-surface-muted">
+                  <th className="px-6 py-3.5 text-left text-sm font-semibold text-text-primary" aria-sort={sortColumn("name").state || "none"}>
                     <SortButton inTable label="Service" state={sortColumn("name").state} onSort={() => setFilter("sort", sortColumn("name").next)} />
                   </th>
 
-                  <th className="px-4 py-3 text-left text-xs font-medium text-text-muted">
+                  <th className="px-4 py-3.5 text-left text-sm font-semibold text-text-primary">
                     Category
                   </th>
 
-                  <th className="px-4 py-3 text-left text-xs font-medium text-text-muted" aria-sort={sortColumn("price").state || "none"}>
+                  <th className="px-4 py-3.5 text-left text-sm font-semibold text-text-primary" aria-sort={sortColumn("price").state || "none"}>
                     <SortButton inTable label="Pricing" state={sortColumn("price").state} onSort={() => setFilter("sort", sortColumn("price").next)} />
                   </th>
 
 
-                  <th className="px-4 py-3 text-center text-xs font-medium text-text-muted">
-                    Status
+                  <th className="px-4 py-3.5 text-left text-sm font-semibold text-text-primary">
+                    Visibility / Status
                   </th>
 
-                  <th className="px-6 py-3 text-right text-xs font-medium text-text-muted">
+                  <th className="px-6 py-3.5 text-left text-sm font-semibold text-text-primary">
                     Actions
                   </th>
                 </tr>
@@ -343,12 +332,12 @@ const AdminServices = () => {
                       {/* Service */}
                       <td className="px-6 py-5">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-text-primary">
+                          <p className="truncate text-[0.9375rem] font-semibold text-text-primary">
                             {service.name}
                           </p>
 
                           {/* What a client fills in when ordering, in words. */}
-                          <p className="mt-0.5 truncate text-xs text-text-muted">
+                          <p className="mt-0.5 truncate text-[0.8125rem] text-text-secondary">
                             {fieldCount} {fieldCount === 1 ? "question" : "questions"} · {optionCount ? `${optionCount} ${optionCount === 1 ? "add-on" : "add-ons"}` : "no add-ons"}
                           </p>
                         </div>
@@ -359,10 +348,10 @@ const AdminServices = () => {
                         {(() => {
                           const group = service.serviceGroup === "seo" ? "SEO" : service.serviceGroup === "development" ? "Development" : "Content";
                           const listed = service.isPublic === undefined ? service.isActive : service.isPublic;
-                          const extra = [String(service.category || "").toLowerCase() !== group.toLowerCase() ? group : "", listed ? "" : "Not listed publicly"].filter(Boolean).join(" · ");
+                          const extra = [group, listed ? "Public group" : "Not listed publicly"].join(" · ");
                           return <>
-                            <p className="text-sm text-text-secondary">{service.category || group}</p>
-                            {extra && <p className="mt-0.5 text-xs text-text-muted">{extra}</p>}
+                            <p className="text-[0.9375rem] font-semibold text-text-primary">{service.category || group}</p>
+                            <p className="mt-0.5 text-[0.8125rem] text-text-secondary">{extra}</p>
                           </>;
                         })()}
                       </td>
@@ -370,11 +359,11 @@ const AdminServices = () => {
                       {/* Pricing */}
                       <td className="px-4 py-5">
                         <div>
-                          <p className="text-sm font-medium tabular-nums text-text-primary">
+                          <p className="text-[0.9375rem] font-semibold tabular-nums text-text-primary">
                             {formatPrice(service.basePrice)}
                           </p>
 
-                          <p className="mt-0.5 text-xs text-text-muted">
+                          <p className="mt-0.5 text-[0.8125rem] text-text-secondary">
                             {formatPricingType(service.pricingType)}
 
                             {service.unit ? ` / ${service.unit}` : ""}
@@ -384,22 +373,22 @@ const AdminServices = () => {
 
 
                       {/* Status */}
-                      <td className="px-4 py-5 text-center">
+                      <td className="px-4 py-5">
                         <StatusBadge isActive={service.isActive} />
                       </td>
 
                       {/* Actions */}
                       <td className="px-6 py-5">
-                        <div className="table-actions">
+                        <div className="table-actions justify-start">
                           <button
                             type="button"
                             onClick={() =>
                               navigate(`/admin/services/${service._id}/edit`)
                             }
-                            title="Edit service" aria-label={`Edit ${service.name}`}
-                            className="dashboard-action dashboard-action--secondary dashboard-action--icon"
+                            aria-label={`Edit ${service.name}`}
+                            className="dashboard-action dashboard-action--secondary dashboard-action--compact"
                           >
-                            <Edit3 size={16} aria-hidden="true" />
+                            <Edit3 size={15} aria-hidden="true" />Edit
                           </button>
 
                           <button
@@ -407,9 +396,9 @@ const AdminServices = () => {
                             onClick={() => handleToggleStatus(service)}
                             title={`${service.isActive ? "Deactivate" : "Activate"} service`}
                             aria-label={`${service.isActive ? "Deactivate" : "Activate"} ${service.name}`}
-                            className="dashboard-action dashboard-action--secondary dashboard-action--icon"
+                            className="dashboard-action dashboard-action--secondary dashboard-action--compact min-w-[7.5rem]"
                           >
-                            <Power size={16} aria-hidden="true" />
+                            <Power size={15} aria-hidden="true" />{service.isActive ? "Deactivate" : "Activate"}
                           </button>
                         </div>
                       </td>

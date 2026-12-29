@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { X, Plus, Loader2, Settings2, Trash2 } from "lucide-react";
+import { X, Plus, Loader2, Settings2, Trash2, Edit3 } from "lucide-react";
+import RowMenu from "../../components/RowMenu";
 import { toast } from "sonner";
 import packageService from "../../services/packageService";
 import serviceService from "../../services/serviceService";
@@ -30,6 +31,25 @@ const groups = [{ value: "content", label: "Content & Ads" }, { value: "seo", la
 const groupName = (service) => groups.find((group) => group.value === (service?.serviceGroup || "content"))?.label || "Unavailable";
 const currency = (value) => `\u20b9${Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const serviceCount = (item) => { const count = item.services?.length || 0; return `${count} ${count === 1 ? "service" : "services"}`; };
+// Names come populated from the server; the loaded service list fills in any that arrive as bare ids.
+const serviceNames = (item, services) => (item.services || []).map((entry) => entry.service?.name || services.find((service) => String(service._id) === String(entry.service))?.name).filter(Boolean).join(", ") || "No services";
+const eligibility = (item) => item.visibility === "selected" ? `${item.clients?.length || 0} selected ${item.clients?.length === 1 ? "client" : "clients"}` : "All eligible clients";
+
+// Green while clients can pick it, amber while it is switched off.
+function PackageStatus({ active }) {
+  return <span className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold ${active ? "bg-success-bg text-success" : "bg-warning-bg text-warning"}`}><span className={`h-2 w-2 rounded-full ${active ? "bg-success" : "bg-warning"}`} aria-hidden="true" />{active ? "Active" : "Inactive"}</span>;
+}
+
+// Edit, then the switch (primary when it would put the package back on offer), then Delete behind the More menu.
+function PackageActions({ item, busy, onEdit, onToggle, onRemove }) {
+  return <div className="flex items-center gap-2">
+    <button type="button" disabled={busy} onClick={() => onEdit(item)} aria-label={`Edit ${item.name}`} className="dashboard-action dashboard-action--secondary dashboard-action--compact"><Edit3 size={15} aria-hidden="true" />Edit</button>
+    <button type="button" disabled={busy} onClick={() => onToggle(item)} aria-label={`${item.isActive ? "Deactivate" : "Activate"} ${item.name}`} className={`dashboard-action dashboard-action--compact min-w-[6.5rem] ${item.isActive ? "dashboard-action--secondary" : "dashboard-action--primary"}`}>{item.isActive ? "Deactivate" : "Activate"}</button>
+    <RowMenu label={`More actions for ${item.name}`} disabled={busy} items={[{ key: "delete", label: "Delete package", icon: Trash2, tone: "danger", onSelect: () => onRemove(item) }]} />
+  </div>;
+}
 
 export default function AdminPackages() {
   const confirm = useConfirm();
@@ -167,7 +187,7 @@ export default function AdminPackages() {
   const activeCount = shownPackages.filter((item) => item.isActive).length;
   return <>
     <CompactBand start title="Packages"
-      line={loading ? "Loading packages…" : `${shownPackages.length} ${shownPackages.length === 1 ? "package" : "packages"}, ${activeCount} offered to clients.`}
+      line={loading ? "Loading packages…" : `${shownPackages.length} ${shownPackages.length === 1 ? "package" : "packages"} · ${activeCount} offered to clients`}
       actions={<button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || Boolean(errors.services)} onClick={() => openPanel(blank())}><Plus size={16} aria-hidden="true" />New package</button>} />
     <div className="w-full max-w-(--page-data)">
     <QuickViews views={views} loading={loading} />
@@ -233,8 +253,28 @@ export default function AdminPackages() {
       </fieldset>
     </form>
     </SidePanel>
-    {loading ? <ListLoading label="Loading packages" /> : <section aria-label="Existing packages" className="space-y-3">{paged.pageItems.map((item) => <article key={item._id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-white p-5"><div><div className="flex items-center gap-2"><h2 className="font-semibold text-text-primary">{item.name}</h2><span className={`rounded-full border px-2 py-1 text-xs ${item.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-border bg-surface-muted text-text-muted"}`}>{item.isActive ? "Active" : "Inactive"}</span></div><p className="mt-1 text-sm text-text-muted">{item.services?.length || 0} services &middot; {currency(item.price)}{item.pricingMode === "calculated" ? " estimated" : ""} &middot; {item.visibility === "selected" ? `${item.clients?.length || 0} selected clients` : "All eligible clients"}</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={saving || loading} onClick={() => edit(item)} className="dashboard-action dashboard-action--secondary">Edit</button><button type="button" disabled={saving || loading} onClick={() => toggleActive(item)} className={`dashboard-action ${item.isActive ? "dashboard-action--destructive" : "dashboard-action--secondary"}`}>{item.isActive ? "Deactivate" : "Activate"}</button><button type="button" disabled={saving || loading} aria-label={`Delete ${item.name}`} title="Delete package" onClick={() => removePackage(item)} className="dashboard-action dashboard-action--destructive dashboard-action--icon"><Trash2 size={16} aria-hidden="true" /></button></div></article>)}{!errors.packages && !shownPackages.length && <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-text-muted">No packages yet. Use New package to bundle services for clients.</p>}
-      {shownPackages.length > 0 && !listed.length && <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-text-muted">No packages match these filters. <button type="button" onClick={clear} className="font-medium text-text-primary underline underline-offset-4">Clear filters</button></div>}</section>}
+    {loading ? <ListLoading label="Loading packages" /> : <section aria-label="Existing packages">
+      {listed.length > 0 && <div className="hidden overflow-hidden rounded-xl border border-border bg-white lg:block"><div className="overflow-x-auto">
+        <table className="w-full min-w-[900px] border-collapse">
+          <thead><tr className="border-b border-border bg-surface-muted">{["Package", "Included services", "Estimated value", "Eligibility", "Status", "Actions"].map((head, index) => <th key={head} scope="col" className={`${index === 0 || index === 5 ? "px-6" : "px-4"} py-3.5 text-left text-sm font-semibold text-text-primary`}>{head}</th>)}</tr></thead>
+          <tbody className="divide-y divide-zinc-100">{paged.pageItems.map((item) => <tr key={item._id} className="transition hover:bg-surface-soft/70">
+            <td className="px-6 py-5"><p className="text-[0.9375rem] font-semibold text-text-primary">{item.name}</p>{item.description && <p className="mt-0.5 line-clamp-1 max-w-[18rem] text-[0.8125rem] text-text-secondary">{item.description}</p>}</td>
+            <td className="px-4 py-5"><p className="text-[0.9375rem] font-semibold text-text-primary">{serviceCount(item)}</p><p className="mt-0.5 max-w-[16rem] truncate text-[0.8125rem] text-text-secondary">{serviceNames(item, services)}</p></td>
+            <td className="px-4 py-5"><p className="text-[0.9375rem] font-semibold tabular-nums text-text-primary">{currency(item.price)}</p><p className="mt-0.5 text-[0.8125rem] text-text-secondary">{item.pricingMode === "calculated" ? "Adds up from services" : "Fixed price"}</p></td>
+            <td className="px-4 py-5 text-[0.9375rem] text-text-primary">{eligibility(item)}</td>
+            <td className="px-4 py-5"><PackageStatus active={item.isActive} /></td>
+            <td className="px-6 py-5"><PackageActions item={item} busy={saving || loading} onEdit={edit} onToggle={toggleActive} onRemove={removePackage} /></td>
+          </tr>)}</tbody>
+        </table>
+      </div></div>}
+      {listed.length > 0 && <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">{paged.pageItems.map((item) => <article key={item._id} className="rounded-xl border border-border bg-white p-5">
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="truncate text-base font-semibold text-text-primary">{item.name}</h2><p className="mt-0.5 truncate text-[0.8125rem] text-text-secondary">{serviceCount(item)} · {serviceNames(item, services)}</p></div><PackageStatus active={item.isActive} /></div>
+        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-xs text-text-muted">Estimated value</dt><dd className="mt-0.5 font-semibold tabular-nums text-text-primary">{currency(item.price)}</dd></div><div><dt className="text-xs text-text-muted">Eligibility</dt><dd className="mt-0.5 text-text-primary">{eligibility(item)}</dd></div></dl>
+        <div className="mt-5"><PackageActions item={item} busy={saving || loading} onEdit={edit} onToggle={toggleActive} onRemove={removePackage} /></div>
+      </article>)}</div>}
+      {!errors.packages && !shownPackages.length && <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-text-muted">No packages yet. Use New package to bundle services for clients.</p>}
+      {shownPackages.length > 0 && !listed.length && <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-text-muted">No packages match these filters. <button type="button" onClick={clear} className="font-medium text-text-primary underline underline-offset-4">Clear filters</button></div>}
+    </section>}
     {!loading && <Pagination paged={paged} label="packages" className="mt-4" />}
   </div>
   </>;

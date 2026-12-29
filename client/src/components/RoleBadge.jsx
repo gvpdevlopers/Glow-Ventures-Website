@@ -8,10 +8,12 @@ const roles = {
   client: { label: "Client", style: "border-zinc-200 bg-zinc-50 text-zinc-500" },
 };
 
-export default function RoleBadge({ role, isOwner = false }) {
+/** plain: just the word, for a table column that is already labelled. */
+export default function RoleBadge({ role, isOwner = false, plain = false }) {
   const stored = String(role || "").trim().toLowerCase();
   const key = stored === "admin" && isOwner ? "owner" : stored;
   const badge = roles[key] || { label: "Unknown", style: roles.client.style };
+  if (plain) return <span className="text-sm text-text-primary">{badge.label}</span>;
   const Icon = key === "owner" ? Crown : key === "admin" ? ShieldCheck : null;
 
   return (
