@@ -77,4 +77,100 @@ function createPeopleMirror({ listPeople, levelOf, model = User, ttlMs = 60 * 10
   return { current, refresh, syncAll, roleFor };
 }
 
-module.exports = { createPeopleMirror, roleFor };
+const escapeRegExp = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Shared database (CTR_SHARED_DB=true): the hub and the old CTR app use the
+ * same database, so the hub must leave the old app's people alone. Each hub
+ * person is linked once to a CTR login, saved as hubUserId on that login:
+ *   1. a login already linked to them;
+ *   2. else an unlinked login with the same email, then the same username;
+ *   3. else a new login for them, with a password nobody knows, so they sign
+ *      in through Glow Hub only and their work shows their name in both apps.
+ * The hub never changes a linked login's name, role or status; CTR access in
+ * the hub comes from the hub level alone.
+ *
+ * @param findPerson  async (id) => hub account { _id, name, email, username } or null
+ * @param levelOf     (hubUser) => "view" | "edit" | "manage" | null
+ * @param hashPassword async (text) => a bcrypt hash
+ */
+function createSharedPeople({ findPerson, levelOf, hashPassword, model = User, ttlMs = 60 * 1000, now = Date.now, randomPassword }) {
+  const links = new Map();
+  const pending = new Map();
+  const logins = () => model.collection;
+
+  async function freeUsername(base) {
+    const root = String(base || "member").trim().toLowerCase().replace(/\s+/g, ".").slice(0, 60) || "member";
+    for (let n = 0; n < 50; n += 1) {
+      const name = n === 0 ? root : `${root}.hub${n === 1 ? "" : n}`;
+      if (!(await logins().findOne({ username: name }, { projection: { _id: 1 } }))) return name;
+    }
+    throw new Error("Could not find a free CTR username.");
+  }
+
+  async function claim(filter, key) {
+    const login = await logins().findOneAndUpdate(
+      { ...filter, hubUserId: { $exists: false } },
+      { $set: { hubUserId: key } },
+      { returnDocument: "after", sort: { createdAt: 1 } },
+    );
+    return login?.value === undefined ? login : login.value;
+  }
+
+  async function link(hubUser, level) {
+    const key = String(hubUser._id);
+    const linked = await logins().findOne({ hubUserId: key });
+    if (linked) return linked;
+    const account = (await findPerson(hubUser._id)) || { name: hubUser.name };
+    const email = String(account.email || "").trim();
+    const username = String(account.username || "").trim();
+    let login = null;
+    if (email) login = await claim({ email: new RegExp(`^${escapeRegExp(email)}$`, "i") }, key);
+    if (!login && username) login = await claim({ username }, key);
+    if (login) return login;
+    for (let tries = 0; tries < 3; tries += 1) {
+      const at = new Date(now());
+      const doc = {
+        fullName: account.name || hubUser.name || "Glow Hub member",
+        username: await freeUsername(username || email.split("@")[0] || account.name),
+        email,
+        passwordHash: await hashPassword(randomPassword()),
+        tokenVersion: 0,
+        role: roleFor(level),
+        isActive: true,
+        createdByAdminId: null,
+        lastLogin: null,
+        hubUserId: key,
+        createdAt: at,
+        updatedAt: at,
+      };
+      try {
+        const { insertedId } = await logins().insertOne(doc);
+        return { ...doc, _id: insertedId };
+      } catch (error) {
+        if (error?.code !== 11000) throw error;
+        const raced = await logins().findOne({ hubUserId: key });
+        if (raced) return raced;
+      }
+    }
+    throw new Error("Could not create a CTR login for this person.");
+  }
+
+  /** The CTR record for the signed-in hub person: their linked CTR login. */
+  async function current(hubUser) {
+    const level = levelOf(hubUser);
+    const key = String(hubUser._id);
+    let cached = links.get(key);
+    if (!cached || now() - cached.at > ttlMs) {
+      if (!pending.has(key)) pending.set(key, link(hubUser, level).finally(() => pending.delete(key)));
+      const login = await pending.get(key);
+      cached = { id: login._id, fullName: login.fullName || hubUser.name, at: now() };
+      links.set(key, cached);
+    }
+    return { _id: cached.id, fullName: cached.fullName, role: roleFor(level), level, isActive: true };
+  }
+
+  return { current, refresh: () => Promise.resolve(), syncAll: () => Promise.resolve(), roleFor };
+}
+
+module.exports = { createPeopleMirror, createSharedPeople, roleFor };

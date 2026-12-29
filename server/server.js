@@ -132,9 +132,10 @@ app.use("/api/m/relay", protect, requireModule("relay"), requireSetup("relay", "
   const ctrRouter = ctr.createCtrRouter({
     listPeople: () => User.find({ role: { $in: ["admin", "employee"] }, isActive: true })
       .select("_id name username email role isOwner modules").lean(),
+    findPerson: (id) => User.findById(id).select("_id name username email").lean(),
     levelOf: (user) => moduleLevel(user, "ctr"),
   });
-  if (ownsDatabase("ctr")) void ctr.connectCtr(moduleUri("ctr"));
+  if (ownsDatabase("ctr")) void ctr.connectCtr(moduleUri("ctr"), { retryMs: 30000 });
   else console.warn("CTR Monitor: MONGODB_URI_CTR is not set; the module stays offline.");
   app.use("/api/m/ctr", protect, requireModule("ctr"), requireSetup("ctr", "CTR Monitor", "MONGODB_URI_CTR"), ctrRouter);
 }

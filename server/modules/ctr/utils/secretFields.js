@@ -9,6 +9,11 @@ const crypto = require("crypto");
 
 const PREFIX = "enc:v1:";
 let key = null;
+// Shared database (CTR_SHARED_DB=true): the old CTR app reads the same
+// passwords and cannot decrypt them, so new values are stored as typed.
+let plainStorage = false;
+const setPlainStorage = (value) => { plainStorage = Boolean(value); };
+const storesPlain = () => plainStorage;
 
 function parseKey(value) {
   const text = String(value || "").trim();
@@ -62,7 +67,7 @@ const decryptAll = (fields) => (doc) => {
  */
 function secretFields(schema, { fields }) {
   for (const field of fields) {
-    schema.path(field).set((value) => encryptSecret(value));
+    schema.path(field).set((value) => (plainStorage ? value : encryptSecret(value)));
     schema.path(field).get((value) => decryptSecret(value));
   }
   // Getters in JSON so API responses carry the readable value. id: false keeps
@@ -77,4 +82,4 @@ function secretFields(schema, { fields }) {
   });
 }
 
-module.exports = { PREFIX, setEncryptionKey, hasEncryptionKey, isEncrypted, encryptSecret, decryptSecret, secretFields, parseKey };
+module.exports = { PREFIX, setPlainStorage, storesPlain, setEncryptionKey, hasEncryptionKey, isEncrypted, encryptSecret, decryptSecret, secretFields, parseKey };

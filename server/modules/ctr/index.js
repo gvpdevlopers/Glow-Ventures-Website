@@ -12,8 +12,14 @@
 const express = require("express");
 const { rejectUnsafeKeys } = require("../../middleware/security");
 const mongoose = require("./db/mongoose");
-const { setEncryptionKey, hasEncryptionKey } = require("./utils/secretFields");
-const { createPeopleMirror } = require("./people");
+const { setEncryptionKey, hasEncryptionKey, setPlainStorage } = require("./utils/secretFields");
+const { createPeopleMirror, createSharedPeople } = require("./people");
+
+// CTR_SHARED_DB=true: the hub and the old CTR app use one database. The hub then
+// links each person to a CTR login instead of copying people in, stores
+// platform passwords as the old app does (plain text), and leaves the
+// scheduled checks to the old app. See createSharedPeople in ./people.js.
+const isSharedDatabase = () => /^(1|true|yes)$/i.test(String(process.env.CTR_SHARED_DB || "").trim());
 
 const SECRET_KEYS = new Set(["password", "password1", "password2", "devPlatformPasswordEncrypted"]);
 
@@ -23,7 +29,7 @@ function withoutPasswords(body) {
 }
 
 const databaseReady = (req, res, next) => {
-  if (!hasEncryptionKey()) return res.status(503).json({ message: "CTR Monitor is not set up yet: its encryption key is missing." });
+  if (!isSharedDatabase() && !hasEncryptionKey()) return res.status(503).json({ message: "CTR Monitor is not set up yet: its encryption key is missing." });
   if (mongoose.connection.readyState !== 1) return res.status(503).json({ message: "The CTR Monitor database is unavailable. Try again shortly." });
   next();
 };
@@ -32,12 +38,22 @@ const databaseReady = (req, res, next) => {
  * @param listPeople  async () => active hub staff accounts
  * @param levelOf     (hubUser) => "view" | "edit" | "manage" | null
  */
-function createCtrRouter({ listPeople, levelOf, people = createPeopleMirror({ listPeople, levelOf }) }) {
+function defaultPeople({ listPeople, findPerson, levelOf }) {
+  if (!isSharedDatabase()) return createPeopleMirror({ listPeople, levelOf });
+  const bcrypt = require("bcryptjs");
+  const { unusablePassword } = require("../../utils/invites");
+  return createSharedPeople({ findPerson, levelOf, hashPassword: (text) => bcrypt.hash(text, 10), randomPassword: unusablePassword });
+}
+
+/**
+ * @param findPerson  async (id) => one hub account (shared database only)
+ */
+function createCtrRouter({ listPeople, findPerson, levelOf, people = defaultPeople({ listPeople, findPerson, levelOf }) }) {
   const router = express.Router();
   router.use(express.json({ limit: "1mb" }), rejectUnsafeKeys);
   router.get("/health", (_req, res) => res.json({
     database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
-    encryption: hasEncryptionKey() ? "ready" : "missing key",
+    encryption: isSharedDatabase() ? "shared database: stored as the old app stores them" : hasEncryptionKey() ? "ready" : "missing key",
   }));
   router.use(databaseReady);
 
@@ -90,18 +106,34 @@ function createCtrRouter({ listPeople, levelOf, people = createPeopleMirror({ li
 /**
  * Connects CTR's own database. Returns false (and the module stays offline)
  * when the encryption key is missing or the database cannot be reached.
+ * With retryMs, a failed connection is tried again every retryMs until it
+ * works, so a slow or briefly unreachable Atlas cluster does not need an API
+ * restart; requests get 503 until then. Atlas's first connection (DNS, TLS,
+ * finding the replica set) can take more than 5 seconds, hence 15.
  */
-async function connectCtr(uri, { encryptionKey = process.env.CTR_ENCRYPTION_KEY } = {}) {
-  try {
-    if (!setEncryptionKey(encryptionKey)) {
-      console.warn("CTR Monitor: CTR_ENCRYPTION_KEY is not set; the module stays offline.");
-      return false;
-    }
-    await mongoose.connect(uri, { autoIndex: false, serverSelectionTimeoutMS: 5000 });
-    return true;
-  } catch (error) {
-    console.error("CTR Monitor: could not start:", error.message);
+async function connectCtr(uri, { encryptionKey = process.env.CTR_ENCRYPTION_KEY, retryMs = 0 } = {}) {
+  const shared = isSharedDatabase();
+  setPlainStorage(shared);
+  if (shared) {
+    setEncryptionKey(encryptionKey);
+    console.log("CTR Monitor: shared database with the old CTR app; people are linked to CTR logins.");
+  } else if (!setEncryptionKey(encryptionKey)) {
+    console.warn("CTR Monitor: CTR_ENCRYPTION_KEY is not set; the module stays offline.");
     return false;
+  }
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await mongoose.connect(uri, { autoIndex: false, serverSelectionTimeoutMS: 15000 });
+      if (attempt > 1) console.log(`CTR Monitor: database connected (try ${attempt}).`);
+      return true;
+    } catch (error) {
+      // The first failure in full, then a short line every 10th try, so the log stays readable.
+      if (attempt === 1) console.error("CTR Monitor: could not start:", error.message);
+      else if (attempt % 10 === 0) console.error(`CTR Monitor: still cannot reach the database (try ${attempt}).`);
+      if (!retryMs) return false;
+      if (attempt === 1) console.error(`CTR Monitor: trying again every ${Math.round(retryMs / 1000)} seconds.`);
+      await new Promise((resolve) => setTimeout(resolve, retryMs).unref());
+    }
   }
 }
 
@@ -115,4 +147,4 @@ function startCtrSchedulers() {
   // old app too; see Docs/hub-phase-4.md.
 }
 
-module.exports = { createCtrRouter, connectCtr, startCtrSchedulers, withoutPasswords, mongoose };
+module.exports = { createCtrRouter, connectCtr, startCtrSchedulers, withoutPasswords, isSharedDatabase, mongoose };
