@@ -35,7 +35,8 @@ live should each have their own.
 ### On the dev server
 
 1. Open the API's settings file: `/opt/glow-ventures-api/server/.env`. Deploys never overwrite it.
-2. Add the module settings from the table, with database names. On 29 Dec 2026, Relay Desk and CTR Monitor were
+2. Add the module settings from the table, with database names. `server/.env.example` lists every setting with
+   a note on each; copy the names from there. On 29 Dec 2026, Relay Desk and CTR Monitor were
    not set locally at all (`MONGODB_URI_RELAY`, `MONGODB_URI_CTR`, `CTR_ENCRYPTION_KEY`), so check those names
    exactly.
 3. Restart the API: `sudo /usr/local/sbin/deploy-glow-api`.
