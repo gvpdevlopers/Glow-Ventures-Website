@@ -1,37 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, Check } from "lucide-react";
+import { AlarmClock, ArrowRight, ChartNoAxesColumn, Check, ChevronDown, CircleAlert, ClipboardList, Coins, FileText, ListChecks, Package, RefreshCw, Share2, TrendingUp, UserCheck, UserRound, Users } from "lucide-react";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import useMediaQuery from "../../hooks/useMediaQuery";
+import useUpdated from "../../hooks/useUpdated";
 import hubService from "../../services/hubService";
 import adminOrderService from "../../services/adminOrderService";
-import hrService from "../../modules/hr/hrService";
 import tasksService from "../../modules/tasks/tasksService";
 import { notifyOrderStatusChange } from "../../hooks/useOrderStatusRefresh";
 import { withUndo } from "../../utils/undo";
 import { canSeeOrderMoney, isHubOwner, levelLabel } from "../../utils/hubAccess";
 import AssignedPaymentPins from "../../components/AssignedPaymentPins";
-import { BandFiguresPlaceholder, EmptyState, HeroFigure, InkBand, ModuleMark, RefreshButton, SegmentBar, Segmented } from "../../components/dash";
+import { EmptyState, ModuleMark, Segmented } from "../../components/dash";
 import { formatCompactRupees } from "../../utils/money";
 import "./hub-home.css";
 import { BASE, EASE, MOVE } from "../../utils/motion";
 
-// Glow Hub home, the control room: an ink band that says how much needs this person and
-// fills as they clear it, then the queue itself, money in (for those who see it) and each
-// module with its live figure. Every number comes from a module the person can open; a
-// module that fails to answer just drops out.
+// Glow Hub home, the overview: a strip of what needs this person today, the queue as a table with
+// one step per row, money in (for those who see it), each module with its live figure, and recent
+// activity for owners. Every number comes from a module the person can open; a module that fails
+// to answer is said so, never shown as empty.
 
 const TIME_ZONE = "Asia/Kolkata";
-const PERIODS = [{ value: 7, label: "7 days" }, { value: 30, label: "30 days" }, { value: 90, label: "90 days" }];
+const PERIODS = [7, 30, 90].map((value) => ({ value, label: <><span aria-hidden="true">{value}d</span><span className="sr-only">{value} days</span></> }));
 
-const greeting = () => {
-  const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: TIME_ZONE }).format(new Date()));
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-};
 const today = () => new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: TIME_ZONE }).format(new Date());
 const rupees = (n) => `${n < 0 ? "−" : ""}₹${Math.round(Math.abs(n || 0)).toLocaleString("en-IN")}`;
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
@@ -101,10 +95,11 @@ async function loadFigures(modules, user) {
  */
 function waitingRecords(key, figures) {
   const { content, hr, tasks } = figures;
+  // title: who or what the record is; detail: the reference and when, on the line below.
   if (key === "assigned") return (content?.assigned || []).map((order) => ({
     id: `assigned:${order.id}`, kind: null, target: order, to: `${content.orderRoot}/${order.id}`,
-    title: [order.number, order.client].filter(Boolean).join(" · "),
-    detail: [order.service, dueText(order.dueDate)].filter(Boolean).join(" · "),
+    title: order.client || order.number || "Order",
+    detail: [order.client && order.number, order.service, dueText(order.dueDate)].filter(Boolean).join(" · "),
   }));
   if (key === "reports") return (tasks?.dueReports || []).map((slot) => ({
     id: `report:${slot.key}`, kind: "write", target: slot, to: `/m/tasks?write=${encodeURIComponent(slot.key)}`,
@@ -112,15 +107,20 @@ function waitingRecords(key, figures) {
   }));
   if (key === "orders") return (content?.pending || []).map((order) => ({
     id: `order:${order.id}`, kind: content.canStart ? "start" : null, target: order, to: `${content.orderRoot}/${order.id}`,
-    title: [order.number, order.client].filter(Boolean).join(" · "),
-    detail: [order.service + (order.services > 1 ? ` +${order.services - 1}` : ""), ago(order.placedAt)].filter(Boolean).join(" · "),
+    title: order.client || order.number || "Order",
+    detail: [order.client && order.number, order.service + (order.services > 1 ? ` +${order.services - 1}` : ""), ago(order.placedAt)].filter(Boolean).join(" · "),
+  }));
+  if (key === "cod") return (content?.cod || []).map((order) => ({
+    id: `cod:${order.id}`, kind: null, target: order, to: `${content.orderRoot}/${order.id}`,
+    title: order.client || order.number || "Order",
+    detail: [order.client && order.number, order.placedAt && `Placed ${ago(order.placedAt).replace(/^Just now$/, "just now")}`].filter(Boolean).join(" · "),
   }));
   if (key === "overdue") return (tasks?.overdueTasks || []).map((task) => ({
     id: `task:${task.id}`, kind: tasks.canUpdate ? "done" : null, target: task, to: `/m/tasks/t/${task.id}`,
-    title: `${task.label} · ${task.title}`, detail: `Was due ${dayShort(task.dueDate)}`,
+    title: task.title, detail: [task.label, `Was due ${dayShort(task.dueDate)}`].filter(Boolean).join(" · "),
   }));
   if (key === "hr") return (hr?.waiting || []).map((response) => ({
-    id: `hr:${response.id}`, kind: hr.canReview ? "review" : null, target: response, to: `/m/hr/billing/${response.id}`,
+    id: `hr:${response.id}`, kind: "review", target: response, to: `/m/hr/billing/${response.id}`,
     title: [response.reference, response.title].filter(Boolean).join(" · "), detail: `Sent ${ago(response.at).replace(/^Just now$/, "just now")}`,
   }));
   return [];
@@ -130,23 +130,25 @@ function waitingRecords(key, figures) {
 function waitingItems(figures, cleared = new Set()) {
   const items = [];
   const { content, relay, ctr, hr, tasks } = figures;
-  // label: what the list shows next to the count; text: the same, as part of the briefing sentence.
-  const add = (key, total, one, many, rest, to, module, mark) => {
+  // label: the count's words; task: one record's kind, for the queue table; short: the strip's words.
+  const add = (key, total, one, many, rest, to, module, mark, [shortOne, shortMany] = []) => {
     const all = waitingRecords(key, figures);
     const records = all.filter((record) => !cleared.has(record.id));
     const n = Math.max(0, (total || 0) - (all.length - records.length));
     const phrase = `${n === 1 ? one : many} ${rest}`;
-    if (n) items.push({ key, count: n, label: capital(phrase), phrase, to, module, mark, records });
+    const short = shortOne ? (n === 1 ? shortOne : shortMany) : capital(phrase);
+    const more = (k) => <><span aria-hidden="true">+{k.toLocaleString("en-IN")} more</span><span className="sr-only">{`${k.toLocaleString("en-IN")} more ${k === 1 ? one : many} ${rest}`}</span></>;
+    if (n) items.push({ key, count: n, label: capital(phrase), task: capital(`${one} ${rest}`), short, more, to, module, mark, records });
   };
-  add("assigned", content?.assignedToMe, "order", "orders", "assigned to you", content && `${content.orderRoot}?assignee=me`, "Content", "content");
-  add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Team Tasks", "tasks");
-  add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Team Tasks", "tasks");
-  add("team", tasks?.teamMissed, "missed team report", "missed team reports", "to follow up", "/m/tasks/team", "Team Tasks", "tasks");
-  add("orders", content?.toStart ?? content?.pendingOrders, "order", "orders", "to start", content?.ordersPath, "Content", "content");
-  add("cod", content?.codToCollect, "COD payment", "COD payments", "to collect", "/admin/cod?filter=pending", "Content", "content");
-  add("relay", relay?.mine, "Relay request", "Relay requests", "assigned to you", "/m/relay", "Relay Desk", "relay");
-  add("hr", hr?.newResponses, "billing response", "billing responses", "to review", "/m/hr/billing", "HR", "hr");
-  add("ctr", ctr?.pending, "CTR check", "CTR checks", "to verify", "/m/ctr", "CTR Monitor", "ctr");
+  add("assigned", content?.assignedToMe, "order", "orders", "assigned to you", content && `${content.orderRoot}?assignee=me`, "Content", "content", ["Assigned to you", "Assigned to you"]);
+  add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Team Tasks", "tasks", ["Report to send", "Reports to send"]);
+  add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Team Tasks", "tasks", ["Overdue task", "Overdue tasks"]);
+  add("team", tasks?.teamMissed, "missed team report", "missed team reports", "to follow up", "/m/tasks/team", "Team Tasks", "tasks", ["Missed team report", "Missed team reports"]);
+  add("orders", content?.toStart ?? content?.pendingOrders, "order", "orders", "to start", content?.ordersPath, "Content", "content", ["Order to start", "Orders to start"]);
+  add("cod", content?.codToCollect, "COD payment", "COD payments", "to collect", "/admin/cod?filter=pending", "Content", "content", ["COD payment", "COD payments"]);
+  add("relay", relay?.mine, "Relay request", "Relay requests", "assigned to you", "/m/relay", "Relay Desk", "relay", ["Relay request", "Relay requests"]);
+  add("hr", hr?.newResponses, "billing response", "billing responses", "to review", "/m/hr/billing", "HR", "hr", ["Billing to review", "Billing to review"]);
+  add("ctr", ctr?.pending, "CTR check", "CTR checks", "to verify", "/m/ctr", "CTR Monitor", "ctr", ["CTR check", "CTR checks"]);
   return items;
 }
 
@@ -158,9 +160,11 @@ const ACTIONS = {
     send: (order, { staffMode }) => adminOrderService.updateOrderStatus(order.id, "in_progress", staffMode, { expectedStatus: "pending" }), after: notifyOrderStatusChange },
   done: { label: "Mark done", done: (task) => `${task.label} marked done.`,
     send: (task) => tasksService.updateTask(task.id, task.version, { status: "done" }) },
-  review: { label: "Mark reviewed", done: (response) => `${response.reference} marked reviewed.`,
-    send: (response) => hrService.updateBillingResponse(response.id, response.version, { status: "reviewed" }) },
+  // A billing response is read before it is marked reviewed, so Review opens it.
+  review: { label: "Review", link: true },
 };
+/** The step for a record with no one-click action: COD opens to collect, anything else opens. */
+const openLabel = (key) => (key === "cod" ? "View" : "Open");
 
 /** The figures with records cleared here taken off, so every count on Home moves together. */
 function withCleared(figures, cleared) {
@@ -216,51 +220,49 @@ function Ticker({ value, className = "" }) {
 }
 
 
-const MAX_SEGMENTS = 40;
 
-/** The day's work as segments: cleared ones filled, waiting ones empty. Long days are scaled to fit. */
-function daySegments(high, total) {
-  if (!high) return [];
-  const scale = high > MAX_SEGMENTS ? MAX_SEGMENTS / high : 1;
-  const all = Math.max(1, Math.round(high * scale));
-  const done = Math.min(all, Math.round((high - total) * scale));
-  return Array.from({ length: all }, (_, index) => ({ key: index, done: index < done }));
+// Each kind of waiting work and each module gets a plain outline icon; module tints stay as marks.
+const KIND_ICONS = { assigned: UserCheck, reports: ClipboardList, overdue: AlarmClock, team: Users, orders: Package, cod: Coins, relay: Share2, hr: FileText, ctr: ChartNoAxesColumn };
+const MODULE_ICONS = { content: Package, ranking: TrendingUp, cashbook: Coins, relay: Share2, ctr: ChartNoAxesColumn, hr: UserRound, tasks: ListChecks };
+
+// The page's head: its name, today's date and a Refresh that also keeps the figures fresh on its own.
+function PageHead({ onRefresh, busy, ready }) {
+  const { label, refresh } = useUpdated({ onRefresh, busy, auto: ready });
+  return <header className="hh-head">
+    <h1 className="hh-head__title">Overview</h1>
+    <div className="hh-head__meta">
+      <p className="hh-head__date">{today()}</p>
+      <button type="button" className="hh-head__refresh" onClick={refresh} disabled={busy || !ready} aria-busy={busy || undefined} title={ready ? label : undefined}>
+        <RefreshCw size={15} strokeWidth={1.75} aria-hidden="true" className={busy ? "hh-spin" : undefined} />Refresh
+      </button>
+      {ready && <span className="sr-only" aria-live="polite">{label}</span>}
+    </div>
+  </header>;
 }
 
-// The ink band: the date, the greeting with how much needs the person, each kind of work as a
-// big number, and a bar that fills as the day's work is cleared.
-function Band({ name, items, loading, total, cleared = 0, incomplete = false }) {
+// The strip: how many of each kind of work wait, each opening its list, and how much is cleared today.
+function Summary({ items, loading, total, cleared, incomplete }) {
   const high = total + cleared;
-  const things = total === 1 ? "thing needs" : "things need";
-  return <InkBand as="header" className="hub-band">
-    <div className="hub-band__inner">
-      <p className="hub-band__date">{today()}</p>
-      <h1 className="hub-band__title hub-display-1">
-        {greeting()}{name ? `, ${name}` : ""}.{" "}
-        <span className="hub-band__rest" aria-live="polite">
-          {loading ? "Checking your modules…"
-            : total ? <><Ticker value={total} /> {things} you.</>
-              : incomplete ? "Some modules didn't load."
-                : cleared ? `All clear, ${count(cleared, "thing")} done today.`
-                  : "Nothing needs you right now."}
-        </span>
-      </h1>
-      {loading && <BandFiguresPlaceholder count={3} day />}
-      {!loading && items.length > 0 && <ul className="hub-band-figures">
-        {items.map((item) => <li key={item.key}>
-          <Link to={item.to} className="hub-band-figure">
-            <span className="hub-band-figure__module"><ModuleMark module={item.mark} />{item.module}</span>
-            <Ticker value={item.count} className="hub-band-figure__count hub-figure-l" />
-            <span className="hub-band-figure__label">{item.label}</span>
+  return <section className="hh-summary hh-panel" aria-label="What needs you today">
+    {loading ? <ul className="hh-summary__list" aria-hidden="true">
+      {[0, 1, 2].map((index) => <li key={index} className="hh-summary__item"><span className="hub-skeleton hh-summary__skeleton" /></li>)}
+    </ul> : items.length ? <ul className="hh-summary__list">
+      {items.map((item) => {
+        const Icon = KIND_ICONS[item.key] || Package;
+        return <li key={item.key}>
+          <Link to={item.to} className="hh-summary__item">
+            <Icon size={24} strokeWidth={1.5} aria-hidden="true" className="hh-summary__icon" />
+            <Ticker value={item.count} className="hh-summary__count" />
+            <span className="hh-summary__label">{item.short}</span>
           </Link>
-        </li>)}
-      </ul>}
-      {!loading && high > 0 && <div className="hub-band__day">
-        <SegmentBar segments={daySegments(high, total)} label={`${cleared} of ${high} cleared today`} />
-        <p aria-hidden="true"><Ticker value={cleared} /> of {high.toLocaleString("en-IN")} cleared today</p>
-      </div>}
-    </div>
-  </InkBand>;
+        </li>;
+      })}
+    </ul> : <p className="hh-summary__none">
+      <Check size={18} strokeWidth={2} aria-hidden="true" />
+      {incomplete ? "Some modules didn't load, so this may not be everything." : "Nothing needs you right now."}
+    </p>}
+    {!loading && high > 0 && <p className="hh-summary__cleared" aria-live="polite"><span><Ticker value={cleared} /> of {high.toLocaleString("en-IN")} cleared</span></p>}
+  </section>;
 }
 
 const SWIPE_AT = 80;
@@ -282,70 +284,85 @@ function SwipeRow({ record, onAct, children }) {
   </div>;
 }
 
-function WaitingRecords({ records, onAct }) {
-  const reduce = useReducedMotion();
-  const touch = useMediaQuery("(pointer: coarse)");
-  if (!records.length) return null;
-  return <ul className="hh-records">
-    <AnimatePresence initial={false}>
-      {records.map((record) => {
-        const row = <>
-          <Link to={record.to} className="hh-record__link" draggable={false}>
-            <span className="hh-record__title">{record.title}</span>
-            <span className="hh-record__detail">{record.detail}</span>
-          </Link>
-          {record.kind && (ACTIONS[record.kind].link
-            ? <Link to={record.to} className="dashboard-action dashboard-action--secondary dashboard-action--compact hh-record__act"
-              aria-label={`${ACTIONS[record.kind].label}: ${record.title}`}>{ACTIONS[record.kind].label}</Link>
-            : <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--compact hh-record__act"
-              onClick={() => onAct(record)} aria-label={`${ACTIONS[record.kind].label}: ${record.title}`}>{ACTIONS[record.kind].label}</button>)}
-        </>;
-        return <motion.li key={record.id} className="hh-record"
-          exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: BASE, ease: EASE } }}>
-          {touch && record.kind && !ACTIONS[record.kind].link ? <SwipeRow record={record} onAct={onAct}>{row}</SwipeRow> : row}
-        </motion.li>;
-      })}
-    </AnimatePresence>
-  </ul>;
+/** The queue's rows: one per kind of work, its first record when there is one, and how many more wait. */
+function queueRows(items) {
+  return items.map((item) => {
+    const record = item.records[0];
+    const more = record ? item.count - 1 : 0;
+    return record ? { id: record.id, item, record, title: record.title, detail: record.detail, to: record.to, more }
+      : { id: `kind:${item.key}`, item, title: item.label, to: item.to, more: 0 };
+  });
 }
 
-// The queue: each kind of waiting work, its first few records with the one step that clears them.
-function Queue({ items, loading, updatedAt, onRefresh, refreshing, onAct, cleared, failed = [] }) {
+function QueueAction({ row, onAct, first }) {
+  const { item, record } = row;
+  const action = record?.kind ? ACTIONS[record.kind] : null;
+  const name = action ? action.label : openLabel(item.key);
+  const label = `${name}: ${row.title}`;
+  // The first one-click step on the page is the primary action; everything else is secondary.
+  const tone = action && !action.link && first ? "primary" : "secondary";
+  const className = `dashboard-action dashboard-action--${tone} hh-qrow__act`;
+  if (action && !action.link) return <button type="button" className={className} onClick={() => onAct(record)} aria-label={label}>{name}</button>;
+  return <Link to={row.to} className={className} aria-label={label}>{name}</Link>;
+}
+
+// The queue: a table of waiting work, the record, the module it belongs to and the one step that clears it.
+function Queue({ items, loading, total, cleared, onAct, onRefresh, refreshing, failed = [] }) {
   const reduce = useReducedMotion();
+  const touch = useMediaQuery("(pointer: coarse)");
   // The tick only animates when the list empties while you watch, not when Home opens already clear.
   const [hadItems, setHadItems] = useState(false);
   if (items.length && !hadItems) setHadItems(true);
   const celebrate = hadItems && !items.length && !reduce;
-  return <section className="hh-queue" aria-labelledby="hh-queue-title">
+  const rows = queueRows(items);
+  const firstAct = rows.find((row) => row.record?.kind && !ACTIONS[row.record.kind].link)?.id;
+  const loadFailed = failed.filter((entry) => !entry.setup);
+  const high = total + cleared;
+  return <section className="hh-queue hh-panel" aria-labelledby="hh-queue-title">
     <div className="hh-sec__head">
       <h2 id="hh-queue-title" className="hh-sec__title hub-title">Your queue</h2>
-      {updatedAt && <RefreshButton onClick={onRefresh} busy={refreshing} />}
+      {!loading && high > 0 && <p className="hh-sec__note">{count(total, "item")} · {cleared.toLocaleString("en-IN")} of {high.toLocaleString("en-IN")} cleared</p>}
     </div>
-    {loading ? <div className="hh-skeleton" role="img" aria-label="Loading">{[0, 1, 2, 3, 4].map((index) => <span key={index} className="hub-skeleton" />)}</div>
-      : items.length ? <ul className="hh-queue__list">
-        {items.map((item) => <li key={item.key}>
-          <Link to={item.to} className="hh-waiting__item">
-            <ModuleMark module={item.mark} />
-            <span className="hh-waiting__text"><span>{item.label}</span><span className="hh-waiting__module">{item.module}</span></span>
-            <Ticker value={item.count} className="hh-waiting__count" />
-            <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" className="hh-go" />
-          </Link>
-          <WaitingRecords records={item.records} onAct={onAct} />
-        </li>)}
-      </ul>
-        : failed.length ? null : <div className="hh-queue__clear">
+    {loading ? <div className="hh-skeleton" role="img" aria-label="Loading">{[0, 1, 2, 3].map((index) => <span key={index} className="hub-skeleton" />)}</div>
+      : rows.length ? <>
+        <div className="hh-qhead" aria-hidden="true"><span>Task</span><span>Details</span><span>Module</span><span>Action</span></div>
+        <ul className="hh-qlist">
+          <AnimatePresence initial={false}>
+            {rows.map((row) => {
+              const swipe = touch && row.record?.kind && !ACTIONS[row.record.kind].link;
+              const cells = <>
+                <span className="hh-qrow__task"><ModuleMark module={row.item.mark} />
+                  <span className="hh-qrow__task-text"><span>{row.item.task}</span>
+                    {row.more > 0 && <Link to={row.item.to} className="hh-link hh-qrow__more">{row.item.more(row.more)}</Link>}
+                  </span>
+                </span>
+                <Link to={row.to} className="hh-qrow__details" draggable={false}>
+                  <span className="hh-qrow__title">{row.record ? row.title : `${row.item.count.toLocaleString("en-IN")} waiting`}</span>
+                  {row.detail && <span className="hh-qrow__detail">{row.detail}</span>}
+                </Link>
+                <span className="hh-qrow__module"><span className="hh-qrow__module-label">Module </span>{row.item.module}</span>
+                <QueueAction row={row} onAct={onAct} first={row.id === firstAct} />
+              </>;
+              return <motion.li key={row.id} layout={!reduce} className="hh-qrow-wrap"
+                exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: BASE, ease: EASE } }}>
+                {swipe ? <SwipeRow record={row.record} onAct={onAct}><div className="hh-qrow">{cells}</div></SwipeRow> : <div className="hh-qrow">{cells}</div>}
+              </motion.li>;
+            })}
+          </AnimatePresence>
+        </ul>
+      </>
+        : loadFailed.length ? null : <div className="hh-queue__clear">
           <motion.span className="hh-queue__tick" initial={celebrate ? { scale: 0.4, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 420, damping: 22 }}>
             <Check size={16} strokeWidth={2.2} aria-hidden="true" />
           </motion.span>
           <p>{cleared ? `All clear. ${count(cleared, "thing")} cleared today. ` : "All clear. "}New orders, requests and responses show up here.</p>
         </div>}
-    {!loading && failed.length > 0 && <ul className="hh-queue__failed" role="status">
-      {failed.map((entry) => <li key={entry.key}>
+    {!loading && loadFailed.length > 0 && <ul className="hh-queue__failed" role="status">
+      {loadFailed.map((entry) => <li key={entry.key}>
         <ModuleMark module={entry.key} />
-        <p>{entry.setup ? `${MODULE_NAMES[entry.key]} isn't set up on this server yet, so its work can't show here.`
-          : `Couldn't load ${MODULE_NAMES[entry.key]}, so its work isn't counted here.`}</p>
-        {!entry.setup && <button type="button" className="hh-link" onClick={onRefresh} disabled={refreshing}>Try again</button>}
+        <p>Couldn't load {MODULE_NAMES[entry.key]}, so its work isn't counted here.</p>
+        <button type="button" className="hh-link" onClick={onRefresh} disabled={refreshing}>Try again</button>
       </li>)}
     </ul>}
   </section>;
@@ -354,8 +371,73 @@ function Queue({ items, loading, updatedAt, onRefresh, refreshing, onAct, cleare
 /** A running total, so this period and the one before can share one honest line. */
 const runningTotal = (rows = []) => { let sum = 0; return rows.map((row) => (sum += row.value || 0)); };
 
-// Money in: the period's order value as one big figure against the period before, then how much
-// of it has been collected.
+/** Three even steps above zero that cover the top value: 1, 2, 2.5 or 5 times a power of ten. */
+function axisSteps(top) {
+  if (!(top > 0)) return [0, 1, 2, 3];
+  const raw = top / 3;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].find((n) => n * power >= raw) * power;
+  return [0, step, step * 2, step * 3];
+}
+/** Axis words in lakh and crore, without the rupee sign: "2.5L", "1.2Cr", "40k". */
+const axisLabel = (value) => {
+  if (!value) return "0";
+  if (value >= 1e7) return `${(value / 1e7).toFixed(1)}Cr`;
+  if (value >= 1e5) return `${(value / 1e5).toFixed(1)}L`;
+  if (value >= 1e3) return `${Math.round(value / 1e3)}k`;
+  return String(Math.round(value));
+};
+
+// The period's order value building up day by day, the period before as a dashed line on the same
+// scale. Pointing at it shows that day's running total.
+function MoneyChart({ series, now, before, label }) {
+  const [at, setAt] = useState(null);
+  const ticks = axisSteps(Math.max(...now, ...(before || []), 0));
+  const top = ticks[3] || 1;
+  const W = 300, H = 120;
+  const x = (index, length) => (length > 1 ? (index / (length - 1)) * W : 0);
+  const y = (value) => H - (value / top) * H;
+  const points = (values) => values.map((value, index) => `${x(index, values.length).toFixed(1)},${y(value).toFixed(1)}`).join(" ");
+  const last = now.length - 1;
+  const point = (event) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    setAt(Math.max(0, Math.min(last, Math.round(((event.clientX - box.left) / box.width) * last))));
+  };
+  const shown = at ?? null;
+  return <figure className="hh-chart">
+    <div className="hh-chart__plot-row">
+      <ul className="hh-chart__y" aria-hidden="true">{[...ticks].reverse().map((tick) => <li key={tick}>{axisLabel(tick)}</li>)}</ul>
+      <div className="hh-chart__plot" onPointerMove={point} onPointerDown={point} onPointerLeave={() => setAt(null)}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
+          {ticks.slice(1).map((tick) => <line key={tick} className="hh-chart__grid" x1="0" x2={W} y1={y(tick)} y2={y(tick)} vectorEffect="non-scaling-stroke" />)}
+          <line className="hh-chart__base" x1="0" x2={W} y1={H} y2={H} vectorEffect="non-scaling-stroke" />
+          {before?.length > 1 && <polyline className="hh-chart__before" points={points(before)} vectorEffect="non-scaling-stroke" />}
+          <polyline className="hh-chart__now" points={points(now)} vectorEffect="non-scaling-stroke" />
+          {shown != null && <line className="hh-chart__cross" x1={x(shown, now.length)} x2={x(shown, now.length)} y1="0" y2={H} vectorEffect="non-scaling-stroke" />}
+        </svg>
+        <span className="hh-chart__dot" aria-hidden="true" style={{ left: `${(x(shown ?? last, now.length) / W) * 100}%`, top: `${(y(now[shown ?? last]) / H) * 100}%` }} />
+        {shown != null && <div className="hh-chart__tip" role="status" data-side={shown > last / 2 ? "left" : "right"} style={{ left: `${(x(shown, now.length) / W) * 100}%` }}>
+          <span>{dayShort(series[shown].date)}</span>
+          <strong>{rupees(now[shown])}</strong>
+          {before?.[shown] != null && <span>Before: {rupees(before[shown])}</span>}
+        </div>}
+      </div>
+    </div>
+    <div className="hh-chart__x" aria-hidden="true"><span>{dayFull(series[0].date)}</span><span>{dayFull(series[last].date)}</span></div>
+    {before?.length > 1 && <figcaption className="hh-chart__legend" aria-hidden="true">
+      <span><i className="hh-chart__key" />This period</span><span><i className="hh-chart__key hh-chart__key--before" />Previous period</span>
+    </figcaption>}
+  </figure>;
+}
+
+const changeText = (now, before) => {
+  if (!Number.isFinite(now) || !Number.isFinite(before) || before === 0) return null;
+  const change = Math.round(((now - before) / Math.abs(before)) * 100);
+  return change === 0 ? "No change" : `${change > 0 ? "+" : "\u2212"}${Math.abs(change)}%`;
+};
+
+// Money in: the period's order value against the period before, the running total as a chart, and
+// how much of it is collected and still to come in.
 function MoneyIn({ overviewPath }) {
   const [days, setDays] = useState(30);
   const load = useCallback(() => hubService.getContentInsights(days), [days]);
@@ -363,14 +445,13 @@ function MoneyIn({ overviewPath }) {
   const series = data?.series || [];
   const totals = data?.totals || { orders: 0, value: 0, collected: 0 };
   const previous = data?.previous || {};
-  // The best day is named only when one day clearly stands out.
   const ranked = [...series].sort((a, b) => b.value - a.value);
   const best = ranked[0]?.value > 0 && ranked[0].value > (ranked[1]?.value || 0) ? ranked[0] : null;
   const summary = data ? `${count(totals.orders, "order")} worth ${rupees(totals.value)} in the last ${days} days${previous.value ? `, against ${rupees(previous.value)} in the ${days} days before` : ""}.${best ? ` Best day: ${dayFull(best.date)}, ${rupees(best.value)}.` : ""}` : "";
   const trend = series.length > 1 && (totals.value > 0 || previous.value > 0);
-  const share = totals.value > 0 ? Math.min(1, totals.collected / totals.value) : 0;
+  const change = changeText(totals.value, previous.value);
 
-  return <section className="hh-money" aria-labelledby="hh-money-title">
+  return <section className="hh-money hh-panel" aria-labelledby="hh-money-title">
     <div className="hh-sec__head">
       <h2 id="hh-money-title" className="hh-sec__title hub-title">Money in</h2>
       <Segmented label="Period" value={days} onChange={setDays} options={PERIODS} />
@@ -378,42 +459,65 @@ function MoneyIn({ overviewPath }) {
     {error && !data ? <p role="alert" className="hh-error">{error} <button type="button" onClick={() => reload()}>Try again</button></p>
       : loading && !data ? <div className="hh-money__skeleton" role="img" aria-label="Loading">{[0, 1, 2, 3].map((index) => <span key={index} className="hub-skeleton" />)}</div>
         : <>
-          <HeroFigure label="Order value" value={formatCompactRupees(totals.value)} now={totals.value} before={previous.value}
-            beforeLabel={`the ${days} days before`} hint={count(totals.orders, "order")}
-            series={trend ? runningTotal(series) : undefined} previousSeries={trend && data.previousSeries ? runningTotal(data.previousSeries) : undefined}
-            chartLabel={summary} />
-          {totals.value > 0 && <div className="hh-collect">
-            <div className="hh-collect__bar" aria-hidden="true"><span style={{ transform: `scaleX(${share})` }} /></div>
-            <dl className="hh-collect__figures">
-              <div><dt>Collected, {Math.round(share * 100)}%</dt><dd className="hub-figure-s">{formatCompactRupees(totals.collected)}</dd></div>
-              <div><dt>Still to come in</dt><dd className="hub-figure-s">{formatCompactRupees(Math.max(0, totals.value - totals.collected))}</dd></div>
-            </dl>
-          </div>}
-          <p className="hh-money__foot">{summary && <span>{summary}</span>}<Link to={overviewPath} className="hh-link">Open the full overview</Link></p>
+          <div className="hh-money__figure">
+            <p className="hh-money__label">Order value</p>
+            <p className="hh-money__value hub-figure-l">{formatCompactRupees(totals.value)}</p>
+            <p className="hh-money__change">
+              {change ? <><strong>{change}</strong> vs previous period ({count(totals.orders, "order")})</> : `${count(totals.orders, "order")} in the last ${days} days`}
+            </p>
+          </div>
+          {trend ? <MoneyChart series={series} now={runningTotal(series)} before={data.previousSeries ? runningTotal(data.previousSeries) : undefined} label={summary} />
+            : <p className="hh-money__empty">No orders in the last {days} days yet.</p>}
+          <dl className="hh-money__split">
+            <div><dt>Collected</dt><dd className="hub-figure-s">{formatCompactRupees(totals.collected)}</dd></div>
+            <div><dt>Outstanding</dt><dd className="hub-figure-s">{formatCompactRupees(Math.max(0, totals.value - totals.collected))}</dd></div>
+          </dl>
+          <Link to={overviewPath} className="hh-money__foot"><span>Open full overview</span><ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" /></Link>
         </>}
   </section>;
 }
 
-function ModuleDirectory({ modules, figures, loading }) {
-  return <section className="hh-modules" aria-labelledby="hh-modules-title">
-    <h2 id="hh-modules-title" className="hh-sec__title hub-title">Your modules</h2>
-    <ul className="hh-modules__list">
+/** A module card's one line: its live figure, or why there is none. */
+function moduleLine(module, figures, failed) {
+  const problem = failed.find((entry) => entry.key === module.key);
+  if (problem) return problem.setup ? "Not configured" : "Couldn't load";
+  const figure = moduleFigure(module.key, figures);
+  if (!figure) return null;
+  const f = figures[module.key];
+  if (module.key === "ctr") return figure.note ? "Needs attention" : `${f.done} of ${f.total} done today`;
+  if (module.key === "hr") return count(f.newResponses, "billing response");
+  return `${typeof figure.value === "number" ? figure.value.toLocaleString("en-IN") : figure.value} ${figure.unit}`;
+}
+
+// Modules: a card each with its icon, name and live line; the ones not set up on this server are
+// listed under the heading.
+function ModuleDirectory({ modules, figures, loading, failed = [] }) {
+  const [open, setOpen] = useState(false);
+  const setup = failed.filter((entry) => entry.setup);
+  return <section className="hh-modules hh-panel" aria-labelledby="hh-modules-title">
+    <div className="hh-sec__head">
+      <h2 id="hh-modules-title" className="hh-sec__title hub-title">Modules</h2>
+      {setup.length > 0 && <button type="button" className="hh-setup" aria-expanded={open} aria-controls="hh-setup-list" onClick={() => setOpen((value) => !value)}>
+        <CircleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
+        <span className="hh-setup__text">{count(setup.length, "module needs", "modules need")} setup</span>
+        <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className="hh-setup__chevron" />
+      </button>}
+    </div>
+    {setup.length > 0 && open && <ul id="hh-setup-list" className="hh-setup__list">
+      {setup.map((entry) => <li key={entry.key}>{MODULE_NAMES[entry.key]} isn't set up on this server yet. Its database setting is missing; see Docs/go-live.md.</li>)}
+    </ul>}
+    <ul className="hh-modules__grid">
       {modules.map((module) => {
-        const figure = moduleFigure(module.key, figures);
+        const Icon = MODULE_ICONS[module.key] || Package;
+        const line = moduleLine(module, figures, failed);
         return <li key={module.key}>
           <Link to={module.path} className="hh-module">
-            <ModuleMark module={module.key} />
+            <Icon size={20} strokeWidth={1.5} aria-hidden="true" className="hh-module__icon" />
             <span className="hh-module__name">{module.name}</span>
-            <span className="hh-module__figure" data-calm={figure?.calm || undefined}>
-              {figure ? <>
-                <span className="hh-module__line">
-                  {typeof figure.value === "number" ? <Ticker value={figure.value} className="hh-module__value" /> : <span className="hh-module__value">{figure.value}</span>}
-                  {" "}{figure.unit}
-                </span>
-                {figure.note && <span className="hh-module__note">{figure.note}</span>}
-              </> : loading ? <span className="hub-skeleton hh-module__skeleton" role="img" aria-label="Loading" /> : <span className="hh-module__note">{levelLabel(module.level)}</span>}
+            <span className="hh-module__line" title={line || undefined}>
+              {line || (loading ? <span className="hub-skeleton hh-module__skeleton" role="img" aria-label="Loading" /> : levelLabel(module.level))}
             </span>
-            <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" className="hh-go" />
+            <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" className="hh-go" />
           </Link>
         </li>;
       })}
@@ -426,10 +530,10 @@ function RecentActivity() {
   const { data, loading } = useAsyncResource(load, { errorMessage: "Couldn't load recent activity." });
   const entries = (data?.entries || []).slice(0, 6);
   if (!loading && !entries.length) return null;
-  return <section className="hh-activity" aria-labelledby="hh-activity-title">
+  return <section className="hh-activity hh-panel" aria-labelledby="hh-activity-title">
     <div className="hh-sec__head">
       <h2 id="hh-activity-title" className="hh-sec__title hub-title">Recent activity</h2>
-      <Link to="/admin/activity" className="hh-link">See all</Link>
+      <Link to="/admin/activity" className="hh-seeall">See all<ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" /></Link>
     </div>
     {loading && !data ? <div className="hh-skeleton" role="img" aria-label="Loading">{[0, 1, 2, 3].map((index) => <span key={index} className="hub-skeleton" />)}</div>
       : <ol className="hh-activity__list">
@@ -449,7 +553,6 @@ export default function HubHome() {
     initialData: user?.hub?.modules || [], errorMessage: "Unable to load your modules.",
   });
   const modules = useMemo(() => data || [], [data]);
-  const firstName = String(user?.name || "").trim().split(/\s+/)[0];
   const moduleKeys = modules.map((module) => `${module.key}:${module.level}`).sort().join(",");
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the person's modules change
   const loadLive = useCallback(async () => ({ ...(await loadFigures(modules, user)), at: new Date() }), [moduleKeys, user?.role]);
@@ -473,7 +576,7 @@ export default function HubHome() {
     });
     toggle(true);
     // Keep keyboard focus in the list once the row has gone.
-    requestAnimationFrame(() => document.querySelector(".hh-record__act, .hh-waiting__item")?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => document.querySelector(".hh-qrow__act, .hh-qrow__details")?.focus({ preventScroll: true }));
     withUndo({
       message: action.done(record.target),
       commit: () => action.send(record.target, { staffMode }),
@@ -498,23 +601,29 @@ export default function HubHome() {
   const showsOrders = modules.some((module) => module.key === "content");
   // Company order money is for owners and managers; everyone else gets their own work.
   const showsMoney = showsOrders && canSeeOrderMoney(user);
+  const showsActivity = isHubOwner(user);
+  const failed = live.data?.failed || [];
 
   return <div className="hh">
-    <Band name={firstName} items={items} loading={waitingLoading} total={total} cleared={clearedToday} incomplete={Boolean(live.data?.failed?.some((entry) => !entry.setup))} />
+    <PageHead onRefresh={() => live.reload(true)} busy={live.refreshing} ready={Boolean(live.data)} />
+    <Summary items={items} loading={waitingLoading} total={total} cleared={clearedToday} incomplete={failed.some((entry) => !entry.setup)} />
 
     {error && <p role="alert" className="hh-error">{error} <button type="button" onClick={() => reload()}>Try again</button></p>}
     {!loading && !error && modules.length === 0 && <EmptyState title="No modules yet" description="Ask an admin to give you access to the modules you work in." />}
 
-    {modules.length > 0 && <div className="hh-row">
-      <div className="hh-col hh-col--work">
-        {showsOrders && user?.role === "employee" && <AssignedPaymentPins />}
-        <Queue items={items} loading={waitingLoading} updatedAt={live.data?.at} onRefresh={() => live.reload(true)} refreshing={live.refreshing} onAct={act} cleared={clearedToday} failed={live.data?.failed} />
-        {isHubOwner(user) && <RecentActivity />}
-      </div>
-      <div className="hh-col">
+    {modules.length > 0 && <>
+      <div className={`hh-grid${showsMoney ? "" : " hh-grid--one"}`}>
+        <div className="hh-col">
+          {showsOrders && user?.role === "employee" && <AssignedPaymentPins />}
+          <Queue items={items} loading={waitingLoading} total={total} cleared={clearedToday} onAct={act}
+            onRefresh={() => live.reload(true)} refreshing={live.refreshing} failed={failed} />
+        </div>
         {showsMoney && <MoneyIn overviewPath={user?.role === "admin" ? "/admin" : "/staff"} />}
-        <ModuleDirectory modules={modules} figures={withCleared(figures, cleared)} loading={waitingLoading} />
       </div>
-    </div>}
+      <div className={`hh-grid${showsActivity ? "" : " hh-grid--one"}`}>
+        <ModuleDirectory modules={modules} figures={withCleared(figures, cleared)} loading={waitingLoading} failed={failed} />
+        {showsActivity && <RecentActivity />}
+      </div>
+    </>}
   </div>;
 }
