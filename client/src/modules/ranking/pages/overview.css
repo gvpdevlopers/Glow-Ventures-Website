@@ -32,3 +32,23 @@
 .ranking-module .ov-legend{min-height:1.125rem}.ranking-module .ov-chart--loading{display:grid;place-items:center}
 /* A list of five rows (what the overview sends) is about this tall. */
 .ranking-module .ov-empty--loading{min-height:24rem}
+
+/* Dec 2026 design: the trend beside the distribution, then two tables. */
+.ranking-module .ov .ov-attention { margin: 0 0 1.25rem; }
+.ranking-module .ov .ov-chart-panel { padding: 1.25rem 1.375rem 1rem; border-radius: 0.875rem; }
+.ranking-module .ov .ov-chart-filters { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+.ranking-module .ov .ov-legend { margin: 0 0 0.75rem; }
+.ranking-module .ov .ov-legend label { font-size: 0.9375rem; color: var(--color-text-primary); }
+.ranking-module .ov .ov-chart { height: 17rem; }
+.ranking-module .ov-dist { display: flex; flex-direction: column; }
+.ranking-module .ov-bands { display: grid; gap: 1.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.ranking-module .ov-bands li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 2rem; align-items: center; gap: 1rem; font-size: 1rem; color: var(--color-text-primary); }
+.ranking-module .ov-bands b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ranking-module .ov-band__track { height: 1.5rem; border-radius: 0.25rem; background: var(--color-surface-muted); overflow: hidden; }
+.ranking-module .ov-band__bar { display: block; height: 100%; min-width: 2px; border-radius: 0.25rem; background: var(--color-success); }
+/* One hue, darkest for the best band. */
+.ranking-module .ov-band__bar--1 { background: color-mix(in oklab, var(--color-success) 72%, var(--color-surface)); }
+.ranking-module .ov-band__bar--2 { background: color-mix(in oklab, var(--color-success) 48%, var(--color-surface)); }
+.ranking-module .ov-band__bar--3 { background: color-mix(in oklab, var(--color-success) 28%, var(--color-surface)); }
+.ranking-module .ov-dist__note { margin-top: auto; padding-top: 1.25rem; font-size: 0.875rem; color: var(--color-text-secondary); }
+@media (max-width: 700px) { .ranking-module .ov .ov-chart-filters { width: 100%; } .ranking-module .ov .ov-chart-filters label { flex: 1 1 100%; } .ranking-module .ov .ov-chart { height: 14rem; } }

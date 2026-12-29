@@ -1,5 +1,5 @@
 import mongoose from '../db/mongoose.js'
-import Keyword from '../models/Keyword.js'
+import Keyword, { normalizeKeyword } from '../models/Keyword.js'
 import RankingRecord from '../models/RankingRecord.js'
 import TrackingConfig from '../models/TrackingConfig.js'
 import { PLATFORMS, SOURCES, METRICS } from '../models/constants.js'
@@ -93,4 +93,29 @@ export const history=wrap(async(req,res)=>{
  const filter={keywordId,platform:o.platform,source:o.source,metricType:o.metricType};if(start||end){filter.date={};if(start)filter.date.$gte=start;if(end)filter.date.$lte=end}
  const [items,total]=await Promise.all([RankingRecord.find(filter).sort({date:-1,_id:-1}).skip((page-1)*limit).limit(limit).lean(),RankingRecord.countDocuments(filter)])
  res.json({keyword,items,total,page,limit,totalPages:Math.ceil(total/limit),...o})
+})
+
+
+// Ranking tracker summary (Dec 2026 design). One row per keyword and search engine: the latest position in each
+// market, its change since the previous valid check of the same kind, and the valid positions over the last
+// `days` days for a trend line. Read-only; daily entry stays on /grid.
+const SUMMARY_MODES={manual:{sources:['manual','excel_import'],metric:{google:'exact_rank',youtube:'video_rank'}},google_search_console:{sources:['google_search_console'],metric:{google:'average_position'}},youtube_api:{sources:['youtube_api'],metric:{youtube:'channel_video_rank'}}}
+const CHECKED=['ranked','available','not_found_within_depth']
+export const summary=wrap(async(req,res)=>{
+ const {source='manual',platform='all',country='all',search=''}=req.query,days=Number(req.query.days??30),mode=SUMMARY_MODES[source]
+ if(!mode||!['all','google','youtube'].includes(platform)||!['all','india','usa'].includes(country)||typeof search!=='string'||search.length>300||!Number.isInteger(days)||days<7||days>365)throw fail('Invalid summary filter')
+ const engines=Object.keys(mode.metric).filter(e=>platform==='all'||platform===e),platforms=engines.flatMap(e=>['india','usa'].filter(c=>country==='all'||country===c).map(c=>`${e}_${c}`))
+ const today=todayKolkata(),end=parseDate(today),start=new Date(end.getTime()-(days-1)*86400000),startDay=start.toISOString().slice(0,10)
+ if(!platforms.length)return res.json({rows:[],from:startDay,to:today,source})
+ const query={isActive:true,'tracking.platform':{$in:platforms}};if(search.trim())query.normalizedKeyword={$regex:escapeRegex(normalizeKeyword(search))}
+ const keywords=await Keyword.find(query).select('_id keyword tracking').sort({normalizedKeyword:1}).lean()
+ // A month before the range as well, so the first check in the range still has something to compare with.
+ const records=keywords.length?await RankingRecord.find({keywordId:{$in:keywords.map(k=>k._id)},platform:{$in:platforms},source:{$in:mode.sources},date:{$gte:new Date(start.getTime()-30*86400000),$lte:end},$or:engines.map(e=>({platform:{$in:[`${e}_india`,`${e}_usa`]},metricType:mode.metric[e]}))}).select('keywordId platform source metricType date status position metadata.channelSetKey metadata.videoId').sort({date:1,_id:1}).lean():[]
+ const byPair=new Map()
+ for(const r of records){const key=`${r.keywordId}|${r.platform}`,day=r.date.toISOString().slice(0,10);if(!byPair.has(key))byPair.set(key,new Map());const daysFor=byPair.get(key),old=daysFor.get(day);if(!old||(old.source!=='manual'&&r.source==='manual'))daysFor.set(day,r)}
+ const valid=r=>r&&typeof r.position==='number'&&r.position>0&&['ranked','available'].includes(r.status)
+ const target=r=>r.source==='youtube_api'?((r.metricType==='channel_video_rank'?r.metadata?.channelSetKey:r.metadata?.videoId)||''):''
+ const cell=(keywordId,p)=>{const list=[...(byPair.get(`${keywordId}|${p}`)?.values()||[])],checked=list.filter(r=>CHECKED.includes(r.status)),latest=checked.at(-1);if(!latest)return {position:null,status:null,change:null,lastChecked:null,trend:[]};const before=valid(latest)?[...list].reverse().find(r=>r.date<latest.date&&valid(r)&&target(r)===target(latest)):null;return {position:valid(latest)?latest.position:null,status:latest.status,change:before?before.position-latest.position:null,lastChecked:latest.date.toISOString().slice(0,10),trend:list.filter(r=>valid(r)&&r.date.toISOString().slice(0,10)>=startDay).map(r=>({date:r.date.toISOString().slice(0,10),position:r.position}))}}
+ const rows=keywords.flatMap(k=>engines.filter(e=>k.tracking.some(t=>t.platform.startsWith(`${e}_`)&&platforms.includes(t.platform))).map(e=>{const markets={};for(const c of ['india','usa']){const p=`${e}_${c}`;if(platforms.includes(p)&&k.tracking.some(t=>t.platform===p))markets[c]=cell(k._id,p)}const last=Object.values(markets).map(m=>m.lastChecked).filter(Boolean).sort().at(-1)||null;return {keywordId:k._id,keyword:k.keyword,engine:e,markets,lastChecked:last}}))
+ res.json({rows,from:startDay,to:today,source})
 })

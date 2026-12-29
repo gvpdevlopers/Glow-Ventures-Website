@@ -10,3 +10,25 @@
 @media(max-width:520px){.ranking-module .keyword-toolbar select{flex:1 1 130px;min-width:0}.ranking-module .keyword-toolbar .keyword-add{margin-left:0;flex:1 1 100%}.ranking-module .keyword-summary{flex-wrap:wrap}.ranking-module .bulk-bar{padding:10px 14px}.ranking-module .keyword-dialog{width:calc(100% - 24px)}.ranking-module .row-actions .keyword-edit span{display:inline}}
 /* Inactive reads as "off" by its outline and hollow dot, not by text too faint to read. */
 .ranking-module .keyword-status.inactive{color:var(--color-slate-500);background:transparent;box-shadow:inset 0 0 0 1px var(--color-zinc-200)}.ranking-module .keyword-status.inactive span{background:transparent;box-shadow:inset 0 0 0 1px currentColor}
+
+/* Dec 2026 design: a filter panel above a plain table. */
+.ranking-module .keywords-page .keyword-filters { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) auto; align-items: center; gap: 0.875rem; margin-bottom: 1.25rem; padding: 1rem 1.125rem; }
+.ranking-module .keywords-page .keyword-filters .keyword-search { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; padding: 0 0.875rem; border: 1px solid var(--color-border-strong); border-radius: 0.5rem; background: var(--color-surface); color: var(--color-text-muted); }
+.ranking-module .keywords-page .keyword-filters .keyword-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 0.9375rem; color: var(--color-text-primary); }
+.ranking-module .keywords-page .keyword-filters .keyword-search:focus-within { border-color: var(--color-slate-400); }
+.ranking-module .keywords-page .keyword-list { padding: 0; overflow: hidden; }
+.ranking-module .keywords-page .keyword-list .table-wrap { margin: 0; }
+.ranking-module .keywords-page .rk-table th { padding: 0.875rem 1rem; border-radius: 0; border-bottom: 1px solid var(--color-border); }
+.ranking-module .keywords-page .rk-table td { padding: 0.75rem 1rem; }
+.ranking-module .keywords-page .rk-table th button { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+.ranking-module .keywords-page .keyword-check { width: 3rem; }
+.ranking-module .keywords-page .keyword-check input { width: 1.125rem; height: 1.125rem; }
+.ranking-module .keywords-page .keyword-name { font-size: 1rem; font-weight: 500; color: var(--color-text-primary); }
+.ranking-module .keywords-page .keyword-note { display: block; font-size: 0.8125rem; color: var(--color-text-secondary); }
+.ranking-module .keywords-page .platform-badge { padding: 0.25rem 0.625rem; border: 0; border-radius: 0.375rem; background: var(--color-surface-muted); color: var(--color-text-primary); font-size: 0.875rem; font-weight: 500; }
+.ranking-module .keywords-page .keyword-checked { white-space: nowrap; color: var(--color-text-primary); }
+.ranking-module .keywords-page .row-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+@media (max-width: 1000px) { .ranking-module .keywords-page .keyword-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ranking-module .keywords-page .keyword-filters .keyword-search { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .ranking-module .keywords-page .keyword-filters { grid-template-columns: 1fr 1fr; } }
+:root:root .ranking-module .keywords-page .keyword-filters .keyword-search { width: 100%; max-width: none; }
+:root:root .ranking-module .keywords-page .row-actions .rk-icon-btn, :root:root .ranking-module .keywords-page .row-actions .row-menu__trigger { width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--color-border-strong); border-radius: 0.5rem; background: var(--color-surface); color: var(--color-text-primary); }

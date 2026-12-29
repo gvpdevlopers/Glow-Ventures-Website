@@ -9,3 +9,7 @@ export const dateLabel=date=>date?new Intl.DateTimeFormat('en-IN',{day:'numeric'
 export const statusLabel=status=>({ranked:'Ranked',available:'Available',not_found_within_depth:'Not found within depth',not_checked:'Not checked',error:'Error',no_data:'No data',unknown:'Unknown'})[status]||'No measurement'
 export const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 export const errorMessage=e=>e.response?.data?.error||'Unable to reach the server. Please try again.'
+// The market and the search engine a platform id stands for (google_usa: United States, Google).
+export const marketOf=id=>String(id).endsWith('_usa')?'United States':'India'
+export const marketShort=id=>String(id).endsWith('_usa')?'USA':'India'
+export const engineOf=id=>String(id).startsWith('youtube')?'YouTube':'Google'

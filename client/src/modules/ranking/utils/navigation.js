@@ -6,8 +6,8 @@ import { LayoutDashboard, KeyRound, Table2, History, ChartNoAxesCombined, Clock3
 // top bar names them and the sidebar highlights their parent.
 export const groups = [
   { label: 'Workspace', items: [
-    {path:'/m/ranking', title:'Overview', icon:LayoutDashboard, description:'How the keywords are doing across India and the USA.'},
-    {path:'/m/ranking/ranking-tracker', title:'Ranking tracker', icon:Table2, description:'Enter and review daily positions, one row per keyword.', also:[
+    {path:'/m/ranking', title:'Overview', heading:'Ranking overview', icon:LayoutDashboard, description:'India and United States'},
+    {path:'/m/ranking/ranking-tracker', title:'Ranking tracker', icon:Table2, description:'Track keyword rank positions across markets and platforms.', also:[
       {path:'/m/ranking/india-google', title:'India Google'},
       {path:'/m/ranking/india-youtube', title:'India YouTube'},
       {path:'/m/ranking/usa-google', title:'USA Google'},
@@ -19,11 +19,11 @@ export const groups = [
     {path:'/m/ranking/keywords', title:'Keywords', icon:KeyRound, description:'The keywords we track, and where each one is checked.'},
   ]},
   { label: 'Insights', items: [
-    {path:'/m/ranking/analytics', title:'Analytics', icon:ChartNoAxesCombined, description:'Trends, averages and position bands over any date range.'},
+    {path:'/m/ranking/analytics', title:'Analytics', heading:'Ranking analytics', icon:ChartNoAxesCombined, description:'Trends, averages and position bands over any date range.'},
     {path:'/m/ranking/tracking-history', title:'Tracking history', icon:History, description:'Every automatic check: when it ran and what it found.'},
   ]},
   { label: 'Settings', items: [
-    {path:'/m/ranking/automation', title:'Automation', icon:Clock3, description:'Schedules for Search Console and YouTube checks.', level:'edit', also:[
+    {path:'/m/ranking/automation', title:'Automation', icon:Clock3, description:'Schedule and manage the automatic ranking checks.', level:'edit', also:[
       {path:'/m/ranking/search-console', title:'Search Console'},
     ]},
     {path:'/m/ranking/import-export', title:'Import and export', icon:FileUp, description:'Bring in ranking history from Excel, or download it.', level:'manage'},

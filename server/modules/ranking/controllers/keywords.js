@@ -1,6 +1,7 @@
 import mongoose from '../db/mongoose.js'
 import Keyword, { normalizeKeyword } from '../models/Keyword.js'
 import TrackedVideo from '../models/TrackedVideo.js'
+import RankingRecord from '../models/RankingRecord.js'
 import { acquireLock, releaseLock } from '../services/syncLock.js'
 import { PLATFORMS } from '../models/constants.js'
 const fail = (message, status = 400) => Object.assign(new Error(message), { status })
@@ -48,8 +49,22 @@ export const list = asyncHandler(async (req, res) => {
   if (status !== 'all') query.isActive = status === 'active'
   if (platform !== 'all' || country !== 'all') query['tracking.platform'] = { $in: PLATFORMS.filter(p => (platform === 'all' || p.startsWith(platform + '_')) && (country === 'all' || p.endsWith('_' + country))) }
   const [items, total] = await Promise.all([Keyword.find(query).sort({ [sort === 'keyword' ? 'normalizedKeyword' : sort]: order === 'asc' ? 1 : -1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(), Keyword.countDocuments(query)])
-  res.json({ items, total, page, limit, totalPages: Math.ceil(total / limit) })
+  res.json({ items: await withActivity(items), total, page, limit, totalPages: Math.ceil(total / limit) })
 })
+
+// Each listed keyword's last check (any measurement) and its direction: the sum over its platforms of the
+// change between its latest two valid positions for the same source and measurement. Positive means it moved up.
+async function withActivity(items) {
+  if (!items.length) return items
+  const ids = items.map(item => item._id), valid = { $and: [{ $isNumber: '$position' }, { $gt: ['$position', 0] }, { $in: ['$status', ['ranked', 'available']] }] }
+  const [checks, pairs] = await Promise.all([
+    RankingRecord.aggregate([{ $match: { keywordId: { $in: ids }, status: { $in: ['ranked', 'available', 'not_found_within_depth'] } } }, { $group: { _id: '$keywordId', last: { $max: '$date' } } }]),
+    RankingRecord.aggregate([{ $match: { keywordId: { $in: ids }, metricType: { $in: ['exact_rank', 'channel_video_rank'] } } }, { $match: { $expr: valid } }, { $sort: { date: -1, _id: -1 } }, { $group: { _id: { k: '$keywordId', p: '$platform', s: '$source', m: '$metricType' }, last: { $firstN: { input: '$position', n: 2 } } } }]),
+  ])
+  const last = new Map(checks.map(c => [String(c._id), c.last])), moved = new Map()
+  for (const pair of pairs) if (pair.last.length === 2) { const key = String(pair._id.k); moved.set(key, (moved.get(key) || 0) + pair.last[1] - pair.last[0]) }
+  return items.map(item => ({ ...item, lastChecked: last.get(String(item._id)) || null, movement: moved.has(String(item._id)) ? moved.get(String(item._id)) : null }))
+}
 export const create = asyncHandler(async (req,res) => { const item = await saveKeywordWithVideos(null,req.body); res.status(201).json(item) })
 export const get = asyncHandler(async (req,res) => { validateId(req.params.id); const item=await Keyword.findById(req.params.id); if (!item) throw fail('Keyword not found',404); res.json(item) })
 export const update = asyncHandler(async (req,res) => { validateId(req.params.id); const item=await saveKeywordWithVideos(req.params.id,req.body); if (!item) throw fail('Keyword not found',404); res.json(item) })
