@@ -9,6 +9,7 @@ import adminOrderService from "../services/adminOrderService";
 import AssignedPaymentPins from "../components/AssignedPaymentPins";
 import PaymentStatusBadge from "../components/PaymentStatusBadge";
 import StatusBadge from "../components/OrderStatusBadge";
+import ModuleState from "../components/dash/ModuleState";
 import { CompactBand, EmptyState, NeedsAttention, Panel, RecordLink, SectionHeader, SkeletonRows } from "../components/dash";
 import { attentionGroups } from "../utils/orderAttention";
 import OrderTrends from "../components/dash/OrderTrends";
@@ -24,7 +25,7 @@ const ManagerOverview = () => {
     const data = await adminOrderService.getAdminOrders(true);
     return Array.isArray(data?.orders) ? data.orders : [];
   }, []);
-  const { data: orders, loading, error, reload } = useAsyncResource(readOrders, { initialData: [], errorMessage: "Unable to load order dashboard." });
+  const { data: orders, loading, error, failed, reload } = useAsyncResource(readOrders, { initialData: [], errorMessage: "Unable to load order dashboard." });
   useCollectionPaymentRefresh(orders, reload);
   useOrderStatusRefresh(reload);
 
@@ -64,25 +65,27 @@ const ManagerOverview = () => {
 
   return (
     <div>
-      <CompactBand title="Overview" loading={loading} placeholders={4} line={loading ? "Checking orders…" : mineLine}
+      {/* The first load failed: figures say "—", never 0, and the line says why. */}
+      <CompactBand title="Overview" loading={loading} placeholders={4} line={loading ? "Checking orders…" : failed ? "Couldn't load your orders." : mineLine}
         figures={[
-          { key: "mine", label: "Assigned to you", value: counts.mine.toLocaleString("en-IN"), note: counts.mineOverdue ? `${counts.mineOverdue} overdue` : "None overdue", to: "/staff/orders?assignee=me" },
-          { key: "active", label: "Active", value: counts.active.toLocaleString("en-IN"), note: "Open orders", to: "/staff/orders" },
-          { key: "delivery", label: "Awaiting delivery", value: counts.awaitingDelivery.toLocaleString("en-IN"), note: counts.awaitingDelivery ? "Add the delivery link" : "All delivered", to: "/staff/orders?status=completed&delivery=missing" },
-          { key: "completed", label: "Completed", value: counts.completed.toLocaleString("en-IN"), note: "All time", to: "/staff/orders?status=completed" },
+          { key: "mine", label: "Assigned to you", value: failed ? "—" : counts.mine.toLocaleString("en-IN"), note: failed ? undefined : counts.mineOverdue ? `${counts.mineOverdue} overdue` : "None overdue", to: "/staff/orders?assignee=me" },
+          { key: "active", label: "Active", value: failed ? "—" : counts.active.toLocaleString("en-IN"), note: "Open orders", to: "/staff/orders" },
+          { key: "delivery", label: "Awaiting delivery", value: failed ? "—" : counts.awaitingDelivery.toLocaleString("en-IN"), note: failed ? undefined : counts.awaitingDelivery ? "Add the delivery link" : "All delivered", to: "/staff/orders?status=completed&delivery=missing" },
+          { key: "completed", label: "Completed", value: failed ? "—" : counts.completed.toLocaleString("en-IN"), note: "All time", to: "/staff/orders?status=completed" },
         ]} />
       <div className="mx-auto w-full max-w-(--page-data)">
       <AssignedPaymentPins />
 
-      {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-        <p className="text-sm text-red-700">{error}</p>
-        <button type="button" onClick={() => reload()} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
+      {error && !failed && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+        <p className="text-sm text-red-700">Couldn't refresh the orders, so these are from your last load.</p>
+        <button type="button" onClick={() => reload(true)} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
       </div>}
 
-      <NeedsAttention title="Your priorities" groups={groups} loading={loading} clear="Nothing needs you. Orders assigned to you, overdue work and missing deliveries show up here." />
+      <NeedsAttention title="Your priorities" groups={groups} loading={loading} failed={failed} detail={error} onRetry={() => reload()} clear="Nothing needs you. Orders assigned to you, overdue work and missing deliveries show up here." />
 
       <SectionHeader title="Recent orders" to="/staff/orders" />
       {loading ? <SkeletonRows rows={5} label="Loading recent orders" />
+        : failed ? <ModuleState compact what="recent orders" onRetry={() => reload()} />
         : recentOrders.length === 0 ? <EmptyState icon={ClipboardList} title="No orders yet" description="New client orders show up here." />
         : <Panel className="divide-y divide-zinc-100">
           {recentOrders.map((order) => <RecordLink key={order._id} to={`/staff/orders/${order._id}`} title={order.orderNumber}

@@ -102,7 +102,7 @@ const AdminServices = () => {
     return Array.isArray(response?.services) ? response.services : [];
   }, []);
   const notifyLoadError = useCallback((error) => toast.error(getErrorMessage(error, "Unable to load services.")), []);
-  const { data: loadedServices, setData: setServices, loading, refreshing, error, setError, reload: fetchServices } = useAsyncResource(readServices,
+  const { data: loadedServices, setData: setServices, loading, refreshing, error, failed, setError, reload: fetchServices } = useAsyncResource(readServices,
     { initialData: [], errorMessage: "Unable to load services. Please try again.", onError: notifyLoadError });
   // A switched service shows its new state at once; the change is sent when the Undo toast closes.
   const [activeOverrides, setActiveOverrides] = useState({});
@@ -179,10 +179,10 @@ const AdminServices = () => {
   return (
     <>
     <CompactBand start title="Services"
-      line={loading ? "Loading services…"
+      line={loading ? "Loading services…" : failed ? "Couldn't load the services."
         : `${totalServices} ${totalServices === 1 ? "service" : "services"} · ${activeServices} active · ${inactiveServices} hidden`}
       actions={<>
-        <RefreshButton onClick={() => fetchServices(true)} busy={refreshing} />
+        <RefreshButton onClick={() => fetchServices(true)} busy={refreshing} failed={failed} />
         <button type="button" onClick={() => navigate("/admin/services/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New service</button>
       </>} />
     <div className="w-full max-w-(--page-data) space-y-6">
@@ -218,7 +218,7 @@ const AdminServices = () => {
       ======================================================= */}
 
       <div>
-      <QuickViews views={views} loading={loading} />
+      <QuickViews views={views} loading={loading || failed} />
       <section className="dash-filters" aria-label="Filters">
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search services" placeholder="Search services..." /></div>
@@ -247,7 +247,8 @@ const AdminServices = () => {
           EMPTY STATE
       ======================================================= */}
 
-      {!loading && filteredServices.length === 0 && (
+      {/* A failed load shows the error above, not "No services found". */}
+      {!loading && !failed && filteredServices.length === 0 && (
         <div className="rounded-xl border border-border bg-white px-6 py-14 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-surface-muted text-text-muted">
             <Settings2 size={25} />

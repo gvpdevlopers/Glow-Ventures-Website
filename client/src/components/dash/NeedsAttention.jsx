@@ -1,3 +1,4 @@
+import ModuleState from "./ModuleState";
 import { useId } from "react";
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -7,7 +8,8 @@ import { Link } from "react-router-dom";
  * matters and one step. groups: [{ key, title, count, to, rows: [{ id, to, title, detail, owner, action: { label, to } }] }].
  * Groups at zero are left out; when all are, one calm line says so.
  */
-export default function NeedsAttention({ title = "Needs attention", groups, loading = false, clear }) {
+// failed: the orders never loaded, so say that (with Try again) instead of "nothing needs you".
+export default function NeedsAttention({ title = "Needs attention", groups, loading = false, clear, failed = false, detail, onRetry }) {
   const id = useId();
   const shown = groups.filter((group) => group.count > 0);
   return <section className="dash-attention" aria-labelledby={id}>
@@ -15,6 +17,7 @@ export default function NeedsAttention({ title = "Needs attention", groups, load
     {loading ? <div className="dash-panel dash-attention__loading" role="img" aria-label="Loading">
       {[0, 1, 2].map((index) => <span key={index} className="hub-skeleton" />)}
     </div>
+      : failed ? <ModuleState compact what="orders" detail={detail} onRetry={onRetry} />
       : !shown.length ? <div className="dash-panel dash-attention__clear">
         <span className="dash-attention__tick"><Check size={15} strokeWidth={2.2} aria-hidden="true" /></span>
         <p>{clear}</p>

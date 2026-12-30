@@ -9,7 +9,8 @@
 .ov-error button { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 
 .ov-row { display: grid; gap: 1.5rem; align-items: start; }
-@media (min-width: 1100px) { .ov-row { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); } .ov-row > .ov-panel { align-self: stretch; } }
+/* Each panel takes its own height; the status panel no longer stretches to the table's. */
+@media (min-width: 1100px) { .ov-row { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); } }
 
 .ov-panel { min-width: 0; padding: 1.25rem 1rem 1rem; border: 1px solid var(--color-border); border-radius: 0.875rem; background: var(--color-surface); }
 .ov-panel__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0 0.25rem 0.875rem; }
@@ -39,10 +40,20 @@
 .ov-act { text-align: right; white-space: nowrap; }
 .ov-btn { min-width: 8.5rem; }
 
-/* Type: Order in amber, Payment in green, as small tinted labels. */
-.ov-type { display: inline-flex; padding: 0.1875rem 0.625rem; border-radius: 0.375rem; font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
-.ov-type[data-tone="order"] { background: var(--color-warning-bg); color: var(--color-warning); }
-.ov-type[data-tone="payment"] { background: var(--color-success-bg); color: var(--color-success); }
+/* Needs attention rows: order and client lead; issues as small labels (red overdue, amber waiting on
+   someone or money due, grey to sort out); who has it and how long it waited stay quieter. */
+.ov-ref--lead { font-weight: 600; }
+.ov-client { display: block; margin-top: 0.125rem; font-size: 0.875rem; color: var(--color-text-secondary); white-space: nowrap; }
+.ov-issues { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+.ov-issue { display: inline-flex; padding: 0.1875rem 0.5rem; border-radius: 0.375rem; font-size: 0.8125rem; font-weight: 500; line-height: 1.35; white-space: nowrap; background: var(--color-surface-muted); color: var(--color-text-secondary); }
+.ov-issue[data-tone="danger"] { background: var(--color-danger-bg); color: var(--color-danger); }
+.ov-issue[data-tone="warning"] { background: var(--color-warning-bg); color: var(--color-warning); }
+.ov-owner { font-size: 0.875rem; white-space: nowrap; color: var(--color-text-secondary); }
+.ov-owner[data-none] { color: var(--color-text-muted); }
+.ov-quiet { font-size: 0.875rem; color: var(--color-text-secondary); }
+.ov-table--attention .ov-btn { min-width: 7.5rem; }
+/* Desktop shows eight rows: "See all" only when there are more. */
+@media (min-width: 640px) { .ov-more--foot:not([data-desktop]) { display: none; } }
 
 /* Orders by status: one bar, each status a labelled part sized by its count. */
 .ov-bar { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; border-radius: 0.375rem; overflow: hidden; }
@@ -92,9 +103,13 @@
   .ov-table tbody tr:last-child { border-bottom: 0; }
   .ov-table td { padding: 0; border: 0; }
   .ov-table td[data-label]::before { content: attr(data-label) " "; font-size: 0.8125rem; color: var(--color-text-secondary); }
-  .ov-table td[data-label="Type"]::before, .ov-table td[data-label="Order"]::before, .ov-table td[data-label="Status"]::before { content: none; }
-  .ov-table--attention td[data-label="Type"] { grid-column: 1; }
-  .ov-table--attention .ov-act { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  .ov-table td[data-label="Order"]::before, .ov-table td[data-label="Status"]::before, .ov-table td[data-label="Issue"]::before { content: none; }
+  .ov-table--attention td { grid-column: 1; }
+  .ov-table--attention .ov-act { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
+  /* The three most urgent first; "See all" under them. */
+  .ov-table--attention tbody tr:nth-child(n + 4) { display: none; }
+  /* Nobody on it: the "Not assigned" label already says so. */
+  .ov-table--attention .ov-owner[data-none] { display: none; }
   .ov-btn { min-width: 0; }
   .ov-table:not(.ov-table--attention) tr { grid-template-columns: minmax(0, 1fr) auto; }
   .ov-table:not(.ov-table--attention) td[data-label="Order"] { grid-column: 1; font-weight: 600; }

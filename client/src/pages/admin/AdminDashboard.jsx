@@ -7,8 +7,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, Check, ClipboardList } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { CompactBand, EmptyState, RefreshButton, Segmented } from "../../components/dash";
-import { useAuth } from "../../context/authSessionContext";
-import { attentionGroups } from "../../utils/orderAttention";
+import { attentionItems } from "../../utils/orderAttention";
+import ModuleState from "../../components/dash/ModuleState";
 import { formatCompactRupees } from "../../utils/money";
 import hubService from "../../services/hubService";
 import "./admin-overview.css";
@@ -17,7 +17,6 @@ import adminOrderService from "../../services/adminOrderService";
 import adminUserService from "../../services/adminUserService";
 
 const AdminDashboard = () => {
-  const { user } = useAuth();
 
   const readDashboard = useCallback(async () => {
     const [orderResponse, userResponse] = await Promise.all([
@@ -27,7 +26,7 @@ const AdminDashboard = () => {
     const users = userResponse?.users || userResponse?.data?.users || [];
     return { orders: Array.isArray(orders) ? orders : [], users: Array.isArray(users) ? users : [] };
   }, []);
-  const { data: { orders, users }, loading, error, reload: loadDashboard } = useAsyncResource(readDashboard,
+  const { data: { orders, users }, loading, error, failed, reload: loadDashboard } = useAsyncResource(readDashboard,
     { initialData: { orders: [], users: [] }, errorMessage: "Unable to load dashboard data." });
   useCollectionPaymentRefresh(orders, loadDashboard);
   useOrderStatusRefresh(loadDashboard);
@@ -78,9 +77,9 @@ const AdminDashboard = () => {
     ).length;
   }, [normalizedOrders]);
 
-  const groups = useMemo(() => attentionGroups(normalizedOrders, { root: "/admin/orders", userId: user?._id || user?.id, codList: "/admin/cod?filter=pending" }), [normalizedOrders, user]);
-  // Things, not orders: an overdue order with nobody on it is two things to sort out.
-  const attention = groups.filter((group) => group.key !== "mine").reduce((sum, group) => sum + group.count, 0);
+  // One row per order that needs a step, with every issue it has (utils/orderAttention.js).
+  const attentionList = useMemo(() => attentionItems(normalizedOrders, { root: "/admin/orders" }), [normalizedOrders]);
+  const attention = attentionList.length;
   const codOut = useMemo(() => normalizedOrders.filter((order) => order.normalizedPaymentMethod === "cod" && !["cancelled", "rejected"].includes(order.normalizedOrderStatus)
     && !["paid", "collected"].includes(order.normalizedPaymentStatus)).reduce((sum, order) => sum + Number(order.amount || 0), 0), [normalizedOrders]);
 
@@ -120,34 +119,36 @@ const AdminDashboard = () => {
       .slice(0, 5);
   }, [normalizedOrders]);
 
-  // Everything waiting, as one table: overdue, changes asked, unassigned, payments, delivery links.
-  const attentionRows = useMemo(() => groups.filter((group) => group.key !== "mine").flatMap((group) => group.rows.map((row) => ({ ...row, more: group.count }))), [groups]);
   const [days, setDays] = useState(7);
+  // The first load failed: there is nothing to count, so figures say "—" and lists say they couldn't load.
+  const figure = (value) => (failed ? "—" : value.toLocaleString("en-IN"));
 
   return (
     <div className="ov">
       <CompactBand start updated title="Overview" loading={loading} placeholders={4}
-        actions={<RefreshButton auto={false} onClick={() => loadDashboard(true)} busy={loading} />}
+        actions={<RefreshButton auto={false} onClick={() => loadDashboard(true)} busy={loading} failed={failed} />}
         figures={[
-          { key: "attention", label: "Needs attention", value: attention.toLocaleString("en-IN") },
-          { key: "progress", label: "In progress", value: inProgressOrders.toLocaleString("en-IN"), to: "/admin/orders?status=in_progress" },
-          { key: "cod", label: "COD to collect", value: pendingCodOrders.toLocaleString("en-IN"), note: pendingCodOrders ? `${formatCompactRupees(codOut)} outstanding` : "Nothing out", to: "/admin/cod?filter=pending" },
-          { key: "clients", label: "Clients", value: totalClients.toLocaleString("en-IN"), note: `${totalOrders.toLocaleString("en-IN")} ${totalOrders === 1 ? "order" : "orders"}`, to: "/admin/users" },
+          { key: "attention", label: "Needs attention", value: figure(attention), note: failed ? "Couldn't load" : attention === 1 ? "1 order" : `${attention.toLocaleString("en-IN")} orders` },
+          { key: "progress", label: "In progress", value: figure(inProgressOrders), to: "/admin/orders?status=in_progress" },
+          { key: "cod", label: "COD to collect", value: figure(pendingCodOrders), note: failed ? undefined : pendingCodOrders ? `${formatCompactRupees(codOut)} outstanding` : "Nothing out", to: "/admin/cod?filter=pending" },
+          { key: "clients", label: "Clients", value: figure(totalClients), note: failed ? undefined : `${totalOrders.toLocaleString("en-IN")} ${totalOrders === 1 ? "order" : "orders"}`, to: "/admin/users" },
         ]} />
 
-      {error && <div role="alert" className="ov-error">
-        <p>{error}</p>
-        <button type="button" onClick={() => loadDashboard()}>Try again</button>
+      {/* A refresh failed but the last load's figures are still here: say so, keep them. */}
+      {error && !failed && <div role="alert" className="ov-error">
+        <p>Couldn't refresh the orders, so these figures are from your last load.</p>
+        <button type="button" onClick={() => loadDashboard(true)}>Try again</button>
       </div>}
 
       <div className="ov-row">
-        <AttentionTable rows={attentionRows} total={attention} loading={loading} />
-        <StatusPanel segments={statusSegments} loading={loading} days={days} onDays={setDays} />
+        <AttentionTable items={attentionList} loading={loading} failed={failed} detail={error} onRetry={() => loadDashboard()} />
+        <StatusPanel segments={statusSegments} loading={loading} failed={failed} days={days} onDays={setDays} />
       </div>
 
       <section className="ov-panel" aria-labelledby="ov-recent">
         <div className="ov-panel__head"><h2 id="ov-recent">Recent orders</h2><Link to="/admin/orders" className="ov-more">All orders<ArrowRight size={15} aria-hidden="true" /></Link></div>
         {loading ? <div className="ov-skeleton" role="img" aria-label="Loading recent orders">{[0, 1, 2].map((index) => <span key={index} className="hub-skeleton" />)}</div>
+          : failed ? <ModuleState compact what="recent orders" onRetry={() => loadDashboard()} />
           : recentOrders.length === 0 ? <EmptyState icon={ClipboardList} title="No orders yet" description="New client orders show up here." />
             : <div className="ov-table-wrap">
               <table className="ov-table">
@@ -166,7 +167,7 @@ const clientOf = (order) => order.client?.name || order.client?.username || orde
 const serviceOf = (order) => order.serviceSnapshot?.name || order.service?.name || order.items?.[0]?.serviceSnapshot?.name || "Service";
 const money = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
-// How long an order has waited: minutes, hours, days or weeks, as short as the design's "2h".
+// How long something has waited: minutes, hours, days or weeks, as short as the design's "2h".
 const age = (date) => {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(date || Date.now()).getTime()) / 60000));
   if (minutes < 60) return `${Math.max(1, minutes)}m`;
@@ -181,64 +182,61 @@ const ageWords = (date) => {
   const unit = { m: "minute", h: "hour", d: "day", w: "week" }[text.slice(-1)];
   return `${n} ${unit}${n === 1 ? "" : "s"}`;
 };
-const ISSUES = {
-  overdue: (row) => row.detail.split(" · ")[0],
-  changes: () => "Changes asked",
-  unassigned: () => "Unassigned order",
-  collect: (row) => `Payment due (${row.order?.paymentMethod === "cheque" ? "cheque" : "COD"}) — ${money(row.order?.amount)}`,
-  delivery: () => "No delivery link",
-};
 const SHOWN_ROWS = 8;
 
-// Needs attention: one row per order that needs a step, its type, reference, client, what's wrong,
-// how long it has waited and the step itself.
-function AttentionTable({ rows, total, loading }) {
-  const shown = rows.slice(0, SHOWN_ROWS);
+// Needs attention: one row per order. The order and client lead, then every issue it has, who has it,
+// how long the first issue has waited and one step. Only the most urgent row's step is a solid button.
+function AttentionTable({ items, loading, failed, detail, onRetry }) {
+  const shown = items.slice(0, SHOWN_ROWS);
+  const total = items.length;
   return <section className="ov-panel ov-attention" aria-labelledby="ov-attention">
-    <div className="ov-panel__head"><h2 id="ov-attention">Needs attention{loading ? "" : ` (${total.toLocaleString("en-IN")})`}</h2></div>
+    <div className="ov-panel__head"><h2 id="ov-attention">Needs attention{loading || failed ? "" : ` (${total.toLocaleString("en-IN")})`}</h2></div>
     {loading ? <div className="ov-skeleton" role="img" aria-label="Loading">{[0, 1, 2, 3].map((index) => <span key={index} className="hub-skeleton" />)}</div>
+      : failed ? <ModuleState compact what="orders" detail={detail} onRetry={onRetry} />
       : !shown.length ? <p className="ov-clear"><span className="ov-clear__tick"><Check size={15} strokeWidth={2.2} aria-hidden="true" /></span>Nothing needs attention. Overdue, unassigned and unpaid orders show up here.</p>
         : <>
           <div className="ov-table-wrap">
             <table className="ov-table ov-table--attention">
-              <thead><tr><th>Type</th><th>Ref</th><th>Client</th><th>Issue</th><th>Age</th><th><span className="sr-only">Action</span><span aria-hidden="true">Action</span></th></tr></thead>
-              <tbody>{shown.map((row) => {
-                const payment = row.kind === "collect";
-                return <tr key={`${row.kind}:${row.id}`}>
-                  <td data-label="Type"><span className="ov-type" data-tone={payment ? "payment" : "order"}>{payment ? "Payment" : "Order"}</span></td>
-                  <td data-label="Ref"><Link to={row.to} className="ov-ref">{row.order?.orderNumber || "Order"}</Link></td>
-                  <td data-label="Client" className="ov-strong">{clientOf(row.order || {})}</td>
-                  <td data-label="Issue">{(ISSUES[row.kind] || (() => row.detail))(row)}</td>
-                  <td data-label="Age" className="ov-num"><span aria-hidden="true">{age(row.order?.createdAt)}</span><span className="sr-only">{ageWords(row.order?.createdAt)}</span></td>
-                  <td className="ov-act"><Link to={row.action.to} className="dashboard-action dashboard-action--primary ov-btn" aria-label={`${row.action.label}: ${row.title}`}>{row.action.label}</Link></td>
-                </tr>;
-              })}</tbody>
+              <thead><tr><th>Order</th><th>Issue</th><th>Assigned</th><th>Waiting</th><th><span className="sr-only">Next step</span></th></tr></thead>
+              <tbody>{shown.map((item, index) => <tr key={item.id}>
+                <td data-label="Order"><Link to={item.to} className="ov-ref ov-ref--lead">{item.order?.orderNumber || "Order"}</Link><span className="ov-client">{clientOf(item.order || {})}</span></td>
+                <td data-label="Issue"><ul className="ov-issues">{item.issues.map((issue) => <li key={issue.kind} className="ov-issue" data-tone={issue.tone}>{issue.label}</li>)}</ul></td>
+                <td data-label="Assigned" className="ov-owner" data-none={!item.owner || undefined}>{item.owner || <><span aria-hidden="true">—</span><span className="sr-only">Not assigned</span></>}</td>
+                <td data-label="Waiting" className="ov-num ov-quiet"><span aria-hidden="true">{age(item.since)}</span><span className="sr-only">{ageWords(item.since)}</span></td>
+                <td className="ov-act"><Link to={item.action.to} className={`dashboard-action ${index === 0 ? "dashboard-action--primary" : "dashboard-action--secondary"} ov-btn`}
+                  aria-label={`${item.action.label}: ${item.order?.orderNumber || "order"}`}>{item.action.label}</Link></td>
+              </tr>)}</tbody>
             </table>
           </div>
-          {total > shown.length && <Link to="/admin/orders" className="ov-more ov-more--foot">See all {total.toLocaleString("en-IN")} in Orders<ArrowRight size={15} aria-hidden="true" /></Link>}
+          {/* Phones show the first three, so they get "See all" sooner. */}
+          {total > 3 && <Link to="/admin/orders" className="ov-more ov-more--foot" data-desktop={total > shown.length || undefined}>See all {total.toLocaleString("en-IN")} in Orders<ArrowRight size={15} aria-hidden="true" /></Link>}
         </>}
   </section>;
 }
 
-const TONES = { pending: "warning", on_hold: "warning", processing: "success", in_progress: "success", completed: "info", cancelled: "neutral" };
+// The same colours as the order badges (components/OrderStatusBadge.jsx): amber while it waits or is
+// held, green while it is worked on or done, grey once stopped.
+const TONES = { pending: "warning", on_hold: "warning", processing: "success", in_progress: "success", completed: "success", cancelled: "neutral" };
 
-// Orders by status as one labelled bar, then the period's order value, collected, orders and average.
-function StatusPanel({ segments, loading, days, onDays }) {
+// Every order now, by status, as one labelled bar; then the period's order value, collected, orders
+// and average. The period switch sits with the figures it changes.
+function StatusPanel({ segments, loading, failed, days, onDays }) {
   const load = useCallback(() => hubService.getContentInsights(days), [days]);
   const insights = useAsyncResource(load, { errorMessage: "Couldn't load the order figures." });
   const shown = segments.filter((segment) => segment.value > 0);
   const totals = insights.data?.totals || { orders: 0, value: 0, collected: 0 };
   const average = totals.orders ? totals.value / totals.orders : 0;
   return <section className="ov-panel ov-status" aria-labelledby="ov-status">
-    <div className="ov-panel__head"><h2 id="ov-status">Orders by status</h2></div>
+    <div className="ov-panel__head"><h2 id="ov-status">Orders by status</h2><span className="ov-muted">All orders now</span></div>
     {loading ? <span className="hub-skeleton ov-bar-skeleton" role="img" aria-label="Loading" />
-      : shown.length ? <ul className="ov-bar" aria-label="Open and finished orders by status">
+      : failed ? <p className="ov-muted">Couldn't load orders.</p>
+      : shown.length ? <ul className="ov-bar" aria-label="All orders now, by status">
         {shown.map((segment) => <li key={segment.key} style={{ flexGrow: segment.value }} data-tone={TONES[segment.key] || "neutral"}>
           <Link to={segment.to} title={`${segment.label}: ${segment.value}`}><span className="ov-bar__text">{segment.label}: {segment.value.toLocaleString("en-IN")}</span></Link>
         </li>)}
       </ul> : <p className="ov-muted">No orders yet.</p>}
     <div className="ov-period">
-      <span>Period</span>
+      <span>Money in the period</span>
       <Segmented label="Period" value={days} onChange={onDays} options={[7, 30, 90].map((value) => ({ value, label: <><span aria-hidden="true">{value}d</span><span className="sr-only">{value} days</span></> }))} />
     </div>
     {insights.error && !insights.data ? <p role="alert" className="ov-muted">{insights.error} <button type="button" className="underline" onClick={() => insights.reload()}>Try again</button></p>

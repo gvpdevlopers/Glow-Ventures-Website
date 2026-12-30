@@ -1,5 +1,5 @@
 import { assigneeNameOf, dueDayOf, isOverdue } from "./orderListState";
-import { changesAsked } from "./orderReview";
+import { changesAsked, deliverablesOf } from "./orderReview";
 
 // What needs someone on the order side, for the admin overview and the managers' staff home.
 // Each group lists its first few orders with who has it, the date that matters and one step.
@@ -56,4 +56,38 @@ export function attentionGroups(orders, { root, userId, codList }) {
     group("delivery", "Completed, no delivery link", noDelivery, `${root}?status=completed&delivery=missing`,
       (order) => row(order, `Completed ${day(completedAt(order))}`, "Add delivery", "deliverables")),
   ].filter(Boolean);
+}
+
+const ISSUE_ORDER = ["overdue", "changes", "unassigned", "collect", "delivery"];
+const changesSince = (order) => deliverablesOf(order).filter((deliverable) => deliverable.review?.status === "changes_requested")
+  .map((deliverable) => deliverable.review.at).filter(Boolean).sort()[0] || order?.updatedAt;
+
+/**
+ * The admin overview's list: one item per order that needs a step, with every issue it has.
+ * Each issue knows when it started (a due date, the client's request, the order date, the day it was
+ * completed), so the list can say how long that issue has waited. The first issue (by ISSUE_ORDER)
+ * decides the step and where the order sits; ties go to the one waiting longest.
+ * item: { id, order, to, issues: [{ kind, label, tone, since }], since, action: { label, to } }
+ */
+export function attentionItems(orders, { root, now = new Date() }) {
+  const link = (order, tab) => `${root}/${idOf(order)}${tab ? `?tab=${tab}` : ""}`;
+  const items = [];
+  for (const order of orders) {
+    const status = statusOf(order);
+    const closed = ["cancelled", "rejected"].includes(status);
+    const issues = [];
+    if (isOverdue(order, now)) issues.push({ kind: "overdue", label: `Overdue, was due ${dueDay(order)}`, tone: "danger", since: `${dueDayOf(order)}T00:00:00`, action: { label: "Open", to: link(order) } });
+    if (!closed && changesAsked(order) > 0) issues.push({ kind: "changes", label: changesAsked(order) === 1 ? "Changes asked" : `Changes asked on ${changesAsked(order)}`, tone: "warning", since: changesSince(order), action: { label: "See changes", to: link(order, "deliverables") } });
+    if (OPEN.includes(status) && !order.assignedTo) issues.push({ kind: "unassigned", label: "Not assigned", tone: "neutral", since: order.createdAt, action: { label: "Assign", to: link(order) } });
+    if (["cod", "cheque"].includes(order.paymentMethod) && !isPaid(order) && !closed) issues.push({ kind: "collect", label: `${order.paymentMethod === "cheque" ? "Cheque" : "COD"} due ${rupees(order.amount)}`, tone: "warning", since: order.createdAt, action: { label: "Open payment", to: link(order, "payments") } });
+    if (status === "completed" && !order.deliveryLink) issues.push({ kind: "delivery", label: "No delivery link", tone: "neutral", since: completedAt(order), action: { label: "Add delivery", to: link(order, "deliverables") } });
+    if (!issues.length) continue;
+    issues.sort((a, b) => ISSUE_ORDER.indexOf(a.kind) - ISSUE_ORDER.indexOf(b.kind));
+    items.push({
+      id: String(idOf(order)), order, to: link(order), owner: assigneeNameOf(order) || "",
+      issues: issues.map((issue) => ({ kind: issue.kind, label: issue.label, tone: issue.tone, since: issue.since })),
+      since: issues[0].since || order.createdAt, action: issues[0].action, rank: ISSUE_ORDER.indexOf(issues[0].kind),
+    });
+  }
+  return items.sort((a, b) => a.rank - b.rank || new Date(a.since || 0) - new Date(b.since || 0));
 }

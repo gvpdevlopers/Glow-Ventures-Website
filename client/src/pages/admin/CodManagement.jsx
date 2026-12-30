@@ -39,7 +39,7 @@ const CodManagement = () => {
     const response = await codService.getAdminCodOrders();
     return response.orders || [];
   }, []);
-  const { data: orders, loading, refreshing, error, reload: loadOrders } = useAsyncResource(readOrders,
+  const { data: orders, loading, refreshing, error, failed, reload: loadOrders } = useAsyncResource(readOrders,
     { initialData: [], errorMessage: "Unable to load COD and cheque orders." });
   const hasActivePins = orders.some((order) => order.codPinStatus === "active");
   useEffect(() => {
@@ -68,13 +68,14 @@ const CodManagement = () => {
   return (
     <>
     <CompactBand start eyebrow="Glow Hub Content" title="COD and cheque payments" loading={loading} placeholders={4}
-      line={loading ? "Loading payments…" : due ? `${count(due, "payment", "payments")} to collect · Generate a PIN when the team collects` : "Every cash and cheque payment is collected"}
-      actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} />}
+      line={loading ? "Loading payments…" : failed ? "Couldn't load the payments." : due ? `${count(due, "payment", "payments")} to collect · Generate a PIN when the team collects` : "Every cash and cheque payment is collected"}
+      actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} failed={failed} />}
       figures={[
-        { key: "out", value: formatCurrency(outstanding), label: "Outstanding" },
-        { key: "due", value: due.toLocaleString("en-IN"), label: due === 1 ? "Payment due" : "Payments due", to: "/admin/cod?filter=pending" },
-        { key: "pin", value: pinActive.toLocaleString("en-IN"), label: "PIN active", to: "/admin/cod?filter=active" },
-        { key: "done", value: done.toLocaleString("en-IN"), label: done === 1 ? "Payment done" : "Payments done", to: "/admin/cod?filter=collected" },
+        // A failed first load shows "—", never ₹0 or 0.
+        { key: "out", value: failed ? "—" : formatCurrency(outstanding), label: "Outstanding" },
+        { key: "due", value: failed ? "—" : due.toLocaleString("en-IN"), label: due === 1 ? "Payment due" : "Payments due", to: "/admin/cod?filter=pending" },
+        { key: "pin", value: failed ? "—" : pinActive.toLocaleString("en-IN"), label: "PIN active", to: "/admin/cod?filter=active" },
+        { key: "done", value: failed ? "—" : done.toLocaleString("en-IN"), label: done === 1 ? "Payment done" : "Payments done", to: "/admin/cod?filter=collected" },
       ]} />
     <div className="w-full max-w-(--page-data)">
 
@@ -86,7 +87,7 @@ const CodManagement = () => {
       )}
 
       <p className="mb-2 text-sm font-medium text-text-secondary" aria-hidden="true">Quick views</p>
-      <QuickViews views={views} loading={loading} />
+      <QuickViews views={views} loading={loading || failed} />
       <section className="dash-filters mb-4" aria-label="Filters">
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search payments" placeholder="Search order, name, email or username" /></div>
@@ -112,6 +113,7 @@ const CodManagement = () => {
       </section>
 
       {loading ? <ListLoading label="Loading COD and cheque orders" />
+        : failed ? null
         : filteredOrders.length === 0 ? (
           <EmptyState icon={KeyRound} title={hasFilters ? "No orders match" : "No COD or cheque orders yet"}
             description={hasFilters ? "Try another search or filter." : "Orders paid by cash or cheque show up here."}

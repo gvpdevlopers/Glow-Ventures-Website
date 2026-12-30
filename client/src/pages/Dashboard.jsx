@@ -8,6 +8,7 @@ import { useCallback, useMemo } from "react";
 import { useState } from "react";
 
 import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound, Package, Plus } from "lucide-react";
+import ModuleState from "../components/dash/ModuleState";
 import { BandFiguresPlaceholder, EmptyState, InkBand, Panel, RecordLink, SectionHeader, SkeletonRows } from "../components/dash";
 import { formatCompactRupees } from "../utils/money";
 
@@ -31,7 +32,7 @@ const Dashboard = () => {
     const data = response?.orders || response?.data?.orders || [];
     return Array.isArray(data) ? data : [];
   }, []);
-  const { data: orders, loading, error, reload: loadOrders } = useAsyncResource(readOrders,
+  const { data: orders, loading, error, failed, reload: loadOrders } = useAsyncResource(readOrders,
     { initialData: [], errorMessage: "Unable to load dashboard data." });
   useCollectionPaymentRefresh(orders, loadOrders);
   useOrderStatusRefresh(loadOrders);
@@ -61,18 +62,20 @@ const Dashboard = () => {
 
   return (
     <div>
-      <Band firstName={firstName} loading={loading} orders={orders} needs={needs} stats={stats} />
+      <Band firstName={firstName} loading={loading} failed={failed} orders={orders} needs={needs} stats={stats} />
       <div className="mx-auto max-w-(--page-data)">
 
-      {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3">
-        <p className="text-sm text-red-700">{error}</p>
-        <button type="button" onClick={() => loadOrders()} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
+      {/* A refresh failed: keep what was loaded and say so. A failed first load is shown below instead. */}
+      {error && !failed && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3">
+        <p className="text-sm text-red-700">Couldn't refresh your orders, so these are from your last visit.</p>
+        <button type="button" onClick={() => loadOrders(true)} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
       </div>}
 
       {(loading || orders.length > 0) && <NeedsYou loading={loading} items={needs} onEnterPin={setPinOrder} />}
 
       <SectionHeader title="Active orders" to="/dashboard/orders" linkLabel="All orders" />
       {loading ? <SkeletonRows rows={3} label="Loading your orders" />
+        : failed ? <ModuleState compact what="your orders" detail={error} onRetry={() => loadOrders()} />
         : orders.length === 0 ? <EmptyState icon={Package} title="No orders yet"
           action={<Link to="/dashboard/new-order" className="dashboard-action dashboard-action--secondary"><Plus size={16} aria-hidden="true" />Place your first order</Link>} />
         : activeOrders.length === 0 ? <Panel className="px-4 py-4 text-sm text-text-body sm:px-5">Nothing is in the works right now. <Link to="/dashboard/new-order" className="font-medium text-text-primary underline underline-offset-4">Place a new order</Link></Panel>
@@ -124,7 +127,7 @@ const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n =
  * The top of the client's Home, in ink: the greeting, how many steps wait on them, and their
  * orders and money as big figures. Each figure opens its list.
  */
-function Band({ firstName, loading, orders, needs, stats }) {
+function Band({ firstName, loading, failed, orders, needs, stats }) {
   const things = needs.length === 1 ? "thing needs" : "things need";
   // The exact amount goes under a compact figure, unless the figure is exact already.
   const exactIf = (value) => (formatCompactRupees(value) === rupees(value) ? "" : rupees(value));
@@ -142,7 +145,7 @@ function Band({ firstName, loading, orders, needs, stats }) {
         <h1 className="hub-band__title hub-display-1">
           Hello, {firstName}.{" "}
           <span className="hub-band__rest" aria-live="polite">
-            {loading ? "Checking your orders…"
+            {loading ? "Checking your orders…" : failed ? "We couldn't load your orders."
               : needs.length ? `${needs.length} ${things} you.`
                 : orders.length ? "You're all set." : "Place your first order."}
           </span>

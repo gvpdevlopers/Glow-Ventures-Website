@@ -1,5 +1,5 @@
 // Deliveries on an order, from the order itself and from each of its services.
-const deliverablesOf = (order) => [order?.serviceProgress, ...(order?.items || []).map((item) => item.serviceProgress)]
+export const deliverablesOf = (order) => [order?.serviceProgress, ...(order?.items || []).map((item) => item.serviceProgress)]
   .flatMap((progress) => progress?.deliverables || []);
 
 /** Deliveries the team has finished that the client hasn't answered yet. */

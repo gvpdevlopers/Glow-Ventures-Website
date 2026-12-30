@@ -108,8 +108,10 @@ export function Panel({ children, className = "", ...rest }) {
  * visible, never while a dialog is open. Pass `auto={false}` where the page already refreshes itself
  * or where a refresh blanks the page. Clicking the line refreshes now.
  */
-export function RefreshButton({ onClick, busy = false, auto = true }) {
-  const { label, refresh } = useUpdated({ onRefresh: onClick, busy, auto });
+// failed: the page's data never loaded, so it says so instead of "Updated just now".
+export function RefreshButton({ onClick, busy = false, auto = true, failed = false }) {
+  const { label: updated, refresh } = useUpdated({ onRefresh: onClick, busy, auto });
+  const label = failed && !busy ? "Couldn't update" : updated;
   return <button type="button" onClick={refresh} disabled={busy} className="dash-updated" data-state={busy ? "busy" : undefined}
     aria-busy={busy || undefined} title="Refresh now">
     {/* In a page head this shows as a bordered "Refresh" button; elsewhere as the icon and "Updated …" line. */}
