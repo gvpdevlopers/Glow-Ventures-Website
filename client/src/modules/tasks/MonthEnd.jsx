@@ -38,7 +38,7 @@ export default function MonthEnd() {
   };
   const replace = (row) => data.setData((value) => ({ ...value, people: value.people.map((entry) => (entry.userId === row.userId ? row : entry)) }));
 
-  return <div className="max-w-[1200px]">
+  return <div className="max-w-(--page-data)">
     <PageHeader title="Month end" description={isLead ? "Tasks finished on time, reports sent on time, leave and reviews for everyone." : "Your month: tasks, reports, leave, and your review."}
       actions={<>
         <RefreshButton onClick={() => data.reload(true)} busy={data.refreshing} />

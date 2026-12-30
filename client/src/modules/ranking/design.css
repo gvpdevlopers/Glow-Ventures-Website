@@ -63,3 +63,13 @@
 .ranking-module .rk-shift--good { color: var(--color-success); }
 .ranking-module .rk-shift--bad { color: var(--color-danger); }
 .ranking-module .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Panels side by side keep their own height: a short list is not stretched to the chart beside it. */
+.ranking-module .rk-grid { align-items: start; }
+.ranking-module .ov-dist__note { margin-top: 0; }
+/* Analytics panels below the grids use the same title as the panels above them. */
+:root:root .ranking-module .an-page .an-panel h2 { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--color-text-primary); }
+.ranking-module .an-keyword .an-panel-heading h2 { flex: none; white-space: nowrap; }
+.ranking-module .an-keyword .an-panel-heading > :last-child { flex: 0 1 22rem; min-width: 0; }
+/* On its pale red chip the light theme's red is just under 4.5:1, so light mode uses a deeper red; dark keeps the theme red. */
+:root:not([data-theme="dark"]) .ranking-module .rk-delta--down { color: #b91c1c; }

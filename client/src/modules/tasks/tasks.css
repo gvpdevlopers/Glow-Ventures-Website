@@ -75,6 +75,9 @@
 
 .tk-daynav { display: inline-flex; align-items: center; gap: 0.25rem; margin: 0.25rem 0 0 -0.625rem; font-size: 0.875rem; color: var(--color-text-muted); }
 .tk-daynav span { padding: 0 0.25rem; text-align: center; }
+/* Under a tab the page title is hidden, so the description and the day or month picker share one line. */
+.dash-header--untitled .dash-header__text:has(> .tk-daynav) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.5rem; row-gap: 0.25rem; }
+.dash-header--untitled .dash-header__text > .tk-daynav { margin-top: 0; }
 
 /* ---------- report slots (My day) ---------- */
 .tk-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
@@ -257,8 +260,8 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
 .tk-month { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 0.875rem; }
 .tk-month :is(th, td) { padding: 0.75rem 1rem; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tk-month thead th { font-size: 0.75rem; font-weight: 500; color: var(--color-text-muted); border-bottom: 1px solid var(--color-border); }
-.tk-month tbody tr + tr :is(th, td) { border-top: 1px solid var(--color-border-soft); }
-.tk-month tbody th { background: none; font-size: 0.875rem; font-weight: 400; }
+.tk-month tbody th { background: none; font-size: 0.875rem; font-weight: 400; border-bottom: 1px solid var(--color-border-soft); }
+.tk-month tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .tk-month td[data-tone="danger"] { color: var(--tk-danger-text); font-weight: 600; }
 .tk-person-link { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--color-text-primary); }
 .tk-person-link:hover { text-decoration: underline; text-underline-offset: 3px; }
