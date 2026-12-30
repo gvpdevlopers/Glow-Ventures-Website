@@ -604,7 +604,7 @@ const AdminCoupons = () => {
             {coupons.length > 0 && <button type="button" onClick={clear} className="dashboard-action dashboard-action--secondary mt-4">Clear filters</button>}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
           <table className="w-full min-w-[900px] border-collapse text-left">
             <thead>
               <tr className="border-b border-border bg-surface-muted text-sm text-text-primary">
@@ -688,7 +688,7 @@ const AdminCoupons = () => {
                           No successful redemptions recorded.
                         </p>
                       ) : (
-                        <div className="overflow-x-auto">
+                        <div className="relative overflow-x-auto">
                           <table className="w-full min-w-[720px] text-left text-xs">
                             <thead className="text-xs text-text-muted">
                               <tr>

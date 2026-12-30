@@ -72,4 +72,6 @@
 .ranking-module .an-keyword .an-panel-heading h2 { flex: none; white-space: nowrap; }
 .ranking-module .an-keyword .an-panel-heading > :last-child { flex: 0 1 22rem; min-width: 0; }
 /* On its pale red chip the light theme's red is just under 4.5:1, so light mode uses a deeper red; dark keeps the theme red. */
-:root:not([data-theme="dark"]) .ranking-module .rk-delta--down { color: #b91c1c; }
+:root:not([data-theme="dark"]) .ranking-module :is(.rk-delta--down, .rk-tag--danger) { color: #b91c1c; }
+/* Below 900px the keyword filter sits at the end of its row, so its panel opens from the button's right edge and stays on screen. */
+@media (max-width: 900px) { .ranking-module .an-page .an-advanced .an-advanced-fields { left: auto; right: 0; } }

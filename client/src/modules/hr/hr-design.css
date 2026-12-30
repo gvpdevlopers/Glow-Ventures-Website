@@ -137,6 +137,8 @@ textarea.hr-control { min-height: 5.5rem; resize: vertical; line-height: 1.5; }
 .hr-split__filters .hr-searchbox { flex: 1 1 16rem; }
 .hr-daterange { display: flex; flex: 0 1 auto; align-items: center; gap: 0.5rem; color: var(--color-text-muted); }
 .hr-daterange input { height: 2.75rem; min-width: 0; padding: 0 0.625rem; border: 1px solid var(--color-border-strong); border-radius: 0.5rem; background: var(--color-surface); font: inherit; font-size: 0.875rem; color: var(--color-text-primary); color-scheme: light dark; }
+/* A date field takes focus on its day, month or year part, which :focus-visible misses, so it rings on :focus like the hub's other fields. */
+.hr-daterange input:focus { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
 .hr-review-tag { display: inline-flex; align-items: center; padding: 0.25rem 0.625rem; border-radius: 0.375rem; font-size: 0.875rem; font-weight: 500; white-space: nowrap; background: var(--color-surface-muted); color: var(--color-text-secondary); }
 .hr-review-tag[data-status="new"] { background: var(--color-warning-bg); color: var(--color-warning); }
 .hr-split__detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--color-border); }

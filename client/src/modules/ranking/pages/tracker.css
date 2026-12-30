@@ -56,7 +56,7 @@
 .ranking-module .ts-panel { padding: 0; overflow: hidden; }
 .ranking-module .ts-panel__top { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.375rem; font-size: 0.9375rem; color: var(--color-text-secondary); }
 .ranking-module .ts-panel__top strong { padding-right: 1rem; border-right: 1px solid var(--color-border); font-weight: 600; color: var(--color-text-primary); }
-.ranking-module .ts-table-wrap { overflow-x: auto; }
+.ranking-module .ts-table-wrap { position: relative; overflow-x: auto; }
 .ranking-module .ts-table { min-width: 1000px; }
 .ranking-module .ts-table th, .ranking-module .ts-table td { padding-left: 1.125rem; padding-right: 1.125rem; }
 .ranking-module .ts-table th { border-radius: 0 !important; vertical-align: bottom; line-height: 1.3; }
