@@ -70,12 +70,13 @@ const OrderHistory = () => {
   const inWorks = live.filter((order) => !DONE.includes(order.orderStatus)).length;
   const toPay = live.filter((order) => !["paid", "collected"].includes(order.paymentStatus)).length;
   const bandLine = loading && !orders.length ? "Loading your orders…"
-    : !orders.length ? "No orders yet."
+    // No orders: the empty card below says so, so the band stays quiet.
+    : !orders.length ? undefined
       : `${inWorks.toLocaleString("en-IN")} in the works, ${toPay ? `${toPay.toLocaleString("en-IN")} to pay` : "nothing to pay"}.`;
 
   return (
     <>
-    <CompactBand title="Orders" line={bandLine} actions={<RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading} />} />
+    <CompactBand title="Orders" line={bandLine} actions={loading || orders.length ? <RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading} /> : undefined} />
     <div className="mx-auto max-w-(--page-data)">
 
       {/* =====================================================
@@ -530,18 +531,7 @@ const EmptyOrders = () => {
           />
         </div>
 
-        <p
-          className="
-            mt-6
-            text-xs
-            font-medium
-            text-zinc-400
-          "
-        >
-          Nothing here yet
-        </p>
-
-        <h2 className="mt-2 text-xl font-medium text-zinc-900">
+        <h2 className="mt-6 text-xl font-medium text-zinc-900">
           No orders yet
         </h2>
 

@@ -19,6 +19,7 @@ the setting, never its value). In production it refuses to start without a datab
 | `MONGODB_URI_RELAY`, `SMMQUALITY_API_KEY`, `SMMQUALITY_API_URL` | Relay Desk. |
 | `MONGODB_URI_CASHBOOK` (optional) | Cash Book. Without it Cash Book uses the core database (`cashbook_*` collections). |
 | `MONGODB_URI_CTR`, `CTR_ENCRYPTION_KEY`, `APIFY_TOKEN`, `APIFY_QUORA_ACTOR_ID`, `CTR_BHW_WORKER_URL` | CTR Monitor. The key is 64 hex characters; keep a copy, because stored platform passwords cannot be read without it. |
+| `CTR_SHARED_DB=true` | CTR Monitor and the old CTR app use one database while the old app keeps running (owner's choice, 29 Dec 2026). See "CTR Monitor on the old app's database" below. The key is then not needed. |
 | `MONGODB_URI_TASKS` | Team Tasks. Without it the module answers "not set up". Then set report schedules under Team Tasks > Schedules & leave. |
 | `MONGODB_URI_HR` | HR. Without it the module answers "not set up". The Google Sheet copy of billing responses uses `GOOGLE_APPLICATION_CREDENTIALS`. |
 
@@ -42,6 +43,26 @@ live should each have their own.
 3. Restart the API: `sudo /usr/local/sbin/deploy-glow-api`.
 4. Check: `curl -s https://dev.glowventures.org/api/health`. Then, signed in as an admin, open **Modules**: every
    module should say ready and show its own database (not "shared with core" unless you meant it).
+
+### CTR Monitor on the old app's database
+
+The old CTR app keeps running, and the hub reads and writes the same database. People sign in through Glow Hub
+only: the hub links each person to their old CTR login (by email, then by username), or makes them a login nobody
+can sign in with. It never changes the old logins.
+
+1. In `.env`, set `MONGODB_URI_CTR` to the old CTR app's address and add `CTR_SHARED_DB=true`. The old app's
+   data is in the database called `test`, because its address has no name, so leave the address as the old app
+   has it.
+2. From the API's `server` folder, run `node scripts/checkCtrShared.js`. It only reads. It shows the database and
+   its record counts, leftovers from before shared mode, and which old login each person with CTR access will be
+   linked to. A line marked `CHECK` matches by username only: make sure it is the same person. If it is not,
+   change that person's username or email in Glow Hub first.
+3. If it lists leftovers, run `node scripts/checkCtrShared.js --remove-leftovers`. That deletes only the hub's
+   copies (no password). The old app's own logins always have one, so it never touches them.
+4. Restart the API: `sudo /usr/local/sbin/deploy-glow-api`. Open CTR Monitor in the hub and check that the old
+   accounts and checks show.
+5. Do not start `glow-hub-ctr-worker`: the old app runs the 23:00 checks. With `CTR_SHARED_DB=true` the worker
+   exits on its own if it is started.
 
 ### nginx
 
@@ -76,7 +97,7 @@ The API does not run scheduled checks itself. Run these as their own processes n
 
 ```
 npm run worker:ranking   # Search Console and YouTube checks
-npm run worker:ctr       # CTR Monitor's scheduled checks
+npm run worker:ctr       # CTR Monitor's scheduled checks (not while CTR_SHARED_DB=true: the old app runs them)
 ```
 
 On the server, run them as systemd services. The unit files are in `deploy/hub/`. They read the same `.env` as

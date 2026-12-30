@@ -199,6 +199,8 @@
 @media (max-width: 1023px) {
   .hub-pagetabs { padding: 0 0.5rem 0 1rem; gap: 0.5rem; }
   .hub-pagetabs__module { font-size: 0.875rem; }
+  /* A wider fade on the left, so a half-scrolled tab never reads as part of the module name. */
+  .hub-pagetabs__strip[data-left] { --fade-left: 3.5rem; }
 }
 
 /* Account menu (desktop). */
