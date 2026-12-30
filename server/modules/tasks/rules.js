@@ -244,7 +244,7 @@ const PROGRESS_FIELDS = Object.freeze(["status", "checklist", "blockedReason"]);
 /** Only leads and above give work to others; a team member's own tasks stay theirs. */
 function assertCanAssign(assigneeIds, user, level) {
   if (atLeast(level, "edit")) return;
-  if (assigneeIds.some((id) => id !== idOf(user))) throw new TaskError(403, "Only leads can give tasks to other people. Ask your lead, or keep the task for yourself.");
+  if (assigneeIds.some((id) => id !== idOf(user))) throw new TaskError(403, "Only people who can edit Tasks can give tasks to others. Keep this task for yourself, or ask someone who can.");
 }
 
 const canDeleteTask = (task, user, level) => atLeast(level, "manage") || (isCreator(task, user) && (atLeast(level, "edit") || task.assignees.every((person) => person.id === idOf(user))));
@@ -464,7 +464,7 @@ function cleanDay(input, { canManage, userId }) {
   if (!input || typeof input !== "object") throw bad("Send the day as an object.");
   if (!isDate(input.date)) throw bad("Choose a valid date.");
   const kind = oneOf(input.kind, DAY_KINDS, "kind of day");
-  if (kind === "holiday" && !canManage) throw new TaskError(403, "Only HR or the boss can add holidays.");
+  if (kind === "holiday" && !canManage) throw new TaskError(403, "Only people who can manage Tasks can add holidays.");
   const target = kind === "holiday" ? null : String(input.userId || userId);
   if (target && target !== userId && !canManage) throw new TaskError(403, "You can only mark your own leave.");
   if (target && !isObjectId(target)) throw bad("Choose a person from the list.");

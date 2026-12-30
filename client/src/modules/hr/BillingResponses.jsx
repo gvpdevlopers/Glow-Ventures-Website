@@ -17,6 +17,8 @@ const messageOf = (error, fallback) => error?.response?.data?.message || fallbac
 const shortDate = (value) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(value));
 const dayOf = (value) => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(value));
 const DETAIL_FIELDS = 6;
+// Up to this many responses fit on one screen, so search and dates stay out of the way.
+const SMALL_LIST = 8;
 
 function ReviewTag({ status }) {
   return <span className="hr-review-tag" data-status={status}>{REVIEW_LABEL[status] || STATUS_LABELS[status] || status}</span>;
@@ -152,15 +154,15 @@ export default function BillingResponses() {
 
     {error && !data && <ModuleState compact what="the billing responses" detail={error} onRetry={() => reload()} />}
 
-    <div className="hr-tabs" role="tablist" aria-label="Responses by status">
-      {TABS.map((item) => <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} onClick={() => setTab(item.value)}>
+    {responses.length > 0 && <div className="hr-tabs" role="tablist" aria-label="Responses by status">
+      {TABS.filter((item) => item.value === "all" || tab === item.value || counts[item.value] > 0).map((item) => <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} onClick={() => setTab(item.value)}>
         {item.label}<span>{loading && !data ? "–" : counts[item.value]}</span>
       </button>)}
-    </div>
+    </div>}
 
     <div className={`hr-split${current ? " has-detail" : ""}`}>
       <section className="hr-split__list" aria-label="Responses">
-        <div className="hr-split__filters">
+        {(responses.length > SMALL_LIST || filtered) && <div className="hr-split__filters">
           <div className="hr-searchbox">
             <Search size={16} aria-hidden="true" />
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search reference, company, or email" aria-label="Search responses" />
@@ -170,7 +172,7 @@ export default function BillingResponses() {
             <span aria-hidden="true">–</span>
             <input type="date" aria-label="To date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
           </div>
-        </div>
+        </div>}
 
         {loading && !data && <div className="p-4"><SkeletonRows rows={5} label="Loading responses" /></div>}
         {data && !responses.length && <div className="p-6"><EmptyState title="No responses yet"

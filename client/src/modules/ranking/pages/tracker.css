@@ -89,3 +89,11 @@
 @media (max-width: 1000px) { .ranking-module .ts-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ranking-module .ts-search { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .ranking-module .ts-filters { grid-template-columns: 1fr 1fr; } .ranking-module .ts-last { width: 100%; border: 0; padding: 0; } .ranking-module .ts-foot { padding: 1rem; } }
 @media (max-width: 640px) { .ranking-module .ts-head .ts-last { flex: 1 1 auto; padding-right: 0; margin-right: 0; border-right: 0; } .ranking-module .ts-head .rk-primary { flex-basis: 100%; } }
+
+/* Dec 2026 declutter: recorded positions carry the weight; NF and empty days recede. */
+.ranking-module .tracker-grid td.cell-ranked input{color:var(--color-text-primary);font-weight:600}
+.ranking-module .tracker-grid td.cell-quiet input{font-size:var(--type-meta);color:var(--color-text-subtle);font-weight:400}
+.ranking-module .tracker-grid td.cell-empty input::placeholder{letter-spacing:.02em}
+.ranking-module .cell-movement{font-weight:600}
+.ranking-module .tracker-grid tbody td.day-empty{background:var(--color-surface-muted)}
+.ranking-module .tracker-grid thead th.day-empty small{color:var(--color-text-muted)}

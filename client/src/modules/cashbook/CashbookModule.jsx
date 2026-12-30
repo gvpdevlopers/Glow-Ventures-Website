@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/authSessionContext'
 import { hasModule, moduleLevel } from '../../utils/hubAccess'
@@ -26,7 +26,17 @@ export default function CashbookModule() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const { '*': rest = '' } = useParams()
+  // The hub's loader stays until the frame has drawn its first screen (it posts glow:cashbook-ready),
+  // not just until the page file has loaded; a timeout after load stops it from hanging.
   const [loaded, setLoaded] = useState(false)
+  const frame = useRef(null)
+  useEffect(() => {
+    const ready = (event) => {
+      if (event.origin === window.location.origin && event.source === frame.current?.contentWindow && event.data?.type === 'glow:cashbook-ready') setLoaded(true)
+    }
+    window.addEventListener('message', ready)
+    return () => window.removeEventListener('message', ready)
+  }, [])
   const pages = cashbookPages(moduleLevel(user, 'cashbook'))
   const path = rest ? `/m/cashbook/${rest.replace(/\/$/, '')}` : '/m/cashbook'
   const page = pages.find((item) => item.path === path)
@@ -48,7 +58,8 @@ export default function CashbookModule() {
     <iframe
       title="Cash Book"
       src={`${FRAME_SRC}#${page.tab}`}
-      onLoad={() => setLoaded(true)}
+      ref={frame}
+      onLoad={() => window.setTimeout(() => setLoaded(true), 12000)}
       className="hub-frame"
     />
   </div>

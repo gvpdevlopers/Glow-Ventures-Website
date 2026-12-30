@@ -493,7 +493,7 @@ function tabTitle(crumbs, user) {
   return [...parts, area].join(" · ");
 }
 
-const roleLabel = (user) => (user?.isOwner ? "Owner" : user?.role === "admin" ? "Admin" : user?.role === "employee" ? "Team" : "Client");
+const roleLabel = (user) => (user?.isOwner ? "Owner" : user?.role === "admin" ? "Admin" : user?.role === "employee" ? "Staff" : "Client");
 
 const trimSlash = (path) => path.replace(/\/+$/, "") || "/";
 const under = (to, path) => path === to || path.startsWith(`${to}/`);

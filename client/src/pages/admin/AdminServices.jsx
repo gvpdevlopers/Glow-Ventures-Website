@@ -75,7 +75,7 @@ const formatPricingType = (pricingType) => {
 
 // A tinted label with a dot: green while clients can order it, amber while it is switched off.
 const StatusBadge = ({ isActive }) => (
-  <span className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold ${isActive ? "bg-success-bg text-success" : "bg-warning-bg text-warning"}`}>
+  <span className={`inline-flex items-center gap-2 text-sm font-medium ${isActive ? "text-text-body" : "text-warning"}`}>
     <span className={`h-2 w-2 rounded-full ${isActive ? "bg-success" : "bg-warning"}`} aria-hidden="true" />
     {isActive ? "Active" : "Inactive"}
   </span>
@@ -91,7 +91,7 @@ const AdminServices = () => {
 
 
 
-  const { filters, setFilter, setFilters, clear, filterCount } = useListParams(DEFAULTS, ALLOWED);
+  const { filters, setFilter, setFilters, clear } = useListParams(DEFAULTS, ALLOWED);
 
 
   // ==========================================================
@@ -223,15 +223,7 @@ const AdminServices = () => {
       <section className="dash-filters" aria-label="Filters">
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search services" placeholder="Search services..." /></div>
-          <PhoneFilters count={filterCount}>
-          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
-            <CustomSelect compact aria-label="Filter services by group" value={filters.group} onChange={(value) => setFilter("group", value)}
-              options={[{ value: "all", label: "All groups" }, { value: "content", label: "Content" }, { value: "seo", label: "SEO" }, { value: "development", label: "Development" }]} />
-          </div>
-          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
-            <CustomSelect compact aria-label="Filter services by status" value={filters.status} onChange={(value) => setFilter("status", value)}
-              options={[{ value: "all", label: "All services" }, { value: "active", label: "Active" }, { value: "inactive", label: "Hidden from clients" }]} />
-          </div>
+          <PhoneFilters count={filters.sort === DEFAULTS.sort ? 0 : 1}>
           <div className="col-span-2 min-w-0 lg:hidden">
             <CustomSelect compact aria-label="Sort services" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>

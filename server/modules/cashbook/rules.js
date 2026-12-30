@@ -18,7 +18,7 @@ class CashbookError extends Error {
 const COLLECTIONS = Object.freeze(["accounts", "txns", "chat"]);
 const OPS = Object.freeze(["add", "set", "update", "delete"]);
 const ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
-const HUB_PEOPLE = "Add people, remove them and change passwords in Glow Hub, under People.";
+const HUB_PEOPLE = "Add people, remove them and change passwords in Admin → People.";
 
 // Entry rules the screen already follows, checked again here so a request sent
 // outside the screen cannot store something the screen could never show right.
@@ -98,7 +98,7 @@ function planWrite(me, write, current = null) {
     const keys = Object.keys(data);
     if (keys.some((key) => key !== "title" && key !== "role")) throw new CashbookError(403, HUB_PEOPLE);
     if ("role" in data && data.role !== current.role) {
-      throw new CashbookError(403, "Who is the Boss is set in Glow Hub: Cash Book at manage level.");
+      throw new CashbookError(403, "The Boss is whoever can manage Cash Book. Set it in Admin → People.");
     }
     if (!("title" in data)) return { c: "profiles", id, doc: { title: current.title || "" } };
     return { c: "profiles", id, doc: { title: String(data.title).slice(0, 40) } };

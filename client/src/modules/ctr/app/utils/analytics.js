@@ -35,23 +35,48 @@ const sumCounts = (list) => list.reduce((all, counts) => {
 }, { done: 0, review: 0, not_done: 0, unavailable: 0, pending: 0, total: 0 });
 export { sumCounts };
 
-/** A count's change against the period before: "+12.0%" with its direction. */
+// Below this many in the period before, a percentage says more about the small base than the
+// change (10 checks to 1,779 reads as +17690%), so the cards show the plain difference instead.
+export const MIN_BASE = 20;
+const n = (value) => Math.abs(value).toLocaleString("en-IN");
+
+/** A count's change against the period before: "+12.0%", or "+1,769" when the earlier count is small. */
 export function countChange(now, before, days) {
   if (now == null || before == null) return null;
   const note = `vs. previous ${days} days`;
-  if (!before) return now ? { text: "New", direction: "up", good: true, note } : { text: "No change", direction: "flat", note };
+  if (now === before) return { text: before < MIN_BASE ? "No change" : "0.0%", direction: "flat", note };
+  if (before < MIN_BASE) {
+    const diff = now - before;
+    return { text: `${diff > 0 ? "+" : "\u2212"}${n(diff)}`, direction: diff > 0 ? "up" : "down", good: diff > 0, note: `vs. ${n(before)} in the previous ${days} days` };
+  }
   const change = (now - before) / before;
   if (Math.abs(change) < 0.0005) return { text: "0.0%", direction: "flat", note };
-  return { text: `${change > 0 ? "+" : ""}${(change * 100).toFixed(1)}%`, direction: change > 0 ? "up" : "down", good: change > 0, note };
+  return { text: `${change > 0 ? "+" : "\u2212"}${Math.abs(change * 100).toFixed(1)}%`, direction: change > 0 ? "up" : "down", good: change > 0, note };
 }
 
-/** A rate's change in percentage points: "+0.19 pp". */
-export function rateChange(now, before, days) {
-  if (now == null || before == null) return null;
+/** A rate's change in percentage points: "+0.19 pp". Null when the period before had too few answered checks to compare. */
+export function rateChange(now, before, days, beforeAnswered = MIN_BASE) {
+  if (now == null || before == null || beforeAnswered < MIN_BASE) return null;
   const note = `vs. previous ${days} days`;
   const points = (now - before) * 100;
   if (Math.abs(points) < 0.005) return { text: "0.00 pp", direction: "flat", note };
-  return { text: `${points > 0 ? "+" : ""}${points.toFixed(2)} pp`, direction: points > 0 ? "up" : "down", good: points > 0, note };
+  return { text: `${points > 0 ? "+" : "\u2212"}${Math.abs(points).toFixed(2)} pp`, direction: points > 0 ? "up" : "down", good: points > 0, note };
+}
+
+/** The small lines under the Checks, Done and Done rate cards: what the figures are made of. */
+export function kpiHints(totals, previous, days) {
+  if (!totals) return {};
+  const waiting = totals.pending + totals.unavailable;
+  const checks = [`${n(answered(totals))} with an answer`];
+  if (totals.pending) checks.push(`${n(totals.pending)} waiting`);
+  if (totals.unavailable) checks.push(`${n(totals.unavailable)} unavailable`);
+  return {
+    checks: waiting ? checks.join(", ") : undefined,
+    done: totals.review ? `${n(totals.review)} need review, ${n(totals.not_done)} not done` : undefined,
+    rate: !answered(totals) ? "No answered checks yet"
+      : answered(previous) < MIN_BASE ? `Too few answered checks in the previous ${days} days to compare`
+      : "Done out of answered checks",
+  };
 }
 
 const shortDay = (day) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));

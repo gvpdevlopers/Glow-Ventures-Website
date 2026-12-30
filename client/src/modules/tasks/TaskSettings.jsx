@@ -25,7 +25,7 @@ export default function TaskSettings() {
   const people = data.data?.people || [];
 
   return <div className="max-w-(--page-read)">
-    <PageHeader title="Schedules & leave" description={isManager ? "Choose which reports each person sends and when. Reminders and the month-end numbers follow these." : "Report schedules, holidays and leave. HR and the boss can change them."} />
+    <PageHeader title="Schedules & leave" description={isManager ? "Choose which reports each person sends and when. Reminders and the month-end numbers follow these." : "Report schedules, holidays and leave. People who can manage Tasks can change them."} />
 
     <section className="tk-panel">
       <div className="tk-panel__head"><h2 className="tk-panel__title">Report schedules</h2><p className="tk-muted">{people.filter((person) => person.schedule?.active).length} of {people.length} people send reports</p></div>
@@ -131,7 +131,7 @@ function ReportRules({ settings, onSaved }) {
       <label className="tk-field"><span>Grace after a deadline before it's late</span><span className="tk-suffix"><input type="number" min="0" max="120" value={grace} onChange={(event) => setGrace(Number(event.target.value))} />minutes</span></label>
       <div><button type="button" className="dashboard-action dashboard-action--primary" disabled={!dirty || saving} onClick={save}>{saving && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}Save rules</button></div>
     </div>
-    <p className="tk-hint">Reminders show in the bell for the person, and leads see who missed a report.</p>
+    <p className="tk-hint">Reminders show in the bell for the person, and people who can edit Tasks see who missed a report.</p>
   </section>;
 }
 

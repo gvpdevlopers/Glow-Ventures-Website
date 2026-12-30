@@ -47,7 +47,9 @@
 .v2-change[data-tone="bad"] { background: #fde8e6; color: #a13030; }
 .dark .v2-change[data-tone="good"] { background: #173e31; color: #9de4c5; }
 .dark .v2-change[data-tone="bad"] { background: #522b2e; color: #ffc2bd; }
-@media (min-width: 1200px) { .v2-kpis[data-count="3"] .v2-kpi, .v2-kpis[data-count="4"] .v2-kpi { grid-template-columns: 1fr auto; } .v2-kpis[data-count="3"] .v2-kpi__value, .v2-kpis[data-count="4"] .v2-kpi__value { grid-column: 1; } .v2-kpis[data-count="3"] .v2-kpi__change { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; justify-content: center; } }
+@media (min-width: 1200px) { .v2-kpis[data-count="3"] .v2-kpi, .v2-kpis[data-count="4"] .v2-kpi { grid-template-columns: 1fr auto; } .v2-kpis[data-count="3"] .v2-kpi__value, .v2-kpis[data-count="4"] .v2-kpi__value { grid-column: 1; } .v2-kpis[data-count="3"] .v2-kpi__change, .v2-kpis[data-count="4"] .v2-kpi__change { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; justify-content: center; } .v2-kpi__change .v2-kpi__note { max-width: 20ch; text-align: right; } }
+/* A KPI's hint line runs the full width of its card, under the number and the change. */
+.v2-kpi > dd.v2-kpi__note { grid-column: 1 / -1; }
 
 /* Stat strip */
 .v2-strip { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0; margin: 0; padding: 14px 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); justify-self: start; max-width: 100%; }
@@ -263,13 +265,27 @@
 .app-content .v2-table.v2-table--compact { min-width: 0; }
 .app-content .v2-table .v2-check { width: 1%; padding-right: 4px; }
 /* Account sheets: every detail in its own column, scrolling sideways when narrow */
-.app-content .v2-table.v2-table--sheet { min-width: 1100px; }
+.app-content .v2-table.v2-table--sheet { width: max-content; min-width: 100%; font-size: 13.5px; }
+/* Dec 2026: denser sheet so every column fits a laptop screen, as on the original CTR app. Long values are cut
+   with an ellipsis (the full value shows on hover and Copy copies all of it). */
+.app-content .v2-table--sheet thead th { padding: 10px 8px; font-size: 13px; }
+.app-content .v2-table--sheet td { padding: 8px 8px; }
+.app-content .v2-table--sheet .v2-copy { gap: 2px; }
+.app-content .v2-table--sheet .v2-copy__text { display: inline-block; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.app-content .v2-table--sheet .v2-copy__done:empty { display: none; }
+@media (pointer: fine) { .app-content .v2-table--sheet .v2-icon-btn { width: 28px; height: 28px; } }
+.app-content .v2-table--sheet .v2-btn--small { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.app-content .v2-table--sheet .v2-col-short .v2-copy__text { max-width: 16ch; }
+.app-content .v2-table--sheet td.v2-col-wrap { white-space: normal; min-width: 112px; max-width: 150px; }
+.app-content .v2-table--sheet .v2-sub { color: var(--muted); font-size: 12.5px; }
+/* A percentage width on a content-sized table stretches every other column; the sheet's checkbox gets a fixed one. */
+.app-content .v2-table--sheet .v2-check { width: 36px; padding-right: 0; }
 .app-content .v2-table--sheet td { white-space: nowrap; }
 .app-content .v2-table--sheet .v2-copy { white-space: nowrap; }
 .app-content .v2-table--sheet .v2-copy__text { overflow-wrap: normal; }
 .app-content .v2-table--sheet tr[data-group="next"] > td { border-top: 0; }
-.app-content .v2-table--sheet .v2-mark-cell small { white-space: nowrap; }
-.app-content .v2-table--sheet .v2-status-field, .app-content .v2-table--sheet .ctr-status-select { min-width: 150px; }
+.app-content .v2-table--sheet .v2-mark-cell small { white-space: normal; max-width: 16ch; }
+.app-content .v2-table--sheet .v2-status-field, .app-content .v2-table--sheet .ctr-status-select { min-width: 118px; }
 .v2-table-wrap[data-draggable] { cursor: grab; overscroll-behavior-x: contain; }
 .v2-table-wrap[data-draggable].is-dragging { cursor: grabbing; user-select: none; }
 .v2-table-wrap[data-draggable] :is(button, a, input, select, [role=button]) { cursor: pointer; }
@@ -277,3 +293,5 @@
 .v2-sheet-scroll__hint { margin-right: 6px; font-size: 13px; color: var(--muted); }
 .v2-sheet-scroll + .v2-toolbar__count { margin-left: 8px; }
 @media (max-width: 760px) { .v2-sheet-scroll__hint { display: none; } }
+/* Checkboxes keep their own size; the frame-wide input styling would stretch them across their cell. */
+.app-content input[type="checkbox"].dash-check { width: 16px; min-width: 16px; height: 16px; padding: 0; margin: 0; vertical-align: middle; accent-color: var(--ink); }

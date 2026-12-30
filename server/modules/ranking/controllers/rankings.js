@@ -107,7 +107,8 @@ export const summary=wrap(async(req,res)=>{
  const engines=Object.keys(mode.metric).filter(e=>platform==='all'||platform===e),platforms=engines.flatMap(e=>['india','usa'].filter(c=>country==='all'||country===c).map(c=>`${e}_${c}`))
  const today=todayKolkata(),end=parseDate(today),start=new Date(end.getTime()-(days-1)*86400000),startDay=start.toISOString().slice(0,10)
  if(!platforms.length)return res.json({rows:[],from:startDay,to:today,source})
- const query={isActive:true,'tracking.platform':{$in:platforms}};if(search.trim())query.normalizedKeyword={$regex:escapeRegex(normalizeKeyword(search))}
+ // A keyword with no per-market tracking settings (imported from the original app) counts as tracked everywhere, as on the grid.
+ const query={isActive:true,$or:[{'tracking.platform':{$in:platforms}},{'tracking.0':{$exists:false}}]};if(search.trim())query.normalizedKeyword={$regex:escapeRegex(normalizeKeyword(search))}
  const keywords=await Keyword.find(query).select('_id keyword tracking').sort({normalizedKeyword:1}).lean()
  // A month before the range as well, so the first check in the range still has something to compare with.
  const records=keywords.length?await RankingRecord.find({keywordId:{$in:keywords.map(k=>k._id)},platform:{$in:platforms},source:{$in:mode.sources},date:{$gte:new Date(start.getTime()-30*86400000),$lte:end},$or:engines.map(e=>({platform:{$in:[`${e}_india`,`${e}_usa`]},metricType:mode.metric[e]}))}).select('keywordId platform source metricType date status position metadata.channelSetKey metadata.videoId').sort({date:1,_id:1}).lean():[]
@@ -116,6 +117,7 @@ export const summary=wrap(async(req,res)=>{
  const valid=r=>r&&typeof r.position==='number'&&r.position>0&&['ranked','available'].includes(r.status)
  const target=r=>r.source==='youtube_api'?((r.metricType==='channel_video_rank'?r.metadata?.channelSetKey:r.metadata?.videoId)||''):''
  const cell=(keywordId,p)=>{const list=[...(byPair.get(`${keywordId}|${p}`)?.values()||[])],checked=list.filter(r=>CHECKED.includes(r.status)),latest=checked.at(-1);if(!latest)return {position:null,status:null,change:null,lastChecked:null,trend:[]};const before=valid(latest)?[...list].reverse().find(r=>r.date<latest.date&&valid(r)&&target(r)===target(latest)):null;return {position:valid(latest)?latest.position:null,status:latest.status,change:before?before.position-latest.position:null,lastChecked:latest.date.toISOString().slice(0,10),trend:list.filter(r=>valid(r)&&r.date.toISOString().slice(0,10)>=startDay).map(r=>({date:r.date.toISOString().slice(0,10),position:r.position}))}}
- const rows=keywords.flatMap(k=>engines.filter(e=>k.tracking.some(t=>t.platform.startsWith(`${e}_`)&&platforms.includes(t.platform))).map(e=>{const markets={};for(const c of ['india','usa']){const p=`${e}_${c}`;if(platforms.includes(p)&&k.tracking.some(t=>t.platform===p))markets[c]=cell(k._id,p)}const last=Object.values(markets).map(m=>m.lastChecked).filter(Boolean).sort().at(-1)||null;return {keywordId:k._id,keyword:k.keyword,engine:e,markets,lastChecked:last}}))
+ const tracks=(k,p)=>!k.tracking?.length||k.tracking.some(t=>t.platform===p)
+ const rows=keywords.flatMap(k=>engines.filter(e=>platforms.some(p=>p.startsWith(`${e}_`)&&tracks(k,p))).map(e=>{const markets={};for(const c of ['india','usa']){const p=`${e}_${c}`;if(platforms.includes(p)&&tracks(k,p))markets[c]=cell(k._id,p)}const last=Object.values(markets).map(m=>m.lastChecked).filter(Boolean).sort().at(-1)||null;return {keywordId:k._id,keyword:k.keyword,engine:e,markets,lastChecked:last}}))
  res.json({rows,from:startDay,to:today,source})
 })

@@ -54,7 +54,7 @@
   font-weight: var(--ui-heading-weight);
   letter-spacing: normal;
 }
-:root:root .ranking-module :is(.ov-attention h2, .import-panel h3, .platform-card h3) {
+:root:root .ranking-module :is(.import-panel h3, .platform-card h3) {
   font-size: var(--ui-subtitle-size);
   font-weight: var(--ui-heading-weight);
   letter-spacing: 0;

@@ -68,7 +68,7 @@ const AdminCreateUser = () => {
         ...(client ? { serviceAccess } : { modules: modules.filter((entry) => !(formData.role === "admin" && entry.key === "content")) }),
       });
 
-      toast.success("User created successfully.");
+      toast.success("Person added.");
 
       if (response.inviteLink) {
         setCreated({ name: response.user?.name, id: response.user?.id, link: response.inviteLink, expiresAt: response.inviteExpiresAt });
@@ -92,8 +92,8 @@ const AdminCreateUser = () => {
   return (
     <div className="max-w-(--page-read)">
 
-      <BackLink to="/admin/users">Accounts</BackLink>
-      <PageHeader title="Add user" />
+      <BackLink to="/admin/users">People</BackLink>
+      <PageHeader title="Add person" />
 
       {/* =====================================================
           FORM
@@ -111,7 +111,7 @@ const AdminCreateUser = () => {
             </button>}
             <button type="button" onClick={() => navigate("/admin/users")}
               className="dashboard-action dashboard-action--primary inline-flex items-center justify-center rounded-xl bg-zinc-900 px-5 py-3 text-sm font-medium text-white transition hover:bg-zinc-800">
-              Back to users
+              Back to people
             </button>
           </div>
         </section>
@@ -198,7 +198,7 @@ const AdminCreateUser = () => {
           <button type="button" onClick={() => navigate("/admin/users")} disabled={loading} className="dashboard-action dashboard-action--secondary">Cancel</button>
           <button type="submit" disabled={loading} className="dashboard-action dashboard-action--primary">
             {loading ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}
-            {loading ? "Creating…" : sendInvite ? "Create and get link" : "Create user"}
+            {loading ? "Creating…" : sendInvite ? "Add and get link" : "Add person"}
           </button>
         </div>
       </form>

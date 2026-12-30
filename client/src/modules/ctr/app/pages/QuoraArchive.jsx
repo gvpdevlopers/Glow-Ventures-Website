@@ -85,7 +85,7 @@ export default function QuoraArchive() {
                     <td><button type="button" className="v2-row-pick" aria-pressed={chosen} onClick={() => setPicked(account._id)}><Initials name={nameOf(account)} /><span className="v2-cell-main"><span><strong>{nameOf(account)}</strong><small>Quora · {profilesOf(account).length === 2 ? "2 profiles" : "1 profile"}</small></span></span></button></td>
                     <td>{account.userId}</td>
                     <td>{account.archivedAt ? formatDate(account.archivedAt) : <span className="v2-muted">—</span>}</td>
-                    <td>{account.archivedAt ? <Pill dot>Archived</Pill> : <Pill tone="good" dot>Active</Pill>}</td>
+                    <td>{account.archivedAt ? <Pill dot>Archived</Pill> : <span className="v2-muted">Active</span>}</td>
                   </tr>;
                 })}
             </tbody>

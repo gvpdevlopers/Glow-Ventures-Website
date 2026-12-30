@@ -74,8 +74,8 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
   const level = (req) => levelOf(req.user);
   const isLead = (req) => R.atLeast(level(req), "edit");
   const isManager = (req) => R.atLeast(level(req), "manage");
-  const requireLead = (req) => { if (!isLead(req)) throw forbidden("Only leads, HR and the boss can see this."); };
-  const requireManager = (req) => { if (!isManager(req)) throw forbidden("Only HR and the boss can change this."); };
+  const requireLead = (req) => { if (!isLead(req)) throw forbidden("You need Can edit access to Tasks to see this."); };
+  const requireManager = (req) => { if (!isManager(req)) throw forbidden("Only people who can manage Tasks can change this."); };
 
   const people = async () => (await listPeople())
     .map((user) => ({ id: R.idOf(user), name: user.name || user.username || "Someone", level: levelOf(user) }))
@@ -255,7 +255,7 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
     if (otherEdits.length) entries.push({ id: shortId(), kind: "edited", by: self, at, text: `Changed ${otherEdits.map((key) => ({ dueDate: "due date", dueTime: "due time", estimateHours: "estimate", repeat: "repeat" }[key] || key)).join(", ")}` });
 
     const newStatus = changes.status && changes.status !== task.status ? changes.status : null;
-    if (newStatus === "blocked" && !(changes.blockedReason ?? task.blockedReason)) throw new R.TaskError(400, "Say what is blocking this task, so your lead can help.");
+    if (newStatus === "blocked" && !(changes.blockedReason ?? task.blockedReason)) throw new R.TaskError(400, "Say what is blocking this task, so someone can help.");
     if (newStatus) {
       await changeStatus({ items, task, status: newStatus, by: self, note: newStatus === "blocked" ? (changes.blockedReason || "") : "", extra: set, version });
       if (entries.length) await items.updateOne({ _id: task._id }, { $push: { updates: { $each: entries, $slice: -UPDATES_KEPT } } });
@@ -279,7 +279,7 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
   router.delete("/tasks/:id", wrap(async (req, res) => {
     const { items } = await store.collections();
     const task = await loadTask(items, req.params.id, req);
-    if (!R.canDeleteTask(task, req.user, level(req))) throw forbidden("Only whoever made this task, or HR and the boss, can delete it. You can cancel it instead.");
+    if (!R.canDeleteTask(task, req.user, level(req))) throw forbidden("Only whoever made this task, or someone who can manage Tasks, can delete it. You can cancel it instead.");
     await items.deleteOne({ _id: task._id });
     await logActivity(req, { action: "tasks.deleted", module: "tasks", details: { task: label(task), title: task.title } });
     res.status(204).end();

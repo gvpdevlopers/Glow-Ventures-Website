@@ -1,7 +1,7 @@
 import CustomSelect from '../components/CustomSelect'
 import {useEffect,useMemo,useState} from 'react'
 import {Link} from 'react-router-dom'
-import {ArrowRight,TriangleAlert} from 'lucide-react'
+import {ArrowDown,ArrowRight,ArrowUp,CircleCheck,TriangleAlert} from 'lucide-react'
 import {CartesianGrid,Legend,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts'
 import {api} from '../services/api'
 import {fetchOverview} from '../services/overview'
@@ -38,34 +38,54 @@ function KeywordList({title,items,loading,error,platform}){const to=platform==='
 const daysAgo=value=>Math.round((Date.parse(today()+'T00:00:00Z')-Date.parse(String(value).slice(0,10)+'T00:00:00Z'))/86400000)
 const agoLabel=days=>days<=0?'Today':days===1?'Yesterday':`${days} days ago`
 
-/** The headline numbers for the chosen platform and range, as the page head's figure strip. */
+/** The headline numbers for the chosen platform and range. Top-3 and top-10 count keyword positions (one per market), so their note says of how many. */
 function headline(data){
- const s=data?.summary,d=data?.distribution,checks=Object.values(data?.platforms||{}).map(p=>p.lastChecked).filter(Boolean).sort(),last=checks.at(-1)
+ const s=data?.summary,d=data?.distribution,checks=Object.values(data?.platforms||{}).map(p=>p.lastChecked).filter(Boolean).sort(),last=checks.at(-1),of=d?`of ${d.total} ${d.total===1?'position':'positions'}`:undefined
+ const markets=Object.values(data?.platforms||{}).filter(p=>p.tracked>0).length
  return [
-  {key:'tracked',value:s?s.tracked:'—',label:'keywords tracked',note:s&&s.tracked!==s.active?`of ${s.active} active`:undefined},
-  {key:'top3',value:d?d.top3:0,label:'in top 3'},
-  {key:'top10',value:s?.top10??0,label:'in top 10'},
+  {key:'tracked',value:s?s.tracked:'—',label:'keywords tracked',note:s&&s.tracked!==s.active?`of ${s.active} active`:markets>1?`in ${markets} markets`:undefined},
+  {key:'top3',value:d?d.top3:0,label:'in top 3',note:of},
+  {key:'top10',value:s?.top10??0,label:'in top 10',note:of},
   {key:'improved',value:s?.improved??'—',label:'improved',note:s?.improved==null?'Needs two checks to compare':`${s.declined} declined`},
   {key:'last',value:last?dateLabel(last):'—',label:'last check',note:last?agoLabel(daysAgo(last)):'Nothing in this range'},
  ]
+}
+
+const day=value=>String(value||'').slice(0,10)
+const listNames=names=>names.length<3?names.join(' and '):`${names.slice(0,-1).join(', ')} and ${names.at(-1)}`
+
+/**
+ * At most four grouped lines: markets not checked lately, automatic checks that failed and were not
+ * followed by a later check, keywords that fell five or more places, and positions not found.
+ */
+function attentionLines(data,canEdit){
+ const a=data?.attention;if(!a)return []
+ const lines=[],stale=a.overdue.filter(o=>o.lastChecked)
+ if(stale.length===1)lines.push({key:'overdue',text:<><strong>{platformLabel(stale[0].platform)}</strong> was last checked {agoLabel(daysAgo(stale[0].lastChecked)).toLowerCase()}</>,to:canEdit?'/m/ranking/automation':'/m/ranking/tracking-history'})
+ else if(stale.length)lines.push({key:'overdue',text:<><strong>{listNames(stale.map(o=>platformLabel(o.platform)))}</strong> haven't been checked in over 3 days</>,to:canEdit?'/m/ranking/automation':'/m/ranking/tracking-history'})
+ const open=a.failedJobs.filter(j=>{const last=data.platforms?.[j.platform]?.lastChecked;return !last||day(j.createdAt)>=day(last)})
+ const failedMarkets=[...new Set(open.map(j=>j.platform))]
+ if(open.length===1){const j=open[0];lines.push({key:'jobs',text:<><strong>{platformLabel(j.platform)}</strong> check {j.status==='failed'?'failed':`missed ${j.failedCount} keyword${j.failedCount===1?'':'s'}`} on {dateFull(j.createdAt)}</>,to:'/m/ranking/tracking-history'})}
+ else if(open.length)lines.push({key:'jobs',text:<><strong>{open.length} automatic checks</strong> had problems on {listNames(failedMarkets.map(platformLabel))}</>,to:'/m/ranking/tracking-history'})
+ const drop=a.declines[0]
+ if(drop)lines.push({key:'drops',text:a.declineTotal===1?<><strong>{drop.keyword}</strong> fell from {drop.previousPosition} to {drop.currentPosition} on {platformLabel(drop.platform)}</>:<><strong>{a.declineTotal} keywords fell 5 or more places.</strong> Biggest: {drop.keyword}, {drop.previousPosition} to {drop.currentPosition} on {platformLabel(drop.platform)}</>,to:`/m/ranking/ranking-tracker?platform=${drop.platform}`})
+ if(a.notFoundTotal)lines.push({key:'nf',text:<><strong>{a.notFoundTotal} {a.notFoundTotal===1?'position':'positions'}</strong> not found on {a.notFoundTotal===1?'its':'their'} latest check</>,to:a.notFound[0]?`/m/ranking/ranking-tracker?platform=${a.notFound[0].platform}`:'/m/ranking/ranking-tracker'})
+ return lines
 }
 
 // Positions in four bands; each bar is that band's share of the keyword positions counted.
 function Distribution({data,loading}){const d=data?.distribution,bands=d?[['Top 3',d.top3],['4–10',d.top10],['11–20',d.top20],['21+',d.top50+d.outside]]:[],most=Math.max(1,...bands.map(b=>b[1]));return <Panel title="Ranking distribution" className="ov-dist">{loading?<div className="ov-empty"><PageLoader inline label="Loading distribution"/></div>:d?<><ul className="ov-bands">{bands.map(([label,value],i)=><li key={label}><span>{label}</span><span className="ov-band__track" aria-hidden="true"><span className={`ov-band__bar ov-band__bar--${i}`} style={{width:`${(value/most)*100}%`}}/></span><b>{value}</b></li>)}</ul><p className="ov-dist__note">{d.total} keyword {d.total===1?'position':'positions'} on their latest check</p></>:<p className="rk-empty">No exact positions in this range yet.</p>}</Panel>}
 
 
-/** Things worth a look: stale platforms, failed checks, big drops and keywords not found. */
-function Attention({data,canEdit}){
- const a=data?.attention;if(!a)return null
- const items=[
-  ...a.overdue.filter(o=>o.lastChecked).map(o=>({key:`overdue-${o.platform}`,text:<><strong>{platformLabel(o.platform)}</strong> was last checked {agoLabel(daysAgo(o.lastChecked)).toLowerCase()}</>,to:canEdit?'/m/ranking/automation':'/m/ranking/tracking-history'})),
-  ...a.failedJobs.map(j=>({key:`job-${j._id}`,text:<><strong>{platformLabel(j.platform)}</strong> check {j.status==='failed'?'failed':`missed ${j.failedCount} keyword${j.failedCount===1?'':'s'}`} on {dateFull(j.createdAt)}</>,to:'/m/ranking/tracking-history'})),
-  ...a.declines.map(c=>({key:`drop-${c.id}`,text:<><strong>{c.keyword}</strong> fell from {c.previousPosition} to {c.currentPosition} on {platformLabel(c.platform)}</>,to:`/m/ranking/ranking-tracker?platform=${c.platform}`})),
-  ...a.notFound.map(n=>({key:`nf-${n.keyword}-${n.platform}`,text:<><strong>{n.keyword}</strong> wasn't found on {platformLabel(n.platform)} ({dateFull(n.date)})</>,to:`/m/ranking/ranking-tracker?platform=${n.platform}`})),
- ]
- if(!items.length)return null
- const more=(a.declineTotal-a.declines.length)+(a.notFoundTotal-a.notFound.length)
- return <section className="ov-attention" aria-labelledby="ov-attention-title"><h2 id="ov-attention-title"><TriangleAlert size={16} aria-hidden="true"/>Needs attention</h2><ul>{items.map(item=><li key={item.key}><Link to={item.to}><span>{item.text}</span><ArrowRight size={14} aria-hidden="true"/></Link></li>)}</ul>{more>0&&<p>And {more} more in the tracker.</p>}</section>
+function Attention({data,loading,canEdit}){
+ const lines=attentionLines(data,canEdit)
+ return <Panel title="Needs attention" titleId="ov-attention-title" className="ov-attention">{loading?<div className="ov-empty"><PageLoader inline label="Loading"/></div>:lines.length?<ul>{lines.map(item=><li key={item.key}><Link to={item.to}><TriangleAlert size={15} aria-hidden="true"/><span>{item.text}</span><ArrowRight size={14} aria-hidden="true"/></Link></li>)}</ul>:<p className="ov-clear"><CircleCheck size={16} aria-hidden="true"/>Nothing needs a look. Checks are current and no keyword fell 5 or more places.</p>}</Panel>
+}
+
+/** Each market's keywords, moves since the previous check and when it was last checked. */
+function Markets({data,loading}){
+ const rows=platforms.filter(p=>data?.platforms?.[p.id]?.tracked).map(p=>({...data.platforms[p.id],...p}))
+ return <Panel title="Markets" className="ov-markets">{loading?<div className="ov-empty"><PageLoader inline label="Loading markets"/></div>:rows.length?<ul>{rows.map(r=><li key={r.id}><Link to={`/m/ranking/ranking-tracker?platform=${r.id}`}><span className="ov-market"><strong>{r.label}</strong><small>{r.tracked} {r.tracked===1?'keyword':'keywords'}, {r.lastChecked?`checked ${agoLabel(daysAgo(r.lastChecked)).toLowerCase()}`:'not checked yet'}</small></span>{r.comparable?<span className="ov-moves" aria-label={`${r.improved} improved, ${r.declined} declined`}><span className={`ov-moves__up${r.improved?'':' is-zero'}`} aria-hidden="true"><ArrowUp size={13}/>{r.improved}</span><span className={`ov-moves__down${r.declined?'':' is-zero'}`} aria-hidden="true"><ArrowDown size={13}/>{r.declined}</span></span>:<span className="ov-moves ov-moves--none">No comparison</span>}<ArrowRight size={14} aria-hidden="true"/></Link></li>)}</ul>:<p className="rk-empty">No markets checked in this range.</p>}</Panel>
 }
 
 export default function Overview(){const [retry,setRetry]=useState(0);
@@ -78,7 +98,7 @@ export default function Overview(){const [retry,setRetry]=useState(0);
  const chartHasData=chart.points.some(row=>chart.series.some(s=>typeof row[s.key]==='number'))
  const maxPosition=Math.max(2,...chart.points.flatMap(row=>chart.series.map(s=>typeof row[s.key]==='number'?row[s.key]:0))),ticks=positionTicks(maxPosition),picked=platform!=='all'?platform:focus,ends=endLabels(chart.series,chart.points,ticks[ticks.length-1])
  return <div className="ov"><RankingHeader loading={state.loading&&!state.data} figures={state.error?[]:headline(state.data)} actions={<div className="rk-actions"><CustomSelect aria-label="Platform" value={platform} onChange={e=>setPlatform(e.target.value)}><option value="all">All platforms</option>{platforms.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</CustomSelect><CustomSelect aria-label="Date range" value={range} onChange={e=>setRange(e.target.value)}><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></CustomSelect><Link className="rk-primary" to="/m/ranking/ranking-tracker">Open ranking tracker</Link></div>}/>
- {state.error?<LoadFailed error={state.error} what="the overview" onRetry={()=>setRetry(x=>x+1)}/>:<Attention data={state.data} canEdit={canEdit}/>}
+ {state.error?<LoadFailed error={state.error} what="the overview" onRetry={()=>setRetry(x=>x+1)}/>:<div className="rk-grid rk-grid--wide-left"><Attention data={state.data} loading={state.loading} canEdit={canEdit}/><Markets data={state.data} loading={state.loading}/></div>}
  <div className="rk-grid rk-grid--wide-left"><section className="rk-panel ov-chart-panel" aria-labelledby="ov-trend-title"><div className="rk-panel__head"><h2 id="ov-trend-title">Rank-position trend</h2><div className="ov-chart-filters"><label className="rk-field rk-field--inline"><span>Source</span><CustomSelect aria-label="Ranking source" value={source} onChange={e=>setSource(e.target.value)}><option value="manual">Manual</option><option value="google_search_console">Google Search Console</option><option value="youtube_api">YouTube API</option></CustomSelect></label><label className="rk-field rk-field--inline ov-keyword"><span>Keyword</span><CustomSelect aria-label="Keyword" value={chosenKeyword} disabled={!keywordOptions.length} onChange={e=>setKeyword(e.target.value)}>{!keywordOptions.length&&<option value="">No keywords</option>}{keywordOptions.map(k=><option key={k._id} value={k._id}>{k.keyword}</option>)}</CustomSelect></label></div></div>
  <div className="ov-legend" role="group" aria-label="Markets shown" onMouseLeave={()=>setFocus(null)}>{chart.available?.size>0&&<>{platforms.filter(p=>chart.available.has(p.id)).map(p=><label key={p.id} data-picked={picked===p.id||undefined} onMouseEnter={()=>setFocus(p.id)} onFocus={()=>setFocus(p.id)} onBlur={()=>setFocus(null)}><input type="checkbox" checked={visible[p.id]} onChange={e=>setVisible(x=>({...x,[p.id]:e.target.checked}))}/><svg className="ov-legend-mark" width="18" height="6" aria-hidden="true"><line x1="1" y1="3" x2="17" y2="3" stroke={visible[p.id]?(picked===p.id?TINT:p.stroke):'var(--color-border-strong)'} strokeWidth="2" strokeDasharray={p.dash?'4 3':undefined}/></svg><span>{p.label}</span></label>)}</>}</div>
  {trend.loading||state.loading||(trend.for!==chosenKeyword&&!trend.error)?<><div className="ov-chart ov-chart--loading"><PageLoader inline label="Loading trend"/></div><p className="ov-chart-note" aria-hidden="true">&nbsp;</p></>:state.error?<div className="ov-chart-empty ov-chart-empty--compact">Ranking trend is unavailable.</div>:trend.error?<div className="ov-error" role="alert">{trend.error}</div>:chartHasData?<><div className="ov-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={chart.points} margin={{top:12,right:48,bottom:0,left:0}}><CartesianGrid stroke="var(--color-border-soft)" vertical={false}/><XAxis dataKey="date" type="number" scale="time" domain={['dataMin','dataMax']} tickFormatter={dateLabel} minTickGap={25} axisLine={false} tickLine={false} tickMargin={9} tick={{fontSize:12,fill:'var(--color-text-muted)'}}/><YAxis reversed domain={[1,ticks[ticks.length-1]]} ticks={ticks} allowDataOverflow width={38} axisLine={false} tickLine={false} tick={{fontSize:12,fill:'var(--color-text-muted)'}} label={{value:'Position',angle:-90,position:'insideLeft',style:{fontSize:12,fill:'var(--color-text-muted)'}}}/><Tooltip cursor={{stroke:'var(--color-border-strong)',strokeDasharray:'3 3'}} content={<ChartTooltip keyword={keywordOptions.find(k=>String(k._id)===chosenKeyword)?.keyword}/>}/><Legend content={()=>null}/>{chart.gaps.map(g=><Line key={g.key} dataKey={g.key} stroke={picked===g.platform?TINT:g.color} strokeOpacity={picked&&picked!==g.platform?.3:.7} strokeWidth={1.5} strokeDasharray="2 4" type="linear" dot={false} activeDot={false} legendType="none" tooltipType="none" isAnimationActive={false} connectNulls/>)}{chart.series.map(s=>{const on=picked===s.platform,dim=picked&&!on,end=ends[s.key];return <Line key={s.key} dataKey={s.key} name={s.name} stroke={on?TINT:s.color} strokeOpacity={dim?.3:1} strokeWidth={on?2.5:2} strokeDasharray={s.dash} type="linear" isAnimationActive={false} dot={{r:2.5,strokeOpacity:dim?.3:1,fillOpacity:dim?.3:1}} activeDot={{r:4}} connectNulls={false} label={({x,y,index,value})=>{if(!end||index!==end.index)return null;const text=String(value),w=12+text.length*8,solid=!s.dash;return <g opacity={dim?.45:1} aria-label={`${s.short}: ${text}`}><rect x={x+10} y={y+end.dy-11} width={w} height={22} rx={4} fill={solid?'var(--color-text-primary)':'var(--color-text-muted)'}/><text x={x+10+w/2} y={y+end.dy} dy={4} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--color-surface)">{text}</text></g>}}/>})}</LineChart></ResponsiveContainer></div><p className="ov-chart-note">Position 1 is best. Dotted stretches bridge missing dates. Point at a market to pick it out.</p></>:<div className="ov-chart-empty ov-chart-empty--compact"><span>{keywordOptions.length?'No ranking history for this selection.':'No keywords tracked yet.'}</span>{!keywordOptions.length&&canEdit&&<Link to="/m/ranking/keywords">Add keywords <ArrowRight size={13}/></Link>}</div>}</section>

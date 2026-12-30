@@ -52,8 +52,11 @@ export function Notice({ tone = "error", children, onRetry, retryLabel = "Retry"
 
 /** A row of number tiles. items: [{ label, value, tone?: "good"|"warning"|"bad"|"info", hint? }] */
 export function Metrics({ items, loading = false, label, compact = false }) {
+  // The compact result strip drops zero figures (keeping the first), and hides itself when all are zero: the table says so.
+  const shown = compact && !loading ? items.filter((item, index) => index === 0 || Number(item.value) > 0) : items;
+  if (compact && !loading && !shown.some((item) => Number(item.value) > 0)) return null;
   return <dl className={`ctr-metrics${compact ? " ctr-metrics-compact" : ""}`} aria-label={label}>
-    {items.map((item) => <div key={item.label} className={`ctr-metric${item.tone ? ` ctr-metric-${item.tone}` : ""}`}>
+    {shown.map((item) => <div key={item.label} className={`ctr-metric${item.tone ? ` ctr-metric-${item.tone}` : ""}`}>
       <dt>{item.tone && <span className="ctr-metric-dot" aria-hidden="true" />}{item.label}</dt>
       <dd>{loading ? "—" : item.value ?? 0}</dd>
       {item.hint && <dd className="ctr-metric-hint">{item.hint}</dd>}

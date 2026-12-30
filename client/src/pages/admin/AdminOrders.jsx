@@ -18,6 +18,7 @@ import {
   ArrowUpDown,
   ClipboardList,
   Download,
+  Plus,
   Search,
   X,
 } from "lucide-react";
@@ -341,6 +342,9 @@ const AdminOrders = () => {
           <Download size={15} aria-hidden="true" /><span className="max-sm:sr-only">Export</span>
         </button>
         <RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading || refreshing} />
+        {user?.role === "admin" && <Link to="/admin/orders/new" className="dashboard-action dashboard-action--primary">
+          <Plus size={15} aria-hidden="true" />New order
+        </Link>}
       </>} />
     <div style={{ "--orders-actions-width": user?.role === "admin" ? "40px" : "0px" }} className="w-full min-w-0 max-w-(--page-data)">
 
@@ -365,6 +369,8 @@ const AdminOrders = () => {
         {quickViews.map((view) => {
           const active = isViewActive(view, filters);
           const count = view.key === "all" ? shownOrders.length : applyOrderFilters(shownOrders, { ...viewFilters(view), sort: "newest" }, new Date(), context).length;
+          // An empty view has nothing to show, so it stays out of the row unless it is the one picked.
+          if (!loading && !count && !active && view.key !== "all") return null;
           return <button key={view.key} type="button" aria-pressed={active} onClick={() => applyView(view)} className="dash-view">
             {view.label}<span className="dash-view__count">{loading ? "–" : count}</span>
           </button>;

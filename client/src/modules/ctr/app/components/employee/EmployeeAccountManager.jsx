@@ -98,6 +98,9 @@ function AccountDialog({ account, platform, mode, onClose, onSaved }) {
 }
 
 /** A value from the account with a copy button; secrets (passwords) stay hidden until shown. */
+// "28 Dec" this year, "28 Dec 2025" otherwise, so the baseline note stays on one line.
+const shortDate = (value) => { const d = new Date(value); if (Number.isNaN(d.getTime())) return formatDate(value); return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }), timeZone: "Asia/Kolkata" }); };
+
 function CopyValue({ value, label, secret = false }) {
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState("");
@@ -108,7 +111,7 @@ function CopyValue({ value, label, secret = false }) {
     setTimeout(() => setCopied(""), 1800);
   };
   return <span className="v2-copy">
-    <span className="v2-copy__text" data-secret={secret && !shown ? "" : undefined}>{secret && !shown ? "••••••••" : value}</span>
+    <span className="v2-copy__text" data-secret={secret && !shown ? "" : undefined} title={secret && !shown ? undefined : String(value)}>{secret && !shown ? "••••••••" : value}</span>
     {secret && <button type="button" className="v2-icon-btn" onClick={() => setShown((was) => !was)} aria-label={`${shown ? "Hide" : "Show"} ${label}`} aria-pressed={shown}>{shown ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
     <button type="button" className="v2-icon-btn" onClick={copy} aria-label={`Copy ${label}`}>{copied === "Copied" ? <Check size={15} /> : <Copy size={15} />}</button>
     <span className="v2-copy__done" role="status">{copied}</span>
@@ -277,12 +280,12 @@ export default function EmployeeAccountManager({ platform }) {
   };
   const headers = platform === "quora"
     ? ["User ID", ...(claimsEnabled ? ["Today's CTR"] : []), "Name", "Email", "Password", "Link", "Status", "Baseline", "Actions"]
-    : ["User ID", ...(platform === "instagram" ? ["Name", "Username", "Password", "Link"] : ["Name 1", "Email 1", "Password 1", "Name 2", "Email 2", "Password 2"]), "Status", "Actions"];
+    : ["User ID", ...(platform === "instagram" ? ["Name", "Username", "Password", "Link"] : ["User", "Name", "Email", "Password"]), "Status", "Actions"];
   if (platform !== "quora" && claimsEnabled) headers.unshift("Today's CTR");
   const colSpan = headers.length + (platform === "quora" && canEdit ? 1 : 0);
   const statusCell = (status, onChange, label) => canEdit ? <StatusField label={label} value={status} onChange={onChange} /> : <AccountStatus status={status} />;
-  const actionsCell = (account, label, isUser) => canEdit ? <span className="v2-cell-actions">
-    <button type="button" className="v2-btn v2-btn--small" onClick={() => setDialog({ account, mode: "edit" })} aria-label={`Edit ${label}`}><Pencil size={14} aria-hidden="true" /> {isUser ? "Edit user" : "Edit"}</button>
+  const actionsCell = (account, label) => canEdit ? <span className="v2-cell-actions">
+    <button type="button" className="v2-btn v2-btn--small" onClick={() => setDialog({ account, mode: "edit" })} aria-label={`Edit ${label}`}><Pencil size={14} aria-hidden="true" /> Edit</button>
     {isAdmin && <button type="button" className="v2-icon-btn" onClick={() => setDialog({ account, mode: "delete" })} aria-label={`Delete ${label}`} title="Delete"><Trash2 size={16} aria-hidden="true" /></button>}
   </span> : <span className="v2-muted">—</span>;
   const baselineCell = (account, number) => {
@@ -292,8 +295,8 @@ export default function EmployeeAccountManager({ platform }) {
     const incomplete = captured && metrics.some((value) => value == null);
     const message = baselineMessages[`${account._id}:${number}`];
     return <span className="v2-mark-cell">
-      <span className="v2-small">{incomplete ? "Incomplete: a manager needs to review it" : captured ? `Captured ${formatDate(captured)}` : url ? "Not captured" : "Profile link missing"}</span>
-      {canEdit && !captured && <button type="button" className="v2-btn v2-btn--small" disabled={!url || capturing[account._id]} onClick={() => captureBaseline(account, number)}>{capturing[account._id] ? "Capturing…" : "Capture baseline"}</button>}
+      <span className="v2-small">{incomplete ? "Incomplete: a manager needs to review it" : captured ? `Captured ${shortDate(captured)}` : url ? "Not captured" : "Profile link missing"}</span>
+      {canEdit && !captured && <button type="button" className="v2-btn v2-btn--small" disabled={!url || capturing[account._id]} onClick={() => captureBaseline(account, number)} aria-label={`Capture baseline for profile ${number}`}>{capturing[account._id] ? "Capturing…" : "Capture"}</button>}
       {message && <small className={message.error ? "employee-inline-error" : "employee-inline-success"} role={message.error ? "alert" : "status"}>{message.text}</small>}
     </span>;
   };
@@ -356,13 +359,31 @@ export default function EmployeeAccountManager({ platform }) {
                     {canEdit && first && <td rowSpan={numbers.length} className="v2-check"><input type="checkbox" className="dash-check" aria-label={`Select User ID ${account.userId} and both profiles`} checked={selectedIds.includes(account._id)} onChange={event => toggleSelected(account._id, event.target.checked)} /></td>}
                     {first && <td rowSpan={numbers.length}><strong>{account.userId}</strong></td>}
                     {claimsEnabled && <td><MarkCell {...markProps(account, number, status)} compact /></td>}
-                    <td><CopyValue value={account[`name${number}`]} label={`profile ${number} name`} /></td>
+                    <td className="v2-col-short"><CopyValue value={account[`name${number}`]} label={`profile ${number} name`} /></td>
                     <td><CopyValue value={account[`email${number}`]} label={`profile ${number} email`} /></td>
-                    <td><CopyValue value={account[`password${number}`]} label={`profile ${number} password`} /></td>
+                    <td className="v2-col-short"><CopyValue value={account[`password${number}`]} label={`profile ${number} password`} /></td>
                     <td><ProfileLink url={number === 1 ? account.profileUrl : account.profileUrl2} short /></td>
                     <td>{statusCell(status, (event) => changeQuoraProfileStatus(account, number, event.target.value), `Status for user ${account.userId} profile ${number}`)}</td>
-                    <td>{baselineCell(account, number)}</td>
-                    {first && <td rowSpan={numbers.length}>{actionsCell(account, `user ${account.userId}`, true)}</td>}
+                    <td className="v2-col-wrap">{baselineCell(account, number)}</td>
+                    {first && <td rowSpan={numbers.length}>{actionsCell(account, `user ${account.userId}`)}</td>}
+                  </tr>;
+                })}</Fragment>;
+              })
+              : platform !== "instagram" ? rows.map((account) => {
+                // Two Reddit users per account, one under the other like Quora's profiles, so the sheet fits the screen.
+                const label = account.userId || account.name1 || "account";
+                const users = [1, 2].filter((user) => user === 1 || account[`name${user}`] || account[`email${user}`] || account[`password${user}`]);
+                return <Fragment key={account._id}>{users.map((user, index) => {
+                  const first = index === 0, span = users.length;
+                  return <tr key={user} data-group={first ? "start" : "next"}>
+                    {claimsEnabled && first && <td rowSpan={span}><MarkCell {...markProps(account, 1, account.status)} compact /></td>}
+                    {first && <td rowSpan={span}><strong>{account.userId || "—"}</strong></td>}
+                    <td className="v2-sub">User {user}</td>
+                    <td className="v2-col-short"><CopyValue value={account[`name${user}`]} label={`user ${user} name`} /></td>
+                    <td><CopyValue value={account[`email${user}`]} label={`email ${user}`} /></td>
+                    <td className="v2-col-short"><CopyValue value={account[`password${user}`]} label={`password ${user}`} /></td>
+                    {first && <td rowSpan={span}>{statusCell(account.status, (event) => changeStatus(account, event.target.value), `Status for ${label}`)}</td>}
+                    {first && <td rowSpan={span}>{actionsCell(account, label)}</td>}
                   </tr>;
                 })}</Fragment>;
               })
@@ -371,18 +392,12 @@ export default function EmployeeAccountManager({ platform }) {
                 return <tr key={account._id}>
                   {claimsEnabled && <td><MarkCell {...markProps(account, 1, account.status)} compact /></td>}
                   <td><strong>{account.userId || "—"}</strong></td>
-                  {platform === "instagram" ? <>
-                    <td><CopyValue value={account.name} label="name" /></td>
-                    <td><CopyValue value={account.username} label="username" /></td>
-                    <td><CopyValue value={account.password} label="password" /></td>
-                    <td><ProfileLink url={account.link} short /></td>
-                  </> : [1, 2].map((user) => <Fragment key={user}>
-                    <td><CopyValue value={account[`name${user}`]} label={`user ${user} name`} /></td>
-                    <td><CopyValue value={account[`email${user}`]} label={`email ${user}`} /></td>
-                    <td><CopyValue value={account[`password${user}`]} label={`password ${user}`} /></td>
-                  </Fragment>)}
+                  <td className="v2-col-short"><CopyValue value={account.name} label="name" /></td>
+                  <td><CopyValue value={account.username} label="username" /></td>
+                  <td className="v2-col-short"><CopyValue value={account.password} label="password" /></td>
+                  <td><ProfileLink url={account.link} short /></td>
                   <td>{statusCell(account.status, (event) => changeStatus(account, event.target.value), `Status for ${label}`)}</td>
-                  <td>{actionsCell(account, label, false)}</td>
+                  <td>{actionsCell(account, label)}</td>
                 </tr>;
               })}
           </tbody>

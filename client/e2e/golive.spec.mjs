@@ -28,8 +28,8 @@ test("an admin adds an employee with only CTR Monitor and Tasks", async ({ page 
     await page.getByRole("combobox", { name: `${name} access level` }).click();
     await page.getByRole("option", { name: "Can edit" }).click();
   }
-  await page.getByRole("button", { name: "Create user" }).click();
-  await expect(page.getByText("User created successfully.")).toBeVisible();
+  await page.getByRole("button", { name: "Add person" }).click();
+  await expect(page.getByText("Person added.")).toBeVisible();
   await page.waitForURL(/\/admin\/users$/);
   await expect(page.getByText(tester.name).first()).toBeVisible();
   watch.check();

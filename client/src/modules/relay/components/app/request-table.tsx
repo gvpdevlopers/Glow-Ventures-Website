@@ -6,6 +6,7 @@ import { Button } from "@relay/components/ui/button";
 import { Avatar, StatusPill } from "./relay-ui";
 
 export function serviceOf(r: SupportRequest) { return r.service?.name || r.order.service || "Unknown service"; }
+export function hasService(r: SupportRequest) { return !!(r.service?.name || r.order.service); }
 export function updatedAt(r: SupportRequest) { return r.history[r.history.length - 1]?.at || r.createdAt; }
 
 /** The request list. A row selects the request (the panel beside it shows it) or, without a panel, opens it. */
@@ -28,7 +29,7 @@ export function RequestTable({ rows, now, focusId, onSelect }: { rows: SupportRe
               <button type="button" className="block text-left font-semibold tabular-nums text-fg underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label={`Open request for order ${r.orderId}`} onClick={(event) => { event.stopPropagation(); onSelect(r.id); }}>#{r.orderId}</button>
               <span className="block truncate text-sm text-muted" title={`${TYPE_LABEL[r.type]} · ${r.order.user || CHANNEL_LABEL[r.channel]}`}>{TYPE_LABEL[r.type]} · {r.order.user || CHANNEL_LABEL[r.channel]}</span>
             </td>
-            <td className="max-w-[170px] max-md:hidden"><span className="block truncate" title={serviceOf(r)}>{serviceOf(r)}</span></td>
+            <td className="max-w-[170px] max-md:hidden"><span className={`block truncate ${hasService(r) ? "" : "text-muted"}`} title={serviceOf(r)}>{serviceOf(r)}</span></td>
             <td className="whitespace-nowrap max-sm:hidden">{r.assignedTo ? <span className="inline-flex items-center gap-2.5"><Avatar name={r.assignedTo.name} size="sm" />{r.assignedTo.name}</span> : <span className="text-muted">Unassigned</span>}</td>
             <td className="sm:whitespace-nowrap"><StatusPill status={r.status} />{flag && <span className={`mt-1 block text-xs ${u === "refund" || u === "overdue" ? "text-danger" : "text-muted"}`}>{flag}</span>}</td>
             <td className="whitespace-nowrap tabular-nums text-fg max-md:hidden">{formatClock(updatedAt(r), now)}</td>
@@ -51,11 +52,11 @@ export function RequestSummary({ request, now, onOpen }: { request: SupportReque
       <StatusPill status={request.status} />
     </div>
     <dl className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-[15px]">
-      <dt className="text-muted">Customer</dt><dd className="min-w-0"><span className="block truncate">{request.order.user || "Not recorded"}</span>{link && <a href={link} target="_blank" rel="noreferrer" className="block truncate text-sm text-muted underline-offset-4 hover:text-fg hover:underline">{link}</a>}</dd>
-      <dt className="text-muted">Service</dt><dd className="min-w-0 break-words">{serviceOf(request)}</dd>
-      <dt className="text-muted">Assigned to</dt><dd>{request.assignedTo?.name || "Unassigned"}</dd>
+      <dt className="text-muted">Customer</dt><dd className="min-w-0"><span className={`block truncate ${request.order.user ? "" : "text-muted"}`}>{request.order.user || "Not recorded"}</span>{link && <a href={link} target="_blank" rel="noreferrer" className="block truncate text-sm text-muted underline-offset-4 hover:text-fg hover:underline">{link}</a>}</dd>
+      <dt className="text-muted">Service</dt><dd className={`min-w-0 break-words ${hasService(request) ? "" : "text-muted"}`}>{serviceOf(request)}</dd>
+      <dt className="text-muted">Assigned to</dt><dd className={request.assignedTo ? "" : "text-muted"}>{request.assignedTo?.name || "Unassigned"}</dd>
       <dt className="text-muted">Channel</dt><dd>{CHANNEL_LABEL[request.channel]}</dd>
-      {u !== "closed" && <><dt className="text-muted">Next check</dt><dd>{request.nextCheckAt ? formatClock(request.nextCheckAt, now) : "Not scheduled"}{u !== "on_track" && <span className={`block text-sm ${u === "refund" || u === "overdue" ? "text-danger" : "text-muted"}`}>{urgencyCopy(u)}</span>}</dd></>}
+      {u !== "closed" && <><dt className="text-muted">Next check</dt><dd>{request.nextCheckAt ? formatClock(request.nextCheckAt, now) : <span className="text-muted">Not scheduled</span>}{u !== "on_track" && <span className={`block text-sm ${u === "refund" || u === "overdue" ? "text-danger" : "text-muted"}`}>{urgencyCopy(u)}</span>}</dd></>}
     </dl>
     <div className="border-t border-border pt-4"><h3 className="text-sm font-semibold">Notes</h3><p className="mt-1.5 line-clamp-4 whitespace-pre-wrap text-[15px] text-fg">{request.notes || <span className="text-muted">No notes.</span>}</p></div>
     <div className="border-t border-border pt-4">

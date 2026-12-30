@@ -7,8 +7,10 @@ import {
 import { Link } from "react-router-dom";
 import AdCreditBreakdown from "./AdCreditBreakdown";
 
-const OrderSuccess = ({ order }) => {
+// forClient: an admin placed the order for this client, so the links open the admin's order screens.
+const OrderSuccess = ({ order, forClient = null }) => {
   const orderId = order?._id || order?.id;
+  const root = forClient ? "/admin/orders" : "/dashboard/orders";
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-2xl items-center justify-center">
       <div
@@ -60,7 +62,7 @@ const OrderSuccess = ({ order }) => {
             text-zinc-500
           "
         >
-          We’ll review the details and start work. You can follow progress on the order page.
+          {forClient ? `The order is on ${forClient.name}’s account, and they can follow it from their dashboard.` : "We’ll review the details and start work. You can follow progress on the order page."}
         </p>
 
         {/* ORDER SUMMARY */}
@@ -178,7 +180,7 @@ const OrderSuccess = ({ order }) => {
           "
         >
          <Link
-  to={orderId ? `/dashboard/orders/${orderId}` : "/dashboard/orders"}
+  to={orderId ? `${root}/${orderId}` : root}
   className="dashboard-action dashboard-action--primary
     group
     inline-flex
@@ -218,7 +220,7 @@ const OrderSuccess = ({ order }) => {
 </Link>
 
           <Link
-            to="/dashboard/orders"
+            to={root}
             className="dashboard-action dashboard-action--secondary
               inline-flex
               items-center

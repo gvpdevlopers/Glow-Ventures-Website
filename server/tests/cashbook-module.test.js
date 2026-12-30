@@ -59,13 +59,13 @@ test("team members change only their own entries and cannot restore or reassign"
   assert.throws(() => planWrite(me(asha), { c: "txns", op: "update", id: "t1", data: { amount: 1 } }, null), /no longer exists/);
 });
 
-test("people, passwords and the Boss are managed in Glow Hub; titles stay here", () => {
+test("people, passwords and the Boss are managed in Admin → People; titles stay here", () => {
   const current = { username: "a1", role: "staff", title: "" };
   for (const op of ["add", "set", "delete"]) {
-    assert.throws(() => planWrite(me(boss), { c: "accounts", op, id: "a1", data: { username: "a1", password: "secret1" } }, current), /Glow Hub/);
+    assert.throws(() => planWrite(me(boss), { c: "accounts", op, id: "a1", data: { username: "a1", password: "secret1" } }, current), /Admin → People/);
   }
-  assert.throws(() => planWrite(me(boss), { c: "accounts", op: "update", id: "a1", data: { password: "secret12" } }, current), /Glow Hub/);
-  assert.throws(() => planWrite(me(boss), { c: "accounts", op: "update", id: "a1", data: { role: "admin" } }, current), /manage level/);
+  assert.throws(() => planWrite(me(boss), { c: "accounts", op: "update", id: "a1", data: { password: "secret12" } }, current), /Admin → People/);
+  assert.throws(() => planWrite(me(boss), { c: "accounts", op: "update", id: "a1", data: { role: "admin" } }, current), /can manage Cash Book/);
   assert.throws(() => planWrite(me(asha), { c: "accounts", op: "update", id: "a1", data: { title: "HR" } }, current), /Only the Boss/);
   assert.deepEqual(planWrite(me(boss), { c: "accounts", op: "update", id: "a1", data: { role: "staff", title: "Project Manager" } }, current),
     { c: "profiles", id: "a1", doc: { title: "Project Manager" } });

@@ -1,5 +1,5 @@
 import "../styles/dashboard.css";
-import { BriefcaseBusiness, Boxes, History, House, Inbox, Layers3, ListChecks, MousePointerClick, Settings2, TrendingUp, Wallet } from "lucide-react";
+import { BriefcaseBusiness, Boxes, History, House, Inbox, Layers3, ListChecks, MousePointerClick, Settings2, TrendingUp, Users, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import HubShell from "../components/shell/HubShell";
 import { useAuth } from "../context/authSessionContext";
@@ -38,12 +38,11 @@ function buildSections(user) {
     : [
       { to: "/admin", label: "Overview", end: true },
       { to: "/admin/orders", label: "Orders" },
+      { to: "/admin/cod", label: "COD payments" },
+      { to: "/admin/contact-submissions", label: "Contact forms" },
       { to: "/admin/services", label: "Services" },
       { to: "/admin/packages", label: "Packages" },
       { to: "/admin/coupons", label: "Coupons" },
-      { to: "/admin/users", label: "Users" },
-      { to: "/admin/cod", label: "COD payments" },
-      { to: "/admin/contact-submissions", label: "Contact forms" },
     ];
   const ranking = rankingPages.filter((page) => hasModule(user, "ranking", page.level || "view"))
     .map((page) => ({ to: page.path, label: page.title, end: page.path === "/m/ranking", also: page.also?.map((extra) => ({ to: extra.path, label: extra.title })) }));
@@ -63,20 +62,21 @@ function buildSections(user) {
 
   const group = (label, icon, module, items) => (items.length ? [{ label, icon, module, items }] : []);
   const modules = [
+    ...group("Tasks", ListChecks, "tasks", tasks),
     ...group("Content", Layers3, "content", content),
-    ...group("Rankings", TrendingUp, "ranking", ranking),
     ...group("SMM Support", Inbox, "relay", relay),
+    ...group("Rankings", TrendingUp, "ranking", ranking),
     ...group("CTR Monitor", MousePointerClick, "ctr", ctr),
     ...group("Cash Book", Wallet, "cashbook", cashbook),
     ...group("HR", BriefcaseBusiness, "hr", hr),
-    ...group("Tasks", ListChecks, "tasks", tasks),
   ];
+  // People is the one place to add someone and set which modules they get, at which level.
   const admin = [
-    ...(isAdmin ? [{ to: "/admin/modules", label: "Modules", icon: Boxes }] : []),
+    ...(isAdmin ? [{ to: "/admin/users", label: "People", icon: Users }, { to: "/admin/modules", label: "Modules", icon: Boxes }] : []),
     ...(isHubOwner(user) ? [{ to: "/admin/activity", label: "Activity log", icon: History }] : []),
   ];
 
-  // Admin tools get their own tab at the end of the top bar (Modules | Activity log as its page tabs),
+  // Admin tools get their own tab at the end of the top bar (People | Modules | Activity log as its page tabs),
   // rather than hiding in the account menu.
   return [
     { items: [{ to: "/hub", label: "Home", icon: House, end: true }] },

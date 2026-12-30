@@ -51,7 +51,7 @@ export default function BillingFormPage() {
         {loading && !data && <SkeletonRows rows={6} label="Loading the form" />}
         {form && <>
           <div className="hr-preview__intro">
-            <p className="hr-preview__badge">What clients see</p>
+            <p className="hr-preview__badge">Preview of what clients see</p>
             <h2 id="hr-preview-title">{form.title}</h2>
             {form.intro && <p>{form.intro}</p>}
           </div>
@@ -62,21 +62,13 @@ export default function BillingFormPage() {
             <h3>Terms and declaration</h3>
             <p>Clients read {form.terms.length} {form.terms.length === 1 ? "term" : "terms"} and the declaration, then tick to accept before they send the form.</p>
           </div>
-          <div className="hr-preview__actions">
-            <a href={link} target="_blank" rel="noopener" className="hr-primary">Open the live form<span className="sr-only"> (opens in a new tab)</span></a>
-            <p>This preview doesn't send anything. Clients send the form from its link.</p>
-          </div>
         </>}
       </section>
 
       <aside className="hr-panel hr-form-side">
-        <section aria-labelledby="hr-destination-title">
-          <h2 id="hr-destination-title">Submission destination</h2>
-          <p>Submitted billing details are collected in the HR workspace under <Link to="/m/hr/billing">Billing responses</Link>.</p>
-        </section>
         <section aria-labelledby="hr-link-title">
           <h2 id="hr-link-title">Form link</h2>
-          <p>Share this link with your team or the client's representative to submit billing details.</p>
+          <p>Share it with the client's representative. What they send shows up in <Link to="/m/hr/billing">Billing responses</Link>.</p>
           <div className="hr-copy-row">
             <input readOnly value={link} aria-label="Link to the billing form" onFocus={(event) => event.target.select()} className="hr-control" />
             <button type="button" className="hr-secondary" onClick={() => copy(link)}>{copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}{copied ? "Copied" : "Copy link"}</button>

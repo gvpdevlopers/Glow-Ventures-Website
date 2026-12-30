@@ -61,6 +61,35 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A step folds to one row: number, title and what it holds. */
+.hr-module .hr-step { padding-block: 0.75rem; }
+.hr-module .hr-step.is-open { padding-block: 1rem 1.5rem; }
+.hr-module .hr-step__head { display: flex; align-items: center; gap: 0.75rem; }
+.hr-module .hr-step__toggle {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  margin-inline: -0.5rem;
+  text-align: left;
+}
+.hr-module .hr-step__toggle:focus-visible { outline: 2px solid var(--color-slate-700); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) {
+  .hr-module .hr-step__toggle:hover .hr-step__title { text-decoration: underline; text-decoration-color: var(--color-zinc-300); text-underline-offset: 3px; }
+}
+.hr-module .hr-step__chev { flex: none; color: var(--color-zinc-500); transition: transform var(--hub-fast) ease; }
+.hr-module .hr-step.is-open .hr-step__chev { transform: rotate(90deg); }
+.hr-module .hr-step__toggle .hr-step__label { flex: none; font-weight: 500; color: var(--color-zinc-500); }
+.hr-module .hr-step__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9375rem; font-weight: 600; color: var(--color-zinc-900); }
+.hr-module .hr-step__meta { flex: none; margin-left: auto; padding-left: 0.5rem; font-size: 0.75rem; font-weight: 400; color: var(--color-zinc-500); }
+.hr-module .hr-step__body { margin-top: 1rem; padding-top: 1.25rem; border-top: 1px solid var(--color-zinc-100); }
+@media (max-width: 639px) { .hr-module .hr-step__meta { display: none; } }
+/* A move that can't happen (first up, last down) stays quiet instead of drawing a grey box. */
+.hr-module .hr-step .dashboard-action--tertiary:disabled { background: transparent; opacity: 0.35; }
+
 .hr-module .hr-point {
   border: 1px solid var(--color-zinc-100);
   border-radius: 0.75rem;

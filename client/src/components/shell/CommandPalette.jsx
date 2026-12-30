@@ -21,7 +21,7 @@ function buildEntries(sections, user) {
   const tasksLevel = user?.hub?.modules?.find((module) => module.key === "tasks")?.level;
   const actions = [
     has("/admin/services") && { id: "do:new-service", label: "New service", keywords: "create add", to: "/admin/services/new" },
-    has("/admin/users") && { id: "do:new-user", label: "New user", keywords: "create add account person staff client", to: "/admin/users/new" },
+    has("/admin/users") && { id: "do:new-user", label: "Add person", keywords: "create add user account people staff client", to: "/admin/users/new" },
     has("/m/tasks") && (user?.role === "admin" || (tasksLevel && tasksLevel !== "view")) && { id: "do:new-task", label: "Add a task", keywords: "create new todo", to: "/m/tasks/board?new=1" },
   ].filter(Boolean).map((action) => ({ ...action, hint: "Action", icon: Plus }));
   entries.push(...actions, { id: "do:shortcuts", label: "Keyboard shortcuts", keywords: "keys help hotkeys", hint: "Action", icon: Keyboard, event: "glow:help" });

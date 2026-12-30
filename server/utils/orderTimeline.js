@@ -21,7 +21,8 @@ function buildOrderTimeline(order, { includeInternal = true, limit = 200 } = {})
     if (when && !Number.isNaN(when.getTime())) events.push({ at: when.toISOString(), kind, title, actor: actor ? String(actor) : null, ...(detail ? { detail } : {}) });
   };
 
-  add(order.createdAt, "created", "Order placed", order.client?._id || order.client);
+  if (order.placedBy) add(order.createdAt, "created", "Order placed for the client", order.placedBy?._id || order.placedBy);
+  else add(order.createdAt, "created", "Order placed", order.client?._id || order.client);
 
   for (const entry of order.statusHistory || []) {
     add(entry.changedAt, "status", `Status changed to ${label(STATUS, entry.newStatus)}`, entry.changedBy,

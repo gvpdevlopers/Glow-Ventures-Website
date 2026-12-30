@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, SkeletonRows } from "../../components/dash";
 import { useAuth } from "../../context/authSessionContext";
@@ -46,6 +46,9 @@ const toPage = (draft) => ({
 
 const blankPoint = () => ({ key: newKey(), label: "", text: "" });
 const blankStep = () => ({ key: newKey(), title: "", intro: "", points: [blankPoint()], noteLabel: "", noteText: "", introOpen: false, noteOpen: false });
+// A step with an empty required field always stays open, so saving never stops on a hidden field.
+const needsText = (step) => !step.title.trim() || step.points.some((point) => !point.text.trim()) || (step.noteOpen && !step.noteText.trim());
+const stepSummary = (step) => [`${step.points.length} ${step.points.length === 1 ? "point" : "points"}`, step.intro.trim() && "intro", step.noteText.trim() && "note"].filter(Boolean).join(" · ");
 
 export default function HiringProcessEditor() {
   const { user } = useAuth();
@@ -56,6 +59,9 @@ export default function HiringProcessEditor() {
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
+  // Steps start folded to one line each; HR opens the one they are changing.
+  const [openSteps, setOpenSteps] = useState(() => new Set());
+  const openStep = (key, on = true) => setOpenSteps((current) => { const next = new Set(current); if (on) next.add(key); else next.delete(key); return next; });
 
   // A fresh copy from the server (first load, a save or a reload) becomes the editor's copy,
   // unless it already says exactly what is on screen.
@@ -75,6 +81,7 @@ export default function HiringProcessEditor() {
   const addStep = () => {
     const step = blankStep();
     updateSteps((steps) => [...steps, step]);
+    openStep(step.key);
     focusSoon(`${step.key}-title`);
   };
   const removeStep = (index) => {
@@ -129,13 +136,6 @@ export default function HiringProcessEditor() {
   };
   const discard = () => setDraft(toDraft(base.page));
 
-  const scrollToStep = (key) => {
-    const target = document.getElementById(key);
-    if (!target) return;
-    target.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    focusSoon(`${key}-title`);
-  };
-
   return <div className="max-w-(--page-read)">
     <PageHeader title="Careers page" description="The hiring process page HR shares with candidates. Saved changes show on the website straight away." />
 
@@ -154,17 +154,6 @@ export default function HiringProcessEditor() {
               ? <>Last saved {formatWhen(base.updatedAt)}{base.updatedBy ? ` by ${base.updatedBy}` : ""}.</>
               : "Not edited yet. The page shows the first version, taken from HR's hiring document."}
           </p>
-          <nav aria-label="Steps" className="hr-outline mt-4 border-t border-zinc-100 pt-4">
-            <p className="text-xs font-medium text-zinc-500">Steps</p>
-            <ol className="mt-2 space-y-0.5">
-              {draft.steps.map((step, index) => <li key={step.key}>
-                <button type="button" onClick={() => scrollToStep(step.key)} className="hr-outline__link">
-                  <span className="hr-outline__number">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="truncate">{step.title || "Untitled step"}</span>
-                </button>
-              </li>)}
-            </ol>
-          </nav>
         </div>
       </aside>
 
@@ -182,21 +171,33 @@ export default function HiringProcessEditor() {
 
           <section aria-labelledby="hr-steps-title" className="space-y-4">
             <div className="flex items-baseline justify-between gap-3 px-1">
-              <h2 id="hr-steps-title" className="text-base font-semibold text-zinc-900">Steps</h2>
-              <p className="text-xs text-zinc-500">{draft.steps.length} of {LIMITS.steps}</p>
+              <h2 id="hr-steps-title" className="text-base font-semibold text-zinc-900">Steps <span className="ml-1 text-xs font-normal text-zinc-500">{draft.steps.length} of {LIMITS.steps}</span></h2>
+              {draft.steps.length > 1 && <button type="button" className="hr-text-button"
+                onClick={() => setOpenSteps(openSteps.size >= draft.steps.length ? new Set() : new Set(draft.steps.map((step) => step.key)))}>
+                {openSteps.size >= draft.steps.length ? "Fold all steps" : "Open all steps"}
+              </button>}
             </div>
 
             {draft.steps.map((step, index) => {
               const number = index + 1;
-              return <section key={step.key} id={step.key} data-glide={step.key} aria-labelledby={`${step.key}-heading`} className="hr-card hr-step space-y-5">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 id={`${step.key}-heading`} className="hr-step__label">Step {number}</h3>
-                  {canEdit && <div className="flex gap-1.5">
-                    <IconButton id={`${step.key}-up`} label={`Move step ${number} up`} disabled={index === 0} onClick={() => moveStep(index, index - 1)}><ArrowUp size={15} aria-hidden="true" /></IconButton>
-                    <IconButton id={`${step.key}-down`} label={`Move step ${number} down`} disabled={index === draft.steps.length - 1} onClick={() => moveStep(index, index + 1)}><ArrowDown size={15} aria-hidden="true" /></IconButton>
-                    <IconButton label={`Remove step ${number}`} tone="destructive" disabled={draft.steps.length === 1} onClick={() => removeStep(index)}><Trash2 size={15} aria-hidden="true" /></IconButton>
+              const isOpen = openSteps.has(step.key) || needsText(step);
+              return <section key={step.key} id={step.key} data-glide={step.key} aria-labelledby={`${step.key}-heading`} className={`hr-card hr-step${isOpen ? " is-open" : ""}`}>
+                <div className="hr-step__head">
+                  <h3 id={`${step.key}-heading`} className="min-w-0 flex-1">
+                    <button type="button" className="hr-step__toggle" aria-expanded={isOpen} aria-controls={`${step.key}-body`} onClick={() => openStep(step.key, !isOpen)}>
+                      <ChevronRight size={16} aria-hidden="true" className="hr-step__chev" />
+                      <span className="hr-step__label">Step {number}</span>
+                      <span className="hr-step__title">{step.title || "Untitled step"}</span>
+                      {!isOpen && <span className="hr-step__meta">{stepSummary(step)}</span>}
+                    </button>
+                  </h3>
+                  {canEdit && <div className="flex gap-1">
+                    <IconButton id={`${step.key}-up`} tone="tertiary" label={`Move step ${number} up`} disabled={index === 0} onClick={() => moveStep(index, index - 1)}><ArrowUp size={15} aria-hidden="true" /></IconButton>
+                    <IconButton id={`${step.key}-down`} tone="tertiary" label={`Move step ${number} down`} disabled={index === draft.steps.length - 1} onClick={() => moveStep(index, index + 1)}><ArrowDown size={15} aria-hidden="true" /></IconButton>
+                    <IconButton label={`Remove step ${number}`} tone="tertiary" disabled={draft.steps.length === 1} onClick={() => removeStep(index)}><Trash2 size={15} aria-hidden="true" /></IconButton>
                   </div>}
                 </div>
+                {isOpen && <div id={`${step.key}-body`} className="hr-step__body space-y-5">
                 <Field id={`${step.key}-title`} label="Step title" required max={LIMITS.stepTitle} value={step.title} onChange={(value) => updateStep(index, () => ({ title: value }))} />
                 {step.introOpen && <Field id={`${step.key}-intro`} label="Introduction" multiline max={LIMITS.stepIntro} value={step.intro}
                   onChange={(value) => updateStep(index, () => ({ intro: value }))}
@@ -205,17 +206,17 @@ export default function HiringProcessEditor() {
 
                 <div>
                   <p className="text-sm font-medium text-zinc-800">Points</p>
-                  <p className="mt-1 text-xs leading-5 text-zinc-500">Each point has a short heading and its text, like "Shortlisting".</p>
+                  {index === 0 && <p className="mt-1 text-xs leading-5 text-zinc-500">Each point has a short heading and its text, like "Shortlisting".</p>}
                   <ol className="mt-3 space-y-3">
                     {step.points.map((point, pointIndex) => {
                       const where = `point ${pointIndex + 1} of step ${number}`;
                       return <li key={point.key} data-glide={point.key} className="hr-point">
                         <div className="flex items-center justify-between gap-3">
                           <p className="text-xs font-medium text-zinc-500">Point {pointIndex + 1}</p>
-                          {canEdit && <div className="flex gap-1.5">
-                            <IconButton id={`${point.key}-up`} label={`Move ${where} up`} disabled={pointIndex === 0} onClick={() => movePoint(index, pointIndex, pointIndex - 1)}><ArrowUp size={14} aria-hidden="true" /></IconButton>
-                            <IconButton id={`${point.key}-down`} label={`Move ${where} down`} disabled={pointIndex === step.points.length - 1} onClick={() => movePoint(index, pointIndex, pointIndex + 1)}><ArrowDown size={14} aria-hidden="true" /></IconButton>
-                            <IconButton label={`Remove ${where}`} tone="destructive" onClick={() => removePoint(index, pointIndex)}><Trash2 size={14} aria-hidden="true" /></IconButton>
+                          {canEdit && <div className="flex gap-1">
+                            <IconButton id={`${point.key}-up`} tone="tertiary" label={`Move ${where} up`} disabled={pointIndex === 0} onClick={() => movePoint(index, pointIndex, pointIndex - 1)}><ArrowUp size={14} aria-hidden="true" /></IconButton>
+                            <IconButton id={`${point.key}-down`} tone="tertiary" label={`Move ${where} down`} disabled={pointIndex === step.points.length - 1} onClick={() => movePoint(index, pointIndex, pointIndex + 1)}><ArrowDown size={14} aria-hidden="true" /></IconButton>
+                            <IconButton label={`Remove ${where}`} tone="tertiary" onClick={() => removePoint(index, pointIndex)}><Trash2 size={14} aria-hidden="true" /></IconButton>
                           </div>}
                         </div>
                         <div className="hr-pair mt-2">
@@ -252,6 +253,7 @@ export default function HiringProcessEditor() {
                     onClick={() => { updateStep(index, () => ({ noteOpen: true })); focusSoon(`${step.key}-note-label`); }}>
                     <Plus size={14} aria-hidden="true" />Highlighted note<span className="sr-only"> for step {number}</span>
                   </button>}
+                </div>}
                 </div>}
               </section>;
             })}

@@ -221,7 +221,7 @@ tr.deleted td{opacity:.55}
 /* my cash strip */
 .mycash{display:flex!important;flex-direction:row;align-items:center;justify-content:space-between;gap:32px}
 .mleft{min-width:0}
-.mstats{display:grid;grid-template-columns:repeat(4,minmax(110px,auto));gap:0;align-self:stretch;align-items:center}
+.mstats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(110px,auto);gap:0;align-self:stretch;align-items:center}
 .mstats div{padding:6px 24px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
 .mstats span{font-size:13px;color:var(--muted)}.mstats b{font-size:20px;font-weight:600}
 .mstats .o b{color:var(--acc)}
@@ -479,7 +479,7 @@ html.locked,html.locked body{overflow:hidden}
 @media (max-width:700px){
   :root{--gap:16px}.g12{grid-template-columns:1fr}.g12>div{grid-column:1/-1!important}
   .g12>.o1{order:1}.g12>.o2{order:2}.g12>.o3{order:3}.g12>.o4{order:4}.g12>.o5{order:5}
-  .mstats{grid-template-columns:1fr 1fr;gap:14px 0}.mstats div{border-left:0;padding:0}.camt{font-size:44px}.card{border-radius:18px}
+  .mstats{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:14px 0}.mstats div{border-left:0;padding:0}.camt{font-size:44px}.card{border-radius:18px}
   .top{padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));gap:10px}
   .menu,.search,.prof div,.top .btn.acc{display:none}
   .logo{flex:1;font-size:16px}
@@ -614,6 +614,9 @@ tbody tr:hover td:first-child{box-shadow:none}
 .ttable .mu{color:var(--muted)}
 .tcash{font-size:16px;font-weight:700}
 .tcash.zero{color:var(--cb-neg)}
+.tcash.nil{color:var(--muted);font-weight:500}
+.ttable td.z{color:var(--muted)}
+.cnone{margin:20px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .towed{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
 .dd.ddrole{min-width:190px;height:40px;font-size:14px;gap:12px}
 .tacts{display:flex;align-items:center;gap:10px}
@@ -708,7 +711,11 @@ main .card.thread{padding:0}
 <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
 <symbol id="back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
 </defs></svg>
-<div id="root"><div class="loading">Loading the cash book…</div></div>
+<div id="root"><div class="loading" data-boot>Loading the cash book…</div></div>
+<script>
+/* In Glow Hub: say when the first real screen replaces the boot message, so the hub's own loader can stay up until then (one loading screen, not two). */
+if(window.parent!==window)(function(){var r=document.getElementById("root"),sent=false,o;function check(){if(sent)return;var f=r.firstElementChild;if(f&&f.hasAttribute("data-boot"))return;sent=true;if(o)o.disconnect();parent.postMessage({type:"glow:cashbook-ready"},location.origin);}o=new MutationObserver(check);o.observe(r,{childList:true});})();
+</script>
 <div id="layer"></div>
 <div id="toast" class="toast" hidden role="status"></div>
 <script>/* Glow Hub copy of Cash Book. It runs inside /m/cashbook, which sets window.__GLOW_CASHBOOK__ = { api, onUnauthorized }. */
@@ -1099,13 +1106,15 @@ function teamCashCard(names) {
   if (!names.length) return "";
   var rows = names.map(function (name) {
     var a = acctByName(name), list = personTx(name), t = totals(list), p = pos(name), waiting = list.filter(isPending).length;
-    var state = p.owed > 0 ? '<span class="pill wr" tabindex="0" data-tip="' + esc(first(name)) + " paid " + money(p.owed) + ' from their own pocket. It comes off the next cash they receive.">Owed ' + money(p.owed) + "</span>" : '<span class="pill ok">' + (a ? "Settled" : "Left team") + "</span>";
-    return '<tr><td><div class="tmw"><span class="av">' + esc(ini(name)) + '</span><div class="tn"><b>' + esc(name) + "</b><span class=\"mu\">" + esc(a ? roleName(a) : "Former member") + (waiting ? " · " + waiting + " waiting for your OK" : "") + "</span></div></div></td>" +
-      '<td class="tnum"><b>' + money(p.hand) + '</b></td><td class="tnum">' + money(t.rec) + '</td><td class="tnum">' + money(t.spent) + '</td><td class="tnum' + (p.owed > 0 ? " o" : "") + '">' + money(p.owed) + "</td><td>" + state + "</td>" +
+    var state = p.owed > 0 ? '<span class="pill wr" tabindex="0" data-tip="' + esc(first(name)) + " paid " + money(p.owed) + ' from their own pocket. It comes off the next cash they receive.">Owed ' + money(p.owed) + "</span>" : '<span class="mu">' + (a ? "Settled" : "Left team") + "</span>";
+    var role = a ? roleName(a) : "Former member", subl = (role === "Team member" ? "" : role) + (waiting ? (role === "Team member" ? "" : " · ") + waiting + " waiting for your OK" : "");
+    var cell = function (v, strong) { return '<td class="tnum' + (v ? "" : " z") + '">' + (strong && v ? "<b>" + money(v) + "</b>" : money(v)) + "</td>"; };
+    return '<tr><td><div class="tmw"><span class="av">' + esc(ini(name)) + '</span><div class="tn"><b>' + esc(name) + "</b>" + (subl ? '<span class="mu">' + esc(subl) + "</span>" : "") + "</div></div></td>" +
+      cell(p.hand, true) + cell(t.rec) + cell(t.spent) + "<td>" + state + "</td>" +
       '<td class="ta"><div class="tacts"><button class="btn ghost sm" data-act="drawer" data-n="' + esc(name) + '" aria-label="Entries for ' + esc(name) + '">Entries</button>' +
       (isAdmin() && a ? '<button class="more" data-act="cardmenu" data-n="' + esc(name) + '" aria-label="More for ' + esc(name) + '">' + I("more") + "</button>" : "") + "</div></td></tr>";
   }).join("");
-  return '<article class="card tlist teamcash"><h2 class="tch">Team cash</h2><div class="tscroll"><table class="ttable"><thead><tr><th>Team member</th><th class="tnum">Cash in hand</th><th class="tnum">Received</th><th class="tnum">Spent</th><th class="tnum">Owed</th><th>Status</th><th><span class="vh">Actions</span></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>";
+  return '<article class="card tlist teamcash"><h2 class="tch">Team cash</h2><div class="tscroll"><table class="ttable"><thead><tr><th>Team member</th><th class="tnum">Cash in hand</th><th class="tnum">Received</th><th class="tnum">Spent</th><th>Status</th><th><span class="vh">Actions</span></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>";
 }
 function boxCard() {
   var all = boxState(), per = ui.boxP || "month", ym = todayISO().slice(0, 7);
@@ -1115,14 +1124,15 @@ function boxCard() {
   var pct = all.collected > 0 ? Math.max(0, Math.min(100, Math.round(all.left / all.collected * 100))) : 0;
   var when = per === "month" ? " this month" : " in total";
   var seg = '<span class="seg" data-seg="boxp" role="group" aria-label="Period">' + [["month", "This month"], ["all", "All time"]].map(function (x) { return '<button data-act="boxp" data-p="' + x[0] + '" aria-pressed="' + (per === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</span>";
-  var rows = '<div class="clist"><div class="crow"><span class="bic in">' + I("give") + '</span><div class="bx"><b>Collected</b><span>' + nc + (nc === 1 ? " client payment" : " client payments") + when + '</span></div><span class="cv num">' + money(col) + "</span></div>" +
+  var rows = !nc && !nt ? '<p class="cnone">Nothing collected or taken' + when + ".</p>" : '<div class="clist"><div class="crow"><span class="bic in">' + I("give") + '</span><div class="bx"><b>Collected</b><span>' + nc + (nc === 1 ? " client payment" : " client payments") + when + '</span></div><span class="cv num">' + money(col) + "</span></div>" +
     '<div class="crow"><span class="bic out">' + I("up") + '</span><div class="bx"><b>Taken by team</b><span>' + nt + (nt === 1 ? " withdrawal" : " withdrawals") + when + '</span></div><span class="cv num">' + (tk ? "− " : "") + money(tk) + "</span></div></div>";
-  var acts = isAdmin() ? '<div class="cacts"><button class="cb" data-act="sheet" data-k="give" data-src="box"' + (all.left <= 0 ? " disabled" : "") + ">" + I("give") + ' Give cash</button><button class="cb p" data-act="sheet" data-k="client">' + I("plus") + " Client payment</button></div>"
+  var acts = isAdmin() ? '<div class="cacts">' + (all.left > 0 ? '<button class="cb" data-act="sheet" data-k="give" data-src="box">' + I("give") + " Give from box</button>" : "") + '<button class="cb p" data-act="sheet" data-k="client">' + I("plus") + " Client payment</button></div>"
     : '<div class="cacts"><button class="cb" data-act="sheet" data-k="box"' + (all.left <= 0 ? " disabled" : "") + ">" + I("give") + ' Take cash</button><button class="cb p" data-act="sheet" data-k="client">' + I("plus") + " Client payment</button></div>";
   return '<article class="card box cbox"><div class="ctop"><span class="ct">Cash box</span>' + seg + "</div>" +
-    '<div class="chero"><div class="ck">Available</div><div class="camt num">' + odoSpan("box", all.left) + '</div><div class="cctx">of <b class="num">' + money(all.collected) + "</b> collected in total</div>" +
-    '<div class="ctrk"><span style="width:' + pct + '%"></span></div><div class="ctl"><span>' + pct + "% still in the box</span><span>" + (all.collected > 0 ? 100 - pct : 0) + "% taken</span></div></div>" +
-    rows + acts + '<button class="clink" data-act="boxall">View all entries ' + I("arrow") + "</button></article>";
+    '<div class="chero"><div class="ck">Available</div><div class="camt num">' + odoSpan("box", all.left) + "</div>" +
+    (all.collected > 0 ? '<div class="cctx">of <b class="num">' + money(all.collected) + "</b> collected in total</div>" +
+    '<div class="ctrk"><span style="width:' + pct + '%"></span></div><div class="ctl"><span>' + pct + "% still in the box</span><span>" + (100 - pct) + "% taken</span></div>" : '<div class="cctx">No client payments yet</div>') + "</div>" +
+    rows + acts + (all.collected > 0 ? '<button class="clink" data-act="boxall">View all entries ' + I("arrow") + "</button>" : "") + "</article>";
 }
 
 function approvalsCard() {
@@ -1141,9 +1151,8 @@ function myCard() {
   var note = p.owed > 0 ? "You paid " + money(p.owed) + " from your pocket. It comes off your next cash." : p.hand > 0 ? "Ready to spend. Nothing owed to you." : (me.readOnly ? "No cash in hand." : "No cash in hand. Take cash from the cash box or ask the Boss.");
   var wait = list.filter(isPending).reduce(function (s, x) { return s + amt(x); }, 0);
   if (wait > 0) note += " " + money(wait) + " is waiting for the Boss to confirm.";
-  return '<article class="card mycash"><div class="mleft"><div class="lbl" style="display:flex;gap:10px;align-items:center">My cash in hand ' + (p.owed > 0 ? '<span class="pill wr">Owed ' + money(p.owed) + "</span>" : '<span class="pill ok">Settled</span>') + '</div><div class="huge num">' + odoSpan("me", p.hand) + '</div><p class="note">' + note + "</p></div>" +
-    '<div class="mstats"><div><span>Received</span><b class="num">' + money(t.rec) + "</b></div><div><span>Spent</span><b class=\"num\">" + money(t.spent) + '</b></div><div class="' + (p.owed > 0 ? "o" : "") + '"><span>Owed to me</span><b class="num">' + money(p.owed) + "</b></div><div><span>Entries</span><b class=\"num\">" + (t.nIn + t.nOut) + "</b></div></div></article>";
-    '<div class="trio four"><div>Received<b class="num">' + money(t.rec) + "</b></div><div>Spent<b class=\"num\">" + money(t.spent) + '</b></div><div class="' + (p.owed > 0 ? "o" : "") + '">Owed to me<b class="num">' + money(p.owed) + "</b></div><div>Entries<b class=\"num\">" + (t.nIn + t.nOut) + "</b></div></div></article>";
+  return '<article class="card mycash"><div class="mleft"><div class="lbl">My cash in hand</div><div class="huge num">' + odoSpan("me", p.hand) + '</div><p class="note">' + note + "</p></div>" +
+    '<div class="mstats"><div><span>Received</span><b class="num">' + money(t.rec) + "</b></div><div><span>Spent</span><b class=\"num\">" + money(t.spent) + '</b></div>' + (p.owed > 0 ? '<div class="o"><span>Owed to me</span><b class="num">' + money(p.owed) + "</b></div>" : "") + "</div></article>";
 }
 function recentCard() {
   var list = sortDesc(personTx(me.name)).slice(0, 7);
@@ -1155,7 +1164,7 @@ function recentCard() {
 function balancesCard() {
   var list = staff();
   return '<article class="card tb"><h2>Team balances <span class="lbl">Cash in hand</span></h2>' + list.map(function (a) { var mine = a.username === me.username;
-    return '<div class="r"><span class="av">' + esc(ini(a.name)) + '</span><div class="x"><b>' + esc(a.name) + (mine ? '<span class="tag o">You</span>' : "") + "</b><span>" + esc(roleName(a)) + '</span></div><b class="num">' + money(pos(a.name).hand) + "</b></div>"; }).join("") +
+    return '<div class="r"><span class="av">' + esc(ini(a.name)) + '</span><div class="x"><b>' + esc(a.name) + (mine ? '<span class="tag o">You</span>' : "") + "</b>" + (roleName(a) === "Team member" ? "" : "<span>" + esc(roleName(a)) + "</span>") + '</div><b class="num">' + money(pos(a.name).hand) + "</b></div>"; }).join("") +
     '<p class="note" style="margin-top:8px">Balances only. Everyone\'s entries stay private.</p></article>';
 }
 function homeHTML() {
@@ -1166,7 +1175,7 @@ function homeHTML() {
 function overviewHTML() {
   if (!isAdmin()) return homeHTML();
   var names = isAdmin() ? holderNames().filter(function (n) { return acctByName(n) || personTx(n).length; }) : [me.name];
-  var sub = isAdmin() ? "Team cash, the cash box and spending, at a glance." : "Your cash, your spending and the cash box.";
+  var sub = isAdmin() ? "Team cash, the cash box and spending" : "Your cash, your spending and the cash box";
   var empty = isAdmin() && !staff().length ? '<div class="card" style="margin-top:18px"><div class="empty"><b>Add your team</b>Go to Team and add people. Their cards show up here.<br><br><button class="btn blk sm" data-act="tab" data-t="team">' + I("users") + " Go to Team</button></div></div>" : "";
   return '<div class="ph"><div><h1 class="tabname">' + (isAdmin() ? "Overview" : "My book") + '</h1><p class="sub">' + sub + " · " + longDate() + "</p></div>" +
     '<button class="btn ghost" data-act="copycsv" data-scope="month">' + I("copy") + " Copy this month</button></div>" +
@@ -1217,7 +1226,7 @@ function chartHTML() {
     (isAdmin() ? dd("chartperson", ui.chartPerson === "all" ? "Everyone" : ui.chartPerson) : "") +
     '<span class="seg" data-seg="chart" role="group" aria-label="Group by">' + modes.map(function (x) { return '<button data-act="chartmode" data-m="' + x[0] + '" aria-pressed="' + (ui.chartMode === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</span></span></h2>" +
     (ui.chartMode === "custom" ? '<div class="filters" style="margin-bottom:10px">' + dateBtn("cfrom", ui.cFrom || iso(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), "From") + '<span class="note">to</span>' + dateBtn("cto", ui.cTo || todayISO(), "To") + "</div>" : "") +
-    '<div class="kpis"><span>Received <b class="num">' + money(sum.rec) + '</b></span><span>Spent <b class="num">' + money(sum.sp) + "</b></span></div>" +
+    (!sum.rec && !sum.sp ? "" : '<div class="kpis"><span>Received <b class="num">' + money(sum.rec) + '</b></span><span>Spent <b class="num">' + money(sum.sp) + "</b></span></div>") +
     (!sum.rec && !sum.sp ? '<div class="empty chempty"><b>No cash in or out in this period</b>Entries show up here as bars once the team logs them.</div></div>' : "") +
     (!sum.rec && !sum.sp ? "" : '<div class="chart">' + bs.map(function (b) { return '<div class="wk' + (b.now ? " now" : "") + '" tabindex="0"><i class="r1" style="height:' + (b.rec / max * 100) + '%"></i><i class="s1" style="height:' + (b.sp / max * 100) + '%"></i><div class="tipb"><b>' + esc(b.long) + '</b><div><span>Received</span><span>' + money(b.rec) + '</span></div><div><span>Spent</span><span>' + money(b.sp) + "</span></div></div></div>"; }).join("") + "</div>" +
     '<div class="xl">' + bs.map(function (b) { return '<span class="' + (b.now ? "now" : "") + '">' + esc(b.lab) + "</span>"; }).join("") + "</div>" +
@@ -1265,7 +1274,8 @@ function countTo(el, from, to, ms) {
 }
 function fillEntries(anim) {
   var list = filtered(), t = totals(list);
-  if ($("kpis")) {
+  if ($("kpis")) $("kpis").hidden = !visible().length;
+  if ($("kpis") && !$("kpis").hidden) {
     var vals = [t.rec, t.spent, t.own, t.client], subs = [t.nIn + (t.nIn === 1 ? " entry" : " entries"), t.nOut + (t.nOut === 1 ? " expense" : " expenses"), "Paid by the team", t.nClient + " into cash box"], labels = ["Cash received", "Spent", "Own pocket", "Client payments"];
     var from = anim === true ? [0, 0, 0, 0] : (kpiPrev || vals);
     $("kpis").innerHTML = labels.map(function (l, i) { return '<div class="card"><div class="lbl">' + l + '</div><div class="big num" data-kpi="' + i + '">' + money(from[i]) + '</div><div class="lbl" style="font-weight:500">' + subs[i] + "</div></div>"; }).join("");
@@ -1273,7 +1283,7 @@ function fillEntries(anim) {
     $("kpis").querySelectorAll("[data-kpi]").forEach(function (el, i) { countTo(el, from[i], vals[i], anim === true ? 1000 : 700); });
     kpiPrev = vals;
   }
-  $("pchips").innerHTML = isAdmin() ? [["all", "Everyone"]].concat(holderNames().map(function (n, i, all) { return [n, chipName(n, all)]; })).concat([["__box", "Cash box"], ["__deleted", "Deleted"]]).map(function (p) { return '<button class="chip" data-act="person" data-p="' + esc(p[0]) + '" aria-pressed="' + (ui.person === p[0]) + '">' + esc(p[1]) + "</button>"; }).join("") : "";
+  $("pchips").innerHTML = isAdmin() ? dd("person", personLabel(ui.person)) : "";
   var rows = list.slice(0, ui.shown);
   if (anim) setTimeout(function () { flash($("ent"), "rowsin", 1100); }, 0);
   $("ent").innerHTML = rows.length ? '<table class="stack"><thead><tr><th>Voucher</th><th>Date</th><th>Person</th><th>Details</th><th class="amt">Amount</th><th><span class="sr">Actions</span></th></tr></thead><tbody>' +
@@ -1293,26 +1303,26 @@ function teamHTML() {
   var list = Object.keys(accounts).map(function (k) { return accounts[k]; }).sort(function (a, b) { return a.role === "admin" ? -1 : b.role === "admin" ? 1 : a.name.localeCompare(b.name); });
   var bosses = list.filter(function (a) { return a.role === "admin"; }).length, members = list.length - bosses;
   var held = list.reduce(function (sum, a) { return a.role === "admin" ? sum : sum + Math.max(0, pos(a.name).hand); }, 0);
-  var line = list.length + (list.length === 1 ? " person" : " people") + " · " + bosses + " Boss · " + members + (members === 1 ? " team member" : " team members");
+  var line = members + (members === 1 ? " team member" : " team members") + " and " + bosses + " Boss";
   var rows = list.map(function (a) {
     var self = a.username === me.username, boss = a.role === "admin", p = pos(a.name);
-    var cash = boss ? '<span class="mu">—</span>' : '<b class="num tcash ' + (p.hand > 0 ? "pos" : "zero") + '">' + money(p.hand) + "</b>" + (p.owed > 0 ? '<span class="towed">Owed ' + money(p.owed) + "</span>" : "");
+    var cash = boss ? '<span class="mu">—</span>' : '<b class="num tcash ' + (p.hand > 0 ? "pos" : p.hand < 0 ? "zero" : "nil") + '">' + money(p.hand) + "</b>" + (p.owed > 0 ? '<span class="towed">Owed ' + money(p.owed) + "</span>" : "");
     return '<tr><td class="tm"><div class="tmw"><span class="av">' + esc(ini(a.name)) + '</span><span class="tn"><b>' + esc(a.name) + (self ? " (You)" : "") + '</b><span class="tu2">' + esc(uname(a)) + "</span></span></div></td>" +
       '<td class="tu">' + esc(uname(a)) + "</td>" +
       '<td class="tc">' + cash + "</td>" +
       '<td class="tr">' + (boss ? '<span class="mu">Boss (fixed)</span>' : dd("role:" + a.username, roleName(a), "ddrole")) + "</td>" +
-      '<td class="ta">' + (boss ? '<span class="mu">—</span>' : '<div class="tacts">' + (HUB ? "" : '<button class="btn ghost sm" data-act="sheet" data-k="reset" data-u="' + esc(a.username) + '">' + I("key") + " Reset password</button>") + '<button class="btn ghost sm" data-act="drawer" data-n="' + esc(a.name) + '">Entries</button><button class="more" data-act="teammenu" data-u="' + esc(a.username) + '" aria-label="More for ' + esc(a.name) + '">' + I("more") + "</button></div>") + "</td></tr>";
+      '<td class="ta">' + (boss ? "" : '<div class="tacts">' + (HUB ? "" : '<button class="btn ghost sm" data-act="sheet" data-k="reset" data-u="' + esc(a.username) + '">' + I("key") + " Reset password</button>") + '<button class="btn ghost sm" data-act="drawer" data-n="' + esc(a.name) + '">Entries</button><button class="more" data-act="teammenu" data-u="' + esc(a.username) + '" aria-label="More for ' + esc(a.name) + '">' + I("more") + "</button></div>") + "</td></tr>";
   }).join("");
-  return '<div class="ph"><div><h1 class="tabname">Team</h1><p class="sub">' + line + '</p><p class="sub2">' + (HUB ? "Add people in Glow Hub. Manage Cash Book roles here." : "Add people, set roles, reset passwords.") + "</p></div>" +
+  return '<div class="ph"><div><h1 class="tabname">Team</h1><p class="sub">' + line + '</p><p class="sub2">' + (HUB ? "Add people and set their access in Admin → People. Set Cash Book roles here." : "Add people, set roles, reset passwords.") + "</p></div>" +
     '<div class="held"><span>Cash held by team</span><b class="num ' + (held > 0 ? "pos" : "") + '">' + money(held) + "</b></div>" +
     (HUB ? "" : '<button class="btn blk" data-act="sheet" data-k="person" style="display:inline-flex">' + I("plus") + " Add person</button>") + "</div>" +
-    '<div class="card tlist"><table class="ttable"><thead><tr><th>Member</th><th class="tu">Username</th><th>Cash in hand</th><th>Role</th><th>Actions</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+    '<div class="card tlist"><table class="ttable"><thead><tr><th>Member</th><th class="tu">Username</th><th>Cash in hand</th><th>Cash Book role</th><th>Actions</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
 }
 
 /* ---------- chat ---------- */
 function chatShell() {
   return '<div class="ph"><div><h1 class="tabname">Cash Book chat</h1><p class="sub">Quick notes between the Boss and the team.</p></div></div>' +
-    '<div class="card thread"><div class="thd"><span class="av">TC</span><div><b>Team conversation</b><span>Cash Book team</span></div></div><div class="msgs" id="msgs" aria-live="polite"></div><div class="quick">' + QUICK.map(function (q) { return '<button class="chip" data-act="quick">' + esc(q) + "</button>"; }).join("") + "</div>" +
+    '<div class="card thread"><div class="msgs" id="msgs" aria-live="polite"></div><div class="quick">' + QUICK.map(function (q) { return '<button class="chip" data-act="quick">' + esc(q) + "</button>"; }).join("") + "</div>" +
     '<form class="comp" id="chatForm"><input class="inp" id="chatInput" maxlength="500" placeholder="Write a message…" aria-label="Message" autocomplete="off"><button class="btn blk send">Send</button></form></div>';
 }
 var chatSeen = null, pendSend = null;
@@ -1522,7 +1532,16 @@ function openPop(anchor, html, key) {
 function dd(key, label, variant) { return '<button type="button" class="dd ' + (variant || "") + '" data-act="dd" data-key="' + esc(key) + '" aria-haspopup="listbox" aria-expanded="false"><span>' + esc(label) + "</span>" + I("chev") + "</button>"; }
 function monthsList() { var ms = {}; visible().forEach(function (t) { if (t.date) ms[t.date.slice(0, 7)] = 1; }); ms[todayISO().slice(0, 7)] = 1; return Object.keys(ms).sort().reverse(); }
 function roleList() { var r = ROLE_SUGGEST.slice(); Object.keys(accounts).forEach(function (k) { var a = accounts[k], n = roleName(a); if (a.role !== "admin" && r.indexOf(n) < 0) r.push(n); }); return r; }
+function personOpts() {
+  var o = [["all", "Everyone"]].concat(holderNames().map(function (n, i, all) { return [n, chipName(n, all)]; }));
+  if (pendingList().length || ui.person === "__pending") o.push(["__pending", "Waiting for OK"]);
+  if (txns.some(function (t) { return active(t) && (t.type === "client" || isBox(t)); }) || ui.person === "__box") o.push(["__box", "Cash box"]);
+  if (txns.some(function (t) { return t.deleted; }) || ui.person === "__deleted") o.push(["__deleted", "Deleted"]);
+  return o;
+}
+function personLabel(v) { var m = personOpts().filter(function (x) { return x[0] === v; })[0]; return m ? m[1] : v === "all" ? "Everyone" : v; }
 function ddOptions(key) {
+  if (key === "person") return { cur: ui.person, opts: personOpts() };
   if (key === "chartperson") return { cur: ui.chartPerson, opts: [["all", "Everyone"]].concat(holderNames().map(function (n) { return [n, n]; })) };
   if (key === "month") return { cur: ui.month, opts: [["all", "All months"]].concat(monthsList().map(function (m) { return [m, monthLabel(m)]; })) };
   if (key === "cat") return { cur: ui.cat, opts: [["all", "All categories"]].concat(CATS.map(function (c) { return [c, c]; })).concat([[FUND_CAT, "Cash from Boss"], [BOX_CAT, "Took cash"], [CLIENT_CAT, CLIENT_CAT]]) };
@@ -1547,6 +1566,7 @@ async function saveRole(u, v, input) {
 function pickDD(key, v, el) {
   closePop();
   if (key === "chartperson") { ui.chartPerson = v; renderPage(); }
+  else if (key === "person") { if (ui.person !== v) { ui.person = v; ui.shown = 30; fillEntries("filter"); } }
   else if (key === "month" || key === "cat") { ui[key] = v; ui.shown = 30; var lb = document.querySelector('[data-key="' + key + '"] span'); if (lb) lb.textContent = key === "month" ? (v === "all" ? "All months" : monthLabel(v)) : (v === "all" ? "All categories" : v === FUND_CAT ? "Cash from Boss" : v === BOX_CAT ? "Took cash" : v); fillEntries("filter"); }
   else if (key === "fcat") { $("fCat").value = v; layer.querySelector('[data-key="fcat"] span').textContent = v; }
   else if (key === "urole") {

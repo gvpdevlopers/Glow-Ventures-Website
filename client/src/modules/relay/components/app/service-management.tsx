@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AtSign, Boxes, Camera, ChevronRight, Music2, Play, Plus, Search, Send, Star, ThumbsUp, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Plus, Search } from 'lucide-react';
 import { api } from '@relay/lib/api';
 import { useCurrentUserState } from '@relay/lib/auth/use-current-user';
 import { SignedOut } from '@relay/lib/auth/gates';
@@ -17,16 +17,16 @@ import type { Service } from '@relay/lib/services';
 import { PageHead, Pill } from './relay-ui';
 
 // Services are grouped by the platform named in them, so the long SMM list is easy to scan.
-const PLATFORMS: { id: string; label: string; icon: LucideIcon; match: RegExp }[] = [
-  { id: 'instagram', label: 'Instagram', icon: Camera, match: /instagram/i },
-  { id: 'youtube', label: 'YouTube', icon: Play, match: /youtube/i },
-  { id: 'facebook', label: 'Facebook', icon: ThumbsUp, match: /facebook/i },
-  { id: 'tiktok', label: 'TikTok', icon: Music2, match: /tik\s?tok/i },
-  { id: 'twitter', label: 'Twitter / X', icon: AtSign, match: /twitter|\bx\b/i },
-  { id: 'telegram', label: 'Telegram', icon: Send, match: /telegram/i },
-  { id: 'imdb', label: 'IMDb', icon: Star, match: /imdb/i },
+const PLATFORMS: { id: string; label: string; match: RegExp }[] = [
+  { id: 'instagram', label: 'Instagram', match: /instagram/i },
+  { id: 'youtube', label: 'YouTube', match: /youtube/i },
+  { id: 'facebook', label: 'Facebook', match: /facebook/i },
+  { id: 'tiktok', label: 'TikTok', match: /tik\s?tok/i },
+  { id: 'twitter', label: 'Twitter / X', match: /twitter|\bx\b/i },
+  { id: 'telegram', label: 'Telegram', match: /telegram/i },
+  { id: 'imdb', label: 'IMDb', match: /imdb/i },
 ];
-const OTHER = { id: 'other', label: 'Other', icon: Boxes };
+const OTHER = { id: 'other', label: 'Other' };
 const platformOf = (service: Service) => PLATFORMS.find((p) => p.match.test(service.name)) ?? OTHER;
 
 type Editor = { id?: string; serviceId: string; name: string; active?: boolean };
@@ -86,18 +86,18 @@ export function ServiceManagement() {
         <div className="min-w-0">
           <div className="flex flex-wrap gap-3 p-4">
             <div className="relative min-w-0 flex-1 sm:max-w-md"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" /><Input aria-label="Search services" placeholder="Search ID or name" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-            <Select value={status} onValueChange={setStatus}><SelectTrigger aria-label="Status" className="w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select>
+            {(status !== 'all' || services.some((s) => !s.active)) && <Select value={status} onValueChange={setStatus}><SelectTrigger aria-label="Status" className="w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select>}
           </div>
           {error ? <div role="alert" className="flex items-center gap-3 border-t border-border p-5 text-sm text-muted">{error} <Button variant="outline" onClick={() => void load()}>Retry</Button></div>
             : loading && !services.length ? <p className="border-t border-border p-5 text-sm text-muted">Loading services...</p>
             : filtered.length === 0 ? <p className="border-t border-border p-5 text-sm text-muted">{services.length ? 'No services match.' : 'No services yet. Add one to get started.'}</p>
-            : <div className="overflow-x-auto border-t border-border"><table className="relay-table min-w-[720px]">
-              <thead className="bg-surface-2/60"><tr><th>Service</th><th>Platform</th><th className="text-right">Requests</th><th>Status</th><th><span className="sr-only">Edit</span></th></tr></thead>
-              <tbody>{paged.pageItems.map((service) => { const p = platformOf(service); const Icon = p.icon; return <tr key={service.id} data-row onClick={() => setEditor({ id: service.id, serviceId: service.serviceId, name: service.name, active: service.active })}>
-                <td><div className="flex items-center gap-3.5"><span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg border border-border text-fg"><Icon className="size-[18px]" /></span><div className="min-w-0"><p className="max-w-[34rem] font-semibold leading-snug text-fg [overflow-wrap:anywhere]">{service.name}</p><p className="text-sm tabular-nums text-muted">ID {service.serviceId}</p></div></div></td>
-                <td className="whitespace-nowrap">{p.label}</td>
-                <td className="text-right tabular-nums">{issues.get(service.id) ?? 0}</td>
-                <td><Pill tone={service.active ? 'ok' : 'neutral'} dot>{service.active ? 'Active' : 'Inactive'}</Pill></td>
+            : <div className="overflow-x-auto border-t border-border"><table className="relay-table md:min-w-[720px]">
+              <thead className="bg-surface-2/60"><tr><th>Service</th>{platform === 'all' && <th className="max-md:hidden">Platform</th>}<th className="text-right max-sm:hidden">Requests</th><th>Status</th><th><span className="sr-only">Edit</span></th></tr></thead>
+              <tbody>{paged.pageItems.map((service) => { const p = platformOf(service); return <tr key={service.id} data-row onClick={() => setEditor({ id: service.id, serviceId: service.serviceId, name: service.name, active: service.active })}>
+                <td><div className="min-w-0"><p className="max-w-[38rem] font-medium leading-snug text-fg [overflow-wrap:anywhere]">{service.name}</p><p className="text-sm tabular-nums text-muted">ID {service.serviceId}</p></div></td>
+                {platform === 'all' && <td className="whitespace-nowrap max-md:hidden">{p.label}</td>}
+                <td className={`text-right tabular-nums max-sm:hidden ${issues.get(service.id) ? '' : 'text-muted'}`}>{issues.get(service.id) ?? 0}</td>
+                <td>{service.active ? <span className="text-muted">Active</span> : <Pill tone="warn">Inactive</Pill>}</td>
                 <td className="w-12"><button type="button" aria-label={`Edit ${service.name}`} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" onClick={(e) => { e.stopPropagation(); setEditor({ id: service.id, serviceId: service.serviceId, name: service.name, active: service.active }); }}><ChevronRight className="size-5" /></button></td>
               </tr>; })}</tbody>
             </table></div>}

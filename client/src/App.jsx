@@ -58,6 +58,7 @@ const OrderHistory = lazy(() => import("./pages/OrderHistory"));
 const OrderDetails = lazy(() => import("./pages/OrderDetails"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminNewOrder = lazy(() => import("./pages/admin/AdminNewOrder"));
 const AdminOrderDetails = lazy(() => import("./pages/admin/AdminOrderDetails"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
 const AdminUserDetails = lazy(() => import("./pages/admin/AdminUserDetails"));
@@ -179,6 +180,7 @@ const App = () => {
               element={<AdminEditService />}
             />
             <Route path="/admin/orders" element={<AdminOrders />} />
+            <Route path="/admin/orders/new" element={<AdminNewOrder />} />
             <Route path="/admin/orders/:id" element={<AdminOrderDetails />} />
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/users/new" element={<AdminCreateUser />} />

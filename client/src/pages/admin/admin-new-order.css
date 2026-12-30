@@ -1,0 +1,27 @@
+/* New order for a client (AdminNewOrder.jsx): a searchable client list, then a strip naming the
+   client above the order form. Hairlines, no shadows, text in the text inks. */
+.admin-new-order { display: grid; gap: 1.25rem; width: 100%; max-width: var(--page-data, 1320px); min-width: 0; }
+.admin-new-order__search { position: relative; display: flex; align-items: center; max-width: 34rem; }
+.admin-new-order__search svg { position: absolute; left: 0.875rem; color: var(--color-text-secondary); pointer-events: none; }
+.admin-new-order__search input { width: 100%; min-height: 2.75rem; padding: 0 0.875rem 0 2.5rem; border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); font-size: 0.9375rem; color: var(--color-text-primary); }
+.admin-new-order__search input:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 1px; }
+.admin-new-order__error { margin: 0; font-size: 0.875rem; color: var(--color-danger); }
+.admin-new-order__error button { font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+.admin-new-order__list { margin: 0; padding: 0; list-style: none; max-width: 48rem; border: 1px solid var(--color-border); border-radius: 0.875rem; background: var(--color-surface); overflow: hidden; }
+.admin-new-order__list li + li { border-top: 1px solid var(--color-border); }
+.admin-new-order__client { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0.875rem; width: 100%; min-height: 4rem; padding: 0.75rem 1.125rem; text-align: left; color: var(--color-text-primary); transition: background-color var(--hub-fast) var(--hub-ease); }
+.admin-new-order__client:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: -2px; }
+@media (hover: hover) { .admin-new-order__client:hover { background: var(--color-surface-hover); } .admin-new-order__client:hover .admin-new-order__go { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; } }
+.admin-new-order__avatar { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.875rem; font-weight: 600; color: var(--color-text-primary); }
+.admin-new-order__who { display: grid; gap: 0.125rem; min-width: 0; }
+.admin-new-order__name { font-size: 0.9375rem; font-weight: 600; }
+.admin-new-order__meta { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8125rem; color: var(--color-text-secondary); }
+.admin-new-order__tag { padding: 0.125rem 0.5rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.75rem; color: var(--color-text-secondary); }
+.admin-new-order__go { font-size: 0.875rem; font-weight: 500; color: var(--color-text-secondary); }
+.admin-new-order__for { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 0.875rem 1.125rem; border: 1px solid var(--color-border); border-radius: 0.875rem; background: var(--color-surface); }
+.admin-new-order__for p { flex: 1; min-width: 12rem; margin: 0; font-size: 0.9375rem; color: var(--color-text-secondary); }
+.admin-new-order__for strong { font-weight: 600; color: var(--color-text-primary); }
+@media (max-width: 639px) {
+  .admin-new-order__client { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0.75rem 0.875rem; }
+  .admin-new-order__tag { display: none; }
+}

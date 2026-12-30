@@ -1258,6 +1258,8 @@ const orderSchema = new mongoose.Schema(
     */
 
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    // The admin who placed the order for the client, when the client didn't place it themselves.
+    placedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     dueDate: { type: Date, default: null },
     // Changes the status and payment histories don't already record. Appended with $push
     // (utils/orderActivity.js) and capped, so it never needs loading to write.

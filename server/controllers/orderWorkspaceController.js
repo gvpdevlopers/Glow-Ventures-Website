@@ -8,7 +8,7 @@ const { buildOrderTimeline } = require("../utils/orderTimeline");
 // The team side of an order: its activity list, who is working on it and when it is due.
 // Clients never reach these: the routes sit behind adminOnly or orderStaff.
 
-const TIMELINE_FIELDS = "createdAt client orderNumber paymentMethod statusHistory monthEndPaymentHistory " +
+const TIMELINE_FIELDS = "createdAt client placedBy orderNumber paymentMethod statusHistory monthEndPaymentHistory " +
   "codPinGeneratedAt codPinVerifiedAt codPinVerifiedBy codCollectedAt +archiveHistory +fulfillmentHistory +activity";
 
 const isStaff = (user) => ["admin", "employee"].includes(user?.role);

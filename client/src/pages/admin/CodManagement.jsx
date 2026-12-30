@@ -266,7 +266,8 @@ const CodOrderRow = ({ order, pinAssignment, onGenerated, user }) => {
               Disable PIN
             </button>
           )}
-          {canGenerate && (
+          {/* Without a collecting employee the button can't work, so it waits until one is chosen above. */}
+          {canGenerate && pinAssignment.employeeId && (
             <button type="button" onClick={generatePin}
               disabled={loading || pinAssignment.loading || Boolean(pinAssignment.error) || !pinAssignment.employeeId || order.orderStatus === "cancelled"}
               title={!pinAssignment.employeeId ? "Choose the collecting employee above first" : order.orderStatus === "cancelled" ? "This order is cancelled" : undefined}
@@ -275,7 +276,7 @@ const CodOrderRow = ({ order, pinAssignment, onGenerated, user }) => {
               {loading ? "Generating…" : "Generate PIN"}
             </button>
           )}
-          {isPaymentDone && <Link to={`/admin/orders/${orderId}`} className="dashboard-action dashboard-action--secondary dashboard-action--compact">View order</Link>}
+          {(isPaymentDone || !pinAssignment.employeeId) && <Link to={`/admin/orders/${orderId}`} className="dashboard-action dashboard-action--secondary dashboard-action--compact">View order</Link>}
         </div>
 
         {(message || error) && (
@@ -342,6 +343,8 @@ const PIN_STATES = {
 
 const PinStatusBadge = ({ status }) => {
   const [label, style] = PIN_STATES[status] || PIN_STATES.not_generated;
+  // No PIN yet is the usual state, so it reads as quiet text rather than one more badge on every row.
+  if (!PIN_STATES[status] || status === "not_generated") return <span className="text-[0.8125rem] text-text-muted">No PIN yet</span>;
   return <span aria-label={`PIN: ${label}`} className={`inline-flex items-center rounded-md px-2.5 py-1 text-[0.8125rem] font-medium leading-tight ${style}`}>{label}</span>;
 };
 

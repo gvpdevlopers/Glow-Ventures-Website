@@ -149,7 +149,7 @@ function PersonMonth({ row, month, onChange, inline = false }) {
           <Stars rating={row.review.rating} />
           {[["strengths", "What went well"], ["improve", "What to improve"], ["goals", "Goals for next month"]].filter(([key]) => row.review[key]).map(([key, label]) => <div key={key}><h4>{label}</h4><p>{row.review[key]}</p></div>)}
           <p className="tk-muted">By {row.review.by.name}, {formatDateTime(row.review.at)}</p>
-        </div> : <p className="tk-muted">{mine ? "HR or the boss writes your review at the end of the month." : "No review yet."}</p>}
+        </div> : <p className="tk-muted">{mine ? "Someone who can manage Tasks writes your review at the end of the month." : "No review yet."}</p>}
     </section>
 
     <section className="tk-panel">

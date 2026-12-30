@@ -1,5 +1,6 @@
 const express = require("express");
 const objectIdParam = require("../middleware/objectIdParam");
+const orderForClient = require("../middleware/orderForClient");
 
 const {
   getPaymentPricing,
@@ -43,7 +44,7 @@ router.patch("/admin/:id/assignment", protect, adminOnly, workspace.updateOrderA
 router.delete("/admin/:id", protect, adminOnly, archiveOrder);
 router.post("/admin/:id/restore", protect, adminOnly, restoreOrder);
 const adCredit = require("../controllers/adCreditController");
-router.get("/ad-credit", protect, adCredit.getMyAdCredit);
+router.get("/ad-credit", protect, orderForClient, adCredit.getMyAdCredit);
 router.get("/admin/:id/ad-credit", protect, adminOnly, adCredit.getOrderAdCredit);
 router.post("/admin/:id/ad-credit", protect, adminOnly, adCredit.issueAdCredit);
 router.get("/staff/:id/ad-credit", protect, orderStaff, adCredit.getOrderAdCredit);
@@ -54,18 +55,21 @@ router.post("/staff/:id/ad-credit/apply", protect, orderStaff, adCredit.applyOrd
 router.get(
   "/payment-pricing",
   protect,
+  orderForClient,
   getPaymentPricing
 );
 
 router.post(
   "/coupon-quote",
   protect,
+  orderForClient,
   getCouponQuote,
 );
 
 router.post(
   "/quote",
   protect,
+  orderForClient,
   getOrderQuote,
 );
 
@@ -222,6 +226,7 @@ router.get(
 router.get(
   "/latest",
   protect,
+  orderForClient,
   getLatestMyOrder
 );
 
@@ -242,6 +247,7 @@ router.post("/:id/items/:itemId/deliverables/:deliverableKey/review", protect, r
 router.post(
   "/",
   protect,
+  orderForClient,
   createOrder
 );
 

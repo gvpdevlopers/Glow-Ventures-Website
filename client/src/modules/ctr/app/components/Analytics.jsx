@@ -8,13 +8,14 @@ import { Notice } from "./ui";
 import { BarList, Card, Kpis, SubTabs, TrendChart } from "./v2";
 import { formatRate } from "../utils/screens";
 import { PLATFORM_NAMES } from "../utils/format";
-import { RANGES, answered, countChange, doneRate, exportSummary, rateChange, shortDay, useCtrSummary } from "../utils/analytics";
+import { RANGES, answered, countChange, doneRate, exportSummary, kpiHints, rateChange, shortDay, useCtrSummary } from "../utils/analytics";
 
 export default function PlatformAnalytics({ platform, description, actions, unit = "checks" }) {
   const [days, setDays] = useState("30");
   const { data, loading, error, reload } = useCtrSummary(days);
   const name = PLATFORM_NAMES[platform];
   const block = data?.platforms[platform];
+  const hints = kpiHints(block?.totals, block?.previous, days);
   const range = RANGES.find(([value]) => value === days)?.[1].toLowerCase();
   const people = (block?.people || []).filter((person) => answered(person) > 0)
     .map((person) => ({ ...person, rate: doneRate(person) }))
@@ -32,9 +33,9 @@ export default function PlatformAnalytics({ platform, description, actions, unit
     </div>
     {error && <Notice onRetry={reload}>{error}</Notice>}
     <Kpis label={`${name} checks in the ${range}`} loading={loading && !data} items={[
-      { label: unit === "profiles" ? "Profile checks" : "Checks", value: block?.totals.total.toLocaleString("en-IN"), change: block && countChange(block.totals.total, block.previous.total, days) },
-      { label: "Done", value: block?.totals.done.toLocaleString("en-IN"), change: block && countChange(block.totals.done, block.previous.done, days) },
-      { label: "Done rate", value: block ? formatRate(doneRate(block.totals)) : "—", change: block && rateChange(doneRate(block.totals), doneRate(block.previous), days) },
+      { label: unit === "profiles" ? "Profile checks" : "Checks", value: block?.totals.total.toLocaleString("en-IN"), change: block && countChange(block.totals.total, block.previous.total, days), hint: hints.checks },
+      { label: "Done", value: block?.totals.done.toLocaleString("en-IN"), change: block && countChange(block.totals.done, block.previous.done, days), hint: hints.done },
+      { label: "Done rate", value: block ? formatRate(doneRate(block.totals)) : "—", change: block && rateChange(doneRate(block.totals), doneRate(block.previous), days, answered(block.previous)), hint: hints.rate },
     ]} />
     <div className="v2-split">
       <Card title="Done rate trend">

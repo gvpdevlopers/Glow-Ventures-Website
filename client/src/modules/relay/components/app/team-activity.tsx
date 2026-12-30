@@ -39,6 +39,7 @@ export function TeamActivity() {
   const byKind = useMemo(() => KINDS.map(([kind, label]) => ({ kind, label, count: events.filter(event => kindOf(event) === kind).length })).filter(row => row.count > 0), [events]);
   const byMember = useMemo(() => { const counts = new Map<string, { name: string; count: number }>(); for (const event of events) { const row = counts.get(event.actorId) ?? { name: nameOf(event), count: 0 }; row.count++; counts.set(event.actorId, row); } return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)); }, [events, nameOf]);
   const top = Math.max(1, ...byKind.map(row => row.count));
+  const workload = useMemo(() => (data?.people ?? []).filter(p => p.assigned || p.open), [data]);
 
   if (isPending) return <div className="grid min-h-dvh place-items-center bg-bg text-fg">Loading workspace...</div>;
   if (!user) return <SignedOut />;
@@ -67,13 +68,13 @@ export function TeamActivity() {
               <time dateTime={event.at} className="whitespace-nowrap pt-0.5 text-sm tabular-nums text-muted">{timeOf(event.at)}</time>
             </li>)}
           </ol>
-        </div>) : <p className="text-sm text-muted">No recorded actions in this period.</p>}
+        </div>) : <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center"><p className="text-fg">No actions recorded {range === '1' ? 'today' : `in the ${RANGES.find(r => r.id === range)?.label.toLowerCase()}`}</p><p className="mt-1 text-sm text-muted">{range === '30' ? 'Actions show here as the team logs and updates requests.' : 'Try a longer period.'}</p></div>}
         {capped && <p className="mt-6 text-xs text-muted">Showing the latest 1,000 actions in this period.</p>}
       </section>
 
       <aside aria-label="Summary" className="space-y-8 lg:border-l lg:border-border lg:pl-10">
-        <div><h2 className="font-display text-2xl font-bold tracking-[-0.02em]">Summary</h2><p className="mt-1 text-sm text-muted">{RANGES.find(r => r.id === range)?.label}{member !== 'all' ? `, ${data.people.find(p => p.id === member)?.name ?? ''}` : ''}: {events.length} {events.length === 1 ? 'action' : 'actions'}.</p></div>
-        <div>
+        {events.length > 0 && <div><h2 className="font-display text-2xl font-bold tracking-[-0.02em]">Summary</h2><p className="mt-1 text-sm text-muted">{RANGES.find(r => r.id === range)?.label}{member !== 'all' ? `, ${data.people.find(p => p.id === member)?.name ?? ''}` : ''}: {events.length} {events.length === 1 ? 'action' : 'actions'}.</p></div>}
+        {events.length > 0 && <><div>
           <h3 className="text-lg font-semibold">Activity by type</h3>
           {byKind.length ? <ul className="mt-3 space-y-3">{byKind.map(row => <li key={row.kind} className="grid grid-cols-[6.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-[15px]">
             <span>{row.label}</span>
@@ -84,11 +85,11 @@ export function TeamActivity() {
         <div className="border-t border-border pt-6">
           <h3 className="text-lg font-semibold">Member breakdown</h3>
           {byMember.length ? <table className="relay-table mt-2 text-[15px]"><thead><tr><th className="!px-0">Member</th><th className="!px-0 text-right">Actions</th></tr></thead><tbody>{byMember.map(row => <tr key={row.name}><td className="!px-0"><span className="inline-flex items-center gap-3"><Avatar name={row.name} size="sm" />{row.name}</span></td><td className="!px-0 text-right tabular-nums">{row.count}</td></tr>)}</tbody></table> : <p className="mt-2 text-sm text-muted">Nothing yet.</p>}
-        </div>
-        <div className="border-t border-border pt-6">
+        </div></>}
+        <div className={events.length > 0 ? 'border-t border-border pt-6' : ''}>
           <h3 className="text-lg font-semibold">Workload now</h3>
-          <p className="mt-1 text-sm text-muted">Open requests without an active owner: {data.unassigned}</p>
-          <table className="relay-table mt-2 text-[15px]"><thead><tr><th className="!px-0">Member</th><th className="!px-0 text-right">Open</th><th className="!pr-0 text-right">All assigned</th></tr></thead><tbody>{data.people.filter(p => p.assigned || p.open).map(person => <tr key={person.id}><td className="!px-0">{person.name}{person.disabled ? <span className="text-muted"> (inactive)</span> : null}</td><td className="!px-0 text-right tabular-nums">{person.open}</td><td className="!pr-0 text-right tabular-nums">{person.assigned}</td></tr>)}</tbody></table>
+          {data.unassigned > 0 && <p className="mt-1 text-sm text-muted">{data.unassigned} open {data.unassigned === 1 ? 'request has' : 'requests have'} no active owner.</p>}
+          {workload.length ? <table className="relay-table mt-2 text-[15px]"><thead><tr><th className="!px-0">Member</th><th className="!px-0 text-right">Open</th><th className="!pr-0 text-right">All assigned</th></tr></thead><tbody>{workload.map(person => <tr key={person.id}><td className="!px-0">{person.name}{person.disabled ? <span className="text-muted"> (inactive)</span> : null}</td><td className="!px-0 text-right tabular-nums">{person.open}</td><td className="!pr-0 text-right tabular-nums">{person.assigned}</td></tr>)}</tbody></table> : <p className="mt-2 text-sm text-muted">No requests are assigned to anyone yet.</p>}
         </div>
       </aside>
     </div>}

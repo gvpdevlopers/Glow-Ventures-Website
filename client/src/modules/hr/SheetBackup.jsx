@@ -70,7 +70,8 @@ export default function SheetBackup({ level, onChanged }) {
   };
 
   const connected = Boolean(data?.sheetUrl);
-  const showForm = canManage && (!connected || editing);
+  // Not connected: one line, and the steps only once a manager chooses to connect.
+  const showForm = canManage && Boolean(data?.account) && editing;
 
   return <section aria-labelledby="hr-backup-title" className="hr-backup rounded-xl border border-zinc-200 bg-white p-5">
     <div className="flex items-center justify-between gap-3">
@@ -106,12 +107,16 @@ export default function SheetBackup({ level, onChanged }) {
       </div>}
     </>}
 
-    {data && !connected && <p className="mt-2 text-xs leading-5 text-zinc-500">
-      Keep a copy of every response in a Google Sheet, outside Glow Hub. {canManage ? "" : "Someone who can manage HR can connect one."}
-    </p>}
+    {data && !connected && !editing && <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <p className="text-xs leading-5 text-zinc-500">
+        Keep a copy of every response in a Google Sheet.{" "}
+        {!data.account ? "Google access isn't set up on the server yet, so this can't be turned on." : canManage ? "" : "Someone who can manage HR can connect one."}
+      </p>
+      {canManage && data.account && <button type="button" className="dashboard-action dashboard-action--secondary dashboard-action--compact" onClick={() => { setEditing(true); setLinkError(""); }}>Connect a sheet</button>}
+    </div>}
 
     {data && showForm && <form onSubmit={connect} className="mt-3 space-y-3 border-t border-zinc-100 pt-3" noValidate>
-      {data.account ? <ol className="hr-backup__steps">
+      {data.account && <ol className="hr-backup__steps">
         <li>Create a Google Sheet, or open one you use for backups.</li>
         <li>
           Share it as an <strong className="font-medium text-zinc-800">Editor</strong> with
@@ -123,7 +128,7 @@ export default function SheetBackup({ level, onChanged }) {
           </span>
         </li>
         <li>Paste the sheet’s link below.</li>
-      </ol> : <p className="hr-backup__error"><TriangleAlert size={14} aria-hidden="true" />The server has no Google credentials yet. Ask the admin to set them up (GOOGLE_APPLICATION_CREDENTIALS) before connecting a sheet.</p>}
+      </ol>}
       <div>
         <label htmlFor="hr-sheet-link" className="text-xs font-medium text-zinc-700">Sheet link</label>
         <input id="hr-sheet-link" type="url" inputMode="url" value={link} onChange={(event) => { setLink(event.target.value); setLinkError(""); }}
@@ -135,7 +140,7 @@ export default function SheetBackup({ level, onChanged }) {
         <button type="submit" className="dashboard-action dashboard-action--primary dashboard-action--compact" disabled={Boolean(busy) || !data.account}>
           {busy === "connect" && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}{busy === "connect" ? "Connecting" : connected ? "Use this sheet" : "Connect sheet"}
         </button>
-        {connected && <button type="button" className="dashboard-action dashboard-action--tertiary dashboard-action--compact" onClick={() => { setEditing(false); setLinkError(""); setLink(""); }}>Cancel</button>}
+<button type="button" className="dashboard-action dashboard-action--tertiary dashboard-action--compact" onClick={() => { setEditing(false); setLinkError(""); setLink(""); }}>Cancel</button>
       </div>
       <p className="text-xs leading-5 text-zinc-500">Glow Hub writes to a tab called “Billing responses” and keeps it up to date. Changes made in that tab are overwritten.</p>
     </form>}

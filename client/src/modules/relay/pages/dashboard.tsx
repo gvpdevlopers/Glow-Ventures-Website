@@ -94,11 +94,11 @@ function Home({ user }: { user: AppUser }) {
   const [services, setServices] = useState<Service[]>([]);
   const [servicesError, setServicesError] = useState(false);
   useEffect(() => { let current = true; void api<{services: Service[]}>("/api/services?all=true").then((data) => { if (current) setServices(data.services); }).catch(() => { if (current) setServicesError(true); }); return () => { current = false; }; }, []);
+  // Only services that have requests: filtering by one with none would always show an empty list.
   const serviceOptions = useMemo(() => {
-    const choices = new Map<string, string>();
-    for (const service of services) choices.set(`ref:${service.id}`, `${service.serviceId} - ${service.name}${service.active ? "" : " (inactive)"}`);
+    const choices = new Map<string, string>(), byId = new Map(services.map((service) => [service.id, service]));
     for (const request of requests) {
-      if (request.service?.ref) { const key = `ref:${request.service.ref}`; if (!choices.has(key)) choices.set(key, `${request.service.serviceId} - ${request.service.name}`); }
+      if (request.service?.ref) { const key = `ref:${request.service.ref}`, known = byId.get(request.service.ref); if (!choices.has(key)) choices.set(key, known ? `${known.serviceId} - ${known.name}${known.active ? "" : " (inactive)"}` : `${request.service.serviceId} - ${request.service.name}`); }
       else if (request.order.service) choices.set(`name:${request.order.service}`, request.order.service);
     }
     return [...choices].sort((a, b) => a[1].localeCompare(b[1]));
@@ -154,7 +154,9 @@ function Home({ user }: { user: AppUser }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, setOpenNew]);
 
-  const tabs: { id: string; label: string; count?: number }[] = TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }));
+  // Empty queues stay out of the way; All, Need action and the open queue always show.
+  const tabs: { id: string; label: string; count?: number }[] = TABS.filter((t) => t.id === "all" || t.id === "action" || t.id === filter || counts[t.id] > 0).map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }));
+  const showService = serviceOptions.length > 1 || !!serviceFilter;
   if (!TABS.some((t) => t.id === filter)) tabs.push({ id: filter, label: QUEUE_LABEL[filter] || "Filtered", count: list.length });
 
   return (
@@ -177,15 +179,15 @@ function Home({ user }: { user: AppUser }) {
 
         <Panel id="request-list" className="scroll-mt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(320px,370px)]">
           <div className="min-w-0">
-            <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
+            <div className={`grid gap-3 p-4 sm:grid-cols-2 ${showService ? "lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]" : "lg:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))]"}`}>
               <div className="relative min-w-0 sm:col-span-2 lg:col-span-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
                 <Input ref={searchRef} className="pl-9" aria-label="Search requests" placeholder="Search order, customer, service, notes  (/)" value={q} onChange={(e) => setQ(e.target.value)} />
               </div>
-              <Select value={serviceFilter ?? "all"} onValueChange={(value) => setServiceFilter(value === "all" ? null : value)}>
+              {showService && <Select value={serviceFilter ?? "all"} onValueChange={(value) => setServiceFilter(value === "all" ? null : value)}>
                 <SelectTrigger aria-label="Filter by service"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">All services</SelectItem>{serviceOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
-              </Select>
+              </Select>}
               <Select value={assignee} onValueChange={setAssignee}>
                 <SelectTrigger aria-label="Filter by assignee"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">All assignees</SelectItem><SelectItem value="mine">Assigned to me</SelectItem><SelectItem value="none">Unassigned</SelectItem>{assigneeOptions.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>

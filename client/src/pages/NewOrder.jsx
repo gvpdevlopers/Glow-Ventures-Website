@@ -27,7 +27,10 @@ const STAGES = [
   { key: "review", label: "Review and pay", title: "Review and pay", line: "Check your order, add a coupon and choose how to pay." },
 ];
 
-const NewOrder = () => {
+// forClient: set when an admin places the order for a client (pages/admin/AdminNewOrder.jsx). The
+// checkout then runs as that client; drafts and online payment are left out.
+const NewOrder = ({ forClient = null } = {}) => {
+  const forAdmin = Boolean(forClient);
   const [services, setServices] = useState([]);
   const serviceGroups = useMemo(() => {
     const groups = new Map();
@@ -108,7 +111,7 @@ const NewOrder = () => {
   const [previousOrdersError, setPreviousOrdersError] = useState("");
   const [repeatOrderIssues, setRepeatOrderIssues] = useState([]);
   const [savedDrafts, setSavedDrafts] = useState([]);
-  const [loadingDrafts, setLoadingDrafts] = useState(true);
+  const [loadingDrafts, setLoadingDrafts] = useState(!forClient);
   const [draftsError, setDraftsError] = useState("");
   const [draftBusy, setDraftBusy] = useState(false);
   const [draftNotice, setDraftNotice] = useState("");
@@ -216,6 +219,7 @@ const NewOrder = () => {
     let mounted = true;
 
     const loadDrafts = async () => {
+      if (forAdmin) return;
       try {
         const response = await draftService.listDrafts();
         if (mounted) {
@@ -243,7 +247,7 @@ const NewOrder = () => {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [forAdmin]);
 
   useEffect(() => {
     let mounted = true;
@@ -1387,7 +1391,8 @@ const NewOrder = () => {
   const selectPaymentMethod = (method) => {
     if (
       !["cod", "online", "cheque", "month_end"].includes(method) ||
-      (method === "month_end" && !allowMonthEndPayment)
+      (method === "month_end" && !allowMonthEndPayment) ||
+      (method === "online" && forAdmin)
     )
       return;
     setPaymentMethod(method);
@@ -2221,7 +2226,7 @@ const NewOrder = () => {
   */
 
   if (orderSuccess) {
-    return <OrderSuccess order={orderSuccess} />;
+    return <OrderSuccess order={orderSuccess} forClient={forClient} />;
   }
 
   /*
@@ -2532,10 +2537,11 @@ const NewOrder = () => {
                   </button>
                 ) : (
                   <p className="text-xs text-zinc-500">
-                    You haven’t placed any orders yet.
+                    {forAdmin ? "This client hasn’t placed any orders yet." : "You haven’t placed any orders yet."}
                   </p>
                 )}
               </OrderActionSection>
+              {!forAdmin && (
               <OrderActionSection
                 title="Drafts"
                 icon={<Save size={16} aria-hidden="true" />}
@@ -2621,6 +2627,7 @@ const NewOrder = () => {
                   </ul>
                 )}
               </OrderActionSection>
+              )}
             </div>}
 
             {/* ==============================================================
@@ -3617,7 +3624,7 @@ const NewOrder = () => {
                   </p>
 
                   <div
-                    className={`mt-5 grid gap-3 ${allowMonthEndPayment ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}
+                    className={`mt-5 grid gap-3 ${allowMonthEndPayment || forAdmin ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}
                   >
                     <PaymentOption
                       selected={paymentMethod === "cod"}
@@ -3627,6 +3634,7 @@ const NewOrder = () => {
                       description="Pay after your order is processed."
                     />
 
+                    {!forAdmin && (
                     <PaymentOption
                       selected={paymentMethod === "online"}
                       onClick={() => selectPaymentMethod("online")}
@@ -3639,6 +3647,7 @@ const NewOrder = () => {
                       }
                       disabled={hasCustomUnpricedService && subtotal <= 0}
                     />
+                    )}
 
                     <PaymentOption
                       selected={paymentMethod === "cheque"}
@@ -3693,24 +3702,26 @@ const NewOrder = () => {
                   {draftTotalCheck}
 
                   <div className="mt-5 grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)]">
-                    <button
-                      type="button"
-                      onClick={handleSaveDraft}
-                      disabled={
-                        draftBusy ||
-                        submitting ||
-                        !orderItems.length ||
-                        Boolean(loadingServiceId)
-                      }
-                      className="dashboard-action dashboard-action--secondary inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {draftBusy ? (
-                        <Loader2 size={16} className="animate-spin" />
-                      ) : (
-                        <Save size={16} />
-                      )}
-                      {editingDraftId ? "Update draft" : "Save draft"}
-                    </button>
+                    {!forAdmin && (
+                      <button
+                        type="button"
+                        onClick={handleSaveDraft}
+                        disabled={
+                          draftBusy ||
+                          submitting ||
+                          !orderItems.length ||
+                          Boolean(loadingServiceId)
+                        }
+                        className="dashboard-action dashboard-action--secondary inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {draftBusy ? (
+                          <Loader2 size={16} className="animate-spin" />
+                        ) : (
+                          <Save size={16} />
+                        )}
+                        {editingDraftId ? "Update draft" : "Save draft"}
+                      </button>
+                    )}
                     <button
                       type="submit"
                       disabled={
@@ -4396,7 +4407,7 @@ const NewOrder = () => {
                     </p>
 
                     <div
-                      className={`grid gap-2 ${allowMonthEndPayment ? "grid-cols-2" : "grid-cols-3"}`}
+                      className={`grid gap-2 ${allowMonthEndPayment || forAdmin ? "grid-cols-2" : "grid-cols-3"}`}
                     >
                       <PaymentMethodChip
                         selected={paymentMethod === "cod"}
@@ -4404,6 +4415,7 @@ const NewOrder = () => {
                         icon={Banknote}
                         label="Cash"
                       />
+                      {!forAdmin && (
                       <PaymentMethodChip
                         selected={paymentMethod === "online"}
                         onClick={() => selectPaymentMethod("online")}
@@ -4411,6 +4423,7 @@ const NewOrder = () => {
                         label="Online"
                         disabled={hasCustomUnpricedService && subtotal <= 0}
                       />
+                      )}
                       <PaymentMethodChip
                         selected={paymentMethod === "cheque"}
                         onClick={() => selectPaymentMethod("cheque")}
@@ -4452,24 +4465,26 @@ const NewOrder = () => {
                     {draftTotalCheck}
                     </>}
 
-                    <button
-                      type="button"
-                      onClick={handleSaveDraft}
-                      disabled={
-                        draftBusy ||
-                        submitting ||
-                        !orderItems.length ||
-                        Boolean(loadingServiceId)
-                      }
-                      className={`dashboard-action dashboard-action--secondary ${stage === "review" ? "mt-3" : ""} flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-900 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50`}
-                    >
-                      {draftBusy ? (
-                        <Loader2 size={14} className="animate-spin" />
-                      ) : (
-                        <Save size={14} />
-                      )}
-                      {editingDraftId ? "Update draft" : "Save draft"}
-                    </button>
+                    {!forAdmin && (
+                      <button
+                        type="button"
+                        onClick={handleSaveDraft}
+                        disabled={
+                          draftBusy ||
+                          submitting ||
+                          !orderItems.length ||
+                          Boolean(loadingServiceId)
+                        }
+                        className={`dashboard-action dashboard-action--secondary ${stage === "review" ? "mt-3" : ""} flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-900 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50`}
+                      >
+                        {draftBusy ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Save size={14} />
+                        )}
+                        {editingDraftId ? "Update draft" : "Save draft"}
+                      </button>
+                    )}
                     {stage !== "review" ? (
                       <button type="button" onClick={() => goForwardTo(nextStage.key)} disabled={Boolean(loadingServiceId) || draftBusy}
                         className="dashboard-action dashboard-action--primary mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50">

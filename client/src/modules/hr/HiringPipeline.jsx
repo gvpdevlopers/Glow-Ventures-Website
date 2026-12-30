@@ -217,7 +217,10 @@ export default function HiringPipeline() {
 
   if (error && !data) return <div className="hr-page"><CompactBand start title="Hiring process" line="Manage candidates and hiring stages." /><ModuleState compact what="the candidates" detail={error} onRetry={() => reload()} /></div>;
 
-  const strip = [{ id: "all", label: "All candidates", value: counts.all }, ...STRIP.map((id) => ({ id, label: STAGE_LABEL[id], value: counts[id] || 0 }))];
+  // "Not moving forward" joins the stage strip once someone is in it (or it is the chosen filter).
+  const stripIds = counts.closed || stage === "closed" ? [...STRIP, "closed"] : STRIP;
+  const strip = [{ id: "all", label: "All candidates", value: counts.all }, ...stripIds.map((id) => ({ id, label: STAGE_LABEL[id], value: counts[id] || 0 }))];
+  const none = Boolean(data) && !candidates.length;
 
   return <div className="hr-page">
     <CompactBand start title="Hiring process" line="Manage candidates and hiring stages."
@@ -226,33 +229,30 @@ export default function HiringPipeline() {
         {canEdit && <button type="button" className="hr-primary" onClick={() => openForm(null)}><Plus size={16} aria-hidden="true" />Add candidate</button>}
       </>} />
 
-    <nav className="hr-pipe-strip" aria-label="Candidates by stage">
+    {!none && <nav className="hr-pipe-strip" aria-label="Candidates by stage">
       {strip.map((item) => <button key={item.id} type="button" aria-pressed={stage === item.id} onClick={() => setStage(item.id)}>
-        <span>{item.label}</span><strong>{loading && !data ? "–" : item.value}</strong>
+        <span>{item.label}</span><strong className={item.value ? undefined : "is-zero"}>{loading && !data ? "–" : item.value}</strong>
       </button>)}
-    </nav>
+    </nav>}
 
     <div className={`hr-pipe-layout${current ? " has-detail" : ""}`}>
       <section className="hr-pipe-main" aria-label="Candidates">
-        <div className="hr-pipe-filters">
+        {!none && <div className="hr-pipe-filters">
           <div className="hr-searchbox">
             <Search size={16} aria-hidden="true" />
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search candidates" aria-label="Search candidates" />
           </div>
-          <label className="hr-inline-select"><span>Role:</span>
-            <select value={role} onChange={(event) => setRole(event.target.value)}><option value="all">All roles</option>{roles.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-          <label className="hr-inline-select"><span>Stage:</span>
-            <select value={stage} onChange={(event) => setStage(event.target.value)}><option value="all">All stages</option>{STAGES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          {(roles.length > 1 || role !== "all") && <label className="hr-inline-select"><span>Role:</span>
+            <select value={role} onChange={(event) => setRole(event.target.value)}><option value="all">All roles</option>{roles.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>}
           <div className="hr-view-switch" role="group" aria-label="View">
             <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}><List size={16} aria-hidden="true" />List</button>
             <button type="button" aria-pressed={view === "board"} onClick={() => setView("board")}><Columns2 size={16} aria-hidden="true" />Board</button>
           </div>
-        </div>
+        </div>}
 
         {loading && !data && <div className="p-4"><SkeletonRows rows={5} label="Loading candidates" /></div>}
-        {data && !candidates.length && <div className="p-6"><EmptyState title="No candidates yet"
-          description={canEdit ? "Add the people you are talking to, and move them through the stages as hiring goes on." : "Candidates HR adds show up here."}
-          action={canEdit && <button type="button" className="hr-primary" onClick={() => openForm(null)}><Plus size={16} aria-hidden="true" />Add candidate</button>} /></div>}
+        {none && <div className="p-6"><EmptyState title="No candidates yet"
+          description={canEdit ? "Use Add candidate for the people you are talking to, then move them through screening, interview, offer and hired." : "Candidates HR adds show up here."} /></div>}
         {data && candidates.length > 0 && !shown.length && <div className="p-6"><EmptyState title="Nothing matches" description="No candidate fits these filters."
           action={<button type="button" className="hr-secondary" onClick={() => { setQuery(""); setRole("all"); setStage("all"); }}>Show everyone</button>} /></div>}
 

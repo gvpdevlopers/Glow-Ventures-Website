@@ -1,5 +1,6 @@
 const express = require("express");
 const objectIdParam = require("../middleware/objectIdParam");
+const orderForClient = require("../middleware/orderForClient");
 
 const {
   getPublicServices,
@@ -84,12 +85,14 @@ router.patch(
 router.get(
   "/",
   protect,
+  orderForClient,
   getActiveServices
 );
 
 router.get(
   "/:id",
   protect,
+  orderForClient,
   getServiceById
 );
 

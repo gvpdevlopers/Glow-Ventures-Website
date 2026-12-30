@@ -12,7 +12,7 @@ import StatusSelect from "../../components/StatusSelect";
 import { Card, Kpis, PlatformMark, TrendChart } from "../../components/v2";
 import { formatRate } from "../../utils/screens";
 import { PLATFORM_NAMES, formatDateTime } from "../../utils/format";
-import { RANGES, countChange, doneRate, exportSummary, rateChange, sumCounts, useCtrSummary, weeks } from "../../utils/analytics";
+import { RANGES, answered, countChange, doneRate, exportSummary, kpiHints, rateChange, sumCounts, useCtrSummary, weeks } from "../../utils/analytics";
 
 const PLATFORMS = ["instagram", "reddit", "quora", ...(BHW_ENABLED ? ["bhw"] : [])];
 const CHECKED = ["instagram", ...(REDDIT_CTR_ENABLED ? ["reddit"] : []), "quora"];
@@ -85,12 +85,13 @@ export default function AdminDashboard() {
   const accounts = today && PLATFORMS.every((key) => today.accounts[key]) ? PLATFORMS.reduce((all, key) => ({ total: all.total + today.accounts[key].total, working: all.working + today.accounts[key].working }), { total: 0, working: 0 }) : null;
   const weekly = data ? CHECKED.map((key) => ({ key, rows: weeks(per(key).daily) })) : [];
   const issues = today ? attention(today) : [];
+  const hints = kpiHints(totals, previous, days);
   const range = RANGES.find(([value]) => value === days)?.[1].toLowerCase();
 
   return <div className="v2-page">
     <h1 className="sr-only">Overview</h1>
     <div className="v2-head">
-      <p className="v2-head__line">Verified CTR checks across platforms, and what needs a look today.</p>
+      <p className="v2-head__line">CTR checks across platforms, and what needs a look today.</p>
       <div className="v2-head__actions">
         <RefreshButton onClick={refresh} busy={loading || summary.loading} />
         <StatusSelect aria-label="Period" value={days} onChange={(event) => setDays(event.target.value)}>{RANGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</StatusSelect>
@@ -101,9 +102,9 @@ export default function AdminDashboard() {
     {!loading && today?.failed && <Notice tone="warning">Some of today's figures could not be loaded. They show a dash.</Notice>}
 
     <Kpis label={`Checks in the ${range}`} loading={summary.loading && !data} items={[
-      { label: "Checks", value: totals?.total.toLocaleString("en-IN"), change: totals && countChange(totals.total, previous.total, days) },
-      { label: "Done", value: totals?.done.toLocaleString("en-IN"), change: totals && countChange(totals.done, previous.done, days) },
-      { label: "Done rate", value: formatRate(doneRate(totals)), change: totals && rateChange(doneRate(totals), doneRate(previous), days) },
+      { label: "Checks", value: totals?.total.toLocaleString("en-IN"), change: totals && countChange(totals.total, previous.total, days), hint: hints.checks },
+      { label: "Done", value: totals?.done.toLocaleString("en-IN"), change: totals && countChange(totals.done, previous.done, days), hint: hints.done },
+      { label: "Done rate", value: formatRate(doneRate(totals)), change: totals && rateChange(doneRate(totals), doneRate(previous), days, answered(previous)), hint: hints.rate },
       { label: "Working accounts", value: accounts ? `${accounts.working} of ${accounts.total}` : (loading ? "—" : "—"), hint: "Quora counts profiles" },
     ]} />
 

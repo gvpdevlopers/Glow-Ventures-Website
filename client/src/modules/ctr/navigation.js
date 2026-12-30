@@ -18,9 +18,9 @@ export const ctrPages = [
   { path: '/m/ctr/quora', title: 'Quora accounts', group: 'Accounts', icon: Database, level: 'view', admin: '/admin/quora', staff: '/employee/quora', subtitle: 'Shared Quora accounts' },
   ...(BHW_ENABLED ? [{ path: '/m/ctr/bhw', title: 'BHW accounts', group: 'Accounts', icon: Database, level: 'view', admin: '/admin/bhw', staff: '/employee/bhw', subtitle: 'Shared BlackHatWorld accounts' }] : []),
   { path: '/m/ctr/my-accounts', title: 'My accounts', group: 'Accounts', icon: Users, level: 'view', edit: true, staff: '/employee/accounts', subtitle: 'Platform accounts you added' },
-  { path: '/m/ctr/quora-archive', title: 'Archive', icon: Archive, level: 'view', admin: '/admin/quora-archive', staff: '/employee/quora-archive', subtitle: 'Archived and current Quora accounts' },
   { path: '/m/ctr/tasks', title: 'Daily tasks', icon: ListChecks, level: 'view', admin: '/admin/tasks', staff: '/employee/tasks', subtitle: 'Today\'s CTR work, marked as done' },
   { path: '/m/ctr/keywords', title: 'Keywords', icon: Tags, level: 'view', admin: '/admin/keywords', staff: '/employee/keywords', subtitle: 'Keywords to search for' },
+  { path: '/m/ctr/quora-archive', title: 'Archive', icon: Archive, level: 'view', admin: '/admin/quora-archive', staff: '/employee/quora-archive', subtitle: 'Archived and current Quora accounts' },
 ]
 
 /** The frame's #hash for a page and a hub level, or null when the page is not for that level. */

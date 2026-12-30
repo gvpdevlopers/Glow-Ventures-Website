@@ -16,26 +16,10 @@
 .ranking-module .ov-empty--compact{min-height:88px;font-size:var(--type-body)}
 
 /* Headline numbers and the attention list sit between the page header and the trend. */
-.ranking-module .ov .dash-stats{margin-bottom:16px}
-.ranking-module .ov-attention{margin-bottom:16px;padding:16px 18px;background:var(--color-white);border:1px solid var(--color-zinc-200);border-radius:var(--radius-panel)}
-.ranking-module .ov-attention h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:var(--type-body);font-weight:650;letter-spacing:-.01em;color:var(--color-slate-700)}
-.ranking-module .ov-attention h2 svg{color:var(--color-amber-600)}
-.ranking-module .ov-attention ul{margin:0;padding:0;list-style:none}
-.ranking-module .ov-attention li+li{border-top:1px solid var(--color-zinc-100)}
-.ranking-module .ov-attention a{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 6px;margin:0 -6px;border-radius:var(--radius-small);font-size:var(--type-body);color:var(--color-slate-600)}
-.ranking-module .ov-attention a span{flex:1;min-width:0}
-.ranking-module .ov-attention a strong{font-weight:650;color:var(--color-slate-800)}
-.ranking-module .ov-attention a svg{flex:none;color:var(--color-text-subtle)}
-.ranking-module .ov-attention a:hover{background:var(--color-zinc-50)}
-.ranking-module .ov-attention p{margin:8px 0 0;font-size:var(--type-body);color:var(--color-slate-500)}
-/* Loading keeps the finished chart's size: the legend row and the chart area are always there. */
+.ranking-module .ov .dash-stats{margin-bottom:16px}/* Loading keeps the finished chart's size: the legend row and the chart area are always there. */
 .ranking-module .ov-legend{min-height:1.125rem}.ranking-module .ov-chart--loading{display:grid;place-items:center}
 /* A list of five rows (what the overview sends) is about this tall. */
-.ranking-module .ov-empty--loading{min-height:24rem}
-
-/* Dec 2026 design: the trend beside the distribution, then two tables. */
-.ranking-module .ov .ov-attention { margin: 0 0 1.25rem; }
-.ranking-module .ov .ov-chart-panel { padding: 1.25rem 1.375rem 1rem; border-radius: 0.875rem; }
+.ranking-module .ov-empty--loading{min-height:24rem}.ranking-module .ov .ov-chart-panel { padding: 1.25rem 1.375rem 1rem; border-radius: 0.875rem; }
 .ranking-module .ov .ov-chart-filters { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; }
 .ranking-module .ov .ov-legend { margin: 0 0 0.75rem; }
 .ranking-module .ov .ov-legend label { font-size: 0.9375rem; color: var(--color-text-primary); }
@@ -52,3 +36,24 @@
 .ranking-module .ov-band__bar--3 { background: color-mix(in oklab, var(--color-success) 28%, var(--color-surface)); }
 .ranking-module .ov-dist__note { margin-top: auto; padding-top: 1.25rem; font-size: 0.875rem; color: var(--color-text-secondary); }
 @media (max-width: 700px) { .ranking-module .ov .ov-chart-filters { width: 100%; } .ranking-module .ov .ov-chart-filters label { flex: 1 1 100%; } .ranking-module .ov .ov-chart { height: 14rem; } }
+
+/* Needs attention and Markets (Dec 2026): two quiet lists side by side, one line per item. */
+.ranking-module .ov-attention ul,.ranking-module .ov-markets ul{margin:0;padding:0;list-style:none}
+.ranking-module .ov-attention li+li,.ranking-module .ov-markets li+li{border-top:1px solid var(--color-border-soft)}
+.ranking-module .ov-attention a,.ranking-module .ov-markets a{display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 8px;margin:0 -8px;border-radius:var(--radius-small);font-size:var(--type-body);color:var(--color-text-body)}
+.ranking-module .ov-attention a:hover,.ranking-module .ov-markets a:hover{background:var(--color-zinc-50)}
+.ranking-module .ov-attention a>span{flex:1;min-width:0}
+.ranking-module .ov-attention strong,.ranking-module .ov-market strong{font-weight:650;color:var(--color-text-primary)}
+.ranking-module .ov-attention a>svg:first-child{flex:none;color:var(--color-amber-600)}
+.ranking-module .ov-attention a>svg:last-child,.ranking-module .ov-markets a>svg:last-child{flex:none;color:var(--color-text-subtle)}
+.ranking-module .ov-clear{display:flex;align-items:center;gap:8px;margin:0;padding:6px 0;font-size:var(--type-body);color:var(--color-text-body)}
+.ranking-module .ov-clear svg{flex:none;color:var(--color-emerald-700)}
+.ranking-module .ov-market{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.3}
+.ranking-module .ov-market small{font-size:var(--type-meta);color:var(--color-text-muted)}
+.ranking-module .ov-moves{display:inline-flex;align-items:center;gap:10px;font-size:var(--type-meta);font-weight:600;font-variant-numeric:tabular-nums}
+.ranking-module .ov-moves>span{display:inline-flex;align-items:center;gap:2px}
+.ranking-module .ov-moves__up{color:var(--color-emerald-700)}
+.ranking-module .ov-moves__down{color:var(--color-orange-700)}
+.ranking-module .ov-moves--none{font-weight:400;color:var(--color-text-muted)}
+.ranking-module .ov-moves .is-zero{color:var(--color-text-muted);font-weight:400}
+.ranking-module .ov-attention a{align-items:flex-start}.ranking-module .ov-attention a>svg{margin-top:3px}

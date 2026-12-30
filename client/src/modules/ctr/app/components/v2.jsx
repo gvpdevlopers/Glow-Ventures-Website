@@ -171,7 +171,7 @@ export function TrendChart({ series, labels, title, height = 240, format = forma
     <div className="v2-chart__plot" ref={box} onPointerMove={pick} onPointerLeave={() => setActive(null)}>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} width={width} height={height}>
         {ticks.map((tick) => <g key={tick}><line className="v2-chart__grid" x1={pad.left} x2={width - pad.right} y1={y(tick)} y2={y(tick)} /><text className="v2-chart__tick" x={pad.left - 8} y={y(tick) + 4} textAnchor="end">{percent(tick, top < 0.1 ? 1 : 0)}</text></g>)}
-        {labels.map((label, index) => index % every === 0 || index === labels.length - 1 ? <text key={label + index} className="v2-chart__tick" x={x(index)} y={height - 8} textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"}>{label}</text> : null)}
+        {labels.map((label, index) => index === labels.length - 1 || (index % every === 0 && labels.length - 1 - index >= Math.ceil(every * 0.6)) ? <text key={label + index} className="v2-chart__tick" x={x(index)} y={height - 8} textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"}>{label}</text> : null)}
         {active != null && <line className="v2-chart__cursor" x1={x(active)} x2={x(active)} y1={pad.top} y2={height - pad.bottom} />}
         {series.map((line, index) => <path key={line.name} d={paths[index]} className="v2-chart__line" data-tone={line.tone} data-dashed={line.dashed || undefined} />)}
         {series.map((line) => line.values.length <= 16 && line.values.map((value, index) => value == null ? null : <circle key={`${line.name}${index}`} cx={x(index)} cy={y(value)} r="3.5" className="v2-chart__dot" data-tone={line.tone} />))}

@@ -8,11 +8,17 @@ import { usePhoneLayout } from "./listState";
 // Order on the page: CompactBand (start) → QuickViews → filters (ListSearch + menus, ActiveFilters)
 // → the list, or ListLoading / EmptyState → Pagination.
 
-/** One-click views over the list, each with its count. views: [{ key, label, count, active, onSelect }]. */
+/**
+ * One-click views over the list, each with its count. views: [{ key, label, count, active, onSelect }].
+ * The first view (everything) always shows; a view with nothing in it is left out unless it is the
+ * one picked, and when only the first would be left there is nothing to choose, so the row goes.
+ */
 export function QuickViews({ views, loading = false, label = "Quick views" }) {
   const fade = useEdgeFade();
+  const shown = loading ? views : views.filter((view, index) => index === 0 || view.active || view.count > 0);
+  if (!loading && shown.length < 2) return null;
   return <div ref={fade} className="dash-views" role="group" aria-label={label}>
-    {views.map((view) => <button key={view.key} type="button" aria-pressed={Boolean(view.active)} onClick={view.onSelect} className="dash-view">
+    {shown.map((view) => <button key={view.key} type="button" aria-pressed={Boolean(view.active)} onClick={view.onSelect} className="dash-view">
       {view.label}<span className="dash-view__count">{loading ? "–" : view.count.toLocaleString("en-IN")}</span>
     </button>)}
   </div>;

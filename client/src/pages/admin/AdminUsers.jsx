@@ -32,12 +32,12 @@ const SORT_OPTIONS = [
   { value: "name", label: "Name, A to Z" }, { value: "-name", label: "Name, Z to A" },
 ];
 const SORT_BY = { name: (user) => user.name || user.username || "", joined: (user) => new Date(user.createdAt || 0).getTime() };
-const ROLE_LABEL = { client: "Clients", employee: "Employees", admin: "Admins" };
+const ROLE_LABEL = { client: "Clients", employee: "Staff", admin: "Admins" };
 
 const AdminUsers = () => {
   const [deletingUserId, setDeletingUserId] = useState("");
   const [userToDelete, setUserToDelete] = useState(null);
-  const { filters, setFilter, setFilters, clear, filterCount, active: hasFilters } = useListParams(DEFAULTS, ALLOWED);
+  const { filters, setFilter, setFilters, clear, active: hasFilters } = useListParams(DEFAULTS, ALLOWED);
   const navigate = useNavigate();
 
   const readUsers = useCallback(async () => {
@@ -83,22 +83,22 @@ const AdminUsers = () => {
   const count = (status, role) => users.filter((user) => matches(user, { q: "", status, role })).length;
   const inactive = count("inactive", "all");
   const views = [
-    { key: "all", label: "All accounts", status: "all", role: "all" },
+    { key: "all", label: "Everyone", status: "all", role: "all" },
     { key: "client", label: "Clients", status: "all", role: "client" },
-    { key: "employee", label: "Employees", status: "all", role: "employee" },
+    { key: "employee", label: "Staff", status: "all", role: "employee" },
     { key: "admin", label: "Admins", status: "all", role: "admin" },
     { key: "inactive", label: "Inactive", status: "inactive", role: "all" },
   ].map((view) => ({ ...view, count: count(view.status, view.role), active: !filters.q.trim() && filters.status === view.status && filters.role === view.role,
     onSelect: () => setFilters((current) => ({ ...current, q: "", status: view.status, role: view.role })) }));
   const sortColumn = (key, first) => { const { state, next } = columnSort(filters.sort, key, { first }); return { state, onSort: () => setFilter("sort", next) }; };
-  const line = loading && !users.length ? "Loading accounts…"
-    : `${users.length.toLocaleString("en-IN")} ${users.length === 1 ? "account" : "accounts"} · ${count("all", "client")} clients · ${inactive} inactive`;
+  const line = loading && !users.length ? "Loading people…"
+    : `${users.length.toLocaleString("en-IN")} ${users.length === 1 ? "person" : "people"} · ${count("all", "client")} clients · ${inactive} inactive`;
 
   return (
     <>
-    <CompactBand start title="Accounts" line={line} actions={<>
+    <CompactBand start title="People" line={line} actions={<>
       <RefreshButton onClick={() => loadUsers(true)} busy={loading} />
-      <button type="button" onClick={() => navigate("/admin/users/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />Add user</button>
+      <button type="button" onClick={() => navigate("/admin/users/new")} className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />Add person</button>
     </>} />
     <div className="max-w-(--page-data)">
       {error && <div role="alert" className="mb-6 flex flex-col gap-3 rounded-xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -111,19 +111,11 @@ const AdminUsers = () => {
       <section className="dash-filters mb-5" aria-label="Filters">
         {/* Phones: search on its own line, then the menus two by two. */}
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
-          <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search accounts" placeholder="Search by name, email or username..." /></div>
-          <PhoneFilters count={filterCount}>
-          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
-            <CustomSelect compact aria-label="Filter accounts by status" value={filters.status} onChange={(value) => setFilter("status", value)}
-              options={[{ value: "all", label: "All statuses" }, { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />
-          </div>
-          <div className="min-w-0 lg:w-[176px] lg:shrink-0">
-            <CustomSelect compact aria-label="Filter accounts by role" value={filters.role} onChange={(value) => setFilter("role", value)}
-              options={[{ value: "all", label: "All roles" }, { value: "client", label: "Clients" }, { value: "employee", label: "Employees" }, { value: "admin", label: "Admins" }]} />
-          </div>
+          <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search people" placeholder="Search by name, email or username..." /></div>
+          <PhoneFilters count={filters.sort === DEFAULTS.sort ? 0 : 1}>
           {/* Phones and tablets have no column headings to sort by, so they get a sort menu. */}
           <div className="col-span-2 min-w-0 lg:hidden">
-            <CustomSelect compact aria-label="Sort accounts" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
+            <CustomSelect compact aria-label="Sort people" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
           </PhoneFilters>
         </div>
@@ -131,7 +123,7 @@ const AdminUsers = () => {
           { label: "Role", value: ROLE_LABEL[filters.role] || "" }]} onClear={clear} />
       </section>
 
-      {loading ? <ListLoading label="Loading accounts" />
+      {loading ? <ListLoading label="Loading people" />
         : error && filteredUsers.length === 0 ? null : filteredUsers.length === 0 ? (
         <EmptyUsers hasFilters={hasFilters} onClear={clear} />
       ) : (
@@ -139,7 +131,7 @@ const AdminUsers = () => {
           <div className="hidden overflow-x-auto rounded-xl border border-border bg-white lg:block">
             <div className="min-w-[760px]">
               <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_88px_112px_96px_220px] gap-3 border-b border-border bg-surface-muted px-6 py-3.5 text-sm font-semibold text-text-primary">
-                <SortButton label="Account" {...sortColumn("name", "asc")} />
+                <SortButton label="Person" {...sortColumn("name", "asc")} />
                 <span>Username</span>
                 <span>Role</span>
                 <SortButton label="Joined" {...sortColumn("joined", "desc")} ascending="oldest first" descending="newest first" />
@@ -156,7 +148,7 @@ const AdminUsers = () => {
             {paged.pageItems.map((user) => <UserMobileCard key={user._id} user={user} onStatusChange={loadUsers} onDelete={handleDeleteUser} deleting={deletingUserId === user._id} />)}
           </div>
 
-          <Pagination paged={paged} label="accounts" className="mt-4" />
+          <Pagination paged={paged} label="people" className="mt-4" />
         </>
       )}
       <ConfirmDialog
@@ -177,6 +169,18 @@ const AdminUsers = () => {
 /* =========================================================
    DESKTOP USER ROW
 ========================================================= */
+
+/** Turns an account off or on, then reloads the list. Used by the row menu. */
+async function toggleUserStatus(user, onStatusChange) {
+  try {
+    await adminUserService.updateUserStatus(user._id, !user.isActive);
+    await onStatusChange();
+    toast.success(`Account ${user.isActive ? "disabled" : "enabled"}.`);
+  } catch (error) {
+    console.error("Update user status error:", error);
+    toast.error(error.response?.data?.message || "Unable to update account status.");
+  }
+}
 
 const UserStatusAction = ({ user, onStatusChange, iconOnly = false, compact = false, disabled = false }) => {
   const [updating, setUpdating] = useState(false);
@@ -296,10 +300,13 @@ const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
         >
           View
         </RecordLink>
-        <UserStatusAction user={user} onStatusChange={onStatusChange} compact disabled={deleting} />
+        {/* Disable and Delete share the row's menu, so each row shows one button. */}
         {user.role !== "admin" && (deleting
           ? <span className="dashboard-action dashboard-action--icon row-menu__trigger" aria-label="Deleting"><Loader2 size={15} className="animate-spin" aria-hidden="true" /></span>
-          : <RowMenu label={`More actions for ${user.name || "user"}`} items={[{ key: "delete", label: "Delete user", icon: Trash2, tone: "danger", onSelect: () => onDelete(user) }]} />)}
+          : <RowMenu label={`More actions for ${user.name || "user"}`} items={[
+            { key: "status", label: user.isActive ? "Disable account" : "Enable account", icon: Power, onSelect: () => toggleUserStatus(user, onStatusChange) },
+            { key: "delete", label: "Delete user", icon: Trash2, tone: "danger", onSelect: () => onDelete(user) },
+          ]} />)}
       </div>
     </div>
   );

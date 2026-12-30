@@ -3097,6 +3097,11 @@ const createOrder = async (
       });
     }
 
+    // An admin placing an order for a client can't pay online on their behalf.
+    if (req.orderPlacedBy && paymentMethod === "online") {
+      return res.status(400).json({ success: false, message: "Online payment isn't available when placing an order for a client. Choose cash, cheque or month-end." });
+    }
+
     if (
       !["cod", "online", "cheque", "month_end"].includes(
         paymentMethod,
@@ -3394,6 +3399,7 @@ const createOrder = async (
       } : {}),
       ...(submissionKey ? { submissionKey, submissionHash } : {}),
       client: req.user._id,
+      ...(req.orderPlacedBy ? { placedBy: req.orderPlacedBy._id } : {}),
 
       orderNumber,
 
@@ -3740,7 +3746,7 @@ const toClientVisibleOrder = (order) => {
   // An order reopened for changes keeps showing the invoice and delivery link it already had.
   const completedBefore = (visibleOrder.statusHistory || []).some((entry) => entry.newStatus === "completed");
   for (const field of ["statusHistory", "fulfillmentHistory", "monthEndPaymentHistory", "notes", "codPin", "codPinEmployee", "codPinVerifiedBy", "codPinAttempts", "razorpaySignature",
-    "submissionKey", "submissionHash", "assignedTo", "dueDate", "activity"]) delete visibleOrder[field];
+    "submissionKey", "submissionHash", "assignedTo", "dueDate", "activity", "placedBy"]) delete visibleOrder[field];
 
   if (visibleOrder.orderStatus !== "completed" && !completedBefore) {
     delete visibleOrder.deliveryLink;

@@ -161,11 +161,11 @@ test("who may do what with a task", () => {
   assert.equal(R.taskRights(task, lead, "edit"), "all");
   assert.equal(R.canSeeTask(task, sana, "view"), false);
   assert.equal(R.canSeeTask(task, hr, "manage"), true);
-  assert.throws(() => R.assertCanAssign([sana._id], ravi, "view"), /Only leads/);
+  assert.throws(() => R.assertCanAssign([sana._id], ravi, "view"), /can give tasks to others/);
   assert.doesNotThrow(() => R.assertCanAssign([ravi._id], ravi, "view"));
   assert.equal(R.canDeleteTask(task, ravi, "view"), false);
   assert.equal(R.canDeleteTask(task, lead, "edit"), true);
-  assert.throws(() => R.cleanDay({ date: "2026-12-25", kind: "holiday" }, { canManage: false, userId: ravi._id }), /Only HR/);
+  assert.throws(() => R.cleanDay({ date: "2026-12-25", kind: "holiday" }, { canManage: false, userId: ravi._id }), /can manage Tasks/);
   assert.throws(() => R.cleanDay({ date: "2026-12-25", kind: "leave", userId: sana._id }, { canManage: false, userId: ravi._id }), /own leave/);
 });
 

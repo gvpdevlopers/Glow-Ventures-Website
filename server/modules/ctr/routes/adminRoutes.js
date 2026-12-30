@@ -5,7 +5,7 @@ const { ctrSummary } = require("../services/ctrSummary.service");
 
 const router = express.Router();
 const PEOPLE_FIELDS = "fullName username email role isActive createdAt";
-const MANAGED_IN_HUB = "Add people, change access and reset passwords in Glow Hub, under People.";
+const MANAGED_IN_HUB = "Add people, change access and reset passwords in Admin → People.";
 
 // People come from Glow Hub. These lists stay so existing screens can name
 // people; every change answers with where to make it instead.

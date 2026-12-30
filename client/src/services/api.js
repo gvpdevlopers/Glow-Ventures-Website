@@ -1,4 +1,5 @@
 import axios from "axios";
+import { isCheckoutRequest, orderForId } from "./orderFor";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "/api",
@@ -16,6 +17,10 @@ api.interceptors.request.use(
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    if (orderForId() && isCheckoutRequest(config.method, config.url)) {
+      config.headers["X-Order-For"] = orderForId();
     }
 
     return config;
@@ -51,7 +56,8 @@ const plainGet = api.get.bind(api);
 const shareable = (config) => !config?.signal && !(config?.params && Object.keys(config.params).length);
 
 api.get = (url, config) => {
-  const hit = shareable(config) ? warm.get(url) : null;
+  // While an admin orders for a client, answers warmed as the admin must not stand in for the client's.
+  const hit = shareable(config) && !(orderForId() && isCheckoutRequest("get", url)) ? warm.get(url) : null;
   const now = Date.now();
   // A used answer lasts one more second (React runs a page's first load twice in development), then goes.
   if (hit && now - hit.at < WARM_MS && (!hit.usedAt || now - hit.usedAt < 1000)) {

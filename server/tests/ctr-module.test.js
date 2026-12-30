@@ -162,7 +162,7 @@ test("full flow on a throwaway database", { skip: !TEST_URI && "set CTR_TEST_MON
   for (const [path, method] of [["/admin/employees", "POST"], [`/admin/employees/${ids.staff}/reset-password`, "PUT"], [`/admin/users/${ids.staff}`, "PUT"], [`/admin/employees/${ids.staff}`, "DELETE"]]) {
     const refused = await apps.admin.call(path, method, {});
     assert.equal(refused.status, 403);
-    assert.match(refused.body.message, /Glow Hub/);
+    assert.match(refused.body.message, /Admin → People/);
   }
 
   // Daily marks are stored against the hub person. The older /ctr/mark-done

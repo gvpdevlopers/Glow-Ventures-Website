@@ -33,8 +33,9 @@ for (const size of SIZES) {
     for (const path of PAGES) {
       await page.goto(url(path));
       if (path.startsWith("/m/") && !path.startsWith("/m/ranking")) {
-        // Relay, CTR and Cash Book run in a frame with their own heading.
-        await expect(page.frameLocator(".hub-main iframe").getByRole("heading").first(), `heading on ${path}`).toBeVisible();
+        // Relay, CTR and Cash Book run in a frame with their own heading. Tab pages keep that title for
+        // screen readers only, so wait for it to be there rather than seen.
+        await expect(page.frameLocator(".hub-main iframe").getByRole("heading").first(), `heading on ${path}`).toBeAttached({ timeout: 20_000 });
         await page.waitForTimeout(500);
       } else {
         await expect(page.locator(".hub-main").getByRole("heading").first(), `heading on ${path}`).toBeVisible();

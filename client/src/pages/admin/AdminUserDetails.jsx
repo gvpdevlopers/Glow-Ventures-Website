@@ -205,7 +205,7 @@ const AdminUserDetailsContent = ({ id }) => {
   ====================================================== */
 
   if (loading) {
-    return <RecordLoading back="/admin/users" backLabel="Accounts" />;
+    return <RecordLoading back="/admin/users" backLabel="People" />;
   }
 
   /* =====================================================
@@ -317,7 +317,7 @@ const AdminUserDetailsContent = ({ id }) => {
       "
     >
 
-      <BackLink to="/admin/users">Accounts</BackLink>
+      <BackLink to="/admin/users">People</BackLink>
       <PageHeader record
         title={user.name || "Unnamed user"}
                 actions={user.role !== "admin" && <button type="button" onClick={toggleUserStatus} disabled={updatingStatus}
