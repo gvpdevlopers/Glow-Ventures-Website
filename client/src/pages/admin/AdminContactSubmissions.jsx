@@ -358,7 +358,6 @@ const SubmissionDetails = ({ submission, loading, error, feedback, onStatus, onD
   if (error) return <div className="rounded-xl border border-danger-border bg-danger-bg p-4 text-sm text-red-700" role="alert">{error}</div>;
   if (!submission) return <p className="py-10 text-center text-sm text-text-muted">Pick an enquiry to see its details.</p>;
   return <>
-    <p className="text-sm text-text-secondary">View details</p>
     <div className="mt-1 flex flex-wrap items-center gap-3 pr-12 lg:pr-0">
       <h2 id="contact-submission-title" className="break-words font-display text-2xl font-semibold tracking-tight text-text-primary">{submission.name}</h2>
       <StatusBadge status={submission.status} />

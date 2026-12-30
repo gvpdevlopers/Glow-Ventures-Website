@@ -588,6 +588,17 @@ html.inhub .ph .sub{margin-top:6px;font-size:16px;color:var(--ink2)}
 .held b{font-family:"Glow Display",Inter,system-ui,sans-serif;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
 .pos{color:var(--cb-pos)}
 .tlist{padding:0;overflow:hidden}
+.teamcash .tch{margin:0;padding:18px 20px 6px}
+.tscroll{overflow-x:auto}
+.ttable .tnum{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ttable .tnum.o{color:var(--acc)}
+.ttable .tn .mu{font-size:13px;color:var(--muted)}
+.teamcash .ttable{min-width:760px}
+.chempty{padding:28px 12px}
+.chartcard .chart{flex:none;height:220px;min-height:0}
+.g12>.o3{align-self:start}
+.teamcash .tmw{min-width:200px}
+.teamcash .tn b{white-space:nowrap}
 .ttable{width:100%;border-collapse:collapse;font-size:15px}
 .ttable th{padding:14px 20px;text-align:left;font-size:14px;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--line);white-space:nowrap}
 .ttable td{padding:12px 20px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -1083,18 +1094,18 @@ function row(t, boxView) {
   var txt = boxView ? (t.type === "client" ? "Client payment" + (t.client ? " · " + t.client : "") : first(t.holder) + " took cash") : title(t) + (t.note ? " · " + t.note : "");
   return '<div class="r"><span class="d">' + dShort(t.date) + '</span><span class="t">' + esc(txt) + '</span><span class="a num' + (plus ? " plus" : "") + '">' + (boxView && t.type !== "client" ? "− " : sign(t)) + money(amt(t)) + "</span></div>";
 }
-function personCard(name) {
-  var a = acctByName(name), list = personTx(name), t = totals(list), p = pos(name), mine = me.name === name;
-  var pill = p.owed > 0 ? '<span class="pill wr" tabindex="0" data-tip="' + esc(first(name)) + " paid " + money(p.owed) + ' from their own pocket. It comes off the next cash they receive.">Owed ' + money(p.owed) + "</span>" : '<span class="pill ok">' + (a ? "Settled" : "Left team") + "</span>";
-  var last = sortDesc(list)[0], waiting = list.filter(isPending).length;
-  var lastTxt = last ? "Last entry " + (last.date === todayISO() ? "today" : dShort(last.date)) + " · " + title(last) + " " + sign(last) + money(amt(last)) : "No entries yet";
-  return '<article class="card pc"><div class="who"><span class="av">' + esc(ini(name)) + "</span><div><b>" + esc(name) + (mine && isAdmin() ? "" : "") + "</b><span>" + esc(a ? roleName(a) : "Former member") + "</span></div>" + pill + "</div>" +
-    '<div><div class="lbl">Cash in hand</div><div class="big num">' + money(p.hand) + "</div></div>" +
-    '<div class="trio"><div>Received<b class="num">' + money(t.rec) + "</b></div><div>Spent<b class=\"num\">" + money(t.spent) + '</b></div><div class="' + (p.owed > 0 ? "o" : "") + '">Owed<b class="num">' + money(p.owed) + "</b></div></div>" +
-    '<p class="lastline">' + esc(lastTxt) + "</p>" + (waiting ? '<button class="waitchip" data-act="tab" data-t="overview">' + waiting + " waiting for your OK</button>" : "") +
-    '<div class="acts"><button class="btn ghost sm" data-act="drawer" data-n="' + esc(name) + '">View entries ' + I("arrow") + "</button>" +
-    (isAdmin() ? (a ? '<button class="btn blk sm" data-act="sheet" data-k="give" data-n="' + esc(name) + '">' + I("give") + " Give cash</button>" : "") : '<button class="btn blk sm" data-act="sheet" data-k="expense">' + I("plus") + " Add expense</button>") +
-    (isAdmin() && a ? '<button class="more" data-act="cardmenu" data-n="' + esc(name) + '" aria-label="More for ' + esc(name) + '">' + I("more") + "</button>" : "") + "</div></article>";
+/* Overview: one row per person (cash in hand, received, spent, owed, settled), not a card each. */
+function teamCashCard(names) {
+  if (!names.length) return "";
+  var rows = names.map(function (name) {
+    var a = acctByName(name), list = personTx(name), t = totals(list), p = pos(name), waiting = list.filter(isPending).length;
+    var state = p.owed > 0 ? '<span class="pill wr" tabindex="0" data-tip="' + esc(first(name)) + " paid " + money(p.owed) + ' from their own pocket. It comes off the next cash they receive.">Owed ' + money(p.owed) + "</span>" : '<span class="pill ok">' + (a ? "Settled" : "Left team") + "</span>";
+    return '<tr><td><div class="tmw"><span class="av">' + esc(ini(name)) + '</span><div class="tn"><b>' + esc(name) + "</b><span class=\"mu\">" + esc(a ? roleName(a) : "Former member") + (waiting ? " · " + waiting + " waiting for your OK" : "") + "</span></div></div></td>" +
+      '<td class="tnum"><b>' + money(p.hand) + '</b></td><td class="tnum">' + money(t.rec) + '</td><td class="tnum">' + money(t.spent) + '</td><td class="tnum' + (p.owed > 0 ? " o" : "") + '">' + money(p.owed) + "</td><td>" + state + "</td>" +
+      '<td class="ta"><div class="tacts"><button class="btn ghost sm" data-act="drawer" data-n="' + esc(name) + '" aria-label="Entries for ' + esc(name) + '">Entries</button>' +
+      (isAdmin() && a ? '<button class="more" data-act="cardmenu" data-n="' + esc(name) + '" aria-label="More for ' + esc(name) + '">' + I("more") + "</button>" : "") + "</div></td></tr>";
+  }).join("");
+  return '<article class="card tlist teamcash"><h2 class="tch">Team cash</h2><div class="tscroll"><table class="ttable"><thead><tr><th>Team member</th><th class="tnum">Cash in hand</th><th class="tnum">Received</th><th class="tnum">Spent</th><th class="tnum">Owed</th><th>Status</th><th><span class="vh">Actions</span></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>";
 }
 function boxCard() {
   var all = boxState(), per = ui.boxP || "month", ym = todayISO().slice(0, 7);
@@ -1161,7 +1172,7 @@ function overviewHTML() {
     '<button class="btn ghost" data-act="copycsv" data-scope="month">' + I("copy") + " Copy this month</button></div>" +
     '<section class="g12">' + (approvalsCard() ? '<div class="s12">' + approvalsCard() + "</div>" : "") +
     '<div class="s4 o1">' + boxCard() + '</div><div class="s8 o3">' + chartHTML() + "</div>" +
-    names.map(function (n) { return '<div class="s4 o2">' + personCard(n) + "</div>"; }).join("") +
+    (names.length ? '<div class="s8 o2">' + teamCashCard(names) + "</div>" : "") +
     '<div class="s4 o4">' + catsHTML() + "</div></section>" + empty;
 }
 
@@ -1207,9 +1218,10 @@ function chartHTML() {
     '<span class="seg" data-seg="chart" role="group" aria-label="Group by">' + modes.map(function (x) { return '<button data-act="chartmode" data-m="' + x[0] + '" aria-pressed="' + (ui.chartMode === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</span></span></h2>" +
     (ui.chartMode === "custom" ? '<div class="filters" style="margin-bottom:10px">' + dateBtn("cfrom", ui.cFrom || iso(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), "From") + '<span class="note">to</span>' + dateBtn("cto", ui.cTo || todayISO(), "To") + "</div>" : "") +
     '<div class="kpis"><span>Received <b class="num">' + money(sum.rec) + '</b></span><span>Spent <b class="num">' + money(sum.sp) + "</b></span></div>" +
-    '<div class="chart">' + bs.map(function (b) { return '<div class="wk' + (b.now ? " now" : "") + '" tabindex="0"><i class="r1" style="height:' + (b.rec / max * 100) + '%"></i><i class="s1" style="height:' + (b.sp / max * 100) + '%"></i><div class="tipb"><b>' + esc(b.long) + '</b><div><span>Received</span><span>' + money(b.rec) + '</span></div><div><span>Spent</span><span>' + money(b.sp) + "</span></div></div></div>"; }).join("") + "</div>" +
+    (!sum.rec && !sum.sp ? '<div class="empty chempty"><b>No cash in or out in this period</b>Entries show up here as bars once the team logs them.</div></div>' : "") +
+    (!sum.rec && !sum.sp ? "" : '<div class="chart">' + bs.map(function (b) { return '<div class="wk' + (b.now ? " now" : "") + '" tabindex="0"><i class="r1" style="height:' + (b.rec / max * 100) + '%"></i><i class="s1" style="height:' + (b.sp / max * 100) + '%"></i><div class="tipb"><b>' + esc(b.long) + '</b><div><span>Received</span><span>' + money(b.rec) + '</span></div><div><span>Spent</span><span>' + money(b.sp) + "</span></div></div></div>"; }).join("") + "</div>" +
     '<div class="xl">' + bs.map(function (b) { return '<span class="' + (b.now ? "now" : "") + '">' + esc(b.lab) + "</span>"; }).join("") + "</div>" +
-    '<div class="leg"><span><i class="r1"></i>Received</span><span><i class="s1"></i>Spent</span>' + (ui.chartMode === "custom" ? "" : '<span><i style="background:var(--acc)"></i>Spent, current ' + unit + "</span>") + "</div></div>";
+    '<div class="leg"><span><i class="r1"></i>Received</span><span><i class="s1"></i>Spent</span>' + (ui.chartMode === "custom" ? "" : '<span><i style="background:var(--acc)"></i>Spent, current ' + unit + "</span>") + "</div></div>");
 }
 function catsHTML() {
   var list = txns.filter(function (t) { return t.type === "out" && active(t) && thisMonth(t) && (isAdmin() ? (ui.chartPerson === "all" || t.holder === ui.chartPerson) : t.holder === me.name); });
@@ -1756,7 +1768,7 @@ document.addEventListener("click", async function (e) {
     case "copycsv": var list = el.getAttribute("data-scope") === "month" ? sortDesc(visible().filter(thisMonth)) : filtered(); copyText(csv(list), "Copied " + list.length + " entries. Paste into Excel or Sheets."); break;
     case "copycreds": copyText(el.getAttribute("data-t"), "Login details copied."); break;
     case "genpw": var p = suggestPw(), tgt = $("uPass") || $("rPass"); tgt.value = p; tgt.focus(); break;
-    case "cardmenu": var n = el.getAttribute("data-n"), ac = acctByName(n); openPop(el, '<button data-act="tab" data-t="chat">' + I("chat") + ' Message</button>' + (ac && !HUB ? '<button data-act="sheet" data-k="reset" data-u="' + esc(ac.username) + '">' + I("key") + " Reset password</button>" : "")); break;
+    case "cardmenu": var n = el.getAttribute("data-n"), ac = acctByName(n); openPop(el, (ac && isAdmin() ? '<button data-act="sheet" data-k="give" data-n="' + esc(n) + '">' + I("give") + " Give cash</button>" : "") + '<button data-act="tab" data-t="chat">' + I("chat") + ' Message</button>' + (ac && !HUB ? '<button data-act="sheet" data-k="reset" data-u="' + esc(ac.username) + '">' + I("key") + " Reset password</button>" : "")); break;
     case "teammenu": var tu = el.getAttribute("data-u"), ta = accounts[tu]; if (!ta) return;
       openPop(el, '<button data-act="sheet" data-k="give" data-n="' + esc(ta.name) + '">' + I("give") + ' Give cash</button><button data-act="tab" data-t="chat">' + I("chat") + ' Message</button>' + (HUB ? "" : '<button class="dg" data-act="rm" data-u="' + esc(tu) + '">' + I("trash") + " Remove from team</button>")); break;
     case "rm": var ru = el.getAttribute("data-u");

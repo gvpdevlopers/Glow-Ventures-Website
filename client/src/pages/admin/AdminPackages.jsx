@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Plus, Loader2, Settings2, Trash2, Edit3 } from "lucide-react";
+import { X, Plus, Loader2, Settings2, Trash2, Edit3, Power } from "lucide-react";
 import RowMenu from "../../components/RowMenu";
 import { toast } from "sonner";
 import packageService from "../../services/packageService";
@@ -46,8 +46,10 @@ function PackageStatus({ active }) {
 function PackageActions({ item, busy, onEdit, onToggle, onRemove }) {
   return <div className="flex items-center gap-2">
     <button type="button" disabled={busy} onClick={() => onEdit(item)} aria-label={`Edit ${item.name}`} className="dashboard-action dashboard-action--secondary dashboard-action--compact"><Edit3 size={15} aria-hidden="true" />Edit</button>
-    <button type="button" disabled={busy} onClick={() => onToggle(item)} aria-label={`${item.isActive ? "Deactivate" : "Activate"} ${item.name}`} className={`dashboard-action dashboard-action--compact min-w-[6.5rem] ${item.isActive ? "dashboard-action--secondary" : "dashboard-action--primary"}`}>{item.isActive ? "Deactivate" : "Activate"}</button>
-    <RowMenu label={`More actions for ${item.name}`} disabled={busy} items={[{ key: "delete", label: "Delete package", icon: Trash2, tone: "danger", onSelect: () => onRemove(item) }]} />
+    <RowMenu label={`More actions for ${item.name}`} disabled={busy} items={[
+      { key: "status", label: item.isActive ? "Deactivate" : "Activate", icon: Power, onSelect: () => onToggle(item) },
+      { key: "delete", label: "Delete package", icon: Trash2, tone: "danger", onSelect: () => onRemove(item) },
+    ]} />
   </div>;
 }
 

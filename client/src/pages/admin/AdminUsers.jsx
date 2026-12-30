@@ -138,17 +138,16 @@ const AdminUsers = () => {
         <>
           <div className="hidden overflow-x-auto rounded-xl border border-border bg-white lg:block">
             <div className="min-w-[760px]">
-              <div className="grid grid-cols-[40px_minmax(0,1.6fr)_minmax(0,1fr)_88px_112px_96px_220px] gap-3 border-b border-border bg-surface-muted px-6 py-3.5 text-sm font-semibold text-text-primary">
-                <span>#</span>
+              <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_88px_112px_96px_220px] gap-3 border-b border-border bg-surface-muted px-6 py-3.5 text-sm font-semibold text-text-primary">
                 <SortButton label="Account" {...sortColumn("name", "asc")} />
                 <span>Username</span>
                 <span>Role</span>
                 <SortButton label="Joined" {...sortColumn("joined", "desc")} ascending="oldest first" descending="newest first" />
                 <span>Status</span>
-                <span>Actions</span>
+                <span className="text-right"><span className="sr-only">Actions</span></span>
               </div>
               <div>
-                {paged.pageItems.map((user, index) => <UserTableRow key={user._id} number={paged.from + index} user={user} onStatusChange={loadUsers} onDelete={handleDeleteUser} deleting={deletingUserId === user._id} />)}
+                {paged.pageItems.map((user) => <UserTableRow key={user._id} user={user} onStatusChange={loadUsers} onDelete={handleDeleteUser} deleting={deletingUserId === user._id} />)}
               </div>
             </div>
           </div>
@@ -207,13 +206,13 @@ const UserStatusAction = ({ user, onStatusChange, iconOnly = false, compact = fa
   );
 };
 
-const UserTableRow = ({ user, number, onStatusChange, onDelete, deleting }) => {
+const UserTableRow = ({ user, onStatusChange, onDelete, deleting }) => {
   return (
     <div data-record-row
       className="
         group
         grid
-        grid-cols-[40px_minmax(0,1.6fr)_minmax(0,1fr)_88px_112px_96px_220px]
+        grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_88px_112px_96px_220px]
         gap-3
         items-center
         border-b
@@ -226,7 +225,6 @@ const UserTableRow = ({ user, number, onStatusChange, onDelete, deleting }) => {
         hover:bg-surface-soft
       "
     >
-      <span className="text-sm tabular-nums text-text-primary">{number}</span>
       {/* User */}
 
       <div

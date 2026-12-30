@@ -481,7 +481,7 @@ const AdminOrders = () => {
               <SortHeader label="Order" column="date" sort={filters.sort} onSort={sortBy} />
               <SortHeader label="Client" column="client" sort={filters.sort} onSort={sortBy} />
               <span>Service</span>
-              <SortHeader label="Amount" column="amount" sort={filters.sort} onSort={sortBy} />
+              <SortHeader label="Amount" column="amount" sort={filters.sort} onSort={sortBy} align="end" />
               <span>Payment</span>
               <span>Status</span>
               <span className="text-right">{user?.role === "admin" ? <span className="max-xl:sr-only">Actions</span> : null}</span>
@@ -566,12 +566,12 @@ const AdminOrders = () => {
 };
 
 /** A column heading that sorts the list; it says which way it is sorted. */
-const SortHeader = ({ label, column, sort, onSort }) => {
+const SortHeader = ({ label, column, sort, onSort, align }) => {
   const state = { date: { newest: "descending", oldest: "ascending" }, amount: { amount_desc: "descending", amount_asc: "ascending" }, client: { client: "ascending" } }[column][sort];
   const Icon = state === "descending" ? ArrowDown : state === "ascending" ? ArrowUp : ArrowUpDown;
   // The list is a grid of links, not a table, so the sort state is spoken with the button instead of aria-sort.
   const spoken = state ? `, sorted ${column === "client" ? "A to Z" : state === "descending" ? (column === "date" ? "newest first" : "high to low") : (column === "date" ? "oldest first" : "low to high")}` : ", sort";
-  return <span>
+  return <span className={align === "end" ? "flex justify-end pr-6" : undefined}>
     <button type="button" onClick={() => onSort(column)} className="dash-sort" data-active={state ? "" : undefined}>
       {label}<span className="sr-only">{spoken}</span><Icon size={13} aria-hidden="true" />
     </button>
@@ -650,7 +650,7 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
 
       {/* Amount */}
 
-      <div className="min-w-0">
+      <div className="min-w-0 pr-6 text-right">
         <p className="text-[0.9375rem] font-semibold tabular-nums text-text-primary">
           ₹{Number(amount).toLocaleString("en-IN")}
         </p>
