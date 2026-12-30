@@ -10,6 +10,7 @@ const { DEFAULT_HIRING_PROCESS, LIMITS, normalizeHiringProcess, contentOf } = re
 const { DEFAULT_BILLING_FORM, normalizeBillingForm, formOf, cleanAnswers } = require("../modules/hr/billingForm");
 const { responseTable } = require("../modules/hr/responseTable");
 const { createSheetBackup, sheetIdFrom } = require("../modules/hr/sheetBackup");
+const ActivityLog = require("../models/ActivityLog");
 
 const person = (id, name, level, extra = {}) => ({ _id: id, name, role: "employee", modules: level ? [{ key: "hr", level }] : [], ...extra });
 const hrEditor = person("h1", "Priya Desai", "edit");
@@ -398,12 +399,15 @@ test("staff see responses, edit them with a history, and only managers delete", 
 });
 
 test("the hub home and the bell hear about new responses", async (t) => {
+  // The summary also counts what this person reviewed today from the activity log; there is no database here.
+  t.mock.method(ActivityLog, "countDocuments", async () => 0);
   const app = await buildApp(hrEditor);
   t.after(app.close);
   await submit(app);
   await submit(app, { answers: { ...GOOD_ANSWERS, company: "Riverfront Homes" } });
   const summary = await (await app.get("/summary")).json();
   assert.equal(summary.newResponses, 2);
+  assert.equal(summary.clearedToday, 0);
   assert.equal(summary.canReview, true);
   // Oldest first, with what the home needs to mark each one reviewed.
   assert.deepEqual(summary.waiting.map(({ reference, title, version }) => ({ reference, title, version })),

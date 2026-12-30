@@ -5,11 +5,14 @@ test("a client places a cash order and the team sees it", async ({ page, browser
   const watch = watchErrors(page);
   await login(page, "client");
   await page.goto(url("/dashboard/new-order"));
+  // New order runs in three stages (owner decision D6): choose, brief, review and pay.
   await page.getByText("Pick services").click();
   await page.getByText("Keyword Research", { exact: true }).first().click();
+  await page.getByRole("button", { name: "Continue to brief and options" }).first().click();
 
   await page.getByLabel(/Products, services and target audience/).fill("Organic tea for cafés in Pune and Mumbai.");
   await page.getByLabel(/Target locations and languages/).fill("Pune, Mumbai · English and Marathi");
+  await page.getByRole("button", { name: /^Continue to review/ }).first().click();
 
   const summary = page.locator("aside").filter({ has: page.getByRole("button", { name: "Place order" }) });
   await summary.getByRole("button", { name: "Cash" }).click();

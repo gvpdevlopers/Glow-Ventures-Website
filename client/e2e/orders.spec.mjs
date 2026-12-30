@@ -12,7 +12,11 @@ test("the admin order list pages, searches and opens an order", async ({ page })
 
   await page.getByPlaceholder(/search/i).first().fill("GV-E2E-1007");
   await expect(pager).toContainText("1–1 of 1 orders");
+  // A row opens a preview first; "Open order" goes to the full order page.
   await page.getByRole("link", { name: /GV-E2E-1007/ }).first().click();
+  const preview = page.getByRole("dialog", { name: "GV-E2E-1007" });
+  await expect(preview).toBeVisible();
+  await preview.getByRole("link", { name: "Open order" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "GV-E2E-1007" })).toBeVisible();
 });
 
@@ -21,11 +25,14 @@ test("an admin status change shows up for the client", async ({ page, browser })
   await page.goto(url("/admin/orders"));
   await page.getByPlaceholder(/search/i).first().fill("GV-E2E-1000");
   await page.getByRole("link", { name: /GV-E2E-1000/ }).first().click();
-  await page.getByLabel("Order status").click();
+  await page.getByRole("dialog", { name: "GV-E2E-1000" }).getByRole("link", { name: "Open order" }).click();
+  await page.getByRole("combobox", { name: "Order status" }).click();
   await page.getByRole("option", { name: "Completed" }).click();
-  await expect(page.getByText("Order status updated successfully.")).toBeVisible();
+  // Status changes save at once with Undo (owner decision D3); the save lands when the Undo toast ends.
+  await expect(page.getByText("GV-E2E-1000 moved to Completed.")).toBeVisible();
+  await expect(page.getByText("GV-E2E-1000 moved to Completed.")).toHaveCount(0, { timeout: 15_000 });
   await page.reload();
-  await expect(page.getByLabel("Order status")).toContainText("Completed");
+  await expect(page.getByRole("combobox", { name: "Order status" })).toContainText("Completed");
 
   const client = await browser.newPage();
   await login(client, "client");

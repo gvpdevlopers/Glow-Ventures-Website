@@ -10,7 +10,7 @@ test("a wrong password is refused with a clear message", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
 });
 
-for (const [role, home] of [["owner", "/admin"], ["staff", "/staff"], ["viewer", "/hub"], ["client", "/dashboard"]]) {
+for (const [role, home] of [["owner", "/admin"], ["staff", "/hub"], ["viewer", "/hub"], ["client", "/dashboard"]]) {
   test(`${role} lands on ${home} after signing in`, async ({ page }) => {
     await loginWithForm(page, role);
     await expect(page).toHaveURL(new RegExp(`${home}$`));
@@ -26,7 +26,8 @@ test("signed-out visitors are sent to the login page", async ({ page }) => {
 test("logging out ends the session", async ({ page }) => {
   // Logging out ends every session of that account, so use one no later test relies on.
   await loginWithForm(page, "client2");
-  await page.locator(".hub-user button").first().click();
+  // The account menu sits in the top bar (.hub-account) on every dashboard; .hub-user is the older menu.
+  await page.locator(".hub-account__button, .hub-user > button").filter({ visible: true }).first().click();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).not.toHaveURL(/\/dashboard/);
   await page.goto(url("/dashboard"));

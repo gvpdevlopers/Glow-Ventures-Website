@@ -46,7 +46,7 @@ export function watchErrors(page) {
   return { errors, check: () => expect(errors, "uncaught errors on the page").toEqual([]) };
 }
 
-/** The module frame (Relay Desk, CTR Monitor or Cash Book) on the current page. */
+/** The module frame (SMM Support, CTR Monitor or Cash Book) on the current page. */
 export async function moduleFrame(page, file) {
   const handle = await page.locator(`iframe[src*="/hub-apps/${file}"]`).elementHandle();
   const frame = await handle.contentFrame();

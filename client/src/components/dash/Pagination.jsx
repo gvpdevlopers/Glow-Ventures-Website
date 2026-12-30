@@ -34,7 +34,7 @@ export default function Pagination({ paged, label = "items", onPage, className =
       </p>
       {pageCount > 1 && (
         <div className="dash-pager__pages">
-          <button type="button" className="dash-pager__btn dash-pager__step" onClick={() => go(page - 1)} disabled={page === 1} aria-label="Previous page">
+          <button type="button" className="dash-pager__btn dash-pager__step" onClick={() => go(page - 1)} disabled={page === 1} aria-label="Prev page">
             <ChevronLeft size={16} aria-hidden="true" /><span aria-hidden="true">Prev</span>
           </button>
           {pagesToShow(page, pageCount).map((p) => typeof p === "string"

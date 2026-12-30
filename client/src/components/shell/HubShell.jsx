@@ -100,7 +100,7 @@ export default function HubShell({ sections, user, onLogout }) {
             <Link to={homeOf(sections)} className="hub-brand" aria-label="Glow Ventures, home"><img src="/Logo.png" alt="" className="hub-brand__logo" width="120" height="40" /></Link>
             <ModuleTabs sections={sections} />
             <span className="hub-topbar__divider" aria-hidden="true" />
-            <button type="button" className="hub-jump" aria-label="Search" onClick={() => setPalette(true)} aria-haspopup="dialog" aria-keyshortcuts={shortcutKeys}>
+            <button type="button" className="hub-jump" onClick={() => setPalette(true)} aria-haspopup="dialog" aria-keyshortcuts={shortcutKeys}>
               <Search size={15} aria-hidden="true" /><span className="hub-jump__text">Search</span><kbd>{shortcutLabel}</kbd>
             </button>
             {["admin", "employee", "client"].includes(user?.role) && <NotificationBell user={user} />}
@@ -401,7 +401,7 @@ function AccountMenu({ sections, user, onLogout }) {
   const menuLinks = sections.filter((section) => section.menu).flatMap((section) => section.items);
   const initial = initialsOf(user?.name);
   return <div className="hub-account" ref={ref}>
-    <button type="button" className="hub-account__button" aria-expanded={open} aria-controls={id} aria-label={`Account: ${user?.name || "Glow Ventures"}`}
+    <button type="button" className="hub-account__button" aria-expanded={open} aria-controls={id} aria-label={`${initial}, account menu for ${user?.name || "Glow Ventures"}`}
       onClick={(event) => { setOpenedAt(pathname); keyOpen.current = event.detail === 0; setOpen((value) => !value); }}>
       <span className="hub-avatar" aria-hidden="true">{initial}</span><ChevronDown size={14} aria-hidden="true" />
     </button>

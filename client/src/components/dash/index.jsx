@@ -116,12 +116,12 @@ export function RefreshButton({ onClick, busy = false, auto = true, failed = fal
   const [asked, setAsked] = useState(false);
   const spoken = !asked ? "" : busy ? "Updating…" : failed ? "Couldn't update" : "Updated";
   // aria-disabled, not disabled, so keyboard focus stays on the button while it works.
-  // The name starts with the visible word "Refresh", so voice control can find it.
+  // No aria-label: the name is the text on screen ("Updated …", and "Refresh" where it shows), so it always matches what people see and say.
   return <><button type="button" onClick={() => { if (busy) return; setAsked(true); refresh(); }} aria-disabled={busy || undefined} className="dash-updated" data-state={busy ? "busy" : undefined}
-    aria-busy={busy || undefined} aria-label={`Refresh, ${label.charAt(0).toLowerCase()}${label.slice(1)}`} title="Refresh now">
+    aria-busy={busy || undefined} title="Refresh now">
     {/* In a page head this shows as a bordered "Refresh" button; elsewhere as the icon and "Updated …" line. */}
-    <span className="dash-updated__when">{label}</span>
-    <span className="dash-updated__do" aria-hidden="true"><RefreshCw size={13} className="dash-updated__icon" /><span className="dash-updated__do-text">Refresh</span></span>
+    <span className="dash-updated__when">{label}</span>{" "}
+    <span className="dash-updated__do"><RefreshCw size={13} className="dash-updated__icon" aria-hidden="true" /><span className="dash-updated__do-text">Refresh</span></span>
   </button><span className="sr-only" role="status">{spoken}</span></>;
 }
 

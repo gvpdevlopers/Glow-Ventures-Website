@@ -1,13 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { login, url, watchErrors } from "./helpers.mjs";
 
-test("Relay Desk lists requests, and its dialog dims the whole hub", async ({ page }) => {
+test("SMM Support lists requests, and its dialog dims the whole hub", async ({ page }) => {
   const watch = watchErrors(page);
   await login(page, "staff");
   await page.goto(url("/m/relay"));
   const frame = page.frameLocator('iframe[src*="/hub-apps/relay"]');
-  await expect(frame.getByRole("heading", { name: "Request queue" })).toBeVisible();
-  await expect(frame.getByRole("button", { name: /Open request 700100/ })).toBeVisible();
+  await expect(frame.getByRole("heading", { name: "Requests" })).toBeAttached();
+  await expect(frame.getByRole("button", { name: /Open request for order 700100/ })).toBeVisible();
 
   await frame.getByRole("button", { name: /new request/i }).click();
   await expect(frame.getByRole("dialog", { name: "New support request" })).toBeVisible();
@@ -21,7 +21,8 @@ test("Ctrl K also works from inside a module frame", async ({ page }) => {
   await login(page, "staff");
   await page.goto(url("/m/relay"));
   const frame = page.frameLocator('iframe[src*="/hub-apps/relay"]');
-  await frame.getByRole("heading", { name: "Request queue" }).click();
+  // Click inside the frame so it has focus, as a person would before pressing the shortcut.
+  await frame.getByText(/Order issues from intake/).click();
   await page.keyboard.press("Control+k");
   await expect(page.locator(".hub-palette, [role=dialog]").first()).toBeVisible();
 });
@@ -59,7 +60,7 @@ test("Ranking adds a keyword and lists it", async ({ page }) => {
   const watch = watchErrors(page);
   await login(page, "owner");
   await page.goto(url("/m/ranking/keywords"));
-  await page.locator(".keyword-toolbar").getByRole("button", { name: "Add keyword" }).click();
+  await page.getByRole("button", { name: "Add keyword" }).first().click();
   const dialog = page.locator("dialog.keyword-dialog[open]");
   await expect(dialog).toBeVisible();
   await dialog.getByPlaceholder("Enter a keyword").fill("e2e ranking keyword");
@@ -74,29 +75,29 @@ test("CTR Monitor adds an Instagram account and lists it", async ({ page }) => {
   await login(page, "owner");
   await page.goto(url("/m/ctr/add-accounts"));
   const frame = page.frameLocator('iframe[src*="/hub-apps/ctr"]');
-  await expect(frame.getByRole("heading", { name: "Add CTR Accounts" })).toBeVisible();
-  await frame.locator('input[name="name"]').fill("E2E Insta");
-  await frame.locator('input[name="username"]').fill("e2e_insta_account");
-  await frame.locator('input[name="userId"]').fill("9100200300");
-  await frame.locator('input[name="password"]').fill("not-a-real-password");
-  await frame.locator('input[name="link"]').fill("https://www.instagram.com/e2e_insta_account/");
-  await frame.getByRole("button", { name: "Add Account" }).click();
-  await expect(frame.getByText("Account added successfully")).toBeVisible();
+  await expect(frame.getByRole("heading", { name: "Add accounts", level: 1 })).toBeAttached();
+  await frame.getByRole("group", { name: "Platform" }).getByRole("button", { name: "Instagram" }).click();
+  await frame.locator("#ctr-add-name").fill("E2E Insta");
+  await frame.locator("#ctr-add-username").fill("e2e_insta_account");
+  await frame.locator("#ctr-add-userId").fill("9100200300");
+  await frame.locator("#ctr-add-password").fill("not-a-real-password");
+  await frame.locator("#ctr-add-link").fill("https://www.instagram.com/e2e_insta_account/");
+  await frame.getByRole("button", { name: "Add account", exact: true }).click();
+  await expect(frame.getByText("Added user ID 9100200300.")).toBeVisible();
   await page.goto(url("/m/ctr/instagram"));
-  // The list shows each account in editable fields.
-  await expect(frame.locator("table input").first()).toBeVisible();
-  const values = await frame.locator("table input").evaluateAll((inputs) => inputs.map((input) => input.value));
-  expect(values).toContain("e2e_insta_account");
+  // The account sheet shows each field in its own column, as text or as an editable field.
+  await expect(frame.locator("table").first()).toBeVisible();
+  await expect.poll(() => frame.locator("table").first().evaluate((table) => [table.innerText, ...[...table.querySelectorAll("input")].map((input) => input.value)].join(" "))).toContain("e2e_insta_account");
 });
 
-test("a Relay request opens in a side panel that slides away on close", async ({ page }) => {
+test("an SMM Support request shows its details beside the queue", async ({ page }) => {
   await login(page, "staff");
   await page.goto(url("/m/relay"));
   const frame = page.frameLocator('iframe[src*="/hub-apps/relay"]');
-  await frame.getByRole("button", { name: /Open request 700100/ }).click();
-  const panel = frame.getByRole("dialog");
-  await expect(panel).toBeVisible();
-  await expect(panel.getByText("700100").first()).toBeVisible();
-  await frame.locator("body").press("Escape");
-  await expect(frame.getByRole("dialog")).toHaveCount(0);
+  // The detail panel beside the queue follows the row you pick.
+  await frame.getByRole("button", { name: /Open request for order 700100/ }).click();
+  await expect(frame.getByText("Order #700100")).toBeVisible();
+  await frame.getByRole("button", { name: /Open request for order 700101/ }).click();
+  await expect(frame.getByText("Order #700101")).toBeVisible();
+  await expect(frame.getByRole("button", { name: /View request/ })).toBeVisible();
 });

@@ -81,6 +81,9 @@
   outline: 2px solid var(--color-text-primary);
   outline-offset: 2px;
 }
+/* A hidden label inside a table cell is absolutely positioned; left at its natural spot (the cell's far end)
+   it can widen the page past a sideways-scrolling table. Pinned to the left it never does; screen readers read it the same. */
+.hub-shell :is(th, td) .sr-only, .hub-shell :is(th, td).sr-only { top: 0; left: 0; }
 /* Table rows answer the pointer. */
 .dashboard-ui tbody tr { transition: background-color var(--hub-fast) var(--hub-ease); }
 @media (hover: hover) { .dashboard-ui tbody tr:hover { background-color: var(--color-surface-hover); } }

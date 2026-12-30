@@ -44,7 +44,8 @@ test("each role reaches only its own areas", async () => {
     client: { ok: ["/orders", "/auth/me"], denied: ["/hub/insights/content", "/hub/notifications/content", "/hub/summary/content", "/m/relay/notifications", "/orders/admin", "/orders/staff", "/users", "/coupons/admin", "/contact-submissions", "/hub/admin/activity", "/packages/admin", "/m/relay/requests", "/m/cashbook/me", "/m/ctr/quora-accounts", "/m/ranking/keywords"] },
     outsider: { ok: ["/auth/me", "/hub/modules"], denied: ["/hub/insights/content", "/hub/notifications/content", "/hub/summary/content", "/m/relay/summary", "/m/cashbook/summary", "/orders/staff", "/orders/admin", "/users", "/m/relay/requests", "/m/cashbook/me", "/m/ctr/quora-accounts", "/m/ranking/keywords"] },
     viewer: { ok: ["/m/relay/requests", "/m/cashbook/me"], denied: ["/orders/staff", "/users", "/m/ctr/quora-accounts", "/m/ranking/keywords"] },
-    staff: { ok: ["/hub/insights/content", "/hub/notifications/content", "/hub/summary/content", "/m/relay/notifications", "/orders/staff", "/m/relay/requests", "/m/cashbook/me"], denied: ["/orders/admin", "/users", "/hub/admin/activity", "/contact-submissions"] },
+    // Content insights are company money: owners and managers only (Content edit is not enough).
+    staff: { ok: ["/hub/notifications/content", "/hub/summary/content", "/m/relay/notifications", "/orders/staff", "/m/relay/requests", "/m/cashbook/me"], denied: ["/hub/insights/content", "/orders/admin", "/users", "/hub/admin/activity", "/contact-submissions"] },
     owner: { ok: ["/orders/admin", "/users", "/hub/admin/activity", "/contact-submissions", "/m/relay/requests", "/m/cashbook/me"], denied: [] },
   };
   for (const [role, { ok, denied }] of Object.entries(expectations)) {
