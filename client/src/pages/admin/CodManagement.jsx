@@ -61,22 +61,14 @@ const CodManagement = () => {
       onSelect: () => setFilters((current) => ({ ...current, q: "", filter: view.key })) }));
   const due = orders.filter(FILTER_TEST.pending).length;
   const outstanding = orders.filter(FILTER_TEST.pending).reduce((sum, order) => sum + (Number(order.amount) || 0), 0);
-  const pinActive = orders.filter(FILTER_TEST.active).length;
-  const done = orders.filter(FILTER_TEST.collected).length;
   const count = (value, one, many) => `${value.toLocaleString("en-IN")} ${value === 1 ? one : many}`;
 
   return (
     <>
-    <CompactBand start eyebrow="Glow Hub Content" title="COD and cheque payments" loading={loading} placeholders={4}
-      line={loading ? "Loading payments…" : failed ? "Couldn't load the payments." : due ? `${count(due, "payment", "payments")} to collect · Generate a PIN when the team collects` : "Every cash and cheque payment is collected"}
-      actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} failed={failed} />}
-      figures={[
-        // A failed first load shows "—", never ₹0 or 0.
-        { key: "out", value: failed ? "—" : formatCurrency(outstanding), label: "Outstanding" },
-        { key: "due", value: failed ? "—" : due.toLocaleString("en-IN"), label: due === 1 ? "Payment due" : "Payments due", to: "/admin/cod?filter=pending" },
-        { key: "pin", value: failed ? "—" : pinActive.toLocaleString("en-IN"), label: "PIN active", to: "/admin/cod?filter=active" },
-        { key: "done", value: failed ? "—" : done.toLocaleString("en-IN"), label: done === 1 ? "Payment done" : "Payments done", to: "/admin/cod?filter=collected" },
-      ]} />
+    {/* One line: what is outstanding and how many payments; the counts per state are the quick views below. */}
+    <CompactBand start eyebrow="Glow Hub Content" title="COD and cheque payments" loading={loading}
+      line={loading ? "Loading payments…" : failed ? "Couldn't load the payments." : due ? `${formatCurrency(outstanding)} outstanding across ${count(due, "payment", "payments")} · Generate a PIN when the team collects` : "Every cash and cheque payment is collected"}
+      actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} failed={failed} />} />
     <div className="w-full max-w-(--page-data)">
 
       {error && (
@@ -86,16 +78,11 @@ const CodManagement = () => {
         </div>
       )}
 
-      <p className="mb-2 text-sm font-medium text-text-secondary" aria-hidden="true">Quick views</p>
       <QuickViews views={views} loading={loading || failed} />
       <section className="dash-filters mb-4" aria-label="Filters">
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
           <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search payments" placeholder="Search order, name, email or username" /></div>
           <PhoneFilters count={filterCount}>
-          <div className="min-w-0 lg:w-[180px] lg:shrink-0">
-            <CustomSelect compact aria-label="Filter payment collections" value={filters.filter} onChange={(value) => setFilter("filter", value)}
-              options={[{ value: "all", label: "All orders" }, ...Object.entries(FILTER_LABEL).map(([value, label]) => ({ value, label }))]} />
-          </div>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Sort payments" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={SORT_OPTIONS} />
           </div>
@@ -104,9 +91,9 @@ const CodManagement = () => {
         <ActiveFilters filters={[{ label: "Search", value: filters.q.trim() }, { label: "Showing", value: FILTER_LABEL[filters.filter] || "" }]} onClear={clear} />
       </section>
 
-      <section aria-label="Collecting employee" className="mb-5 flex flex-col gap-3 rounded-xl border border-border bg-white px-5 py-4 md:flex-row md:items-center md:justify-between">
+      <section aria-label="Collecting employee" className="mb-4 flex flex-col gap-2 md:flex-row md:items-start md:justify-between md:gap-6">
         <div className="min-w-0">
-          <h2 className="text-[0.9375rem] font-semibold text-text-primary">Collecting employee</h2>
+          <h2 className="text-sm font-semibold text-text-primary">Collecting employee</h2>
           <p className="mt-0.5 text-[0.8125rem] text-text-secondary">They see each PIN you generate and share it after collecting. Only the client can verify it.</p>
         </div>
         <div className="min-w-0 md:w-[320px] md:shrink-0"><PinEmployeeSelect assignment={pinAssignment} compact /></div>

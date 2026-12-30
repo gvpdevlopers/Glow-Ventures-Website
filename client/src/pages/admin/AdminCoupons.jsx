@@ -3,6 +3,7 @@ import { useConfirm } from "../../components/confirmContext";
 import ActiveFilters from "../../components/ActiveFilters";
 import FormFeedback from "../../components/FormFeedback";
 import CustomSelect from "../../components/CustomSelect";
+import RowMenu from "../../components/RowMenu";
 import { useCallback, useMemo, useState } from "react";
 import {
   ChevronDown,
@@ -603,92 +604,85 @@ const AdminCoupons = () => {
             {coupons.length > 0 && <button type="button" onClick={clear} className="dashboard-action dashboard-action--secondary mt-4">Clear filters</button>}
           </div>
         ) : (
-          <div className="divide-y divide-zinc-100">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-border bg-surface-muted text-sm text-text-primary">
+                <th scope="col" className="px-5 py-3 font-semibold">Code</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Discount</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Uses</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Valid until</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Status</th>
+                <th scope="col" className="px-5 py-3 text-right font-semibold"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
             {paged.pageItems.map((coupon) => {
               const expanded = expandedUsageId === coupon._id;
               const usage = usagesByCoupon[coupon._id] || [];
+              const state = COUPON_STATES[couponState(coupon)];
+              const amount = (type, value) => type === "fixed" ? formatRupees(value) : `${value}%`;
+              const discounts = (coupon.serviceDiscounts || []).filter((entry) => Number(entry.discountValue ?? entry.discountPercent) > 0);
+              const discountLine = coupon.scope === "all" ? `${amount(coupon.discountType, coupon.discountValue)} off all services`
+                : !discounts.length ? "No service discounts"
+                : discounts.length === 1 ? `${amount(discounts[0].discountType, discounts[0].discountValue ?? discounts[0].discountPercent)} off ${discounts[0].serviceName}`
+                : `${discounts.length} services`;
+              const expired = coupon.expiresAt && new Date(coupon.expiresAt) <= new Date();
               return (
-                <article key={coupon._id}>
-                  <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="rounded-md border border-border bg-surface-muted px-2.5 py-1 text-[0.875rem] font-semibold tracking-wide text-text-primary">
-                          {coupon.code}
-                        </h3>
-                        <span className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold ${COUPON_STATES[couponState(coupon)].className}`}>
-                          <span className={`h-2 w-2 rounded-full ${COUPON_STATES[couponState(coupon)].dot}`} aria-hidden="true" />
-                          {COUPON_STATES[couponState(coupon)].label}
-                        </span>
+                <tbody key={coupon._id} className="border-b border-zinc-100 last:border-b-0">
+                  <tr className="align-middle">
+                    <td className="px-5 py-3">
+                      <span className="inline-block rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[0.875rem] font-semibold tracking-wide text-text-primary">{coupon.code}</span>
+                    </td>
+                    <td className="max-w-[22rem] px-4 py-3">
+                      <p className="truncate text-sm text-text-primary" title={discounts.length > 1 ? discounts.map((entry) => `${entry.serviceName}: ${amount(entry.discountType, entry.discountValue ?? entry.discountPercent)}`).join(" · ") : undefined}>{discountLine}</p>
+                      <p className="text-[0.8125rem] text-text-secondary">Minimum order {formatCurrency(coupon.minimumOrderAmount)}</p>
+                    </td>
+                    <td className="px-4 py-3 text-right text-sm tabular-nums text-text-primary">
+                      {coupon.usageCount || 0}<span className="text-text-secondary"> / {coupon.totalUsageLimit || <><span aria-hidden="true">∞</span><span className="sr-only">unlimited</span></>}</span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-text-secondary">{coupon.expiresAt ? <>{expired ? "Ended " : ""}{formatDate(coupon.expiresAt)}</> : "No end date"}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold ${state.className}`}>
+                        <span className={`h-2 w-2 rounded-full ${state.dot}`} aria-hidden="true" />
+                        {state.label}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3">
+                      <div className="table-actions justify-end">
+                        <button
+                          type="button"
+                          onClick={() => toggleUsage(coupon._id)}
+                          aria-expanded={expanded} aria-controls={`coupon-usage-${coupon._id}`}
+                          aria-label={`${expanded ? "Hide" : "Show"} details for ${coupon.code}`}
+                          className="dashboard-action dashboard-action--secondary dashboard-action--compact"
+                        >
+                          {loadingUsageId === coupon._id ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : expanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                          Details
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startEditing(coupon)}
+                          disabled={saving || loading}
+                          title="Edit coupon" aria-label={`Edit ${coupon.code}`}
+                          className="dashboard-action dashboard-action--secondary dashboard-action--icon"
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                        </button>
+                        <RowMenu label={`More actions for ${coupon.code}`} disabled={saving || loading || Boolean(togglingId)} items={[
+                          { key: "status", label: coupon.isActive ? "Deactivate" : "Activate", icon: Power, onSelect: () => toggleCoupon(coupon) },
+                          { key: "delete", label: coupon.usageCount > 0 ? "Delete (used, kept)" : "Delete", icon: Trash2, tone: "danger", disabled: coupon.usageCount > 0, onSelect: () => removeCoupon(coupon) },
+                        ]} />
                       </div>
-                      <p className="mt-2 text-sm text-text-primary">
-                        {coupon.scope === "all" ? `All services: ${coupon.discountType === "fixed" ? formatRupees(coupon.discountValue) : `${coupon.discountValue}%`}` : (coupon.serviceDiscounts || [])
-                          .filter((entry) => Number(entry.discountValue ?? entry.discountPercent) > 0)
-                          .map(
-                            (entry) =>
-                              `${entry.serviceName}: ${entry.discountType === "fixed" ? formatRupees(entry.discountValue ?? entry.discountPercent) : `${entry.discountValue ?? entry.discountPercent}%`}${coupon.scope === "options" ? ` (${entry.targets?.length || 0} options)` : ""}`,
-                          )
-                          .join(" · ") || "No service discounts"}
-                      </p>
-                      <p className="mt-1 text-[0.8125rem] text-text-secondary">
-                        Uses: {coupon.usageCount || 0}
-                        {coupon.totalUsageLimit
-                          ? ` / ${coupon.totalUsageLimit}`
-                          : " · Unlimited"}
-                        {" · "}Minimum {formatCurrency(coupon.minimumOrderAmount)}
-                        {coupon.expiresAt
-                          ? ` · ${new Date(coupon.expiresAt) <= new Date() ? "Expired" : "Expires"} ${formatDate(coupon.expiresAt)}`
-                          : ""}
-                      </p>
-                    </div>
-                    <div className="table-actions">
-                      <button
-                        type="button"
-                        onClick={() => toggleUsage(coupon._id)}
-                        title="View coupon usage" aria-expanded={expanded} aria-controls={`coupon-usage-${coupon._id}`}
-                        className="dashboard-action dashboard-action--secondary"
-                      >
-                        {loadingUsageId === coupon._id ? (
-                          <Loader2 size={14} className="animate-spin" />
-                        ) : expanded ? (
-                          <ChevronUp size={14} />
-                        ) : (
-                          <ChevronDown size={14} />
-                        )}
-                        Usage ({coupon.usageCount || 0})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => startEditing(coupon)}
-                        disabled={saving || loading}
-                        title="Edit coupon" aria-label={`Edit ${coupon.code}`}
-                        className="dashboard-action dashboard-action--secondary dashboard-action--icon"
-                      >
-                        <Pencil size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleCoupon(coupon)}
-                        disabled={saving || loading || Boolean(togglingId)}
-                        title={`${coupon.isActive ? "Deactivate" : "Activate"} coupon`} aria-label={`${coupon.isActive ? "Deactivate" : "Activate"} ${coupon.code}`}
-                        className="dashboard-action dashboard-action--secondary dashboard-action--icon"
-                      >
-                        {togglingId === coupon._id ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Power size={16} aria-hidden="true" />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeCoupon(coupon)}
-                        disabled={saving || loading || coupon.usageCount > 0}
-                        title={coupon.usageCount > 0 ? "A used coupon can't be deleted. Deactivate it instead." : "Delete coupon"}
-                        className="dashboard-action--icon dashboard-action dashboard-action--destructive rounded-lg border border-red-100 px-3 py-2 text-xs font-medium text-danger hover:bg-danger-bg"
-                        aria-label={`Delete ${coupon.code}`}
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {expanded && (
+                    </td>
+                  </tr>
+                  {expanded && <tr><td colSpan={6} className="p-0">
+                  {(
                     <div id={`coupon-usage-${coupon._id}`} className="border-t border-zinc-100 bg-surface-soft/60 px-5 py-4 sm:px-6">
+                      {discounts.length > 1 && <div className="mb-4">
+                        <p className="mb-1.5 text-xs font-semibold text-text-primary">Service discounts</p>
+                        <ul className="flex flex-wrap gap-x-8 gap-y-1 text-[0.8125rem] text-text-secondary">{discounts.map((entry) => <li key={entry.serviceName}><span className="text-text-primary">{entry.serviceName}</span>: {amount(entry.discountType, entry.discountValue ?? entry.discountPercent)}{coupon.scope === "options" ? ` (${entry.targets?.length || 0} options)` : ""}</li>)}</ul>
+                      </div>}
+                      <p className="mb-1.5 text-xs font-semibold text-text-primary">Usage</p>
                       {usage.length === 0 ? (
                         <p className="text-xs text-text-muted">
                           No successful redemptions recorded.
@@ -740,9 +734,11 @@ const AdminCoupons = () => {
                       )}
                     </div>
                   )}
-                </article>
+                  </td></tr>}
+                </tbody>
               );
             })}
+          </table>
           </div>
         )}
       </section>

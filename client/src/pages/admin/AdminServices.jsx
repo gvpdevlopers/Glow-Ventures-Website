@@ -16,6 +16,7 @@ import {
 import serviceService from "../../services/serviceService";
 import { withUndo } from "../../utils/undo";
 import CustomSelect from "../../components/CustomSelect";
+import RowMenu from "../../components/RowMenu";
 import { toast } from "sonner";
 import { CompactBand, RefreshButton } from "../../components/dash";
 import Pagination from "../../components/dash/Pagination";
@@ -296,22 +297,13 @@ const AdminServices = () => {
                     <SortButton inTable label="Service" state={sortColumn("name").state} onSort={() => setFilter("sort", sortColumn("name").next)} />
                   </th>
 
-                  <th className="px-4 py-3.5 text-left text-sm font-semibold text-text-primary">
-                    Category
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-text-primary">Category</th>
+                  <th className="px-4 py-3 text-right text-sm font-semibold text-text-primary" aria-sort={sortColumn("price").state || "none"}>
+                    <SortButton inTable label="Price" state={sortColumn("price").state} onSort={() => setFilter("sort", sortColumn("price").next)} />
                   </th>
-
-                  <th className="px-4 py-3.5 text-left text-sm font-semibold text-text-primary" aria-sort={sortColumn("price").state || "none"}>
-                    <SortButton inTable label="Pricing" state={sortColumn("price").state} onSort={() => setFilter("sort", sortColumn("price").next)} />
-                  </th>
-
-
-                  <th className="px-4 py-3.5 text-left text-sm font-semibold text-text-primary">
-                    Visibility / Status
-                  </th>
-
-                  <th className="px-6 py-3.5 text-left text-sm font-semibold text-text-primary">
-                    Actions
-                  </th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-text-primary">Public site</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-text-primary">Status</th>
+                  <th className="px-6 py-3 text-right text-sm font-semibold text-text-primary"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
 
@@ -331,7 +323,7 @@ const AdminServices = () => {
                       className="transition hover:bg-surface-soft/70"
                     >
                       {/* Service */}
-                      <td className="px-6 py-5">
+                      <td className="px-6 py-3">
                         <div className="min-w-0">
                           <p className="truncate text-[0.9375rem] font-semibold text-text-primary">
                             {service.name}
@@ -344,63 +336,42 @@ const AdminServices = () => {
                         </div>
                       </td>
 
-                      {/* Category */}
-                      <td className="px-4 py-5">
+                      {/* Category: the category, with its group when the two differ */}
+                      <td className="px-4 py-3">
                         {(() => {
                           const group = service.serviceGroup === "seo" ? "SEO" : service.serviceGroup === "development" ? "Development" : "Content";
-                          const listed = service.isPublic === undefined ? service.isActive : service.isPublic;
-                          const extra = [group, listed ? "Public group" : "Not listed publicly"].join(" · ");
-                          return <>
-                            <p className="text-[0.9375rem] font-semibold text-text-primary">{service.category || group}</p>
-                            <p className="mt-0.5 text-[0.8125rem] text-text-secondary">{extra}</p>
-                          </>;
+                          const category = service.category || group;
+                          return <p className="text-sm text-text-primary">{category}{category.toLowerCase() !== group.toLowerCase() && <span className="text-text-secondary"> · {group}</span>}</p>;
                         })()}
                       </td>
 
-                      {/* Pricing */}
-                      <td className="px-4 py-5">
-                        <div>
-                          <p className="text-[0.9375rem] font-semibold tabular-nums text-text-primary">
-                            {formatPrice(service.basePrice)}
-                          </p>
-
-                          <p className="mt-0.5 text-[0.8125rem] text-text-secondary">
-                            {formatPricingType(service.pricingType)}
-
-                            {service.unit ? ` / ${service.unit}` : ""}
-                          </p>
-                        </div>
+                      {/* Price, right-aligned with how it is charged */}
+                      <td className="px-4 py-3 text-right">
+                        <p className="text-sm font-semibold tabular-nums text-text-primary">{formatPrice(service.basePrice)}</p>
+                        <p className="text-[0.8125rem] text-text-secondary">{formatPricingType(service.pricingType)}{service.unit ? ` / ${service.unit}` : ""}</p>
                       </td>
 
+                      {/* Whether clients see its group on the public site, apart from whether it can be ordered */}
+                      <td className="px-4 py-3 text-sm text-text-secondary">
+                        {(service.isPublic === undefined ? service.isActive : service.isPublic) ? "Listed" : "Not listed"}
+                      </td>
 
-                      {/* Status */}
-                      <td className="px-4 py-5">
+                      <td className="px-4 py-3">
                         <StatusBadge isActive={service.isActive} />
                       </td>
 
-                      {/* Actions */}
-                      <td className="px-6 py-5">
-                        <div className="table-actions justify-start">
+                      {/* Edit stays one click away; activation goes in the row menu */}
+                      <td className="px-6 py-3">
+                        <div className="table-actions justify-end">
                           <button
                             type="button"
-                            onClick={() =>
-                              navigate(`/admin/services/${service._id}/edit`)
-                            }
+                            onClick={() => navigate(`/admin/services/${service._id}/edit`)}
                             aria-label={`Edit ${service.name}`}
                             className="dashboard-action dashboard-action--secondary dashboard-action--compact"
                           >
                             <Edit3 size={15} aria-hidden="true" />Edit
                           </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleToggleStatus(service)}
-                            title={`${service.isActive ? "Deactivate" : "Activate"} service`}
-                            aria-label={`${service.isActive ? "Deactivate" : "Activate"} ${service.name}`}
-                            className="dashboard-action dashboard-action--secondary dashboard-action--compact min-w-[7.5rem]"
-                          >
-                            <Power size={15} aria-hidden="true" />{service.isActive ? "Deactivate" : "Activate"}
-                          </button>
+                          <RowMenu label={`More actions for ${service.name}`} items={[{ key: "status", label: service.isActive ? "Deactivate" : "Activate", icon: Power, tone: service.isActive ? "danger" : undefined, onSelect: () => handleToggleStatus(service) }]} />
                         </div>
                       </td>
                     </tr>

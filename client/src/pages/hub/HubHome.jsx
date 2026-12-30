@@ -437,7 +437,7 @@ const changeText = (now, before) => {
   return change === 0 ? "No change" : `${change > 0 ? "+" : "\u2212"}${Math.abs(change)}%`;
 };
 
-// Money in: the period's order value against the period before, the running total as a chart, and
+// Orders and collections: the period's order value against the period before, the running total as a chart, and
 // how much of it is collected and still to come in.
 function MoneyIn({ overviewPath }) {
   const [days, setDays] = useState(30);
@@ -454,7 +454,7 @@ function MoneyIn({ overviewPath }) {
 
   return <section className="hh-money hh-panel" aria-labelledby="hh-money-title">
     <div className="hh-sec__head">
-      <h2 id="hh-money-title" className="hh-sec__title hub-title">Money in</h2>
+      <h2 id="hh-money-title" className="hh-sec__title hub-title">Orders and collections</h2>
       <Segmented label="Period" value={days} onChange={setDays} options={PERIODS} />
     </div>
     {error && !data ? <p role="alert" className="hh-error">{error} <button type="button" onClick={() => reload()}>Try again</button></p>
@@ -490,7 +490,7 @@ function moduleLine(module, figures, failed) {
   return `${typeof figure.value === "number" ? figure.value.toLocaleString("en-IN") : figure.value} ${figure.unit}`;
 }
 
-// Modules: a card each with its icon, name and live line; the ones not set up on this server are
+// Modules: a row each with its icon, name and live line; the ones not set up on this server are
 // listed under the heading.
 function ModuleDirectory({ modules, figures, loading, failed = [] }) {
   const [open, setOpen] = useState(false);
