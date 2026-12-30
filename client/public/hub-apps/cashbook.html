@@ -1477,6 +1477,7 @@ function refreshLayer() {
   var nw = layer.querySelector(".db"); if (nw && old) nw.scrollTop = st;
 }
 function openSheet(k, extra) {
+  if (!ui.sheet && !ui.drawer && !layer.contains(document.activeElement)) layerOpener = document.activeElement;
   ui.sheet = Object.assign({ k: k }, extra || {}); ui.pending = null; closePop();
   layer.innerHTML = (ui.drawer ? drawerHTML(true) : "") + sheetHTML();
   lockEntryHeight();
@@ -1491,8 +1492,8 @@ function closeLayer() { ui.sheet = null; ui.drawer = null; ui.pending = null; la
 var closing = false;
 function closeTop() {
   closePop(); if (closing) return;
-  if (ui.sheet) { closing = true; animOut([layer.querySelector(".modal")], function () { closing = false; ui.sheet = null; ui.pending = null; refreshLayer(); }, 200); }
-  else if (ui.drawer) { closing = true; animOut([layer.querySelector(".drawer"), layer.querySelector(":scope > .veil")], function () { closing = false; ui.drawer = null; refreshLayer(); }, 220); }
+  if (ui.sheet) { closing = true; animOut([layer.querySelector(".modal")], function () { closing = false; ui.sheet = null; ui.pending = null; refreshLayer(); returnFocus(); }, 200); }
+  else if (ui.drawer) { closing = true; animOut([layer.querySelector(".drawer"), layer.querySelector(":scope > .veil")], function () { closing = false; ui.drawer = null; refreshLayer(); returnFocus(); }, 220); }
 }
 var popEl = null;
 function closePop() { if (popEl) { var pe = popEl; popEl = null; if (reduceMotion()) pe.remove(); else { pe.classList.add("closing"); setTimeout(function () { pe.remove(); }, 130); } } document.querySelectorAll('[aria-expanded="true"]').forEach(function (b) { b.setAttribute("aria-expanded", "false"); }); }
@@ -1728,8 +1729,8 @@ document.addEventListener("click", async function (e) {
     case "calnav": cal.ym = new Date(cal.ym.getFullYear(), cal.ym.getMonth() + (+el.getAttribute("data-d")), 1); popEl.innerHTML = calHTML(); break;
     case "calpick": pickCal(el.getAttribute("data-v")); break;
     case "clientpick": $("fClient").value = el.getAttribute("data-v"); closePop(); break;
-    case "drawer": ui.drawer = el.getAttribute("data-n"); ui.dFilter = "all"; closePop(); refreshLayer(); break;
-    case "boxall": ui.drawer = "__box"; ui.dFilter = "all"; refreshLayer(); break;
+    case "drawer": if (!ui.drawer) layerOpener = el; ui.drawer = el.getAttribute("data-n"); ui.dFilter = "all"; closePop(); refreshLayer(); break;
+    case "boxall": if (!ui.drawer) layerOpener = el; ui.drawer = "__box"; ui.dFilter = "all"; refreshLayer(); break;
     case "dfilter": ui.dFilter = el.getAttribute("data-f"); var dbx = layer.querySelector(".db"); if (dbx) dbx.scrollTop = 0; refreshLayer(); break;
     case "edit": var id = el.getAttribute("data-id"), t = txns.filter(function (x) { return x.id === id; })[0]; if (!t || !canEdit(t)) return;
       if (e.target.closest('[data-act="del"]')) return;
@@ -1788,7 +1789,25 @@ document.addEventListener("input", function (e) {
   }
 });
 document.addEventListener("focusin", function (e) { if (e.target.id === "fClient") clientSuggest(); });
+/* A form or drawer keeps Tab inside itself; closing it hands focus back to what opened it. */
+var layerOpener = null;
+function trapTab(e) {
+  var box = layer.querySelector(".modal .dlg") || layer.querySelector(".drawer");
+  if (!box) return;
+  var els = Array.prototype.filter.call(box.querySelectorAll('button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])'), function (el) { return el.offsetParent !== null; });
+  if (!els.length) { e.preventDefault(); return; }
+  var first = els[0], last = els[els.length - 1], at = document.activeElement;
+  if (!box.contains(at)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+}
+function returnFocus() {
+  if (ui.sheet || ui.drawer) return;
+  var el = layerOpener; layerOpener = null;
+  if (el && el.isConnected) el.focus({ preventScroll: true });
+}
 document.addEventListener("keydown", function (e) {
+  if (e.key === "Tab" && !popEl && (ui.sheet || ui.drawer)) trapTab(e);
   if (e.key === "Escape") { if (popEl) closePop(); else closeTop(); }
   if (e.key === "/" && me && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { var s = $("topSearch"); if (s && s.offsetParent) { e.preventDefault(); s.focus(); } }
   if (e.key === "Enter" && e.target.classList && e.target.classList.contains("rolein")) e.target.blur();

@@ -1,10 +1,11 @@
 import { Activity, CheckCircle2, Clock3, Settings2, XCircle } from "lucide-react";
 import { useChangeCue } from "../hooks/useChangeCue";
 
-// Tinted labels (Dec 2026 design): amber while it waits to start or is held, green while it is being
-// worked on or done, grey once stopped, red when it failed.
+// Tinted labels, one rule hub-wide: amber while it waits or is held, blue while it is being worked on,
+// green once done, grey once stopped, red when it failed.
 const WAITING = "bg-warning-bg text-warning";
-const MOVING = "bg-success-bg text-success";
+const MOVING = "bg-info-bg text-info";
+const DONE = "bg-success-bg text-success";
 const STOPPED = "bg-surface-muted text-text-secondary";
 const statuses = {
   pending: ["Pending", Clock3, WAITING],
@@ -14,8 +15,8 @@ const statuses = {
   confirmed: ["Confirmed", CheckCircle2, MOVING],
   processing: ["Processing", Settings2, MOVING],
   in_progress: ["In progress", Activity, MOVING],
-  completed: ["Completed", CheckCircle2, MOVING],
-  delivered: ["Delivered", CheckCircle2, MOVING],
+  completed: ["Completed", CheckCircle2, DONE],
+  delivered: ["Delivered", CheckCircle2, DONE],
   cancelled: ["Cancelled", XCircle, STOPPED],
   rejected: ["Rejected", XCircle, STOPPED],
   failed: ["Failed", XCircle, "bg-danger-bg text-danger"],

@@ -46,7 +46,7 @@ const ServiceProgress = ({
         </h4>
         <div className="flex items-center gap-2">
           {status === "in_progress" && !inactive && (
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" aria-label="Active delivery" />
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-500 motion-safe:animate-pulse" aria-label="Active delivery" />
           )}
           <OrderStatusBadge status={status} />
         </div>

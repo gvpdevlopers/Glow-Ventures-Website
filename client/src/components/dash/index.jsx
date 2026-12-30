@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { animate, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Loader2, RefreshCw, X } from "lucide-react";
@@ -112,12 +112,17 @@ export function Panel({ children, className = "", ...rest }) {
 export function RefreshButton({ onClick, busy = false, auto = true, failed = false }) {
   const { label: updated, refresh } = useUpdated({ onRefresh: onClick, busy, auto });
   const label = failed && !busy ? "Couldn't update" : updated;
-  return <button type="button" onClick={refresh} disabled={busy} className="dash-updated" data-state={busy ? "busy" : undefined}
-    aria-busy={busy || undefined} title="Refresh now">
+  // Only a refresh the person asked for is announced; the ticking "Updated 2 min ago" and auto-refreshes stay quiet.
+  const [asked, setAsked] = useState(false);
+  const spoken = !asked ? "" : busy ? "Updating…" : failed ? "Couldn't update" : "Updated";
+  // aria-disabled, not disabled, so keyboard focus stays on the button while it works.
+  // The name starts with the visible word "Refresh", so voice control can find it.
+  return <><button type="button" onClick={() => { if (busy) return; setAsked(true); refresh(); }} aria-disabled={busy || undefined} className="dash-updated" data-state={busy ? "busy" : undefined}
+    aria-busy={busy || undefined} aria-label={`Refresh, ${label.charAt(0).toLowerCase()}${label.slice(1)}`} title="Refresh now">
     {/* In a page head this shows as a bordered "Refresh" button; elsewhere as the icon and "Updated …" line. */}
-    <span className="dash-updated__when" aria-live="polite">{label}</span>
+    <span className="dash-updated__when">{label}</span>
     <span className="dash-updated__do" aria-hidden="true"><RefreshCw size={13} className="dash-updated__icon" /><span className="dash-updated__do-text">Refresh</span></span>
-  </button>;
+  </button><span className="sr-only" role="status">{spoken}</span></>;
 }
 
 /**

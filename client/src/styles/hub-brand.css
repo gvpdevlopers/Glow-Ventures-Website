@@ -212,7 +212,7 @@
 .hub-page-head .dash-updated__do { order: 1; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.125rem; border: 1px solid var(--color-border-strong); border-radius: 0.625rem; background: var(--color-surface); font-size: 0.9375rem; font-weight: 500; color: var(--color-text-primary); transition: background-color var(--hub-fast) var(--hub-ease), border-color var(--hub-fast) var(--hub-ease); }
 .hub-page-head .dash-updated__do-text { display: inline; }
 .hub-page-head .dash-updated__icon { width: 1rem; height: 1rem; opacity: 1; }
-@media (hover: hover) { .hub-page-head .dash-updated:not(:disabled):hover { background: none; } .hub-page-head .dash-updated:not(:disabled):hover .dash-updated__do { background: var(--color-surface-hover); } }
+@media (hover: hover) { .hub-page-head .dash-updated:not([aria-disabled="true"]):hover { background: none; } .hub-page-head .dash-updated:not([aria-disabled="true"]):hover .dash-updated__do { background: var(--color-surface-hover); } }
 .hub-page-head .dash-updated:focus-visible { outline: none; }
 .hub-page-head .dash-updated:focus-visible .dash-updated__do { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
 

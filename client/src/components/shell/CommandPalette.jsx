@@ -133,21 +133,27 @@ export default function CommandPalette({ sections, user, open, onOpenChange }) {
     else if (event.key === "Enter") { event.preventDefault(); choose(results[current]); }
     else if (event.key === "Escape") { event.preventDefault(); close(); }
   };
+  // The palette is modal: Escape closes it wherever focus sits inside, and Tab stays on the search box.
+  const onPanelKeyDown = (event) => {
+    if (event.target === inputRef.current) return;
+    if (event.key === "Escape") { event.preventDefault(); close(); }
+    else if (event.key === "Tab") { event.preventDefault(); inputRef.current?.focus(); }
+  };
 
   return <AnimatePresence>
     {open && <motion.div key="palette" className="hub-palette" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       transition={{ duration: reduce ? 0 : 0.14 }} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <motion.div role="dialog" aria-modal="true" aria-label="Go to" className="hub-palette__panel"
+      <motion.div role="dialog" aria-modal="true" aria-label="Go to" className="hub-palette__panel" onKeyDown={onPanelKeyDown}
         initial={reduce ? false : { opacity: 0, scale: 0.98, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: -6 }}
         transition={{ duration: reduce ? 0 : FAST, ease: [0.2, 0, 0, 1] }}>
         <div className="hub-palette__search">
           <Search size={16} aria-hidden="true" />
-          <input ref={inputRef} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={onKeyDown}
+          <input ref={inputRef} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={(event) => { if (event.key === "Tab") event.preventDefault(); else onKeyDown(event); }}
             placeholder="Search pages, orders, people…" aria-label="Search pages, orders and people" role="combobox" aria-expanded="true" aria-controls={listId}
             aria-activedescendant={results.length ? `${listId}-${current}` : undefined} autoComplete="off" spellCheck="false" />
           {searching ? <Loader2 size={15} className="hub-palette__spin" aria-hidden="true" /> : null}<kbd>Esc</kbd>
         </div>
-        <ul id={listId} role="listbox" className="hub-palette__list">
+        <ul id={listId} role="listbox" className="hub-palette__list" tabIndex={-1}>
           {results.map((entry, index) => {
             const Icon = entry.icon;
             // A small heading before each group, once something has been typed.

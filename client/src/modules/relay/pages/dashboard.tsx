@@ -109,7 +109,13 @@ function Home({ user }: { user: AppUser }) {
     return [...names].sort((a, b) => a[1].localeCompare(b[1]));
   }, [requests, user.id]);
   const [q, setQ] = useState(orderParam);
-  const [openNew, setOpenNew] = useState(false);
+  const [openNew, setOpenNewState] = useState(false);
+  // Remember what opened the new-request dialog so focus can go back there when it closes.
+  const newOpener = useRef<HTMLElement | null>(null);
+  const setOpenNew = useCallback((value: boolean) => {
+    if (value && document.activeElement instanceof HTMLElement) newOpener.current = document.activeElement;
+    setOpenNewState(value);
+  }, []);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const wide = useWide();
@@ -146,7 +152,7 @@ function Home({ user }: { user: AppUser }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo]);
+  }, [undo, setOpenNew]);
 
   const tabs: { id: string; label: string; count?: number }[] = TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }));
   if (!TABS.some((t) => t.id === filter)) tabs.push({ id: filter, label: QUEUE_LABEL[filter] || "Filtered", count: list.length });
@@ -199,7 +205,7 @@ function Home({ user }: { user: AppUser }) {
         </>}
       </main>
 
-      <NewRequestDialog open={openNew} onOpenChange={setOpenNew} onCreated={(id) => { setFocusId(id); setActiveId(id); }} />
+      <NewRequestDialog open={openNew} onOpenChange={setOpenNew} returnFocusTo={() => newOpener.current} onCreated={(id) => { setFocusId(id); setActiveId(id); }} />
       <RequestDetail request={active} now={now} onClose={() => setActiveId(null)} readOnly={user.role === "viewer"} />
     </div>
   );

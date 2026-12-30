@@ -37,10 +37,13 @@ export function NewRequestDialog({
   open,
   onOpenChange,
   onCreated,
+  returnFocusTo,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onCreated: (id: string) => void;
+  /** What gets focus back when the dialog closes (it is opened from state, not a Radix trigger). */
+  returnFocusTo?: () => HTMLElement | null;
 }) {
   const { user } = useCurrentUserState();
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -194,7 +197,11 @@ export function NewRequestDialog({
         onOpenChange(value);
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
+        onCloseAutoFocus={(event) => {
+          const target = returnFocusTo?.();
+          if (target?.isConnected) { event.preventDefault(); target.focus(); }
+        }}>
         <DialogTitle>
           New support request
         </DialogTitle>

@@ -11,6 +11,7 @@
   box-sizing: content-box;
 }
 
+.hub-notes__panel:focus { outline: none; }
 .hub-notes__panel {
   position: absolute; top: calc(100% + 0.5rem); right: 0; z-index: 70;
   width: min(24rem, calc(100vw - 1rem));

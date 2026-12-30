@@ -326,6 +326,7 @@ function PageTabs({ group }) {
 function AccountMenu({ sections, user, onLogout }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const keyOpen = useRef(false);
   const { pathname } = useLocation();
   const { preference, setPreference } = useThemePreference();
   const id = useId();
@@ -335,7 +336,12 @@ function AccountMenu({ sections, user, onLogout }) {
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (event) => { if (!ref.current?.contains(event.target)) setOpen(false); };
-    const onKey = (event) => { if (event.key === "Escape") setOpen(false); };
+    // Escape closes it; if focus was inside the menu it goes back to the button that opened it.
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      if (ref.current?.contains(document.activeElement)) ref.current.querySelector(":scope > button[aria-expanded]")?.focus();
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
@@ -344,11 +350,13 @@ function AccountMenu({ sections, user, onLogout }) {
   const initial = initialsOf(user?.name);
   return <div className="hub-account" ref={ref}>
     <button type="button" className="hub-account__button" aria-expanded={open} aria-controls={id} aria-label={`Account: ${user?.name || "Glow Ventures"}`}
-      onClick={() => { setOpenedAt(pathname); setOpen((value) => !value); }}>
+      onClick={(event) => { setOpenedAt(pathname); keyOpen.current = event.detail === 0; setOpen((value) => !value); }}>
       <span className="hub-avatar" aria-hidden="true">{initial}</span><ChevronDown size={14} aria-hidden="true" />
     </button>
     <AnimatePresence>
-      {open && <motion.div id={id} className="hub-account__menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: FAST }}>
+      {open && <motion.div id={id} className="hub-account__menu"
+        // Opened from the keyboard, focus goes to the first item; a mouse click leaves it on the button.
+        ref={(node) => { if (node && keyOpen.current) { keyOpen.current = false; node.querySelector("a, button")?.focus(); } }} initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: FAST }}>
         <div className="hub-account__who"><strong>{user?.name || "Glow Ventures"}</strong><span>{roleLabel(user)} · {user?.email || user?.username}</span></div>
         {menuLinks.length > 0 && <ul className="hub-account__links">{menuLinks.map((item) => {
           const Icon = item.icon;
@@ -395,7 +403,12 @@ function UserMenu({ user, onLogout }) {
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (event) => { if (!ref.current?.contains(event.target)) setOpen(false); };
-    const onKey = (event) => { if (event.key === "Escape") setOpen(false); };
+    // Escape closes it; if focus was inside the menu it goes back to the button that opened it.
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      if (ref.current?.contains(document.activeElement)) ref.current.querySelector(":scope > button[aria-expanded]")?.focus();
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };

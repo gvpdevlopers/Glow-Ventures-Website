@@ -143,6 +143,7 @@ export default function NotificationBell({ user }) {
     </button>
     <AnimatePresence>
       {open && <motion.div key="panel" role="dialog" aria-label="Notifications" className="hub-notes__panel"
+        tabIndex={-1} ref={(node) => { if (node && !node.contains(document.activeElement)) node.focus({ preventScroll: true }); }}
         initial={reduce ? false : { opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={reduce ? undefined : { opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: FAST, ease: EASE }}>
         <div className="hub-notes__head">

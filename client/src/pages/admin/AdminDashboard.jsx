@@ -216,7 +216,7 @@ function AttentionTable({ items, loading, failed, detail, onRetry }) {
 
 // The same colours as the order badges (components/OrderStatusBadge.jsx): amber while it waits or is
 // held, green while it is worked on or done, grey once stopped.
-const TONES = { pending: "warning", on_hold: "warning", processing: "success", in_progress: "success", completed: "success", cancelled: "neutral" };
+const TONES = { pending: "warning", on_hold: "warning", processing: "info", in_progress: "info", completed: "success", cancelled: "neutral" };
 
 // Every order now, by status, as one labelled bar; then the period's order value, collected, orders
 // and average. The period switch sits with the figures it changes.
