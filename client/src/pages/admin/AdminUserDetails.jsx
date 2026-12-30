@@ -22,6 +22,8 @@ import { Link, useParams } from "react-router-dom";
 import adminUserService from "../../services/adminUserService";
 import { toast } from "sonner";
 import { BackLink, PageHeader, RecordLoading, Stats } from "../../components/dash";
+import { SaveStatus } from "../../components/dash/form";
+import { useSaveStatus } from "../../components/dash/formState";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
 import { showPage } from "../../components/dash/listMotion";
@@ -40,6 +42,7 @@ const AdminUserDetailsContent = ({ id }) => {
     useState(false);
   const [monthEndOverride, setMonthEndAllowed] = useState(null);
   const [savingPaymentPermission, setSavingPaymentPermission] = useState(false);
+  const [paymentStatus, markPayment] = useSaveStatus();
   const [newPassword, setNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [resettingPassword, setResettingPassword] = useState(false);
@@ -70,12 +73,13 @@ const AdminUserDetailsContent = ({ id }) => {
     event.preventDefault();
     try {
       setSavingPaymentPermission(true);
+      markPayment("saving");
       const response = await adminUserService.updatePaymentPermissions(id, monthEndAllowed);
       setUser(response.user);
       setMonthEndAllowed(response.user.allowMonthEndPayment === true);
-      toast.success("Payment permission updated.");
+      markPayment("saved");
     } catch (saveError) {
-      toast.error(saveError.response?.data?.message || "Unable to update payment permission.");
+      markPayment("failed", saveError.response?.data?.message || "Couldn't save the payment terms. Try again.");
     } finally {
       setSavingPaymentPermission(false);
     }
@@ -373,8 +377,9 @@ const AdminUserDetailsContent = ({ id }) => {
           </label>
           <button type="submit" disabled={savingPaymentPermission || monthEndAllowed === (user.allowMonthEndPayment === true)}
             className="dashboard-action dashboard-action--primary mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50">
-            {savingPaymentPermission ? "Saving..." : "Save"}
+            {savingPaymentPermission ? "Saving…" : "Save"}
           </button>
+          <SaveStatus status={paymentStatus} className="ml-3 mt-4" />
         </form>
       )}
 

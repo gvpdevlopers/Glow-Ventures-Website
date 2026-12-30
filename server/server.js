@@ -84,7 +84,7 @@ const requireSetup = (key, name, setting) => (req, res, next) => {
   const message = `${name} is not set up yet: its database is missing. Ask the admin to add ${setting} on the server.`;
   return res.status(503).json({ success: false, message, error: message });
 };
-app.use("/api/m/ranking", protect, requireModule("ranking"), requireSetup("ranking", "Ranking", "MONGODB_URI_RANKING"), (req, res, next) =>
+app.use("/api/m/ranking", protect, requireModule("ranking"), requireSetup("ranking", "Rankings", "MONGODB_URI_RANKING"), (req, res, next) =>
   rankingRouter ? rankingRouter(req, res, next) : res.status(503).json({ error: "Ranking is starting. Try again shortly." }));
 
 // Relay Desk module (Phase 3). ES modules, so it loads asynchronously like Ranking.
@@ -104,8 +104,8 @@ void (async () => {
 })().catch((error) => console.error("Relay Desk module failed to load:", error.message));
 app.post("/api/m/relay/webhooks/smmquality", (req, res) =>
   res.json({ success: true, received: true, receivedAt: new Date().toISOString() }));
-app.use("/api/m/relay", protect, requireModule("relay"), requireSetup("relay", "Relay Desk", "MONGODB_URI_RELAY"), (req, res, next) =>
-  relayRouter ? relayRouter(req, res, next) : res.status(503).json({ error: "Relay Desk is starting. Try again shortly." }));
+app.use("/api/m/relay", protect, requireModule("relay"), requireSetup("relay", "SMM Support", "MONGODB_URI_RELAY"), (req, res, next) =>
+  relayRouter ? relayRouter(req, res, next) : res.status(503).json({ error: "SMM Support is starting. Try again shortly." }));
 
 // Cash Book module (Phase 2). Uses MONGODB_URI_CASHBOOK when set, otherwise the
 // core database (its collections are named cashbook_*). People come from hub accounts.

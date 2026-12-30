@@ -1,4 +1,18 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/* Where a save stands, for <SaveStatus> or <SaveBar result>: idle, saving, saved (clears itself after a
+   moment) or failed (stays until the next try). mark("saving"), mark("saved"), mark("failed", message). */
+export function useSaveStatus(holdSaved = 2500) {
+  const [status, setStatus] = useState({ state: "idle", message: "" });
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const mark = useCallback((state, message = "") => {
+    clearTimeout(timer.current);
+    setStatus({ state, message });
+    if (state === "saved") timer.current = setTimeout(() => setStatus({ state: "idle", message: "" }), holdSaved);
+  }, [holdSaved]);
+  return [status, mark];
+}
 
 /* Plain words for the browser's own checks, so each field can say what to fix. */
 const describe = (el) => {

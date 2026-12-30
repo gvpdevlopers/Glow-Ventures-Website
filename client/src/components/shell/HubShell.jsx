@@ -226,7 +226,7 @@ function NavGroup({ group }) {
       {open && <motion.ul id={id} className="hub-nav__sub" key="sub"
         initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? undefined : { height: 0, opacity: 0 }}
         transition={{ duration: BASE, ease: EASE }}>
-        {group.items.map((item) => <li key={item.to}><NavItem item={item} nested /></li>)}
+        {group.items.flatMap((item) => item.menu || [item]).map((item) => <li key={item.to}><NavItem item={item} nested /></li>)}
       </motion.ul>}
     </AnimatePresence>
   </>;
@@ -312,6 +312,7 @@ function PageTabs({ group }) {
       {edges.left && <button type="button" className="hub-pagetabs__scroll" data-side="left" tabIndex={-1} aria-hidden="true" onClick={() => page(-1)}><ChevronLeft size={16} /></button>}
       <ul ref={ref}>{group.items.map((item) => {
         const current = matches(item, pathname) && bestMatch(group.items, pathname) === item;
+        if (item.menu) return <li key={item.to}><TabMenu item={item} current={current} /></li>;
         return <li key={item.to}><Link to={item.to} className="hub-pagetab" aria-current={current ? "page" : undefined}>
           {item.label}
           {current && <motion.span layoutId="hub-pagetab-line" className="hub-pagetab__line" transition={{ type: "spring", stiffness: 520, damping: 42 }} />}
@@ -320,6 +321,57 @@ function PageTabs({ group }) {
       {edges.right && <button type="button" className="hub-pagetabs__scroll" data-side="right" tabIndex={-1} aria-hidden="true" onClick={() => page(1)}><ChevronRight size={16} /></button>}
     </div>
   </nav>;
+}
+
+/** A page tab that holds several pages (CTR's Analytics, Accounts): the name opens the first page,
+    the chevron lists them all. The list sits outside the scrolling strip so it is never clipped. */
+function TabMenu({ item, current }) {
+  const { pathname } = useLocation();
+  const [box, setBox] = useState(null);
+  const button = useRef(null);
+  const list = useRef(null);
+  const id = useId();
+  const close = (focus) => { setBox(null); if (focus) button.current?.focus(); };
+  const [openedAt, setOpenedAt] = useState(pathname);
+  if (box && openedAt !== pathname) { setBox(null); setOpenedAt(pathname); }
+  useEffect(() => {
+    if (!box) return undefined;
+    list.current?.querySelector("a")?.focus();
+    const onDown = (event) => { if (!list.current?.contains(event.target) && !button.current?.contains(event.target)) setBox(null); };
+    const onKey = (event) => {
+      if (event.key === "Escape") { event.preventDefault(); close(true); return; }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      const links = [...(list.current?.querySelectorAll("a") || [])];
+      const at = links.indexOf(document.activeElement);
+      if (at < 0) return;
+      event.preventDefault();
+      links[(at + (event.key === "ArrowDown" ? 1 : -1) + links.length) % links.length].focus();
+    };
+    const onMove = () => setBox(null);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onMove);
+    return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); window.removeEventListener("resize", onMove); };
+  }, [box]);
+  const toggle = () => {
+    if (box) { close(false); return; }
+    const rect = button.current.closest(".hub-tabmenu").getBoundingClientRect();
+    setOpenedAt(pathname);
+    setBox({ left: rect.left, top: rect.bottom });
+  };
+  const child = bestMatch(item.menu, pathname);
+  return <span className="hub-tabmenu" data-open={box ? "" : undefined}>
+    <Link to={item.to} className="hub-pagetab hub-tabmenu__link" aria-current={current ? "page" : undefined}>
+      {item.label}{current && child && <span className="sr-only">: {child.label}</span>}
+      {current && <motion.span layoutId="hub-pagetab-line" className="hub-pagetab__line" transition={{ type: "spring", stiffness: 520, damping: 42 }} />}
+    </Link>
+    <button ref={button} type="button" className="hub-tabmenu__toggle" aria-expanded={Boolean(box)} aria-controls={id} aria-label={`${item.label} pages`} onClick={toggle}>
+      <ChevronDown size={15} aria-hidden="true" />
+    </button>
+    {box && <ul ref={list} id={id} className="hub-tabmenu__list" style={{ left: box.left, top: box.top }} aria-label={`${item.label} pages`}>
+      {item.menu.map((entry) => <li key={entry.to}><Link to={entry.to} aria-current={child === entry ? "page" : undefined}>{entry.label}</Link></li>)}
+    </ul>}
+  </span>;
 }
 
 /** Desktop account menu, top right: admin pages, theme and log out. */
@@ -460,6 +512,7 @@ function findCrumbs(sections, pathname) {
   const consider = (to, label, group) => { if (!best || to.length > best.to.length) best = { to, label, group }; };
   const visit = (items, group) => items.forEach((item) => {
     if (item.items) return visit(item.items, item);
+    if (item.menu) return visit(item.menu, group);
     if (item.external) return;
     if (under(item.to, path)) consider(item.to, item.label, group);
     const extra = aliasOf(item, path);

@@ -5,7 +5,7 @@ import { formatCompactRupees } from "../../utils/money";
 // Development only (not routed in a build): every Ink and tint building block on one page,
 // so a change to the brand layer can be checked by eye in light and dark.
 
-const MODULES = [["content", "Content"], ["ranking", "Ranking"], ["ctr", "CTR Monitor"], ["relay", "Relay Desk"], ["cashbook", "Cash Book"], ["hr", "HR"], ["tasks", "Team Tasks"]];
+const MODULES = [["content", "Content"], ["ranking", "Rankings"], ["ctr", "CTR Monitor"], ["relay", "SMM Support"], ["cashbook", "Cash Book"], ["hr", "HR"], ["tasks", "Tasks"]];
 const WORK = [["content", true], ["content", true], ["content", false], ["content", false], ["hr", true], ["hr", false], ["ctr", false], ["tasks", true]];
 const SERIES = {
   7: { value: 105000, before: 92000, now: [12, 18, 15, 26, 22, 30, 34], prev: [10, 13, 15, 14, 18, 17, 20] },

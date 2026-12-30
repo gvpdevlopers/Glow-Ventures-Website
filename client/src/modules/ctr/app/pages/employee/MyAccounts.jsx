@@ -7,6 +7,7 @@ import { BHW_ENABLED, isVisiblePlatform } from "../../config/platforms";
 import API from "../../services/api";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { Notice, PageHead, PlatformBadge, RefreshButton } from "../../components/ui";
+import { SubTabs } from "../../components/v2";
 import { PLATFORM_NAMES, errorText, formatDate } from "../../utils/format";
 
 const PLATFORMS = ["instagram", "reddit", "quora", ...(BHW_ENABLED ? ["bhw"] : [])];
@@ -116,7 +117,8 @@ export default function MyAccounts() {
     {fieldErrors[key] && <span id={`my-${key}-error`} className="ctr-field-error">{fieldErrors[key]}</span>}
   </div>;
 
-  return <div className="ctr-page">
+  return <div className="v2-page ctr-page">
+    <SubTabs group="accounts" label="Account pages" />
     {deleting && <ConfirmDialog title="Delete this account?" description={`${deleting.username} (${PLATFORM_NAMES[deleting.platform] || deleting.platform}) will be removed from My accounts. This cannot be undone.`} onClose={() => setDeleting(null)} onConfirm={remove} />}
     <PageHead title="My accounts" description="Platform accounts you use for your own work, apart from the shared team accounts. No passwords are kept here.">
       <RefreshButton onClick={load} busy={loading} />

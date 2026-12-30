@@ -12,6 +12,7 @@ function buildEntries(sections, user) {
   const entries = [];
   const visit = (items, group) => items.forEach((item) => {
     if (item.items) return visit(item.items, item.label);
+    if (item.menu) return visit(item.menu, group);
     entries.push({ id: `go:${item.to}`, label: item.label, hint: group, icon: item.icon, to: item.to, external: item.external });
   });
   sections.forEach((section) => visit(section.items, section.label));

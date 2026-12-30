@@ -1,6 +1,7 @@
 const express = require("express");
 const User = require("../models/User");
 const { protect, isAdmin } = require("../middlewares/authMiddleware");
+const { ctrSummary } = require("../services/ctrSummary.service");
 
 const router = express.Router();
 const PEOPLE_FIELDS = "fullName username email role isActive createdAt";
@@ -23,6 +24,15 @@ router.get("/employees", protect, isAdmin, async (req, res) => {
     res.json(employees);
   } catch {
     res.status(500).json({ message: "Failed to fetch employees" });
+  }
+});
+
+// Verified checks per day and per person, for the overview and analytics screens (read-only).
+router.get("/ctr-summary", protect, isAdmin, async (req, res) => {
+  try {
+    res.json(await ctrSummary({ days: req.query.days }));
+  } catch {
+    res.status(500).json({ message: "Could not load the CTR summary." });
   }
 });
 

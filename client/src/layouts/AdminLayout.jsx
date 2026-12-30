@@ -1,12 +1,12 @@
 import "../styles/dashboard.css";
-import { BriefcaseBusiness, Boxes, History, House, Inbox, Layers3, ListChecks, MousePointerClick, TrendingUp, Wallet } from "lucide-react";
+import { BriefcaseBusiness, Boxes, History, House, Inbox, Layers3, ListChecks, MousePointerClick, Settings2, TrendingUp, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import HubShell from "../components/shell/HubShell";
 import { useAuth } from "../context/authSessionContext";
 import { canOpenContent, canSeeOrderMoney, hasModule, isHubOwner, moduleLevel } from "../utils/hubAccess";
 import { pages as rankingPages } from "../modules/ranking/utils/navigation";
 import { relayPages } from "../modules/relay/navigation";
-import { ctrHash, ctrPages } from "../modules/ctr/navigation";
+import { ctrHash, ctrPages, ctrTabs } from "../modules/ctr/navigation";
 import { cashbookPages } from "../modules/cashbook/navigation";
 import { hrPages } from "../modules/hr/navigation";
 import { tasksPages } from "../modules/tasks/navigation";
@@ -50,8 +50,7 @@ function buildSections(user) {
   const relay = relayPages.filter((page) => hasModule(user, "relay", page.level))
     .map((page) => ({ to: page.path, label: page.title, end: true }));
   const ctrLevel = moduleLevel(user, "ctr");
-  const ctr = ctrPages.filter((page) => ctrHash(page, ctrLevel))
-    .map((page) => ({ to: page.path, label: page.title, end: true }));
+  const ctr = ctrTabs(ctrPages.filter((page) => ctrHash(page, ctrLevel)));
 
   const cashbook = hasModule(user, "cashbook")
     ? cashbookPages(moduleLevel(user, "cashbook")).map((page) => ({ to: page.path, label: page.title, end: true }))
@@ -65,22 +64,24 @@ function buildSections(user) {
   const group = (label, icon, module, items) => (items.length ? [{ label, icon, module, items }] : []);
   const modules = [
     ...group("Content", Layers3, "content", content),
-    ...group("Ranking", TrendingUp, "ranking", ranking),
-    ...group("Relay Desk", Inbox, "relay", relay),
+    ...group("Rankings", TrendingUp, "ranking", ranking),
+    ...group("SMM Support", Inbox, "relay", relay),
     ...group("CTR Monitor", MousePointerClick, "ctr", ctr),
     ...group("Cash Book", Wallet, "cashbook", cashbook),
     ...group("HR", BriefcaseBusiness, "hr", hr),
-    ...group("Team Tasks", ListChecks, "tasks", tasks),
+    ...group("Tasks", ListChecks, "tasks", tasks),
   ];
   const admin = [
     ...(isAdmin ? [{ to: "/admin/modules", label: "Modules", icon: Boxes }] : []),
     ...(isHubOwner(user) ? [{ to: "/admin/activity", label: "Activity log", icon: History }] : []),
   ];
 
+  // Admin tools get their own tab at the end of the top bar (Modules | Activity log as its page tabs),
+  // rather than hiding in the account menu.
   return [
     { items: [{ to: "/hub", label: "Home", icon: House, end: true }] },
     { label: "Modules", items: modules },
-    { label: "Admin", menu: true, items: admin },
+    ...(admin.length ? [{ items: [{ label: "Admin", icon: Settings2, items: admin }] }] : []),
   ];
 }
 

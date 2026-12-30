@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Search, Trash2, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Check, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import API from "../../services/api";
 import StatusSelect from "../StatusSelect";
 import { validateAccount } from "../../utils/accountValidation";
@@ -7,8 +8,10 @@ import { REDDIT_CTR_ENABLED } from "../../config/platforms";
 import QuoraBulkActions from "../QuoraBulkActions";
 import { useAuth } from "../../contexts/AuthContext";
 import { countQuoraProfiles, getQuoraProfiles, hasUnmarkedWorkingQuoraProfile } from "../../utils/quoraProfiles";
-import { ExportButton, Metrics, Notice, PageHead, RefreshButton } from "../ui";
-import { downloadFile, formatDate, formatDateTime, formatTime } from "../../utils/format";
+import { Notice, RefreshButton } from "../ui";
+import { AccountStatus, Card, Pill, StatStrip, StatusField, SubTabs } from "../v2";
+import { useSheetScroll } from "../../utils/sheetScroll";
+import { downloadFile, formatDate, formatTime } from "../../utils/format";
 
 // Who may do what (the server checks the same): everyone with edit access adds,
 // edits, marks and changes status; a mark is undone by whoever made it or a
@@ -94,35 +97,54 @@ function AccountDialog({ account, platform, mode, onClose, onSaved }) {
   </dialog>;
 }
 
-function CopyableAccountValue({ value, label }) {
-  const [message, setMessage] = useState("");
+/** A value from the account with a copy button; secrets (passwords) stay hidden until shown. */
+function CopyValue({ value, label, secret = false }) {
+  const [shown, setShown] = useState(false);
+  const [copied, setCopied] = useState("");
+  if (value == null || value === "") return <span className="v2-muted">—</span>;
   const copy = async () => {
-    try { await navigator.clipboard.writeText(String(value)); setMessage("Copied"); }
-    catch { setMessage("Copy failed"); }
+    try { await navigator.clipboard.writeText(String(value)); setCopied("Copied"); }
+    catch { setCopied("Copy failed"); }
+    setTimeout(() => setCopied(""), 1800);
   };
-  return <span className="employee-copy-value-wrap"><button type="button" className="employee-copy-value" onClick={copy} aria-label={`Copy ${label}`} title={`Copy ${label}`}>{value}</button>{message && <small role="status">{message}</small>}</span>;
+  return <span className="v2-copy">
+    <span className="v2-copy__text" data-secret={secret && !shown ? "" : undefined}>{secret && !shown ? "••••••••" : value}</span>
+    {secret && <button type="button" className="v2-icon-btn" onClick={() => setShown((was) => !was)} aria-label={`${shown ? "Hide" : "Show"} ${label}`} aria-pressed={shown}>{shown ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
+    <button type="button" className="v2-icon-btn" onClick={copy} aria-label={`Copy ${label}`}>{copied === "Copied" ? <Check size={15} /> : <Copy size={15} />}</button>
+    <span className="v2-copy__done" role="status">{copied}</span>
+  </span>;
 }
 
-function AccountValue({ field, value, copyable = false }) {
-  if (value == null || value === "") return "-";
-  if (copyable) return <CopyableAccountValue value={value} label={field.replace(/([A-Z0-9])/g, " $1").toLowerCase()} />;
-  if (field === "link" || field === "profileUrl" || field === "profileUrl2") {
-    try {
-      const url = new URL(value);
-      if (url.protocol === "http:" || url.protocol === "https:") value = url.href;
-      else return value;
-    } catch { /* Display invalid saved URLs as text. */ }
-    if (value.startsWith("http://") || value.startsWith("https://")) return <a href={value} target="_blank" rel="noopener noreferrer" className="employee-account-link" title={value}>Open profile <span aria-hidden="true">&#8599;</span></a>;
-  }
-  return value;
+function ProfileLink({ url, short = false }) {
+  let href = "";
+  try { const parsed = new URL(url); if (parsed.protocol === "https:" || parsed.protocol === "http:") href = parsed.href; } catch { /* shown as text */ }
+  if (!url) return <span className="v2-muted">—</span>;
+  if (!href) return <span>{url}</span>;
+  return <a href={href} target="_blank" rel="noopener noreferrer" className="v2-link" title={href}>{short ? "Open profile" : href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}<ExternalLink size={14} aria-hidden="true" /></a>;
+}
+
+/** Today's mark for an account or profile: who marked it, Undo, or Mark done. */
+function MarkCell({ claim, canEdit, canUndo, onUndo, onMark, disabled, busy, notWorking, loadingClaims, claimError, compact = false }) {
+  if (claim) return <span className="v2-mark-cell">
+    <Pill tone="good" dot>Marked</Pill>
+    <small>By {claim.employeeId?.fullName || claim.employeeId?.username || "team member"}{(claim.markedDoneAt || claim.createdAt) && ` · ${formatTime(claim.markedDoneAt || claim.createdAt)}`}</small>
+    {canEdit && canUndo && onUndo && <button type="button" className="v2-link v2-small" onClick={onUndo}>Undo mark</button>}
+  </span>;
+  if (!canEdit) return <span className="v2-muted">Not marked yet</span>;
+  return <span className="v2-mark-cell">
+    <button type="button" className={`v2-btn v2-btn--small${compact ? "" : " v2-btn--primary"}`} disabled={disabled} onClick={onMark}>{busy ? "Saving…" : "Mark done"}</button>
+    {notWorking && <small>Account not working</small>}
+    {loadingClaims && <small>Loading today's marks…</small>}
+    {claimError && <small>Reload marks to continue</small>}
+  </span>;
 }
 
 export default function EmployeeAccountManager({ platform }) {
   const config = DETAILS[platform];
   // View-only people (Glow Hub "view" level) see the lists without the controls that change them.
   const { canEdit, isAdmin, user } = useAuth();
+  const area = isAdmin ? "/admin" : "/employee";
   const canUndo = (claim) => isAdmin || String(claim?.employeeId?._id || claim?.employeeId || "") === String(user?._id || "");
-  const [overflows, setOverflows] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [accounts, setAccounts] = useState([]);
   const [search, setSearch] = useState("");
@@ -139,86 +161,7 @@ export default function EmployeeAccountManager({ platform }) {
   const [capturing, setCapturing] = useState({});
   const [baselineMessages, setBaselineMessages] = useState({});
   const claimsEnabled = platform !== "reddit" || REDDIT_CTR_ENABLED;
-  const sheetRef = useRef(null);
-  const dragRef = useRef(null);
-  const suppressClickRef = useRef(false);
-  const stickyHeaderRef = useRef(null);
-  const wideSheet = ["instagram", "quora", "reddit"].includes(platform);
-
-  // The scroll buttons only show when the table is wider than its box.
-  useEffect(() => {
-    const sheet = sheetRef.current;
-    if (!sheet) return;
-    const check = () => setOverflows(sheet.scrollWidth > sheet.clientWidth + 1);
-    const observer = new ResizeObserver(check);
-    observer.observe(sheet);
-    const table = sheet.querySelector("table");
-    if (table) observer.observe(table);
-    check();
-    return () => observer.disconnect();
-  }, [loading, accounts, search, filter, platform]);
-
-  useEffect(() => {
-    if (!wideSheet) return;
-    const sheet = sheetRef.current;
-    const sticky = stickyHeaderRef.current;
-    const workspace = sheet?.closest(".app-content");
-    if (!sheet || !sticky || !workspace) return;
-    const update = () => {
-      const table = sheet.querySelector("table");
-      const header = table?.querySelector("thead");
-      if (!header) return;
-      const sheetRect = sheet.getBoundingClientRect();
-      const top = workspace.getBoundingClientRect().top;
-      const visible = header.getBoundingClientRect().top < top && sheetRect.bottom > top + header.offsetHeight;
-      sticky.style.visibility = visible ? "visible" : "hidden";
-      if (!visible) return;
-      const cloneTable = document.createElement("table");
-      const clone = header.cloneNode(true);
-      // The sticky header is a visual copy and cannot receive clicks.
-      // Avoid presenting a nonfunctional copy of the select-all checkbox.
-      clone.querySelectorAll('input[type="checkbox"]').forEach(input => input.replaceWith(document.createTextNode("Select")));
-      cloneTable.className = table.className;
-      cloneTable.style.cssText = `table-layout:fixed;width:${table.getBoundingClientRect().width}px;min-width:0;transform:translateX(${-sheet.scrollLeft}px)`;
-      const originalCells = header.querySelectorAll("th");
-      clone.querySelectorAll("th").forEach((cell, index) => {
-        const width = originalCells[index].getBoundingClientRect().width;
-        cell.style.width = `${width}px`;
-        cell.style.minWidth = `${width}px`;
-        cell.style.maxWidth = `${width}px`;
-      });
-      cloneTable.appendChild(clone);
-      sticky.replaceChildren(cloneTable);
-    };
-    workspace.addEventListener("scroll", update, { passive: true });
-    sheet.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    const observer = new ResizeObserver(update);
-    observer.observe(sheet);
-    update();
-    return () => { workspace.removeEventListener("scroll", update); sheet.removeEventListener("scroll", update); window.removeEventListener("resize", update); observer.disconnect(); };
-  }, [wideSheet, platform, loading, accounts, search, filter, claimsEnabled]);
-
-  const startSheetDrag = (event) => {
-    if (!wideSheet || event.currentTarget.scrollWidth <= event.currentTarget.clientWidth || event.pointerType !== "mouse" || event.button !== 0 || (event.target.closest("button, a, input, select, textarea, [role=button], [role=listbox], [role=option]") && !event.target.closest(".employee-copy-value"))) return;
-    suppressClickRef.current = false;
-    dragRef.current = { x: event.clientX, scrollLeft: event.currentTarget.scrollLeft, moved: false, pointerId: event.pointerId };
-  };
-  const moveSheetDrag = (event) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const distance = event.clientX - drag.x;
-    if (!drag.moved && Math.abs(distance) < 5) return;
-    if (!drag.moved) { drag.moved = true; suppressClickRef.current = true; event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.classList.add("is-dragging"); }
-    event.currentTarget.scrollLeft = drag.scrollLeft - distance;
-    event.preventDefault();
-  };
-  const endSheetDrag = (event) => {
-    if (dragRef.current?.pointerId !== event.pointerId) return;
-    event.currentTarget.classList.remove("is-dragging");
-    if (dragRef.current.moved) setTimeout(() => { suppressClickRef.current = false; }, 0);
-    dragRef.current = null;
-  };
+  const sheet = useSheetScroll([loading, accounts, search, filter, platform, claimsEnabled]);
 
   const fetchAccounts = useCallback(async () => {
     setLoading(true); setError("");
@@ -289,6 +232,7 @@ export default function EmployeeAccountManager({ platform }) {
     setExporting(false);
     if (problem) setError(problem);
   };
+
   const filtered = accounts.filter((account) => {
     const matchesSearch = config.fields.some(([key]) => !key.toLowerCase().includes("password") && String(account[key] || "").toLowerCase().includes(search.toLowerCase()));
     const marked = platform === "quora" ? Boolean(claims[`${account._id}:legacy`]) || (Boolean(claims[`${account._id}:1`]) && (!(account.name2 || account.email2 || account.profileUrl2) || Boolean(claims[`${account._id}:2`]))) : Boolean(claims[account._id]);
@@ -300,56 +244,150 @@ export default function EmployeeAccountManager({ platform }) {
   });
   if (platform === "quora") filtered.sort((a, b) => String(a.userId ?? "").localeCompare(String(b.userId ?? ""), undefined, { numeric: true, sensitivity: "base" }));
   // Show gaps only in the complete list, so filters never imply an account is missing.
-  let quoraRows = filtered;
+  let rows = filtered;
   if (platform === "quora" && filter === "all" && !search.trim() && !error) {
     const numericIds = accounts.map(account => String(account.userId ?? "").trim()).filter(id => /^[1-9]\d*$/.test(id)).map(Number);
     const maxId = numericIds.length ? Math.max(...numericIds) : 0;
     if (maxId <= 1000) {
       const existing = new Set(numericIds);
       const gaps = Array.from({ length: maxId }, (_, index) => index + 1).filter(id => !existing.has(id)).map(id => ({ _missingUserId: id, userId: String(id) }));
-      quoraRows = [...filtered, ...gaps].sort((a, b) => String(a.userId ?? "").localeCompare(String(b.userId ?? ""), undefined, { numeric: true, sensitivity: "base" }));
+      rows = [...filtered, ...gaps].sort((a, b) => String(a.userId ?? "").localeCompare(String(b.userId ?? ""), undefined, { numeric: true, sensitivity: "base" }));
     }
   }
   const profileCounts = platform === "quora" ? countQuoraProfiles(accounts) : null;
-  const counts = [
-    { label: platform === "quora" ? "Profiles" : "Accounts", value: profileCounts?.total ?? accounts.length },
-    { label: "Working", value: profileCounts?.working ?? accounts.filter((a) => a.status === "working").length, tone: "good" },
-    { label: "Suspicious", value: profileCounts?.suspicious ?? accounts.filter((a) => a.status === "suspicious").length, tone: "warning" },
-    { label: "Not working", value: profileCounts?.not_working ?? accounts.filter((a) => a.status === "not_working").length, tone: "bad" },
-  ];
+  const total = profileCounts?.total ?? accounts.length;
+  const working = profileCounts?.working ?? accounts.filter((a) => a.status === "working").length;
+  const suspicious = profileCounts?.suspicious ?? accounts.filter((a) => a.status === "suspicious").length;
+  const notWorking = profileCounts?.not_working ?? accounts.filter((a) => a.status === "not_working").length;
   const selectedAccounts = accounts.filter(account => selectedIds.includes(account._id));
   const allVisibleSelected = filtered.length > 0 && filtered.every(account => selectedIds.includes(account._id));
   const toggleSelected = (id, checked) => setSelectedIds(old => checked ? [...new Set([...old, id])] : old.filter(item => item !== id));
-  return <div className="account-sheet-page space-y-6">
+
+  const claimOf = (account, number) => platform === "quora" ? claims[`${account._id}:${number}`] || claims[`${account._id}:legacy`] : claims[account._id];
+  const markProps = (account, number, status) => {
+    const key = platform === "quora" ? `${account._id}:${number}` : account._id;
+    const claim = claimOf(account, number);
+    return {
+      claim, canEdit, loadingClaims, claimError: Boolean(claimError), busy: submitting[key], notWorking: status === "not_working",
+      canUndo: claim && canUndo(claim) && (platform === "quora" ? claim.taskId !== "daily_ctr" : ["instagram", "reddit"].includes(platform)),
+      onUndo: () => setUndoDialog(platform === "quora" ? { claim, accountId: account._id, profile: number } : { claim, accountId: account._id }),
+      onMark: () => markDone(account._id, platform === "quora" ? number : null),
+      disabled: loadingClaims || Boolean(claimError) || submitting[key] || status === "not_working",
+    };
+  };
+  const headers = platform === "quora"
+    ? ["User ID", ...(claimsEnabled ? ["Today's CTR"] : []), "Name", "Email", "Password", "Link", "Status", "Baseline", "Actions"]
+    : ["User ID", ...(platform === "instagram" ? ["Name", "Username", "Password", "Link"] : ["Name 1", "Email 1", "Password 1", "Name 2", "Email 2", "Password 2"]), "Status", "Actions"];
+  if (platform !== "quora" && claimsEnabled) headers.unshift("Today's CTR");
+  const colSpan = headers.length + (platform === "quora" && canEdit ? 1 : 0);
+  const statusCell = (status, onChange, label) => canEdit ? <StatusField label={label} value={status} onChange={onChange} /> : <AccountStatus status={status} />;
+  const actionsCell = (account, label, isUser) => canEdit ? <span className="v2-cell-actions">
+    <button type="button" className="v2-btn v2-btn--small" onClick={() => setDialog({ account, mode: "edit" })} aria-label={`Edit ${label}`}><Pencil size={14} aria-hidden="true" /> {isUser ? "Edit user" : "Edit"}</button>
+    {isAdmin && <button type="button" className="v2-icon-btn" onClick={() => setDialog({ account, mode: "delete" })} aria-label={`Delete ${label}`} title="Delete"><Trash2 size={16} aria-hidden="true" /></button>}
+  </span> : <span className="v2-muted">—</span>;
+  const baselineCell = (account, number) => {
+    const captured = number === 1 ? account.baselineCapturedAt : account.baseline2CapturedAt;
+    const url = number === 1 ? account.profileUrl : account.profileUrl2;
+    const metrics = number === 1 ? [account.baselineFollowing, account.baselineAnswers, account.baselineQuestions] : [account.baseline2Following, account.baseline2Answers, account.baseline2Questions];
+    const incomplete = captured && metrics.some((value) => value == null);
+    const message = baselineMessages[`${account._id}:${number}`];
+    return <span className="v2-mark-cell">
+      <span className="v2-small">{incomplete ? "Incomplete: a manager needs to review it" : captured ? `Captured ${formatDate(captured)}` : url ? "Not captured" : "Profile link missing"}</span>
+      {canEdit && !captured && <button type="button" className="v2-btn v2-btn--small" disabled={!url || capturing[account._id]} onClick={() => captureBaseline(account, number)}>{capturing[account._id] ? "Capturing…" : "Capture baseline"}</button>}
+      {message && <small className={message.error ? "employee-inline-error" : "employee-inline-success"} role={message.error ? "alert" : "status"}>{message.text}</small>}
+    </span>;
+  };
+
+  return <div className="v2-page account-sheet-page">
     {dialog && <AccountDialog account={dialog.account} platform={platform} mode={dialog.mode} onClose={() => setDialog(null)} onSaved={fetchAccounts} />}
     {undoDialog && <UndoClaimDialog {...undoDialog} platform={platform} onClose={() => setUndoDialog(null)} onSaved={fetchClaims} />}
-    <PageHead title={`${config.name} accounts`} description={DESCRIPTIONS[platform]}>
-      {isAdmin && <ExportButton onClick={exportCSV} busy={exporting} />}
-      <RefreshButton onClick={() => { fetchAccounts(); fetchClaims(); }} busy={loading || loadingClaims} />
-    </PageHead>
+    <h1 className="sr-only">{config.name} accounts</h1>
+    <SubTabs group="accounts" label="Account pages" />
+    <div className="v2-head">
+      <p className="v2-head__line">{DESCRIPTIONS[platform]}</p>
+      <div className="v2-head__actions">
+        <RefreshButton onClick={() => { fetchAccounts(); fetchClaims(); }} busy={loading || loadingClaims} />
+        {platform === "quora" && <Link className="v2-link" to={`${area}/quora-archive`}>View archive</Link>}
+        {isAdmin && <button type="button" className="v2-btn" onClick={exportCSV} disabled={exporting}><Download size={16} aria-hidden="true" /> {exporting ? "Preparing…" : "Export CSV"}</button>}
+        {canEdit && <Link className="v2-btn v2-btn--primary" to={`${area}/add-accounts`}><Plus size={16} aria-hidden="true" /> Add account</Link>}
+      </div>
+    </div>
     {error && <Notice onRetry={fetchAccounts}>{error}</Notice>}
     {claimError && <Notice onRetry={fetchClaims}>{claimError}</Notice>}
-    <Metrics label={`${config.name} account health`} loading={loading || Boolean(error)} items={counts} />
-    <div className="employee-filter-row"><label className="ctr-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search {config.name} accounts</span><input placeholder={platform === "instagram" ? "Search user ID, name or username" : "Search user ID, name or email"} value={search} onChange={(e) => setSearch(e.target.value)} /></label><StatusSelect aria-label="Filter accounts" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All accounts</option>{claimsEnabled && <option value="not_marked" disabled={loadingClaims || !!claimError}>Not marked today</option>}{claimsEnabled && <option value="marked" disabled={loadingClaims || !!claimError}>Marked today</option>}<option value="not_working">{platform === "quora" ? "Has a not working account" : "Not working"}</option>{platform === "quora" && <option value="missing_baseline">Missing baseline</option>}</StatusSelect><span>{(loadingClaims || claimError) && (filter === "marked" || filter === "not_marked") ? "Claim data unavailable" : platform === "quora" ? `${filtered.length} of ${accounts.length} User IDs` : `${filtered.length} of ${accounts.length} accounts`}</span></div>
-    {platform === "quora" && canEdit && <QuoraBulkActions selected={selectedAccounts} onClear={() => setSelectedIds([])} onCompleted={fetchAccounts} canDelete={isAdmin} />}
-    {wideSheet && overflows && <div className="employee-sheet-toolbar"><div className="employee-sheet-scroll-actions" style={{ marginLeft: "auto" }}><button type="button" aria-label="Scroll table left" onClick={() => sheetRef.current?.scrollBy({ left: -320, behavior: "smooth" })}><ChevronLeft size={17} /></button><button type="button" aria-label="Scroll table right" onClick={() => sheetRef.current?.scrollBy({ left: 320, behavior: "smooth" })}><ChevronRight size={17} /></button></div></div>}
-    {wideSheet && <div className="employee-sheet-sticky"><div ref={stickyHeaderRef} className="employee-sheet-sticky-content" aria-hidden="true" /></div>}
-    <div ref={sheetRef} className={`overflow-x-auto employee-sheet-scroll${wideSheet ? " employee-sheet-wide" : ""}`} role="region" aria-label={`${config.name} accounts table`} tabIndex={0} onClickCapture={(event) => { if (suppressClickRef.current) { event.preventDefault(); event.stopPropagation(); suppressClickRef.current = false; } }} onPointerDown={startSheetDrag} onPointerMove={moveSheetDrag} onPointerUp={endSheetDrag} onPointerCancel={endSheetDrag} onLostPointerCapture={endSheetDrag}>{platform === "quora" ? <table className="quora-profile-table text-sm"><thead><tr><th>User ID</th><th>CTR</th><th>Name</th><th>Email</th><th>Password</th><th>Link</th><th>Status</th><th>Baseline</th><th>Actions</th><th>{canEdit && <input type="checkbox" aria-label="Select all visible Quora User IDs" checked={allVisibleSelected} disabled={!filtered.length} onChange={event => setSelectedIds(old => event.target.checked ? [...new Set([...old, ...filtered.map(account => account._id)])] : old.filter(id => !filtered.some(account => account._id === id)))} />}</th></tr></thead><tbody>{loading || !filtered.length ? <tr><td colSpan="10" className="py-6 text-center">{loading ? "Loading accounts…" : "No accounts match your filters."}</td></tr> : quoraRows.map(account => { if (account._missingUserId) return <tr key={`missing-${account._missingUserId}`}><td className="quora-user-id">{account.userId}</td><td colSpan="7">- <span className="text-gray-500 dark:text-gray-400">No account</span></td><td><button type="button" onClick={() => setDialog({ account, mode: "add" })} aria-label={`Add Quora account for user ${account.userId}`}>Add account</button></td><td></td></tr>; const numbers = [1, ...((account.name2 || account.email2 || account.profileUrl2) ? [2] : [])]; return <Fragment key={account._id}>{numbers.map((number, index) => { const claim = claims[`${account._id}:${number}`] || claims[`${account._id}:legacy`]; const status = account[`profileStatus${number}`] || account.status; const url = number === 1 ? account.profileUrl : account.profileUrl2; const captured = number === 1 ? account.baselineCapturedAt : account.baseline2CapturedAt; const metrics = number === 1 ? [account.baselineFollowing, account.baselineAnswers, account.baselineQuestions] : [account.baseline2Following, account.baseline2Answers, account.baseline2Questions]; const incomplete = captured && metrics.some(value => value == null); const baselineMessage = baselineMessages[`${account._id}:${number}`]; return <tr key={number} className={index === 0 ? "quora-group-start" : "quora-group-next"}>
-      {index === 0 && <td rowSpan={numbers.length} className="quora-user-id"><AccountValue field="userId" value={account.userId} copyable />{claims[`${account._id}:legacy`] && <small className="quora-legacy-note">Previously marked for both accounts.</small>}</td>}
-      <td><div className="employee-claim-cell">{claim ? <><span className="employee-claim-marked">Marked</span>{canEdit && canUndo(claim) && claim.taskId !== "daily_ctr" && <button type="button" className="employee-claim-button" onClick={() => setUndoDialog({ claim, accountId: account._id, profile: number })}>Undo</button>}<small>By {claim.employeeId?.fullName || claim.employeeId?.username || "team member"}{claim.markedDoneAt && ` · ${formatTime(claim.markedDoneAt)}`}</small></> : <>{canEdit ? <button type="button" className="employee-claim-button" disabled={loadingClaims || !!claimError || submitting[`${account._id}:${number}`] || status === "not_working"} onClick={() => markDone(account._id, number)}>{submitting[`${account._id}:${number}`] ? "Saving…" : "Mark done"}</button> : <small>Not marked yet</small>}{status === "not_working" && <small>Account not working</small>}{claimError && <small>Reload claims to continue</small>}</>}</div></td>
-      {[[`name${number}`, "name"], [`email${number}`, "email"], [`password${number}`, "password"]].map(([key, label]) => <td key={key} className={`quora-${label}`}><AccountValue field={key} value={account[key]} copyable /></td>)}
-      <td className="quora-link"><AccountValue field={number === 1 ? "profileUrl" : "profileUrl2"} value={url} /></td>
-      <td><StatusSelect aria-label={`Account ${number} status for user ${account.userId}`} disabled={!canEdit} value={status} onChange={e => changeQuoraProfileStatus(account, number, e.target.value)}><option value="working">Working</option><option value="suspicious">Suspicious</option><option value="not_working">Not working</option></StatusSelect></td>
-      <td><div className="quora-profile-baseline"><span>{incomplete ? "Incomplete baseline: a manager needs to review it" : captured ? `Captured ${formatDate(captured)}` : url ? "Not captured" : "Profile URL missing"}</span>{canEdit && !captured && <button type="button" className="employee-account-refresh" disabled={!url || capturing[account._id]} onClick={() => captureBaseline(account, number)}>{capturing[account._id] ? "Capturing…" : "Capture baseline"}</button>}{baselineMessage && <p className={baselineMessage.error ? "employee-inline-error" : "employee-inline-success"} role={baselineMessage.error ? "alert" : "status"}>{baselineMessage.text}</p>}</div></td>
-      {index === 0 && <td rowSpan={numbers.length}>{canEdit ? <div className="employee-account-actions"><button type="button" onClick={() => setDialog({ account, mode: "edit" })} aria-label={`Edit user ${account.userId}`}><Pencil size={15} /> Edit user</button>{isAdmin && <button type="button" className="employee-account-delete" onClick={() => setDialog({ account, mode: "delete" })} aria-label={`Delete user ${account.userId}`}><Trash2 size={15} /> Delete user</button>}</div> : "-"}</td>}
-      {index === 0 && <td rowSpan={numbers.length}>{canEdit && <input type="checkbox" aria-label={`Select User ID ${account.userId} and both profiles`} checked={selectedIds.includes(account._id)} onChange={event => toggleSelected(account._id, event.target.checked)} />}</td>}
-    </tr>})}</Fragment>})}</tbody></table> : <table className="w-full text-sm"><thead><tr><th>Sr</th><th className="employee-sheet-userId">User ID</th><th>Status</th>{claimsEnabled && <th>Today's CTR</th>}{config.fields.filter(([key]) => key !== "userId").map(([key, label]) => <th key={key} className={`employee-sheet-${key}`}>{label}</th>)}{platform === "quora" && <th>Baseline</th>}<th>Actions</th></tr></thead><tbody>
-      {loading || !filtered.length ? <tr><td colSpan={config.fields.length + (claimsEnabled ? 4 : 3) + (platform === "quora" ? 1 : 0)} className="py-6 text-center">{loading ? "Loading accounts…" : search || filter !== "all" ? "No accounts match your filters." : `No ${config.name} accounts found.`}</td></tr> : filtered.map((account, index) => <tr key={account._id}><td>{index + 1}</td><td className="employee-sheet-userId"><AccountValue field="userId" value={account.userId} copyable /></td>
-      <td><StatusSelect aria-label={`Status for ${account.username || account.userId || account.name1 || "account"}`} disabled={!canEdit} value={account.status} onChange={(e) => changeStatus(account, e.target.value)}><option value="working">Working</option><option value="suspicious">Suspicious</option><option value="not_working">Not working</option></StatusSelect></td>
-      {claimsEnabled && <td><div className="employee-claim-cell">{claims[account._id] ? <><span className="employee-claim-marked">Marked</span>{canEdit && canUndo(claims[account._id]) && ["instagram", "reddit"].includes(platform) && <button type="button" className="employee-claim-button" onClick={() => setUndoDialog({ claim: claims[account._id], accountId: account._id })}>Undo</button>}<small>By {claims[account._id].employeeId?.fullName || claims[account._id].employeeId?.username || "team member"}{(claims[account._id].markedDoneAt || claims[account._id].createdAt) && ` · ${formatTime(claims[account._id].markedDoneAt || claims[account._id].createdAt)}`}</small></> : <>{canEdit ? <button type="button" className="employee-claim-button" disabled={loadingClaims || !!claimError || submitting[account._id] || account.status === "not_working"} onClick={() => markDone(account._id)}>{submitting[account._id] ? "Saving…" : "Mark done"}</button> : <small>Not marked yet</small>}{account.status === "not_working" && <small>Account not working</small>}{loadingClaims && <small>Loading today's marks…</small>}{claimError && <small>Reload claims to continue</small>}</>}</div></td>}
-      {config.fields.filter(([key]) => key !== "userId").map(([key]) => <td key={key} className={`employee-sheet-${key}`}><AccountValue field={key} value={account[key]} copyable={/^(name|username|email|password)([12])?$/.test(key)} /></td>)}
-      {platform === "quora" && <td><div className="employee-baselines">{[1, 2].filter((number) => number === 1 || account.profileUrl2).map((number) => { const captured = number === 1 ? account.baselineCapturedAt : account.baseline2CapturedAt; const url = number === 1 ? account.profileUrl : account.profileUrl2; const message = baselineMessages[`${account._id}:${number}`]; const metrics = number === 1 ? [account.baselineFollowing, account.baselineAnswers, account.baselineQuestions] : [account.baseline2Following, account.baseline2Answers, account.baseline2Questions]; const incomplete = captured && metrics.some(value => value == null); return <div className="employee-baseline" key={number}><strong>Profile {number}</strong><span>{incomplete ? "Incomplete baseline: a manager needs to review it" : captured ? `Captured ${formatDateTime(captured)}` : url ? "Not captured" : "Profile URL missing"}</span>{canEdit && !captured && <button type="button" onClick={() => captureBaseline(account, number)} disabled={capturing[account._id] || !url} className="employee-account-refresh">{capturing[account._id] ? "Capturing…" : "Capture baseline"}</button>}{message && <p className={message.error ? "employee-inline-error" : "employee-inline-success"} role={message.error ? "alert" : "status"}>{message.text}</p>}</div>; })}</div></td>}
-      <td>{canEdit ? <div className="employee-account-actions"><button type="button" onClick={() => setDialog({ account, mode: "edit" })} aria-label={`Edit ${account.username || account.userId || account.name1 || "account"}`}><Pencil size={15} /> Edit</button>{isAdmin && <button type="button" className="employee-account-delete" onClick={() => setDialog({ account, mode: "delete" })} aria-label={`Delete ${account.username || account.userId || account.name1 || "account"}`}><Trash2 size={15} /> Delete</button>}</div> : "-"}</td></tr>)}
-    </tbody></table>}</div>
+    <StatStrip label={`${config.name} account health`} items={[
+      { value: loading ? "—" : total, label: platform === "quora" ? (total === 1 ? "profile" : "profiles") : (total === 1 ? "account" : "accounts") },
+      { value: loading ? "—" : working, label: "working", tone: "good" },
+      ...(suspicious || loading ? [{ value: loading ? "—" : suspicious, label: "suspicious", tone: "warn" }] : []),
+      ...(notWorking || loading ? [{ value: loading ? "—" : notWorking, label: "not working", tone: "bad" }] : []),
+    ]} />
+
+    <Card flush>
+      <div className="v2-toolbar">
+        <label className="ctr-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search {config.name} accounts</span><input placeholder={platform === "instagram" ? "Search user ID, name or username" : "Search user ID, name or email"} value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+        <StatusSelect aria-label="Filter accounts" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All accounts</option>{claimsEnabled && <option value="not_marked" disabled={loadingClaims || !!claimError}>Not marked today</option>}{claimsEnabled && <option value="marked" disabled={loadingClaims || !!claimError}>Marked today</option>}<option value="not_working">{platform === "quora" ? "Has a not working profile" : "Not working"}</option>{platform === "quora" && <option value="missing_baseline">Missing baseline</option>}</StatusSelect>
+        {sheet.overflows && <span className="v2-sheet-scroll">
+          <span className="v2-sheet-scroll__hint">Drag the table or use the arrow keys</span>
+          <button type="button" className="v2-icon-btn" aria-label="Scroll table left" onClick={() => sheet.scrollBy(-320)}><ChevronLeft size={17} /></button>
+          <button type="button" className="v2-icon-btn" aria-label="Scroll table right" onClick={() => sheet.scrollBy(320)}><ChevronRight size={17} /></button>
+        </span>}
+        <span className="v2-toolbar__count">{(loadingClaims || claimError) && (filter === "marked" || filter === "not_marked") ? "Marks unavailable" : platform === "quora" ? `${filtered.length} of ${accounts.length} User IDs` : `${filtered.length} of ${accounts.length} accounts`}</span>
+      </div>
+      {platform === "quora" && canEdit && selectedAccounts.length > 0 && <div className="v2-toolbar"><QuoraBulkActions selected={selectedAccounts} onClear={() => setSelectedIds([])} onCompleted={fetchAccounts} canDelete={isAdmin} /></div>}
+      <div className="v2-table-wrap" role="region" aria-label={`${config.name} accounts table`} tabIndex={0} {...sheet.props}>
+        <table className="v2-table v2-table--sheet">
+          <thead><tr>
+            {platform === "quora" && canEdit && <th scope="col" className="v2-check"><input type="checkbox" className="dash-check" aria-label="Select all visible Quora User IDs" checked={allVisibleSelected} disabled={!filtered.length} onChange={event => setSelectedIds(old => event.target.checked ? [...new Set([...old, ...filtered.map(account => account._id)])] : old.filter(id => !filtered.some(account => account._id === id)))} /></th>}
+            {headers.map((label) => <th scope="col" key={label}>{label === "Actions" ? <span className="sr-only">Actions</span> : label}</th>)}
+          </tr></thead>
+          <tbody>
+            {loading ? <tr><td colSpan={colSpan} className="v2-empty">Loading accounts…</td></tr>
+              : !rows.length ? <tr><td colSpan={colSpan} className="v2-empty">{search || filter !== "all" ? "No accounts match these filters." : `No ${config.name} accounts yet.`}</td></tr>
+              : platform === "quora" ? rows.map((account) => {
+                if (account._missingUserId) return <tr key={`missing-${account._missingUserId}`}>
+                  {canEdit && <td className="v2-check" />}
+                  <td><strong>{account.userId}</strong></td>
+                  <td colSpan={colSpan - (canEdit ? 2 : 1)}><span className="v2-muted">No account</span>{canEdit && <> <button type="button" className="v2-btn v2-btn--small" onClick={() => setDialog({ account, mode: "add" })} aria-label={`Add Quora account for user ${account.userId}`}>Add account</button></>}</td>
+                </tr>;
+                const numbers = getQuoraProfiles(account).map((profile) => profile.number);
+                return <Fragment key={account._id}>{numbers.map((number, index) => {
+                  const status = account[`profileStatus${number}`] || account.status;
+                  const first = index === 0;
+                  return <tr key={number} data-group={first ? "start" : "next"}>
+                    {canEdit && first && <td rowSpan={numbers.length} className="v2-check"><input type="checkbox" className="dash-check" aria-label={`Select User ID ${account.userId} and both profiles`} checked={selectedIds.includes(account._id)} onChange={event => toggleSelected(account._id, event.target.checked)} /></td>}
+                    {first && <td rowSpan={numbers.length}><strong>{account.userId}</strong></td>}
+                    {claimsEnabled && <td><MarkCell {...markProps(account, number, status)} compact /></td>}
+                    <td><CopyValue value={account[`name${number}`]} label={`profile ${number} name`} /></td>
+                    <td><CopyValue value={account[`email${number}`]} label={`profile ${number} email`} /></td>
+                    <td><CopyValue value={account[`password${number}`]} label={`profile ${number} password`} /></td>
+                    <td><ProfileLink url={number === 1 ? account.profileUrl : account.profileUrl2} short /></td>
+                    <td>{statusCell(status, (event) => changeQuoraProfileStatus(account, number, event.target.value), `Status for user ${account.userId} profile ${number}`)}</td>
+                    <td>{baselineCell(account, number)}</td>
+                    {first && <td rowSpan={numbers.length}>{actionsCell(account, `user ${account.userId}`, true)}</td>}
+                  </tr>;
+                })}</Fragment>;
+              })
+              : rows.map((account) => {
+                const label = account.username || account.userId || account.name1 || "account";
+                return <tr key={account._id}>
+                  {claimsEnabled && <td><MarkCell {...markProps(account, 1, account.status)} compact /></td>}
+                  <td><strong>{account.userId || "—"}</strong></td>
+                  {platform === "instagram" ? <>
+                    <td><CopyValue value={account.name} label="name" /></td>
+                    <td><CopyValue value={account.username} label="username" /></td>
+                    <td><CopyValue value={account.password} label="password" /></td>
+                    <td><ProfileLink url={account.link} short /></td>
+                  </> : [1, 2].map((user) => <Fragment key={user}>
+                    <td><CopyValue value={account[`name${user}`]} label={`user ${user} name`} /></td>
+                    <td><CopyValue value={account[`email${user}`]} label={`email ${user}`} /></td>
+                    <td><CopyValue value={account[`password${user}`]} label={`password ${user}`} /></td>
+                  </Fragment>)}
+                  <td>{statusCell(account.status, (event) => changeStatus(account, event.target.value), `Status for ${label}`)}</td>
+                  <td>{actionsCell(account, label, false)}</td>
+                </tr>;
+              })}
+          </tbody>
+        </table>
+      </div>
+    </Card>
   </div>;
 }

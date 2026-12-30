@@ -23,11 +23,11 @@ const TYPE_NAME = { refill: 'Refill', speedup: 'Speed-up', cancellation: 'Cancel
 
 const databaseReady = (req, res, next) => mongoose.connection.readyState === 1
   ? next()
-  : res.status(503).json({ error: 'The Relay Desk database is unavailable. Try again shortly.' });
+  : res.status(503).json({ error: 'The SMM Support database is unavailable. Try again shortly.' });
 
 const managersOnly = (req, res, next) => req.user.role === 'admin'
   ? next()
-  : res.status(403).json({ error: 'This needs manage access to Relay Desk. Ask an owner.' });
+  : res.status(403).json({ error: 'This needs manage access to SMM Support. Ask an owner.' });
 
 /** Relay's role for one hub person, from their hub level and stored Relay role. */
 export const relayRole = (level, storedRole) => (level === 'manage' ? 'admin' : level === 'view' ? 'viewer' : storedRole === 'senior' ? 'senior' : 'team');

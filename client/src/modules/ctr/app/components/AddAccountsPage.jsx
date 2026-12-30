@@ -6,7 +6,9 @@ import { Link } from "react-router-dom";
 import API from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
 import { validateAccount } from "../utils/accountValidation";
-import { Notice, PageHead } from "./ui";
+import { Info, Plus, ShieldCheck } from "lucide-react";
+import { Notice } from "./ui";
+import { Card, PlatformMark, SubTabs } from "./v2";
 import { PLATFORM_NAMES, errorText } from "../utils/format";
 
 const FORMS = {
@@ -62,7 +64,7 @@ export default function AddAccountsPage() {
   const [bulkResult, setBulkResult] = useState(null);
 
   const choose = (next) => { setPlatform(next); setValues({}); setFieldErrors({}); setNotice(null); setBulkResult(null); };
-  const accountsLink = <Link to={`${area}/${platform}`}>Open {PLATFORM_NAMES[platform]} accounts</Link>;
+  const accountsLink = <Link className="v2-link" to={`${area}/${platform}`}>Open {PLATFORM_NAMES[platform]} accounts</Link>;
 
   const addOne = async (event) => {
     event.preventDefault();
@@ -102,50 +104,75 @@ export default function AddAccountsPage() {
     setBulkBusy(false);
   };
 
-  return <div className="ctr-page">
-    <PageHead title="Add accounts" description="Add shared accounts for the whole team, one at a time or as rows pasted from a spreadsheet." />
-    <div className="ctr-segmented" role="group" aria-label="Platform">
-      {Object.keys(FORMS).map((key) => <button key={key} type="button" aria-pressed={platform === key} onClick={() => choose(key)}>{PLATFORM_NAMES[key]}</button>)}
-    </div>
-
-    <section className="ctr-card" aria-labelledby="ctr-add-one">
-      <div className="ctr-card-head"><div><h2 id="ctr-add-one">Add one {PLATFORM_NAMES[platform]} account</h2><p>{platform === "quora" ? "A User ID can hold two profiles. Leave the second profile empty if there is only one." : "Every field is needed."}</p></div></div>
-      <form onSubmit={addOne} noValidate>
-        <div className="ctr-form-grid">
-          {form.fields.map(([key, label, hint, wide]) => {
-            const id = `ctr-add-${key}`;
-            return <div key={`${platform}-${key}`} className={`ctr-field${wide ? " ctr-field-wide" : ""}`}>
-              <label htmlFor={id}>{label}</label>
-              <input id={id} value={values[key] || ""} autoComplete="off" inputMode={platform === "instagram" && key === "userId" ? "numeric" : undefined}
-                aria-invalid={Boolean(fieldErrors[key]) || undefined} aria-describedby={[hint && `${id}-hint`, fieldErrors[key] && `${id}-error`].filter(Boolean).join(" ") || undefined}
-                onChange={(event) => { setValues((old) => ({ ...old, [key]: event.target.value })); setFieldErrors((old) => ({ ...old, [key]: "" })); }} />
-              {hint && <span id={`${id}-hint`} className="ctr-field-hint">{hint}</span>}
-              {fieldErrors[key] && <span id={`${id}-error`} className="ctr-field-error">{fieldErrors[key]}</span>}
-            </div>;
-          })}
-        </div>
-        <div className="ctr-form-actions">
-          <button type="submit" className="ctr-btn ctr-btn-primary" disabled={saving}>{saving ? "Adding…" : "Add account"}</button>
-        </div>
-      </form>
-      {notice && <div className="ctr-after"><Notice tone={notice.tone}>{notice.text}</Notice></div>}
-    </section>
-
-    <section className="ctr-card" aria-labelledby="ctr-add-many">
-      <div className="ctr-card-head"><div><h2 id="ctr-add-many">Paste many {PLATFORM_NAMES[platform]} accounts</h2><p>One account per line, in this column order. Copy the cells straight from Google Sheets or Excel, or separate values with commas.</p></div></div>
-      <p className="ctr-field-hint ctr-columns" id="ctr-bulk-columns">{form.columns.map((key) => <code key={key} className="ctr-code">{COLUMN_LABELS[key]}</code>)}</p>
-      <div className="ctr-field">
-        <label htmlFor="ctr-bulk">Rows</label>
-        <textarea id="ctr-bulk" value={bulkText} onChange={(event) => setBulkText(event.target.value)} aria-describedby="ctr-bulk-columns" spellCheck={false} />
+  const field = ([key, label, hint]) => {
+    const id = `ctr-add-${key}`;
+    const optional = /\(optional\)$/.test(label);
+    return <div key={`${platform}-${key}`} className="v2-form-row">
+      <label htmlFor={id}>{optional ? <>{label.replace(/ \(optional\)$/, "")} <small>(optional)</small></> : label}</label>
+      <div className="v2-form-row__field">
+        <input id={id} value={values[key] || ""} autoComplete="off" type={/^password/.test(key) ? "text" : undefined} inputMode={platform === "instagram" && key === "userId" ? "numeric" : undefined}
+          aria-invalid={Boolean(fieldErrors[key]) || undefined} aria-describedby={[hint && `${id}-hint`, fieldErrors[key] && `${id}-error`].filter(Boolean).join(" ") || undefined}
+          onChange={(event) => { setValues((old) => ({ ...old, [key]: event.target.value })); setFieldErrors((old) => ({ ...old, [key]: "" })); }} />
+        {hint && <span id={`${id}-hint`} className="ctr-field-hint">{hint}</span>}
+        {fieldErrors[key] && <span id={`${id}-error`} className="ctr-field-error">{fieldErrors[key]}</span>}
       </div>
-      <div className="ctr-form-actions">
-        <button type="button" className="ctr-btn ctr-btn-primary" onClick={addMany} disabled={bulkBusy}>{bulkBusy ? "Adding…" : "Add rows"}</button>
-        <span className="ctr-count">{(() => { const count = bulkText.split(/\r?\n/).filter((line) => line.trim()).length; return count ? `${count} row${count === 1 ? "" : "s"}` : ""; })()}</span>
+    </div>;
+  };
+  const rowCount = bulkText.split(/\r?\n/).filter((line) => line.trim()).length;
+
+  return <div className="v2-page ctr-page">
+    <h1 className="sr-only">Add accounts</h1>
+    <SubTabs group="accounts" label="Account pages" />
+    <div className="v2-head"><p className="v2-head__line">Add shared accounts for the whole team, one at a time or as rows pasted from a spreadsheet.</p></div>
+
+    <Card>
+      <div className="v2-split v2-split--even">
+        <form onSubmit={addOne} noValidate aria-labelledby="ctr-add-one">
+          <h2 id="ctr-add-one" className="sr-only">Add one {PLATFORM_NAMES[platform]} account</h2>
+          <div className="v2-form-rows">
+            <div className="v2-form-row">
+              <span className="v2-form-row__label" id="ctr-add-platform">Platform</span>
+              <div className="v2-form-row__field">
+                <div className="v2-platforms" role="group" aria-labelledby="ctr-add-platform">
+                  {Object.keys(FORMS).map((key) => <button key={key} type="button" aria-pressed={platform === key} onClick={() => choose(key)}><PlatformMark platform={key} />{PLATFORM_NAMES[key]}</button>)}
+                </div>
+                {platform === "quora" && <span className="ctr-field-hint">A User ID can hold two profiles. Leave the second profile empty if there is only one.</span>}
+              </div>
+            </div>
+            {form.fields.map(field)}
+          </div>
+          <div className="v2-actions">
+            <button type="button" className="v2-btn" onClick={() => { setValues({}); setFieldErrors({}); setNotice(null); }} disabled={saving}>Clear</button>
+            <button type="submit" className="v2-btn v2-btn--primary" disabled={saving}><Plus size={16} aria-hidden="true" /> {saving ? "Adding…" : "Add account"}</button>
+          </div>
+          {notice && <div className="ctr-after"><Notice tone={notice.tone}>{notice.text}</Notice></div>}
+        </form>
+
+        <aside className="v2-aside v2-divided" aria-labelledby="ctr-add-about">
+          <h2 id="ctr-add-about">About shared accounts</h2>
+          <p>Every account added here is shared with everyone who has CTR Monitor access. Its login details, passwords included, appear on the {PLATFORM_NAMES[platform]} accounts page so the team can sign in.</p>
+          <div className="v2-callout"><ShieldCheck size={18} aria-hidden="true" /><span>Only managers can export the list or delete an account. Everyone who can edit can add, change and mark accounts.</span></div>
+          {platform === "quora" && <div className="v2-callout"><Info size={18} aria-hidden="true" /><span>Quora checks compare each profile with a baseline. After adding, capture the baseline from the Quora accounts page.</span></div>}
+          <p>{accountsLink}</p>
+        </aside>
+      </div>
+    </Card>
+
+    <Card title={`Paste many ${PLATFORM_NAMES[platform]} accounts`} id="ctr-add-many">
+      <p className="v2-head__line">One account per line, in this column order. Copy the cells straight from Google Sheets or Excel, or separate values with commas.</p>
+      <p className="ctr-field-hint ctr-columns" id="ctr-bulk-columns">{form.columns.map((key) => <code key={key} className="ctr-code">{COLUMN_LABELS[key]}</code>)}</p>
+      <div className="v2-form-row">
+        <label htmlFor="ctr-bulk">Rows</label>
+        <div className="v2-form-row__field"><textarea id="ctr-bulk" value={bulkText} onChange={(event) => setBulkText(event.target.value)} aria-describedby="ctr-bulk-columns" spellCheck={false} /></div>
+      </div>
+      <div className="v2-actions">
+        <span className="ctr-count">{rowCount ? `${rowCount} row${rowCount === 1 ? "" : "s"}` : ""}</span>
+        <button type="button" className="v2-btn v2-btn--primary" onClick={addMany} disabled={bulkBusy}>{bulkBusy ? "Adding…" : "Add rows"}</button>
       </div>
       {bulkResult && <div className="ctr-after">
         <Notice tone={bulkResult.tone}>{bulkResult.text || <>{bulkResult.added} added{bulkResult.problems.length ? `; ${bulkResult.problems.length} not added. Those rows are still in the box above.` : "."} {bulkResult.added > 0 && accountsLink}</>}</Notice>
         {bulkResult.problems?.length > 0 && <ul className="ctr-results-list">{bulkResult.problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}
       </div>}
-    </section>
+    </Card>
   </div>;
 }

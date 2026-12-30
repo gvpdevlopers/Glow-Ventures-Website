@@ -29,7 +29,7 @@ export default function TaskSettings() {
 
     <section className="tk-panel">
       <div className="tk-panel__head"><h2 className="tk-panel__title">Report schedules</h2><p className="tk-muted">{people.filter((person) => person.schedule?.active).length} of {people.length} people send reports</p></div>
-      {data.loading && !data.data ? <SkeletonRows rows={4} /> : !people.length ? <EmptyState title="Nobody has Team Tasks yet" description="Give people the module under Admin > Modules first." />
+      {data.loading && !data.data ? <SkeletonRows rows={4} /> : !people.length ? <EmptyState title="Nobody has Tasks yet" description="Give people the module under Admin > Modules first." />
         : <ul className="tk-rows">{people.map((person) => <li key={person.id} className="tk-row">
           <div className="tk-row__main tk-row__main--person">
             <Avatar name={person.name} size="sm" />

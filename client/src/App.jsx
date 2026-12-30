@@ -140,12 +140,12 @@ const App = () => {
           >
             <Route path="/hub" element={<HubHome />} />
             {BrandKit && <Route path="/hub/kit" element={<BrandKit />} />}
-            <Route path="/m/ranking/*" element={<ModuleGate moduleKey="ranking" name="Ranking"><RankingModule /></ModuleGate>} />
+            <Route path="/m/ranking/*" element={<ModuleGate moduleKey="ranking" name="Rankings"><RankingModule /></ModuleGate>} />
             <Route path="/m/cashbook/*" element={<CashbookModule />} />
-            <Route path="/m/relay/*" element={<ModuleGate moduleKey="relay" name="Relay Desk"><RelayModule /></ModuleGate>} />
+            <Route path="/m/relay/*" element={<ModuleGate moduleKey="relay" name="SMM Support"><RelayModule /></ModuleGate>} />
             <Route path="/m/ctr/*" element={<ModuleGate moduleKey="ctr" name="CTR Monitor"><CtrModule /></ModuleGate>} />
             <Route path="/m/hr/*" element={<ModuleGate moduleKey="hr" name="HR"><HrModule /></ModuleGate>} />
-            <Route path="/m/tasks/*" element={<ModuleGate moduleKey="tasks" name="Team Tasks"><TasksModule /></ModuleGate>} />
+            <Route path="/m/tasks/*" element={<ModuleGate moduleKey="tasks" name="Tasks"><TasksModule /></ModuleGate>} />
           </Route>
 
           {/* EMPLOYEE ORDER OPERATIONS */}

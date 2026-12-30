@@ -493,6 +493,13 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 .dash-list-loading { min-height: 22rem; padding: 0.5rem 1.25rem; }
 
 /* Forms: one message under each field, and titled groups. */
+.dash-save-status{display:inline-flex;align-items:center;gap:.375rem;min-height:1.25rem;margin:0;font-size:.8125rem;line-height:1.25rem;font-weight:500;color:var(--color-text-secondary)}
+.dash-save-status:empty{display:none}
+.dash-save-status svg{flex:none}
+.dash-save-status[data-state="saved"]{color:var(--color-success)}
+.dash-save-status[data-state="failed"]{color:var(--color-danger)}
+.dash-savebar__saved{display:inline-flex;align-items:center;gap:.375rem;color:var(--color-success)}
+.dash-savebar__failed{color:var(--color-danger)}
 .dash-field-error{display:flex;align-items:flex-start;gap:.375rem;margin-top:.375rem;font-size:.75rem;line-height:1.25rem;font-weight:500;color:var(--color-danger)}
 .dash-field-error svg{flex:none;margin-top:.1875rem}
 .dash-form-section{min-width:0;margin:0;padding:0;border:0}

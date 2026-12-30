@@ -20,6 +20,17 @@ export function MonitorHeader({ title, description, loading, onRefresh, onVerify
   </PageHead>;
 }
 
+/** Refresh and "Verify now" for the head row of an analytics screen. */
+export function VerifyActions({ loading, onRefresh, onVerify, block }) {
+  return <>
+    <RefreshButton onClick={onRefresh} busy={loading} />
+    <button type="button" className="v2-btn v2-btn--primary" onClick={onVerify} disabled={Boolean(block)} title={block || undefined} aria-describedby={block ? "ctr-verify-block" : undefined}>
+      <ShieldCheck size={16} aria-hidden="true" /> Verify now
+    </button>
+    {block && <span id="ctr-verify-block" className="sr-only">{block}</span>}
+  </>;
+}
+
 export function RunPanel({ run }) {
   const operation = OPERATIONS[run.operation] || "Verification";
   const text = run.status === "running" ? `${operation} is running`

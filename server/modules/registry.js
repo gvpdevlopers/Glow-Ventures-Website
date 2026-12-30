@@ -23,7 +23,7 @@ const MODULES = Object.freeze([
   },
   {
     key: "ranking",
-    name: "Ranking",
+    name: "Rankings",
     description: "Google and YouTube keyword positions for India and the USA.",
     status: "active",
     phase: 1,
@@ -43,7 +43,7 @@ const MODULES = Object.freeze([
   },
   {
     key: "relay",
-    name: "Relay Desk",
+    name: "SMM Support",
     description: "SMM order issue requests and follow-ups.",
     status: "active",
     phase: 3,
@@ -73,7 +73,7 @@ const MODULES = Object.freeze([
   },
   {
     key: "tasks",
-    name: "Team Tasks",
+    name: "Tasks",
     description: "Who is doing what: tasks, daily reports and month-end reviews.",
     status: "active",
     phase: 6,

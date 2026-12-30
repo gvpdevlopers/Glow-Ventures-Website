@@ -31,7 +31,7 @@ const rupees = (n) => `${n < 0 ? "−" : ""}₹${Math.round(Math.abs(n || 0)).to
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
 const dayFull = (date) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const dayShort = (date) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-const MODULE_NAMES = { content: "Content", ranking: "Ranking", relay: "Relay Desk", ctr: "CTR Monitor", cashbook: "Cash Book", hr: "HR", tasks: "Team Tasks" };
+const MODULE_NAMES = { content: "Content", ranking: "Rankings", relay: "SMM Support", ctr: "CTR Monitor", cashbook: "Cash Book", hr: "HR", tasks: "Tasks" };
 const settled = (result) => (result?.status === "fulfilled" ? result.value : null);
 
 const ago = (value) => {
@@ -141,12 +141,12 @@ function waitingItems(figures, cleared = new Set()) {
     if (n) items.push({ key, count: n, label: capital(phrase), task: capital(`${one} ${rest}`), short, more, to, module, mark, records });
   };
   add("assigned", content?.assignedToMe, "order", "orders", "assigned to you", content && `${content.orderRoot}?assignee=me`, "Content", "content", ["Assigned to you", "Assigned to you"]);
-  add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Team Tasks", "tasks", ["Report to send", "Reports to send"]);
-  add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Team Tasks", "tasks", ["Overdue task", "Overdue tasks"]);
-  add("team", tasks?.teamMissed, "missed team report", "missed team reports", "to follow up", "/m/tasks/team", "Team Tasks", "tasks", ["Missed team report", "Missed team reports"]);
+  add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Tasks", "tasks", ["Report to send", "Reports to send"]);
+  add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Tasks", "tasks", ["Overdue task", "Overdue tasks"]);
+  add("team", tasks?.teamMissed, "missed team report", "missed team reports", "to follow up", "/m/tasks/team", "Tasks", "tasks", ["Missed team report", "Missed team reports"]);
   add("orders", content?.toStart ?? content?.pendingOrders, "order", "orders", "to start", content?.ordersPath, "Content", "content", ["Order to start", "Orders to start"]);
   add("cod", content?.codToCollect, "COD payment", "COD payments", "to collect", "/admin/cod?filter=pending", "Content", "content", ["COD payment", "COD payments"]);
-  add("relay", relay?.mine, "Relay request", "Relay requests", "assigned to you", "/m/relay", "Relay Desk", "relay", ["Relay request", "Relay requests"]);
+  add("relay", relay?.mine, "Support request", "Support requests", "assigned to you", "/m/relay", "SMM Support", "relay", ["Support request", "Support requests"]);
   add("hr", hr?.newResponses, "billing response", "billing responses", "to review", "/m/hr/billing", "HR", "hr", ["Billing to review", "Billing to review"]);
   add("ctr", ctr?.pending, "CTR check", "CTR checks", "to verify", "/m/ctr", "CTR Monitor", "ctr", ["CTR check", "CTR checks"]);
   return items;

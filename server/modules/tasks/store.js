@@ -18,10 +18,10 @@ const NAMES = Object.freeze({
 });
 const CONNECT_TIMEOUT_MS = 8000;
 
-const notSetUp = () => new TaskError(503, "Team Tasks is not set up yet: its database is missing. Ask the admin to add MONGODB_URI_TASKS on the server.");
+const notSetUp = () => new TaskError(503, "Tasks is not set up yet: its database is missing. Ask the admin to add MONGODB_URI_TASKS on the server.");
 
 const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
-  const timer = setTimeout(() => reject(new TaskError(503, "The Team Tasks database is not reachable. Try again shortly.")), ms);
+  const timer = setTimeout(() => reject(new TaskError(503, "The Tasks database is not reachable. Try again shortly.")), ms);
   promise.then((value) => { clearTimeout(timer); resolve(value); }, (error) => { clearTimeout(timer); reject(error); });
 });
 

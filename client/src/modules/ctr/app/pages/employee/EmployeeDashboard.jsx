@@ -6,7 +6,8 @@ import { ArrowRight } from "lucide-react";
 import { REDDIT_CTR_ENABLED } from "../../config/platforms";
 import API from "../../services/api";
 import { getQuoraProfiles } from "../../utils/quoraProfiles";
-import { Metrics, Notice, PageHead, RefreshButton } from "../../components/ui";
+import { Notice, RefreshButton } from "../../components/ui";
+import { Card, Kpis, Pill, PlatformMark } from "../../components/v2";
 import { dayLabel, todayIST } from "../../utils/format";
 
 const platforms = [{ key: "instagram", label: "Instagram" }, { key: "reddit", label: "Reddit" }, { key: "quora", label: "Quora" }];
@@ -42,33 +43,46 @@ export default function EmployeeDashboard() {
 
   const all = data ? [...data.accountLists.instagram, ...data.accountLists.reddit, ...data.accountLists.quora.flatMap(getQuoraProfiles)] : [];
   const count = (status) => all.filter((account) => account.status === status).length;
+  const rows = data ? platforms.map(({ key, label }) => {
+    const accounts = data.accountLists[key]; const ids = data.marked[key];
+    const profiles = key === "quora" ? accounts.flatMap((account) => getQuoraProfiles(account).map((profile) => ({ id: `${account._id}:${profile.number}`, status: profile.status }))) : accounts.map((account) => ({ id: String(account._id), status: account.status }));
+    const marked = profiles.filter((profile) => ids.has(profile.id)).length;
+    const remaining = profiles.filter((profile) => profile.status !== "not_working" && !ids.has(profile.id)).length;
+    const working = profiles.filter((profile) => profile.status !== "not_working").length;
+    return { key, label, size: profiles.length, unit: key === "quora" ? "profile" : "account", marked, remaining, working, enabled: key !== "reddit" || REDDIT_CTR_ENABLED };
+  }) : [];
+  const markedAll = rows.reduce((sum, row) => sum + (row.enabled ? row.marked : 0), 0);
+  const workingAll = rows.reduce((sum, row) => sum + (row.enabled ? row.working : 0), 0);
 
-  return <div className="ctr-page">
-    <PageHead title="Overview" description="The shared accounts, and how much of today's CTR work the team has marked.">
-      <RefreshButton onClick={load} busy={loading} />
-    </PageHead>
+  return <div className="v2-page ctr-page">
+    <h1 className="sr-only">Overview</h1>
+    <div className="v2-head">
+      <p className="v2-head__line">The shared accounts, and how much of today's CTR work the team has marked. {dayLabel(todayIST())}.</p>
+      <div className="v2-head__actions"><RefreshButton onClick={load} busy={loading} /></div>
+    </div>
     {error && <Notice onRetry={load}>{error}</Notice>}
-    {!error && <Metrics loading={loading && !data} label="Accounts by status" items={[
+    {!error && <Kpis loading={loading && !data} label="Accounts and today's work" items={[
       { label: "Accounts", value: all.length, hint: "Quora counts profiles" },
-      { label: "Working", value: count("working"), tone: "good" },
-      { label: "Suspicious", value: count("suspicious"), tone: "warning" },
-      { label: "Not working", value: count("not_working"), tone: "bad" },
+      { label: "Working", value: count("working") },
+      { label: "Needs attention", value: count("suspicious") + count("not_working"), hint: `${count("suspicious")} suspicious, ${count("not_working")} not working` },
+      { label: "Marked today", value: data ? `${markedAll} of ${workingAll}` : "—", hint: "Working accounts" },
     ]} />}
-    {!error && <section className="ctr-card" aria-labelledby="ctr-today-work">
-      <div className="ctr-card-head"><div><h2 id="ctr-today-work">Today's work</h2><p>{dayLabel(todayIST())}. Marked by the team; verification runs separately. Not-working accounts are left out of what remains.</p></div></div>
-      {loading && !data ? <p className="ctr-empty" role="status">Loading today's work…</p> : data && <div className="employee-overview-platforms">{platforms.map(({ key, label }) => {
-        const accounts = data.accountLists[key]; const ids = data.marked[key];
-        const profiles = key === "quora" ? accounts.flatMap((account) => getQuoraProfiles(account).map((profile) => ({ id: `${account._id}:${profile.number}`, status: profile.status }))) : accounts.map((account) => ({ id: String(account._id), status: account.status }));
-        const marked = profiles.filter((profile) => ids.has(profile.id)).length;
-        const remaining = profiles.filter((profile) => profile.status !== "not_working" && !ids.has(profile.id)).length;
-        const enabled = key !== "reddit" || REDDIT_CTR_ENABLED;
-        const size = key === "quora" ? `${profiles.length} profile${profiles.length === 1 ? "" : "s"}` : `${accounts.length} account${accounts.length === 1 ? "" : "s"}`;
-        return <Link className="employee-overview-platform" key={key} to={`/employee/${key}`}>
-          <span className="employee-overview-platform-name"><strong>{label}</strong><small>{size}</small></span>
-          <span className="employee-overview-progress">{enabled ? <><strong>{marked} marked</strong><small>{remaining} remaining</small></> : <small>CTR paused</small>}</span>
-          <ArrowRight size={17} aria-hidden="true" />
-        </Link>;
-      })}</div>}
-    </section>}
+    {!error && <Card title="Today's work" flush>
+      <div className="v2-table-wrap" role="region" aria-label="Today's work by platform" tabIndex={0}>
+        <table className="v2-table">
+          <thead><tr><th scope="col">Platform</th><th scope="col">Accounts</th><th scope="col">Marked</th><th scope="col">Remaining</th><th scope="col"><span className="sr-only">Open</span></th></tr></thead>
+          <tbody>
+            {loading && !data ? <tr><td colSpan={5} className="v2-empty">Loading today's work…</td></tr> : rows.map((row) => <tr key={row.key}>
+              <td><span className="v2-issue"><PlatformMark platform={row.key} />{row.label}</span></td>
+              <td>{row.size} {row.unit}{row.size === 1 ? "" : "s"}</td>
+              <td>{row.enabled ? row.marked : <span className="v2-muted">CTR paused</span>}</td>
+              <td>{row.enabled ? (row.remaining ? row.remaining : <Pill tone="good" dot>All marked</Pill>) : <span className="v2-muted">—</span>}</td>
+              <td className="v2-cell-actions"><Link className="v2-link" to={`/employee/${row.key}`}>Open accounts<ArrowRight size={15} aria-hidden="true" /></Link></td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p className="v2-foot v2-card__pad">Marked by the team; verification runs separately. Not-working accounts are left out of what remains.</p>
+    </Card>}
   </div>;
 }

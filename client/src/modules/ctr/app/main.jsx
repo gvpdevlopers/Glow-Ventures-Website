@@ -7,6 +7,7 @@ import "../../../styles/ui-scale.css";
 import "../../../styles/hub-tokens.css";
 import "./index.css";
 import "./ui.css";
+import "./redesign.css";
 import { followHubTheme } from "../../../theme/frameTheme";
 import { forwardHubShortcut, reportFrameModals } from "../../../theme/frameShortcut";
 

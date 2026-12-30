@@ -3,7 +3,8 @@ import { Clock3 } from "lucide-react";
 import API from "../../services/api";
 import useVerificationRun from "../../hooks/useVerificationRun";
 import { Metrics, Notice } from "../../components/ui";
-import { MonitorFilters, MonitorHeader, ResultBadge, RetryButton, RunPanel, TableHead, VerifyDialog } from "../../components/Monitor";
+import { MonitorFilters, ResultBadge, RetryButton, RunPanel, TableHead, VerifyActions, VerifyDialog } from "../../components/Monitor";
+import PlatformAnalytics from "../../components/Analytics";
 import "./QuoraCTR.css";
 import { errorText, formatDateTime, todayIST, verifyBlock } from "../../utils/format";
 
@@ -53,9 +54,11 @@ export default function QuoraCTR() {
   const counts = useMemo(() => shown.reduce((all, row) => ({ ...all, [row.status]: (all[row.status] || 0) + 1 }), {}), [shown]);
   const block = starting ? "Starting verification…" : verifyBlock(run, runError);
 
-  return <div className="ctr-page quora-monitor">
+  return <div className="v2-page ctr-page quora-monitor">
     {confirming && <VerifyDialog platform="Quora" busy={starting} onClose={() => setConfirming(false)} onConfirm={async () => { await start(); setConfirming(false); }} />}
-    <MonitorHeader platform="Quora" title="Quora CTR monitor" description="Each marked profile is checked against its baseline: following and answers in 24 hours, questions in 15 days." loading={loading} onRefresh={() => { fetchResults(); refresh(); }} onVerify={() => setConfirming(true)} block={block} />
+    <h1 className="sr-only">Quora CTR</h1>
+    <PlatformAnalytics platform="quora" unit="profiles" description="Each marked profile is checked against its baseline: following and answers in 24 hours, questions in 15 days."
+      actions={<VerifyActions loading={loading} onRefresh={() => { fetchResults(); refresh(); }} onVerify={() => setConfirming(true)} block={block} />} />
     {loadError && <Notice onRetry={fetchResults}>{loadError}</Notice>}
     {runError && <Notice onRetry={refresh}>{runError}</Notice>}
     <RunPanel run={run} />

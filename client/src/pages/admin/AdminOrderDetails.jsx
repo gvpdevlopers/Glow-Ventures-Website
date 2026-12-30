@@ -40,6 +40,7 @@ import DateField from "../../components/dash/DateField";
 import { toast } from "sonner";
 import { withUndo } from "../../utils/undo";
 import { BackLink, PageHeader, RecordLoading, RefreshButton, SaveBar, Stats, Tabs } from "../../components/dash";
+import { useSaveStatus } from "../../components/dash/formState";
 import { tabPanelProps, useTabParam } from "../../components/dash/tabs";
 import { changesAsked } from "../../utils/orderReview";
 import useLeaveWarning from "../../hooks/useLeaveWarning";
@@ -272,6 +273,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
   */
 
   const [savingEdits, setSavingEdits] = useState(false);
+  const [editResult, markEdits] = useSaveStatus();
   const changed = {
     delivery: Boolean(order) && deliveryLink.trim() !== (order.deliveryLink || ""),
     invoice: Boolean(order) && (invoiceUrl.trim() !== (order.invoice?.url || "") || invoiceName.trim() !== (order.invoice?.name || "")),
@@ -321,8 +323,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
     });
     setSavingEdits(false);
     if (failed.length < jobs.length) bumpActivity();
-    if (failed.length) failed.forEach((message) => toast.error(message));
-    else toast.success("Changes saved.");
+    // The save bar says Saved, or keeps the unsaved edits and says what failed.
+    if (failed.length) markEdits("failed", failed.length === 1 ? failed[0] : `${failed.length} changes weren't saved: ${failed.join(" ")}`);
+    else markEdits("saved");
   };
 
   /*
@@ -1306,7 +1309,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
       <div {...tabPanelProps(tabsId, "activity", tab)} className="min-w-0">
         {order && <OrderActivity orderId={order._id} staffMode={staffMode} version={activityVersion} />}
       </div>
-      <SaveBar dirty={dirty} saving={savingEdits} onDiscard={discardEdits} onSave={handleSaveEdits} />
+      <SaveBar dirty={dirty} saving={savingEdits} onDiscard={discardEdits} onSave={handleSaveEdits} result={editResult} />
     </div>
   );
 };

@@ -105,7 +105,7 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
 
   const resolveAssignees = (ids, team) => ids.map((id) => {
     const person = team.find((entry) => entry.id === id);
-    if (!person) throw new R.TaskError(400, "One of the chosen people no longer has Team Tasks. Choose again.");
+    if (!person) throw new R.TaskError(400, "One of the chosen people no longer has Tasks. Choose again.");
     return { id: person.id, name: person.name };
   });
 
@@ -128,7 +128,7 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
         estimateHours: task.estimateHours ?? null, blockedReason: "",
         checklist: (task.checklist || []).map((item) => ({ ...item, id: shortId(), done: false, doneAt: null, doneBy: null })),
         repeatOf: task.repeatOf || task._id, number: await store.nextNumber(), createdAt: at, updatedAt: at, assignedAt: at, completedAt: null, version: 1,
-        updates: [{ id: shortId(), kind: "created", by: { id: "system", name: "Team Tasks" }, at, text: `Repeats ${task.repeat.every}; continues ${label(task)}.` }],
+        updates: [{ id: shortId(), kind: "created", by: { id: "system", name: "Tasks" }, at, text: `Repeats ${task.repeat.every}; continues ${label(task)}.` }],
       };
       const { insertedId } = await items.insertOne(copy);
       await items.updateOne({ _id: task._id }, { $set: { nextId: insertedId } });
@@ -452,7 +452,7 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
     const { schedules, meta } = await store.collections();
     const userId = String(req.params.userId);
     const person = (await people()).find((entry) => entry.id === userId);
-    if (!person) throw new R.TaskError(404, "This person doesn't have Team Tasks. Give them the module first.");
+    if (!person) throw new R.TaskError(404, "This person doesn't have Tasks. Give them the module first.");
     const schedule = R.cleanSchedule(req.body, await settingsOf(meta));
     const existing = await schedules.findOne({ _id: userId });
     // The change applies from today; earlier days keep the reports they had (see R.nextSchedule).
@@ -563,7 +563,7 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
     const month = monthParam(req.params.month);
     const userId = String(req.params.userId);
     const person = (await people()).find((entry) => entry.id === userId);
-    if (!person) throw new R.TaskError(404, "This person doesn't have Team Tasks.");
+    if (!person) throw new R.TaskError(404, "This person doesn't have Tasks.");
     if (userId === me(req).id) throw forbidden("Someone else writes your month-end review. Add your own note instead.");
     const review = R.cleanReview(req.body);
     await reviews.updateOne({ _id: `${userId}:${month}` }, { $set: { ...review, userId, month, name: person.name, by: me(req), at: now() } }, { upsert: true });

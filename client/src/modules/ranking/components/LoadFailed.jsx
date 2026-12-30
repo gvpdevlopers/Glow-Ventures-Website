@@ -4,5 +4,5 @@ import ModuleState from "../../../components/dash/ModuleState";
 export default function LoadFailed({ error, what = "this page", onRetry, compact = false }) {
   const message = String((typeof error === "string" ? error : error?.message) || "");
   const kind = /not set up/i.test(message) ? "setup" : /network|reach|timed? ?out|unavailable|503|502|504/i.test(message) ? "unavailable" : "error";
-  return <ModuleState kind={kind} module="Ranking" what={what} detail={message} onRetry={onRetry} compact={compact} />;
+  return <ModuleState kind={kind} module="Rankings" what={what} detail={message} onRetry={onRetry} compact={compact} />;
 }

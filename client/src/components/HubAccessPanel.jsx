@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { toast } from "sonner";
 import ModuleAccessEditor from "./ModuleAccessEditor";
 import InviteLinkBox from "./InviteLinkBox";
 import adminUserService from "../services/adminUserService";
+import { SaveStatus } from "./dash/form";
+import { useSaveStatus } from "./dash/formState";
 
 const sameAccess = (a = [], b = []) => {
   const key = (list) => [...list].map((entry) => `${entry.key}:${entry.level}`).sort().join("|");
@@ -19,22 +20,24 @@ export default function HubAccessPanel({ user, onSaved }) {
   const [invite, setInvite] = useState(null);
   const [inviting, setInviting] = useState(false);
   const [ownerSaving, setOwnerSaving] = useState(false);
+  const [moduleStatus, markModules] = useSaveStatus();
+  const [ownerStatus, markOwner] = useSaveStatus();
 
   const saveModules = async (event) => {
-    event.preventDefault(); setSaving(true); setError("");
+    event.preventDefault(); setSaving(true); markModules("saving");
     try {
       const response = await adminUserService.updateModules(user._id, modules);
-      onSaved(response.user); toast.success(response.message);
-    } catch (failure) { setError(failure.response?.data?.message || "Unable to save module access."); }
+      onSaved(response.user); markModules("saved");
+    } catch (failure) { markModules("failed", failure.response?.data?.message || "Couldn't save module access. Try again."); }
     finally { setSaving(false); }
   };
 
   const toggleOwner = async () => {
-    setOwnerSaving(true); setError("");
+    setOwnerSaving(true); markOwner("saving");
     try {
       const response = await adminUserService.updateOwner(user._id, !owner);
-      onSaved(response.user); toast.success(response.message);
-    } catch (failure) { setError(failure.response?.data?.message || "Unable to change owner status."); }
+      onSaved(response.user); markOwner("saved", owner ? "No longer an owner" : "Now an owner");
+    } catch (failure) { markOwner("failed", failure.response?.data?.message || "Couldn't change owner status. Try again."); }
     finally { setOwnerSaving(false); }
   };
 
@@ -59,8 +62,9 @@ export default function HubAccessPanel({ user, onSaved }) {
         <ModuleAccessEditor role={user.role} value={modules} onChange={setModules} disabled={saving} />
         <button type="submit" disabled={saving || sameAccess(modules, saved)}
           className="dashboard-action dashboard-action--primary inline-flex min-h-11 items-center justify-center rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50">
-          {saving ? "Saving..." : "Save module access"}
+          {saving ? "Saving…" : "Save module access"}
         </button>
+        <SaveStatus status={moduleStatus} className="ml-3" />
       </form>}
 
     {user.role === "admin" && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
@@ -68,10 +72,13 @@ export default function HubAccessPanel({ user, onSaved }) {
         <p className="text-sm font-medium text-zinc-900">Owner</p>
         <p className="mt-1 text-xs leading-5 text-zinc-500">Manages admins and sees the activity log. Only an owner can change this.</p>
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+      <SaveStatus status={ownerStatus} />
       <button type="button" onClick={toggleOwner} disabled={ownerSaving || !user.isActive}
         className="dashboard-action inline-flex min-h-10 items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-900 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50">
-        {ownerSaving ? "Saving..." : owner ? "Remove owner" : "Make owner"}
+        {ownerSaving ? "Saving…" : owner ? "Remove owner" : "Make owner"}
       </button>
+      </div>
     </div>}
 
     <div className="space-y-3 border-t border-zinc-100 pt-4">

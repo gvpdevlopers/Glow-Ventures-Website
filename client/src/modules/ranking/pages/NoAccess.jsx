@@ -9,7 +9,7 @@ export default function NoAccess({ level }) {
     <section className="placeholder-panel" role="status">
       <div className="placeholder-icon"><Lock size={25} strokeWidth={1.6} aria-hidden="true"/></div>
       <h2>You can't open this page</h2>
-      <p>It needs {level === 'manage' ? 'manage' : 'edit'} access to Ranking. Ask an owner if you need it.</p>
+      <p>It needs {level === 'manage' ? 'manage' : 'edit'} access to Rankings. Ask an owner if you need it.</p>
       <Link to="/m/ranking" className="button button-secondary">Back to overview</Link>
     </section>
   </>

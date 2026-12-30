@@ -41,10 +41,10 @@ export default function RelayModule() {
 
   // Fills the page area under the top bar (hub-bleed undoes the page padding; see hub-shell.css).
   return <div className="hub-bleed">
-    {!loaded && <PageLoader overlay label="Loading Relay Desk" />}
+    {!loaded && <PageLoader overlay label="Loading SMM Support" />}
     <iframe
       ref={frame}
-      title="Relay Desk"
+      title="SMM Support"
       src={`${import.meta.env.BASE_URL}hub-apps/relay.html#${page.hash}`}
       onLoad={() => setLoaded(true)}
       className="hub-frame"

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { animate, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Loader2, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2, RefreshCw, X } from "lucide-react";
 import Modal from "../Modal";
 import { shortcutModifier } from "../shell/shortcut";
 import useUpdated from "../../hooks/useUpdated";
@@ -129,10 +129,18 @@ export function RefreshButton({ onClick, busy = false, auto = true, failed = fal
  * The bar that rises into view when a page has unsaved edits: one place to save or discard them.
  * Inside a <form> the Save button submits it; outside one, pass `onSave`.
  */
-export function SaveBar({ dirty, saving, onDiscard, onSave, label, saveLabel = "Save changes" }) {
-  const shown = dirty || saving;
+export function SaveBar({ dirty, saving, onDiscard, onSave, label, saveLabel = "Save changes", result }) {
+  // With `result` (from useSaveStatus) the bar stays a moment to say Saved, or says the save failed.
+  const justSaved = !dirty && !saving && result?.state === "saved";
+  const failed = dirty && !saving && result?.state === "failed";
+  const shown = dirty || saving || justSaved;
   return <div className="dash-savebar" data-visible={shown || undefined} aria-hidden={!shown}>
-    <p className="text-sm font-medium text-zinc-900" role="status">{saving ? "Saving…" : shown ? (label || "Unsaved changes") : ""}</p>
+    <p className="text-sm font-medium text-zinc-900" role="status">
+      {saving ? "Saving…"
+        : justSaved ? <span className="dash-savebar__saved"><Check size={15} aria-hidden="true" />{result.message || "Saved"}</span>
+          : failed ? <span className="dash-savebar__failed">{result.message || "Couldn't save. Your changes are still here."}</span>
+            : shown ? (label || "Unsaved changes") : ""}
+    </p>
     <div className="flex gap-2">
       <button type="button" className="dashboard-action dashboard-action--secondary" disabled={saving} tabIndex={dirty ? undefined : -1} onClick={onDiscard}>Discard</button>
       <button type={onSave ? "button" : "submit"} onClick={onSave} className="dashboard-action dashboard-action--primary" disabled={saving || !dirty} tabIndex={dirty ? undefined : -1}>

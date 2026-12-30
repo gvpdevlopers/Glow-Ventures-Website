@@ -34,7 +34,7 @@ export default function TasksModule() {
   }, [allowed, refreshUser]);
   const { pathname } = useLocation();
   const load = useCallback(() => tasksService.bootstrap(), []);
-  const boot = useAsyncResource(load, { errorMessage: "Couldn't open Team Tasks." });
+  const boot = useAsyncResource(load, { errorMessage: "Couldn't open Tasks." });
   const value = useMemo(() => {
     if (!boot.data) return null;
     const level = boot.data.me.level;
@@ -45,15 +45,15 @@ export default function TasksModule() {
   if (!allowed) {
     if (recheck === "checking") return <PageLoader />;
     return <div className="max-w-[720px] py-10">
-      <EmptyState icon={Lock} title="You don't have Team Tasks yet"
-        description="Ask an admin to turn on Team Tasks for your account under Admin, Modules. Then open this page again."
+      <EmptyState icon={Lock} title="You don't have Tasks yet"
+        description="Ask an admin to turn on Tasks for your account under Admin, Modules. Then open this page again."
         action={<Link to="/hub" className="dashboard-action dashboard-action--secondary">Go to Home</Link>} />
     </div>;
   }
   if (!value) {
     if (boot.loading) return <PageLoader />;
     return <div className="max-w-[720px] py-10">
-      <EmptyState icon={DatabaseZap} title="Team Tasks can't open right now" description={boot.error}
+      <EmptyState icon={DatabaseZap} title="Tasks can't open right now" description={boot.error}
         action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => boot.reload()}>Try again</button>} />
     </div>;
   }

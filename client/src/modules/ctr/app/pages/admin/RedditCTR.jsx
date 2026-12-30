@@ -3,7 +3,8 @@ import { Clock3 } from "lucide-react";
 import API from "../../services/api";
 import useVerificationRun from "../../hooks/useVerificationRun";
 import { Metrics, Notice } from "../../components/ui";
-import { MonitorFilters, MonitorHeader, ResultBadge, RetryButton, RunPanel, TableHead, VerifyDialog } from "../../components/Monitor";
+import { MonitorFilters, ResultBadge, RetryButton, RunPanel, TableHead, VerifyActions, VerifyDialog } from "../../components/Monitor";
+import PlatformAnalytics from "../../components/Analytics";
 import { errorText, formatDateTime, todayIST, verifyBlock } from "../../utils/format";
 
 const labels = { done: "Done", suspicious: "Needs review", not_done: "Not done", pending: "Pending", unavailable: "Unavailable" };
@@ -43,9 +44,11 @@ export default function RedditCTR() {
   const counts = useMemo(() => shown.reduce((all, row) => ({ ...all, [row.status]: (all[row.status] || 0) + 1 }), {}), [shown]);
   const block = starting ? "Starting verification…" : verifyBlock(run, runError);
 
-  return <div className="ctr-page">
+  return <div className="v2-page ctr-page">
     {confirming && <VerifyDialog platform="Reddit" paid={false} busy={starting} onClose={() => setConfirming(false)} onConfirm={async () => { await start(); setConfirming(false); }} />}
-    <MonitorHeader platform="Reddit" title="Reddit CTR monitor" description="Each marked account pair is checked on Reddit: comments in the last 24 hours and a post in the last 15 days." loading={loading} onRefresh={() => { fetchResults(); refresh(); }} onVerify={() => setConfirming(true)} block={block} />
+    <h1 className="sr-only">Reddit CTR</h1>
+    <PlatformAnalytics platform="reddit" unit="checks" description="Each marked account pair is checked on Reddit: comments in the last 24 hours and a post in the last 15 days."
+      actions={<VerifyActions loading={loading} onRefresh={() => { fetchResults(); refresh(); }} onVerify={() => setConfirming(true)} block={block} />} />
     {loadError && <Notice onRetry={fetchResults}>{loadError}</Notice>}
     {runError && <Notice onRetry={refresh}>{runError}</Notice>}
     <RunPanel run={run} />
