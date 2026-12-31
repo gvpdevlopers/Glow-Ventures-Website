@@ -46,13 +46,17 @@ const ServiceProgress = ({
         </h4>
         <div className="flex items-center gap-2">
           {status === "in_progress" && !inactive && (
-            <span className="h-1.5 w-1.5 rounded-full bg-blue-500 motion-safe:animate-pulse" aria-label="Active delivery" />
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-500 motion-safe:animate-pulse" aria-hidden="true" />
           )}
           <OrderStatusBadge status={status} />
         </div>
       </div>
 
-      {hasProgress && <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-zinc-100">
+      {hasProgress && progress.type === "time_based" && progress.startAt && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
+        <span>Day {progress.dayNumber} of {progress.durationDays}</span>
+        <span>{progress.remainingDays} {progress.remainingDays === 1 ? "day" : "days"} remaining</span>
+      </div>}
+      {hasProgress && <div className={`${progress.type === "time_based" && progress.startAt ? "mt-2" : "mt-4"} h-1.5 overflow-hidden rounded-full bg-zinc-100`}>
         <div
           className={`h-full rounded-full motion-safe:transition-[width] ${status === "completed" ? "bg-emerald-500" : "bg-blue-500"}`}
           style={{ width: `${progressPercent}%` }}
@@ -66,23 +70,14 @@ const ServiceProgress = ({
 
       {progress.type === "time_based" ? (
         <>
-          {progress.deliverySummary?.totalCount > 0 && <div className="mt-3 text-xs text-zinc-600">
-            <p>{progress.deliverySummary.completedCount} of {progress.deliverySummary.totalCount} deliverables completed - {Math.round(progress.deliverySummary.progressPercent)}%</p>
+          {progress.deliverySummary?.totalCount > 0 && <div className="mt-4 text-xs text-zinc-600">
+            <p className="flex flex-wrap justify-between gap-2"><span>{progress.deliverySummary.completedCount} of {progress.deliverySummary.totalCount} deliverables completed</span><span>{Math.round(progress.deliverySummary.progressPercent)}%</span></p>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-100"><div className="h-full bg-blue-500" style={{ width: `${progress.deliverySummary.progressPercent}%` }}
               role="progressbar" aria-label="Deliverable progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.deliverySummary.progressPercent)} /></div>
           </div>}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
-            <span>
-              {progress.startAt
-                ? `Day ${progress.dayNumber} of ${progress.durationDays}`
-                : "30-day service period starts when staff activates the service."}
-            </span>
-            {progress.startAt && (
-              <span>
-                {progress.remainingDays}{" "}
-                {progress.remainingDays === 1 ? "day" : "days"} remaining
-              </span>
-            )}
+            {!progress.startAt && <span>The service period starts when the team starts the service.</span>}
+            {progress.startAt && !hasProgress && <span>Day {progress.dayNumber} of {progress.durationDays} · {progress.remainingDays} {progress.remainingDays === 1 ? "day" : "days"} remaining</span>}
             {progress.startAt && (
               <span>Started {formatKolkataDate(progress.startAt)} IST</span>
             )}

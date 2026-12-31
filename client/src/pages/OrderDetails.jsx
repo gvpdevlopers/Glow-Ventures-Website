@@ -13,12 +13,13 @@ import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
 
 import {
   ArrowLeft,
-  CreditCard,
   ExternalLink,
-  FileText,
+  MessageSquare,
   Package,
+  Phone,
   RotateCcw,
 } from "lucide-react";
+import { SUPPORT_PHONE, supportTel } from "../utils/support";
 
 import { Link, useParams } from "react-router-dom";
 
@@ -27,10 +28,11 @@ import orderService from "../services/orderService";
 import OrderItemsOverview from "../components/OrderItemsOverview";
 import OrderMessages from "../components/OrderMessages";
 import "./order-details.css";
+import "./client-home.css";
 import RetryOnlinePayment from "../components/RetryOnlinePayment";
 import AdCreditBreakdown from "../components/AdCreditBreakdown";
 import { toast } from "sonner";
-import { BackLink, PageHeader, RecordLoading, Section, Stats, Tabs } from "../components/dash";
+import { BackLink, RecordLoading, Section, Tabs } from "../components/dash";
 import { tabPanelProps, useTabParam } from "../components/dash/tabs";
 import { waitingReview as countWaitingReview } from "../utils/orderReview";
 
@@ -192,23 +194,43 @@ const OrderDetailsContent = ({ id }) => {
   const closedOrder = ["cancelled", "rejected", "failed"].includes(order.orderStatus);
   const waitingReview = user?.role === "client" && !closedOrder ? countWaitingReview(order) : 0;
 
-  return (
-    <div className="mx-auto max-w-(--page-read)">
-      <BackLink to="/dashboard/orders">Orders</BackLink>
-      <PageHeader record title={order.orderNumber} description={`Placed ${formatDateTime(order.createdAt)}`}
-        actions={user?.role === "client" ? <Link to={`/dashboard/new-order?repeat=${order._id || order.id}`} className="dashboard-action dashboard-action--secondary">
-          <RotateCcw size={15} aria-hidden="true" />Order again
-        </Link> : null}>
-        <div className="dash-badges">
-          {user?.role === "client" ? <ClientOrderStatus status={order.orderStatus} payment={order.paymentStatus} />
-            : <><StatusBadge status={order.orderStatus} /><PaymentStatusBadge labelled status={order.paymentStatus} /></>}
-        </div>
-      </PageHeader>
+  const items = order.items || [];
+  const title = order.packageSnapshot?.name
+    || (items.length > 1 ? `${items[0]?.serviceSnapshot?.name || "Service"} and ${items.length - 1} more` : items[0]?.serviceSnapshot?.name || serviceName);
+  const hasBrief = dynamicFields.length > 0 || hasProjectDetails(order.additionalRequirements) ||
+    (!items.length && (service.repeatableGroups || []).some((group) => (formData[group.name] || group.items || []).length > 0));
+  const hasWork = items.length > 0 || order.serviceProgress;
+  const hasHandover = order.orderStatus === "completed" || order.deliveryLink || order.invoice?.url;
+  const isClient = user?.role === "client";
 
-      <OrderProgress status={order.orderStatus} />
-      {/* The next step, anything waiting on the client, then the order in four tabs. */}
+  return (
+    <div className="od">
+      <BackLink to="/dashboard/orders">Orders</BackLink>
+
+      {/* One panel says what the order is, where it stands and the client's next step. */}
+      <header className="od-hero">
+        <div className="od-hero__top">
+          <div className="od-hero__intro">
+            <h1 className="od-hero__number"><span data-record-target>{order.orderNumber}</span></h1>
+            <p className="od-hero__title">{title}</p>
+            <p className="od-hero__meta">Placed {formatDateTime(order.createdAt)}</p>
+            <div className="dash-badges od-hero__badges">
+              {isClient ? <ClientOrderStatus status={order.orderStatus} payment={order.paymentStatus} />
+                : <><StatusBadge status={order.orderStatus} /><PaymentStatusBadge labelled status={order.paymentStatus} /></>}
+            </div>
+          </div>
+          {isClient && <div className="od-hero__actions">
+            <Link to={`/dashboard/new-order?repeat=${order._id || order.id}`} className="dashboard-action dashboard-action--secondary">
+              <RotateCcw size={15} aria-hidden="true" />Order again
+            </Link>
+          </div>}
+        </div>
+        <NextStep order={order} user={user} onPaid={setOrder} />
+        <div className="od-hero__track"><OrderProgress status={order.orderStatus} /></div>
+      </header>
+
+      <div className="od-grid">
       <div className="od-layout">
-      <div className="od-next"><NextStep order={order} user={user} onPaid={setOrder} /></div>
       <ClientPaymentPinSection order={order} user={user} onVerified={(update) => { setOrder((current) => ({ ...current, ...update })); toast.success("Payment marked as Paid."); }} />
       {waitingReview > 0 && tab !== "deliverables" && (
         <div className="od-waiting" role="status">
@@ -224,15 +246,8 @@ const OrderDetailsContent = ({ id }) => {
       ]} value={tab} onChange={setTab} />
 
       <div {...tabPanelProps(tabsId, "overview", tab)} className="od-panel">
-      <Stats facts items={[
-        { label: "Service", value: order.packageSnapshot?.name || (order.items?.length > 1 ? `${order.items.length} services` : order.items?.[0]?.serviceSnapshot?.name || serviceName) },
-        { label: "Total", value: formatCurrency(order.amount) },
-        { label: "Payment", value: PAYMENT_METHOD_LABEL[order.paymentMethod] || "Cash on delivery" },
-        { label: "Placed", value: formatDateTime(order.createdAt) },
-      ]} />
-
       {order.packageSnapshot && (
-        <Section title={order.packageSnapshot.name} note="Package" className="mb-6">
+        <Section title={order.packageSnapshot.name} note="Package">
           <div className="divide-y divide-zinc-100">
             {(order.packageSnapshot.services || []).map((entry) => (
               <div key={String(entry.serviceId)} className="flex items-center justify-between gap-4 py-3 text-sm">
@@ -244,175 +259,53 @@ const OrderDetailsContent = ({ id }) => {
         </Section>
       )}
 
-      {/* =====================================================
-          SERVICE INFORMATION
-      ====================================================== */}
+      {items.length > 0 && <OrderItemsOverview order={order} part="brief" />}
 
-      {!order.items?.length && (
-        <Section title={serviceName} note={[serviceCategory, `${quantity}${quantityUnit ? ` ${quantityUnit}` : ""}`, selectedOption?.name].filter(Boolean).join(" · ")} className="mb-6">
+      {!items.length && (
+        <Section title={serviceName} note={[serviceCategory, `${quantity}${quantityUnit ? ` ${quantityUnit}` : ""}`, selectedOption?.name].filter(Boolean).join(" · ")}>
           {selectedOption?.description && <p className="text-sm text-text-body">{selectedOption.description}</p>}
         </Section>
       )}
 
-      {/* =====================================================
-          REQUIREMENTS / DYNAMIC FORM DATA
-      ====================================================== */}
-
-      {(dynamicFields.length > 0 || hasProjectDetails(order.additionalRequirements) ||
-        (!order.items?.length && (service.repeatableGroups || []).some((group) =>
-          (formData[group.name] || group.items || []).length > 0))) && (
-      <div
-        className="
-          group
-          relative
-          mt-6
-          overflow-hidden
-          rounded-xl
-          border border-border
-          bg-white
-          p-6
-          transition
-          duration-(--hub-move)
-          hover:border-border-strong
-          sm:p-8
-        "
-      >
-
-        <div className="relative">
-          {/* Header */}
-
-          <div className="flex items-center gap-3">
-            <div
-              className="
-                flex h-10 w-10
-                shrink-0
-                items-center justify-center
-                rounded-xl
-                border border-border
-                bg-surface-soft
-                transition
-                duration-200
-                group-hover:border-border-strong
-                group-hover:bg-white
-              "
-            >
-              <FileText
-                size={18}
-                strokeWidth={1.6}
-                className="
-                  text-text-subtle
-                  transition
-                  duration-200
-                  group-hover:text-text-secondary
-                "
-              />
-            </div>
-
-            <div>
-              <p
-                className="
-                  text-xs
-                  font-medium
-                  text-text-subtle
-                "
-              >
-                Requirements
-              </p>
-
-              <h2 className="mt-1 text-lg font-medium text-text-primary">
-                Project details
-              </h2>
-            </div>
-          </div>
-
-          {/* Dynamic Fields */}
-
+      {hasBrief && (
+        <Section title="Your brief" note="What you told us when you placed the order">
           {dynamicFields.length > 0 && (
-            <div className="mt-7 grid gap-4 sm:grid-cols-2">
-              {dynamicFields.map(([key, value]) => (
-                <DetailField
-                  key={key}
-                  label={formatLabel(key)}
-                  value={formatDynamicValue(value)}
-                />
-              ))}
-            </div>
+            <dl className="od-fields">
+              {dynamicFields.map(([key, value]) => <DetailField key={key} label={formatLabel(key)} value={formatDynamicValue(value)} />)}
+            </dl>
           )}
-
-          {!order.items?.length &&
-            (service.repeatableGroups || []).map((group) => {
-              const entries = formData[group.name] || group.items || [];
-
-              if (!Array.isArray(entries) || entries.length === 0) {
-                return null;
-              }
-
-              return (
-                <RepeatableConfigurationDetails
-                  key={group.name}
-                  group={group}
-                  entries={entries}
-                />
-              );
-            })}
-
-          {/* Additional Requirements */}
-
+          {!items.length && (service.repeatableGroups || []).map((group) => {
+            const entries = formData[group.name] || group.items || [];
+            if (!Array.isArray(entries) || entries.length === 0) return null;
+            return <RepeatableConfigurationDetails key={group.name} group={group} entries={entries} />;
+          })}
           {hasProjectDetails(order.additionalRequirements) && (
-            <div className="mt-4">
-              <DetailField
-                label="Additional requirements"
-                value={order.additionalRequirements}
-                fullWidth
-              />
-            </div>
+            <dl className="od-fields"><DetailField label="Additional requirements" value={order.additionalRequirements} fullWidth /></dl>
           )}
-        </div>
-      </div>
+        </Section>
       )}
-
       </div>
 
       <div {...tabPanelProps(tabsId, "deliverables", tab)} className="od-panel">
-      {(order.items?.length > 0 || order.serviceProgress) && (
-        <div className="mt-6">
-          <OrderItemsOverview order={order} onDeliverableReview={async (itemId, key, review) => {
-            const data = await orderService.reviewDeliverable(order._id, itemId, key, review);
-            setOrder(data.order);
-            toast.success(data.message);
-          }} />
-        </div>
+      {hasWork && (
+        <OrderItemsOverview order={order} part="delivery" onDeliverableReview={async (itemId, key, review) => {
+          const data = await orderService.reviewDeliverable(order._id, itemId, key, review);
+          setOrder(data.order);
+          toast.success(data.message);
+        }} />
       )}
-
 
       {/* An order reopened for changes keeps the delivery and invoice it already had. */}
-      {(order.orderStatus === "completed" || order.deliveryLink || order.invoice?.url) && (
-        <section className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-7">
-          <p className="text-xs font-medium text-text-subtle">
-            {order.orderStatus === "completed" ? "Completed order" : "Reopened for changes"}
-          </p>
-
-          <h2 className="mt-1 text-lg font-medium text-text-primary">
-            Delivery & invoice
-          </h2>
-
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <ClientOrderResource
-              title="Delivery"
-              name="View delivery"
-              url={order.deliveryLink}
-            />
-
-            <ClientOrderResource
-              title="Invoice"
-              name={order.invoice?.name || "View invoice"}
-              url={order.invoice?.url}
-            />
+      {hasHandover && (
+        <Section title="Delivery and invoice" note={order.orderStatus === "completed" ? "Completed order" : "Reopened for changes"}>
+          <div className="od-handover">
+            <ClientOrderResource title="Delivery" name="Open delivery" url={order.deliveryLink} />
+            <ClientOrderResource title="Invoice" name={order.invoice?.name || "Open invoice"} url={order.invoice?.url} />
           </div>
-        </section>
+        </Section>
       )}
 
-      {!(order.items?.length > 0 || order.serviceProgress) && !(order.orderStatus === "completed" || order.deliveryLink || order.invoice?.url) && (
+      {!hasWork && !hasHandover && (
         <p className="od-empty">Nothing is delivered yet. Deliveries show up here as the team finishes them.</p>
       )}
       </div>
@@ -422,11 +315,7 @@ const OrderDetailsContent = ({ id }) => {
       </div>
 
       <div {...tabPanelProps(tabsId, "billing", tab)} className="od-panel">
-        <InfoCard
-          icon={CreditCard}
-          title="Payment"
-          description="Payment details for this order."
-        >
+        <Section title="Payment">
           <div className="od-total">
             <span className="od-total__label">Total</span>
             <span className="od-total__value hub-figure-m">{formatCurrency(order.amount)}</span>
@@ -436,63 +325,72 @@ const OrderDetailsContent = ({ id }) => {
             <p className="mb-4 text-xs leading-5 text-text-muted">Payment is due at the end of the month and remains pending until receipt is confirmed.</p>
           )}
           <InfoRow label="Method" value={PAYMENT_METHOD_LABEL[order.paymentMethod] || "Cash on delivery"} />
-
-          {isChequeOrder && (
-            <InfoRow
-              label="Cheque type"
-              value={
-                order.chequeType === "with_gst"
-                  ? "With GST"
-                  : "Direct collection"
-              }
-            />
-          )}
-
+          {isChequeOrder && <InfoRow label="Cheque type" value={order.chequeType === "with_gst" ? "With GST" : "Direct collection"} />}
           {order.couponSnapshot && (
             <>
-              <InfoRow
-                label="Original subtotal"
-                value={formatCurrency(order.originalSubtotal)}
-              />
-              <InfoRow
-                label={`Coupon (${order.couponSnapshot.code})`}
-                value={`−${formatCurrency(order.discountTotal)}`}
-              />
+              <InfoRow label="Original subtotal" value={formatCurrency(order.originalSubtotal)} />
+              <InfoRow label={`Coupon (${order.couponSnapshot.code})`} value={`−${formatCurrency(order.discountTotal)}`} />
               {order.couponSnapshots?.length > 1 && order.couponSnapshots.map(coupon => <InfoRow key={coupon.code} label={`${coupon.code}: ${coupon.serviceBreakdown.filter(line => line.discountAmount > 0).map(line => line.optionBreakdown?.length ? `${line.serviceName} (${line.optionBreakdown.map(option => option.label).join(", ")})` : line.serviceName).join("; ")}`} value={`-${formatCurrency(coupon.discountTotal)}`} />)}
             </>
           )}
-
-          <InfoRow
-            label={order.couponSnapshot ? "Taxable subtotal" : "Subtotal"}
-            value={formatCurrency(order.subtotal)}
-          />
-
-          <InfoRow
-            label={`GST (${Number(order.gstRate || 0)}%)`}
-            value={formatCurrency(order.gstAmount)}
-          />
-
-          <InfoRow
-            label="Payment status"
-            value={
-              <PaymentStatus
-                status={order.paymentStatus}
-                codPinStatus={order.codPinStatus}
-                paymentMethod={order.paymentMethod}
-              />
-            }
-          />
-
-          {hasPinVerification && order.codCollectedAt && (
-            <InfoRow
-              label="Collected on"
-              value={formatDateTime(order.codCollectedAt)}
-            />
-          )}
-        </InfoCard>
+          <InfoRow label={order.couponSnapshot ? "Taxable subtotal" : "Subtotal"} value={formatCurrency(order.subtotal)} />
+          <InfoRow label={`GST (${Number(order.gstRate || 0)}%)`} value={formatCurrency(order.gstAmount)} />
+          <InfoRow label="Payment status" value={<PaymentStatus status={order.paymentStatus} codPinStatus={order.codPinStatus} paymentMethod={order.paymentMethod} />} />
+          {hasPinVerification && order.codCollectedAt && <InfoRow label="Collected on" value={formatDateTime(order.codCollectedAt)} />}
+        </Section>
       </div>
+      </div>
+
+      <OrderSide order={order} onTab={setTab} />
       </div>
     </div>
+  );
+};
+
+/* =========================================================
+   BESIDE THE TABS
+   The bill in short, and who to ask. The Billing tab keeps the full breakdown.
+========================================================= */
+
+const OrderSide = ({ order, onTab }) => {
+  const items = order.items || [];
+  const lines = order.packageSnapshot
+    ? [{ key: "package", name: order.packageSnapshot.name, amount: order.originalSubtotal || order.subtotalBeforeAdCredit || order.subtotal }]
+    : items.length
+      ? items.map((item, index) => ({ key: item._id || index, name: item.serviceSnapshot?.name || "Service", amount: item.amount }))
+      : [{ key: "service", name: order.serviceSnapshot?.name || "Service", amount: order.originalSubtotal || order.subtotal }];
+  const paid = ["paid", "collected"].includes(order.paymentStatus);
+  const closed = ["cancelled", "rejected"].includes(order.orderStatus);
+  return (
+    <aside className="od-side" aria-label="Order summary">
+      <section className="od-sum" aria-labelledby="od-sum-title">
+        <h2 id="od-sum-title" className="od-sum__title">Order summary</h2>
+        <ul className="od-sum__lines">
+          {lines.map((line) => <li key={line.key}><span>{line.name}</span><span>{formatCurrency(line.amount)}</span></li>)}
+        </ul>
+        <dl className="od-sum__rows">
+          {Number(order.discountTotal) > 0 && <div><dt>Coupon{order.couponSnapshot?.code ? ` ${order.couponSnapshot.code}` : ""}</dt><dd>−{formatCurrency(order.discountTotal)}</dd></div>}
+          {Number(order.adCreditTotal) > 0 && <div><dt>Ad credit</dt><dd>−{formatCurrency(order.adCreditTotal)}</dd></div>}
+          <div><dt>Subtotal</dt><dd>{formatCurrency(order.subtotal)}</dd></div>
+          <div><dt>GST ({Number(order.gstRate || 0)}%)</dt><dd>{formatCurrency(order.gstAmount)}</dd></div>
+          <div className="od-sum__total"><dt>Total</dt><dd>{formatCurrency(order.amount)}</dd></div>
+        </dl>
+        <p className="od-sum__pay">
+          <span>{PAYMENT_METHOD_LABEL[order.paymentMethod] || "Cash on delivery"}</span>
+          <span data-tone={paid ? "done" : closed ? undefined : "due"}>{paid ? "Paid" : closed ? "Not charged" : "Not paid yet"}</span>
+        </p>
+        <button type="button" className="od-sum__more" onClick={() => onTab("billing")}>See the full bill</button>
+      </section>
+
+      <section className="ch-help" aria-labelledby="od-help-title">
+        <h2 id="od-help-title" className="ch-help__title">Questions about this order?</h2>
+        <p className="ch-help__text">Send the team a message here, or call us.</p>
+        <div className="od-help__actions">
+          <button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => onTab("messages")}><MessageSquare size={15} aria-hidden="true" />Send a message</button>
+          <a href={supportTel} className="dashboard-action dashboard-action--secondary ch-help__call"><Phone size={15} aria-hidden="true" />{SUPPORT_PHONE}</a>
+        </div>
+      </section>
+    </aside>
   );
 };
 
@@ -525,11 +423,11 @@ const NextStep = ({ order, user, onPaid }) => {
       : order.paymentMethod === "month_end" ? `${amount} is due at the end of the month.`
         : `${amount} is collected by our team ${order.paymentMethod === "cheque" ? "by cheque" : "in cash"}. They give you a PIN to confirm it here.`;
   const delivered = ["completed", "delivered"].includes(status) && order.deliveryLink;
-  return <section aria-labelledby="next-step-title" className="hub-ink od-next-step">
+  return <section aria-labelledby="next-step-title" className="od-next-step">
     <h2 id="next-step-title" className="od-next-step__label">What happens next</h2>
     <p className="od-next-step__line">{NEXT[status] || NEXT.pending}</p>
     {payment && <p className="od-next-step__pay">{payment}</p>}
-    {(payOnline || delivered) && <div className="mt-4 flex flex-wrap gap-2">
+    {(payOnline || delivered) && <div className="od-next-step__actions">
       {payOnline && <RetryOnlinePayment order={order} onPaid={onPaid} label={`Pay ${amount} now`} className="" />}
       {delivered && <a href={order.deliveryLink} target="_blank" rel="noopener noreferrer" className="dashboard-action dashboard-action--primary">
         Open delivery<ExternalLink size={15} aria-hidden="true" /></a>}
@@ -540,43 +438,14 @@ const NextStep = ({ order, user, onPaid }) => {
 
 
 const ClientOrderResource = ({ title, name, url }) => (
-  <div className="rounded-xl border border-border bg-surface-soft p-4">
-    <p className="text-sm font-medium text-zinc-800">{title}</p>
-
+  <div className="od-resource">
+    <p className="od-resource__title">{title}</p>
     {url ? (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="dashboard-action dashboard-action--primary
-          mt-3
-          inline-flex
-          cursor-pointer
-          items-center
-          gap-2
-          rounded-xl
-          bg-zinc-900
-          px-4
-          py-2.5
-          text-sm
-          font-medium
-          !text-white
-          transition-all
-          duration-200
-          hover:bg-zinc-700
-          hover:!text-white
-        "
-      >
-        <span className="!text-white">{name}</span>
-
-        <ExternalLink size={14} strokeWidth={1.8} className="!text-white" />
+      <a href={url} target="_blank" rel="noopener noreferrer" className="dashboard-action dashboard-action--secondary">
+        {name}<ExternalLink size={14} aria-hidden="true" />
       </a>
     ) : (
-      <p className="mt-2 text-sm text-text-muted">
-        {title === "Delivery"
-          ? "Delivery is pending."
-          : "Invoice is not available yet."}
-      </p>
+      <p className="od-resource__none">{title === "Delivery" ? "Not shared yet." : "Not ready yet."}</p>
     )}
   </div>
 );
@@ -653,10 +522,7 @@ const RepeatableConfigurationDetails = ({ group, entries }) => (
    INFORMATION CARD
 ========================================================= */
 
-// eslint-disable-next-line no-unused-vars
-const InfoCard = ({ icon, title, description, children }) => (
-  <Section title={title} className="h-full">{children}</Section>
-);
+
 
 /* =========================================================
    INFORMATION ROW
@@ -703,45 +569,12 @@ const InfoRow = ({ label, value }) => {
    DETAIL FIELD
 ========================================================= */
 
-const DetailField = ({ label, value, fullWidth = false }) => {
-  return (
-    <div
-      className={`
-        group/field
-        relative
-        overflow-hidden
-        rounded-xl
-        border border-border
-        bg-surface-soft
-        p-4
-        transition
-        duration-200
-        hover:border-border-strong
-        hover:bg-white
-        ${fullWidth ? "sm:col-span-2" : ""}
-      `}
-    >
-
-      <div className="relative">
-        <p
-          className="
-            text-xs
-            font-medium
-            text-text-muted
-            transition
-            group-hover/field:text-text-muted
-          "
-        >
-          {label}
-        </p>
-
-        <div className="mt-2 break-words text-sm leading-6 text-text-body">
-          {value || "—"}
-        </div>
-      </div>
-    </div>
-  );
-};
+const DetailField = ({ label, value, fullWidth = false }) => (
+  <div className={fullWidth ? "od-field od-field--wide" : "od-field"}>
+    <dt>{label}</dt>
+    <dd>{value || "—"}</dd>
+  </div>
+);
 
 /* =========================================================
    STATUS BADGE

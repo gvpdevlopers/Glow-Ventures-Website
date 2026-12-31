@@ -11,6 +11,7 @@ import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound
 import ModuleState from "../components/dash/ModuleState";
 import { EmptyState, Panel, RecordLink, SectionHeader, SkeletonRows, SkeletonLine } from "../components/dash";
 import "./client-home.css";
+import { SUPPORT_PHONE, supportTel } from "../utils/support";
 import { formatCompactRupees } from "../utils/money";
 
 import { useAuth } from "../context/authSessionContext";
@@ -59,7 +60,6 @@ const Dashboard = () => {
   const deliveries = useMemo(() => recentDeliveries(orders), [orders]);
 
   const firstName = user?.name?.split(" ")[0] || "there";
-  const supportPhone = "+91 70452 15444";
 
   return (
     <div className="ch">
@@ -95,7 +95,7 @@ const Dashboard = () => {
       <section className="ch-help" aria-labelledby="ch-help-title">
         <h2 id="ch-help-title" className="ch-help__title">Need help with an order?</h2>
         <p className="ch-help__text">For payments, deliveries or anything else about an order, call our team.</p>
-        <a href={`tel:${supportPhone.replace(/\s/g, "")}`} className="dashboard-action dashboard-action--secondary ch-help__call"><Phone size={15} aria-hidden="true" />{supportPhone}</a>
+        <a href={supportTel} className="dashboard-action dashboard-action--secondary ch-help__call"><Phone size={15} aria-hidden="true" />{SUPPORT_PHONE}</a>
       </section>
 
       {!loading && deliveries.length > 0 && <section aria-label="Recent deliveries" className="ch-side__block">

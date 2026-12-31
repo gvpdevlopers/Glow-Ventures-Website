@@ -38,7 +38,11 @@ const OrderItemsOverview = ({
   onDeliverySave,
   onDeliverableReview,
   compact = false,
+  // "all" (team pages), or on the client's page "brief" (what was ordered) and "delivery" (the work).
+  part = "all",
 }) => {
+  const brief = part !== "delivery";
+  const work = part !== "brief";
   const items =
     Array.isArray(order?.items) && order.items.length
       ? order.items
@@ -55,14 +59,14 @@ const OrderItemsOverview = ({
 
   return (
     <section className="space-y-4">
-      {!compact && <div>
+      {!compact && (part === "all" ? <div>
         <p className="text-xs font-medium text-zinc-400">
           Services
         </p>
         <h2 className="mt-1 text-lg font-medium text-zinc-900">
           Order configuration
         </h2>
-      </div>}
+      </div> : <h2 className="text-lg font-semibold text-zinc-900">{part === "brief" ? "What you ordered" : "Work on your order"}</h2>)}
 
       {items.map((item, itemIndex) => {
         const snapshot = item?.serviceSnapshot || {};
@@ -109,12 +113,12 @@ const OrderItemsOverview = ({
                   </p>
                 )}
               </div>
-              <p className="text-sm font-semibold text-zinc-900">
+              {brief && <p className="text-sm font-semibold tabular-nums text-zinc-900">
                 ₹{Number(item?.amount || 0).toLocaleString("en-IN")}
-              </p>
+              </p>}
             </div>
 
-            {selectedOptions.length > 0 && (
+            {brief && selectedOptions.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {selectedOptions.map((option) => (
                   <span
@@ -128,7 +132,7 @@ const OrderItemsOverview = ({
               </div>
             )}
 
-            {!compact && snapshot.selectedPricingMode && (
+            {brief && !compact && snapshot.selectedPricingMode && (
               <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
                 <p className="text-xs font-semibold text-zinc-800">
                   {snapshot.selectedPricingMode.label} pricing
@@ -149,7 +153,7 @@ const OrderItemsOverview = ({
               </div>
             )}
 
-            {!compact && fields.length > 0 && (
+            {brief && !compact && fields.length > 0 && (
               <dl className="mt-4 grid gap-3 sm:grid-cols-2">
                 {fields.map(([name, value]) => (
                   <div key={name}>
@@ -164,7 +168,7 @@ const OrderItemsOverview = ({
               </dl>
             )}
 
-            {!compact && repeatableGroups.map((group) => {
+            {brief && !compact && repeatableGroups.map((group) => {
               const savedItems = Array.isArray(group.items) ? group.items : [];
               const submittedItems = Array.isArray(formData[group.name])
                 ? formData[group.name]
@@ -238,10 +242,10 @@ const OrderItemsOverview = ({
               );
             })}
 
-            {renderServiceExtras?.(item)}
-            <ServiceDelivery item={item} onSave={onDeliverySave} onReview={onDeliverableReview} inactive={["cancelled", "rejected", "failed"].includes(order?.orderStatus)} />
+            {work && renderServiceExtras?.(item)}
+            {work && <ServiceDelivery item={item} onSave={onDeliverySave} onReview={onDeliverableReview} inactive={["cancelled", "rejected", "failed"].includes(order?.orderStatus)} />}
 
-            <ServiceProgress
+            {work && <ServiceProgress
               item={item}
               compact={compact}
               showDeliverables={false}
@@ -249,7 +253,7 @@ const OrderItemsOverview = ({
               canManage={canManageProgress}
               updatingKey={updatingProgressKey}
               onUpdate={onProgressUpdate}
-            />
+            />}
           </article>
         );
       })}
