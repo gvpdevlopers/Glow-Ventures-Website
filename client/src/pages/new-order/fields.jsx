@@ -214,7 +214,7 @@ export const DynamicField = ({ field, value, onChange, compact = false }) => {
   }
 
   const commonClassName = `
-    w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3.5
+    w-full rounded-xl border border-zinc-200 bg-white px-4 py-3.5
     text-sm text-zinc-900 outline-none transition-all duration-200
     placeholder:text-zinc-400 hover:border-zinc-300 focus:border-zinc-400
     focus:bg-white focus:ring-4 focus:ring-zinc-900/[0.04]

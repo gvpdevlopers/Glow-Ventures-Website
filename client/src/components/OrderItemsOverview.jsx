@@ -38,8 +38,9 @@ const OrderItemsOverview = ({
   onDeliverySave,
   onDeliverableReview,
   compact = false,
-  // "all" (team pages), or on the client's page "brief" (what was ordered) and "delivery" (the work).
+  // "all", "brief" (what was ordered) or "delivery" (the work). `title` replaces the client wording.
   part = "all",
+  title,
 }) => {
   const brief = part !== "delivery";
   const work = part !== "brief";
@@ -66,7 +67,7 @@ const OrderItemsOverview = ({
         <h2 className="mt-1 text-lg font-medium text-zinc-900">
           Order configuration
         </h2>
-      </div> : <h2 className="text-lg font-semibold text-zinc-900">{part === "brief" ? "What you ordered" : "Work on your order"}</h2>)}
+      </div> : <h2 className="text-lg font-semibold text-zinc-900">{title || (part === "brief" ? "What you ordered" : "Work on your order")}</h2>)}
 
       {items.map((item, itemIndex) => {
         const snapshot = item?.serviceSnapshot || {};

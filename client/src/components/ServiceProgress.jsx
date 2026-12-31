@@ -39,7 +39,7 @@ const ServiceProgress = ({
 
 
   return (
-    <section className="mt-5 rounded-xl border border-zinc-200 bg-white p-4">
+    <section className="mt-5 border-t border-zinc-100 pt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-semibold text-zinc-800">
           Service progress
@@ -94,12 +94,12 @@ const ServiceProgress = ({
                   disabled={updatingKey === `${item._id}:set_start_date`}
                   className="dashboard-action dashboard-action--primary rounded-lg bg-zinc-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-wait disabled:opacity-60"
                 >
-                  {updatingKey === `${item._id}:set_start_date` ? "Saving..." : "Start Service"}
+                  {updatingKey === `${item._id}:set_start_date` ? "Saving..." : "Start service"}
                 </button>
               ) : status !== "completed" ? (
                 <div className="flex flex-wrap justify-end gap-2">
-                  <button type="button" onClick={() => setStartDateOpen(true)} disabled={updatingKey === `${item._id}:set_start_date`} className="dashboard-action dashboard-action--secondary rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-60">Change Start Date</button>
-                  {status !== "scheduled" && <button type="button" onClick={() => onUpdate(item._id, { action: "complete" })} disabled={updatingKey === `${item._id}:complete`} className="dashboard-action dashboard-action--secondary rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-60">{updatingKey === `${item._id}:complete` ? "Updating..." : "Mark Completed"}</button>}
+                  <button type="button" onClick={() => setStartDateOpen(true)} disabled={updatingKey === `${item._id}:set_start_date`} className="dashboard-action dashboard-action--secondary rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-60">Change start date</button>
+                  {status !== "scheduled" && <button type="button" onClick={() => onUpdate(item._id, { action: "complete" })} disabled={updatingKey === `${item._id}:complete`} className="dashboard-action dashboard-action--secondary rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-60">{updatingKey === `${item._id}:complete` ? "Updating..." : "Mark completed"}</button>}
                 </div>
               ) : null}
             </div>

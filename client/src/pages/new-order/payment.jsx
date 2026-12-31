@@ -22,78 +22,34 @@ export const PaymentOption = ({
       disabled={disabled}
       aria-pressed={selected}
       className={`
-        group relative flex min-h-[142px] w-full flex-col items-start gap-3 rounded-xl border p-4
-        text-left transition-all duration-(--hub-move) sm:p-5
+        group relative flex w-full flex-col items-start gap-3 rounded-xl border bg-white p-4
+        text-left transition-[border-color,box-shadow] duration-(--hub-move) sm:p-5
         ${
           selected
-            ? "border-zinc-900 bg-zinc-900 "
-            : "border-zinc-200 bg-white hover:border-zinc-300 "
+            ? "border-slate-700 ring-1 ring-slate-700"
+            : "border-zinc-200 hover:border-zinc-300"
         }
         ${disabled ? "cursor-not-allowed opacity-45" : ""}
       `}
     >
-      <div
-        className={`
-          flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
-          ${
-            selected
-              ? "bg-white text-zinc-900"
-              : "border border-zinc-200 bg-zinc-50 text-zinc-500"
-          }
-        `}
-      >
-        <Icon size={18} strokeWidth={1.8} />
-      </div>
+      <Icon size={20} strokeWidth={1.8} aria-hidden="true" className={selected ? "text-slate-700" : "text-zinc-500"} />
 
       <div className="min-w-0 w-full flex-1">
-        <p
-          className={`pr-6 text-sm font-semibold tracking-[-0.01em] ${
-            selected ? "text-white" : "text-zinc-900"
-          }`}
-        >
-          {title}
-        </p>
-
-        <p
-          className={`mt-1.5 max-w-[28ch] text-xs leading-[1.45] ${
-            selected ? "text-white/50" : "text-zinc-500"
-          }`}
-        >
-          {description}
-        </p>
+        <p className="pr-6 text-sm font-semibold text-zinc-900">{title}</p>
+        <p className="mt-1 max-w-[30ch] text-xs leading-5 text-zinc-600">{description}</p>
       </div>
 
-      {selected && (
-        <div className="absolute right-4 top-4 flex h-5 w-5 items-center justify-center rounded-full bg-white text-zinc-900">
-          <Check size={12} strokeWidth={2.5} />
-        </div>
-      )}
+      <span
+        aria-hidden="true"
+        className={`absolute right-4 top-4 flex h-5 w-5 items-center justify-center rounded-full border ${
+          selected ? "border-slate-700 bg-slate-700 text-white" : "border-zinc-300 bg-white text-transparent"
+        }`}
+      >
+        <Check size={12} strokeWidth={2.5} />
+      </span>
     </button>
   );
 };
-
-export const PaymentMethodChip = ({
-  selected,
-  onClick,
-  icon: Icon,
-  label,
-  disabled,
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    aria-pressed={selected}
-    className={`flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-      selected
-        ? "border-zinc-900 bg-zinc-900 text-white"
-        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
-    }`}
-  >
-    <Icon size={14} className="shrink-0" aria-hidden="true" />
-    <span className="truncate">{label}</span>
-  </button>
-);
 
 export const ChequeOption = ({
   selected,
@@ -110,7 +66,7 @@ export const ChequeOption = ({
       selected
         ? compact
           ? "border-white bg-white/10"
-          : "border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900"
+          : "border-slate-700 bg-white ring-1 ring-slate-700"
         : compact
           ? "border-white/10 bg-white/[0.03] hover:border-white/20"
           : "border-zinc-200 bg-white hover:border-zinc-400"
@@ -122,7 +78,7 @@ export const ChequeOption = ({
           selected
             ? compact
               ? "border-white"
-              : "border-zinc-900"
+              : "border-slate-700"
             : compact
               ? "border-white/30"
               : "border-zinc-300"
@@ -132,7 +88,7 @@ export const ChequeOption = ({
         {selected && (
           <span
             className={`h-2 w-2 rounded-full ${
-              compact ? "bg-white" : "bg-zinc-900"
+              compact ? "bg-white" : "bg-slate-700"
             }`}
           />
         )}

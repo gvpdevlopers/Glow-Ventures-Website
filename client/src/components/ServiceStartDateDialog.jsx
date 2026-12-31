@@ -53,7 +53,7 @@ export default function ServiceStartDateDialog({ progress, onClose, onSubmit, bu
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} disabled={busy} className="dashboard-action dashboard-action--secondary rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-600">Cancel</button>
           <button type="submit" disabled={busy || !date} className="dashboard-action dashboard-action--primary rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60">
-            {busy ? "Saving..." : isFuture ? "Schedule Service" : "Start Service"}
+            {busy ? "Saving..." : isFuture ? "Schedule service" : "Start service"}
           </button>
         </div>
       </form>

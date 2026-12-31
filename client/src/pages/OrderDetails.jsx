@@ -12,10 +12,8 @@ import useAsyncResource from "../hooks/useAsyncResource";
 import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
 
 import {
-  ArrowLeft,
   ExternalLink,
   MessageSquare,
-  Package,
   Phone,
   RotateCcw,
 } from "lucide-react";
@@ -32,7 +30,7 @@ import "./client-home.css";
 import RetryOnlinePayment from "../components/RetryOnlinePayment";
 import AdCreditBreakdown from "../components/AdCreditBreakdown";
 import { toast } from "sonner";
-import { BackLink, RecordLoading, Section, Tabs } from "../components/dash";
+import { BackLink, LoadProblem, RecordLoading, Section, Tabs } from "../components/dash";
 import { tabPanelProps, useTabParam } from "../components/dash/tabs";
 import { waitingReview as countWaitingReview } from "../utils/orderReview";
 
@@ -71,75 +69,14 @@ const OrderDetailsContent = ({ id }) => {
   // ---------------------------------------------------------
 
   if (error || !order) {
+    // A wrong link or someone else's order: retrying would fail the same way.
+    const missing = !error || /not found/i.test(error);
     return (
-      <div className="mx-auto flex min-h-[60vh] max-w-xl items-center justify-center px-4 text-center">
-        <div>
-          <div
-            className="
-              mx-auto
-              flex h-14 w-14
-              items-center
-              justify-center
-              rounded-xl
-              border border-danger-border
-              bg-danger-bg
-            "
-          >
-            <Package size={22} className="text-red-500" />
-          </div>
-
-          <p
-            className="
-              mt-6
-              text-xs
-              font-medium
-              text-red-400
-            "
-          >
-            Order unavailable
-          </p>
-
-          <h1 className="mt-2 text-xl font-medium text-text-primary">
-            Unable to load order
-          </h1>
-
-          <p className="mt-2 text-sm leading-6 text-text-muted">
-            {error || "Order not found."}
-          </p>
-
-          <Link
-            to="/dashboard/orders"
-            className="dashboard-action dashboard-action--secondary
-              group
-              mt-6
-              inline-flex
-              items-center
-              gap-2
-              rounded-xl
-              border border-border
-              bg-white
-              px-5
-              py-3
-              text-sm
-              text-text-body
-              transition-all
-              duration-200
-              hover:border-border-strong
-              hover:bg-surface-soft
-              hover:text-text-primary
-            "
-          >
-            <ArrowLeft
-              size={16}
-              className="
-                transition-transform
-                duration-200
-                group-hover:-translate-x-1
-              "
-            />
-            Back to Orders
-          </Link>
-        </div>
+      <div className="od">
+        <BackLink to="/dashboard/orders">Orders</BackLink>
+        <LoadProblem page title="We couldn't open this order" reason={missing ? "This order isn't on your account. Check the link, or find it in your orders." : error} onRetry={missing ? undefined : reload}>
+          <Link to="/dashboard/orders" className="dashboard-action dashboard-action--secondary">See all orders</Link>
+        </LoadProblem>
       </div>
     );
   }

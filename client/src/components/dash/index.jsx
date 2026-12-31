@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { animate, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2, RefreshCw, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2, RefreshCw, X } from "lucide-react";
 import Modal from "../Modal";
 import { shortcutModifier } from "../shell/shortcut";
 import useUpdated from "../../hooks/useUpdated";
@@ -83,6 +83,25 @@ export function EmptyState({ title, description, action, icon: Icon }) {
     <p className="dash-empty__title">{title}</p>
     {description && <p className="dash-empty__text">{description}</p>}
     {action && <div className="dash-empty__action">{action}</div>}
+  </div>;
+}
+
+/** Something failed to load. `page` makes it the whole page (with a heading); otherwise
+ *  it is a banner above what did load. The reason comes from the server or the network. */
+export function LoadProblem({ title, reason, onRetry, retrying = false, children, page = false }) {
+  const Heading = page ? "h1" : "p";
+  return <div className={page ? "dash-problem dash-problem--page" : "dash-problem"} role="alert">
+    <AlertCircle size={page ? 22 : 18} strokeWidth={1.75} aria-hidden="true" className="dash-problem__icon" />
+    <div className="dash-problem__copy">
+      <Heading className="dash-problem__title">{title}</Heading>
+      {reason && <p className="dash-problem__text">{reason}</p>}
+    </div>
+    {(onRetry || children) && <div className="dash-problem__actions">
+      {onRetry && <button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => onRetry()} disabled={retrying}>
+        <RefreshCw size={15} aria-hidden="true" className={retrying ? "animate-spin" : undefined} />Try again
+      </button>}
+      {children}
+    </div>}
   </div>;
 }
 

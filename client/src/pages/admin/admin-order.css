@@ -1,0 +1,17 @@
+/* Team order page, Deliverables tab: the work by service, with a summary and the
+   delivery and invoice links beside it on wide screens. */
+.aod-work { display: grid; gap: 1.5rem; align-items: start; }
+.aod-work__main { display: grid; gap: 1.5rem; }
+.aod-sum { display: grid; margin: 0; padding: 0; list-style: none; }
+.aod-sum__row { padding: 0.75rem 0; border-top: 1px solid var(--color-border); }
+.aod-sum__row:first-child { padding-top: 0; border-top: 0; }
+.aod-sum__row:last-child { padding-bottom: 0; }
+
+@media (min-width: 1100px) {
+  .aod-work { grid-template-columns: minmax(0, 1fr) 21rem; }
+  .aod-work__side { position: sticky; top: calc(var(--hub-sticky-top, 0px) + 1.5rem); }
+}
+/* On narrower screens the summary and links come first: they are what a teammate checks. */
+@media (max-width: 1099px) {
+  .aod-work__side { order: -1; }
+}

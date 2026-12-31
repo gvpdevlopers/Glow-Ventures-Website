@@ -15,7 +15,7 @@ test("a client places a cash order and the team sees it", async ({ page, browser
   await page.getByRole("button", { name: /^Continue to review/ }).first().click();
 
   const summary = page.locator("aside").filter({ has: page.getByRole("button", { name: "Place order" }) });
-  await summary.getByRole("button", { name: "Cash" }).click();
+  await page.getByRole("button", { name: /^Cash Payment/ }).click();
   await summary.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByRole("heading", { name: "Order placed successfully" })).toBeVisible();
   const orderNumber = (await page.getByText(/GV-\d+-\d+/).first().textContent()).match(/GV-\d+-\d+/)[0];

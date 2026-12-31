@@ -14,7 +14,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ChevronRight, Plus, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import orderService from "../services/orderService";
-import { EmptyState, PageHeader, RecordLink, RefreshButton, Segmented, SkeletonLine } from "../components/dash";
+import { EmptyState, LoadProblem, PageHeader, RecordLink, RefreshButton, Segmented, SkeletonLine } from "../components/dash";
 import Pagination from "../components/dash/Pagination";
 import { showPage } from "../components/dash/listMotion";
 import usePaged from "../components/dash/usePaged";
@@ -88,46 +88,7 @@ const OrderHistory = () => {
       ====================================================== */}
 
       {error && (
-        <div role="alert"
-          className="
-            mb-6
-            flex
-            flex-col
-            gap-3
-            rounded-xl
-            border border-red-200
-            bg-red-50
-            p-5
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-          "
-        >
-          <div>
-            <p className="text-sm font-medium text-red-700">
-              Something went wrong
-            </p>
-
-            <p className="mt-1 text-sm text-red-600/70">{error}</p>
-          </div>
-
-          <button
-            type="button"
-            onClick={loadOrders}
-            disabled={loading}
-            className="dashboard-action dashboard-action--secondary
-              self-start
-              text-sm
-              text-red-600
-              underline
-              underline-offset-4
-              transition
-              hover:text-red-800
-            "
-          >
-            Try again
-          </button>
-        </div>
+        <LoadProblem title="Your orders didn't load" reason={error} onRetry={loadOrders} retrying={loading} />
       )}
 
       {/* =====================================================

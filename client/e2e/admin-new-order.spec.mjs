@@ -19,9 +19,9 @@ test("an admin places a cash order for a client, and it lands on the client's ac
 
   const summary = page.locator("aside").filter({ has: page.getByRole("button", { name: "Place order" }) });
   // Only the client can pay online, and drafts would show in the client's own list.
-  await expect(summary.getByRole("button", { name: "Online" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Pay Online/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Save draft/ })).toHaveCount(0);
-  await summary.getByRole("button", { name: "Cash" }).click();
+  await page.getByRole("button", { name: /^Cash Payment/ }).click();
   await summary.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByRole("heading", { name: "Order placed successfully" })).toBeVisible();
   const orderNumber = (await page.getByText(/GV-\d+-\d+/).first().textContent()).match(/GV-\d+-\d+/)[0];

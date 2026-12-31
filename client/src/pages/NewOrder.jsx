@@ -15,7 +15,7 @@ import { withUndo } from "../utils/undo";
 import { useSearchParams } from "react-router-dom";
 import { formatCurrency, isGridPostsService, getGridPricingMode, getPricingOptions, getPricingGroups, getPriceHint, getQuantityRules, isEmptyValue, normalizeFieldType, getRepeatableGroups, getRepeatableGroupRules, getRepeatableGroupPricingGroups, isRepeatableOnlyService, getActiveFieldsForRepeatableEntry, isRequiredRepeatablePricingGroup, getRepeatableEntryPricingTotal, createEmptyRepeatableItem, getActiveFieldsForItem, getFieldValuesPrice, getSelectedFieldsPrice, getItemQuantity, getGroupedOptionQuantity, getItemEstimate, isCustomUnpricedItem, createOrderItem, asPlainObject, restoreOrderItems } from "./new-order/pricing";
 import { DynamicField, QuantityControl } from "./new-order/fields";
-import { PaymentOption, PaymentMethodChip, ChequeOption } from "./new-order/payment";
+import { PaymentOption, ChequeOption } from "./new-order/payment";
 import { RepeatableGroup } from "./new-order/RepeatableGroup";
 import { buildServicesPayload, reduceOrderItems, getServiceCategory } from "./new-order/orderPayload";
 import { PackageEntryChoice, PackageCatalogue } from "./new-order/entry";
@@ -76,7 +76,6 @@ const NewOrder = ({ forClient = null } = {}) => {
   }, [adCreditRefresh]);
   const [orderItems, setOrderItems] = useReducer(reduceOrderItems, []);
 
-  const [activeServiceIndex, setActiveServiceIndex] = useState(0);
   const [expandedSummaryServices, setExpandedSummaryServices] = useState(
     () => new Set(),
   );
@@ -174,7 +173,7 @@ const NewOrder = ({ forClient = null } = {}) => {
         }
         return { ...next, formData, selectedPricingOptions, pricingQuantities, selectedPricingOption: entry.pricingOptionId ? (service.pricingOptions || []).find((option) => String(option._id) === String(entry.pricingOptionId)) || null : next.selectedPricingOption };
       }));
-      setOrderItems(loaded); setSelectedPackageId(item._id); setOrderEntryMode("custom"); setActiveServiceIndex(0); setOpenServiceIds(Object.fromEntries(loaded.map((entry) => [String(entry.service._id), true]))); goToStage("brief", { replace: true });
+      setOrderItems(loaded); setSelectedPackageId(item._id); setOrderEntryMode("custom"); setOpenServiceIds(Object.fromEntries(loaded.map((entry) => [String(entry.service._id), true]))); goToStage("brief", { replace: true });
     } catch (failure) { setError(failure.response?.data?.message || failure.message || "Unable to load this package."); }
     finally { setDraftBusy(false); }
   };
@@ -427,18 +426,6 @@ const NewOrder = ({ forClient = null } = {}) => {
         current.filter((_, index) => index !== existingIndex),
       );
 
-      setActiveServiceIndex((current) => {
-        if (current > existingIndex) {
-          return current - 1;
-        }
-
-        if (current === existingIndex && current >= orderItems.length - 1) {
-          return Math.max(0, current - 1);
-        }
-
-        return current;
-      });
-
       setOpenServiceIds((current) => {
         const next = { ...current };
         delete next[serviceId];
@@ -466,7 +453,6 @@ const NewOrder = ({ forClient = null } = {}) => {
       setOrderItems((current) => {
         const next = [...current, nextItem];
 
-        setActiveServiceIndex(next.length - 1);
 
         return next;
       });
@@ -502,7 +488,6 @@ const NewOrder = ({ forClient = null } = {}) => {
       [serviceId]: !current[serviceId],
     }));
 
-    setActiveServiceIndex(existingIndex);
   };
 
   const handleRepeatPreviousOrder = async (previousOrder) => {
@@ -525,7 +510,7 @@ const NewOrder = ({ forClient = null } = {}) => {
       setAppliedCouponCode("");
       setDraftNotice("");
       setAdditionalRequirements(previousOrder.additionalRequirements || "");
-      setActiveServiceIndex(0);
+     
       setOpenServiceIds({});
       setError("");
 
@@ -540,7 +525,7 @@ const NewOrder = ({ forClient = null } = {}) => {
       }
 
       setOrderItems(restored.items);
-      setActiveServiceIndex(0);
+     
       setOpenServiceIds(
         Object.fromEntries(
           restored.items.map((item) => [String(item.service._id), true]),
@@ -592,7 +577,6 @@ const NewOrder = ({ forClient = null } = {}) => {
   const showBriefProblem = (problem) => {
     if (problem.index !== undefined) {
       const serviceId = orderItems[problem.index]?.service?._id;
-      setActiveServiceIndex(problem.index);
       setValidationServiceId(serviceId || "");
       if (serviceId) setOpenServiceIds((current) => ({ ...current, [serviceId]: true }));
     }
@@ -690,7 +674,7 @@ const NewOrder = ({ forClient = null } = {}) => {
     setRepeatOrderIssues(restored.issues);
     setDraftNotice("");
     setError("");
-    setActiveServiceIndex(0);
+   
     setOpenServiceIds({});
     if (restored.items.length === 0) {
       setOrderItems([]);
@@ -703,7 +687,7 @@ const NewOrder = ({ forClient = null } = {}) => {
     }
 
     setOrderItems(restored.items);
-    setActiveServiceIndex(0);
+   
     setOpenServiceIds(
       Object.fromEntries(
         restored.items.map((item) => [String(item.service._id), true]),
@@ -1927,7 +1911,6 @@ const NewOrder = ({ forClient = null } = {}) => {
 
       if (itemError) {
         goToStage("brief", { focus: false });
-        setActiveServiceIndex(index);
 
         const erroredServiceId = orderItems[index]?.service?._id;
         setValidationServiceId(erroredServiceId || "");
@@ -2623,7 +2606,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                 SERVICE CHECKLIST
             ============================================================== */}
 
-            {stage !== "review" && <section aria-label={stage === "brief" ? "Your services" : "Services"} className="relative z-30 rounded-xl border border-zinc-200 bg-white px-2 py-5 sm:px-5 sm:py-6">
+            {stage !== "review" && <section aria-label={stage === "brief" ? "Your services" : "Services"} className={stage === "brief" ? "relative z-30" : "relative z-30 rounded-xl border border-zinc-200 bg-white px-2 py-5 sm:px-5 sm:py-6"}>
 
               {repeatOrderIssues.length > 0 && (
                 <div role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
@@ -2742,7 +2725,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                         transition-all duration-(--hub-move)
                         ${
                           selected
-                            ? "border-zinc-900 bg-white "
+                            ? stage === "brief" ? "border-zinc-200 bg-white" : "border-slate-700 bg-white ring-1 ring-slate-700"
                             : "border-zinc-200 bg-white hover:border-zinc-300"
                         }
                       `}
@@ -2753,8 +2736,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                         className={`
                           flex flex-col gap-3 px-4 py-4
                           sm:flex-row sm:items-center sm:justify-between
-                          sm:px-3 sm:py-4
-                          ${selected ? "bg-zinc-50/70" : ""}
+                          sm:px-5 sm:py-4
                         `}
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -2774,7 +2756,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                               transition-all duration-200
                               ${
                                 selected
-                                  ? "border-zinc-900 bg-zinc-900 text-white"
+                                  ? "border-slate-700 bg-slate-700 text-white"
                                   : "border-zinc-300 bg-white text-transparent"
                               }
                             `}
@@ -2875,7 +2857,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                       ======================================================= */}
 
                       {selected && item && stage === "brief" && openServiceIds[serviceId] && (
-                        <div className="border-t border-zinc-200 p-4 sm:px-4 py-6">
+                        <div className="border-t border-zinc-100 px-4 py-6 sm:px-5">
                           {gridPricingModes.length > 0 && (
                             <div className="mb-7">
                               <div>
@@ -3305,13 +3287,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                                   : ""
                               }`}
                             >
-                              <div>
-                                <p className="text-sm font-medium text-zinc-900">
-                                  Details
-                                </p>
-                              </div>
-
-                              <div className="mt-6 space-y-6">
+                              <div className="space-y-6">
                                 {requiredFields.map((field) => (
                                   <div key={field.name}>
                                     <DynamicField
@@ -3350,7 +3326,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                                 onClick={() =>
                                   toggleOptionalField(`service:${serviceId}`)
                                 }
-                                className="flex w-full items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3.5 text-left transition hover:border-zinc-300 hover:bg-white"
+                                className="flex w-full items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 text-left transition hover:border-zinc-300"
                               >
                                 <div>
                                   <div className="flex flex-wrap items-center gap-2">
@@ -3378,7 +3354,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                               </button>
 
                               {openOptionalFields[`service:${serviceId}`] && (
-                                <div className="mt-6 space-y-6 rounded-xl border border-zinc-100 bg-zinc-50/40 p-4 sm:p-5">
+                                <div className="mt-6 space-y-6">
                                   {optionalFields.map((field) => (
                                     <div key={field.name}>
                                       <DynamicField
@@ -3506,19 +3482,6 @@ const NewOrder = ({ forClient = null } = {}) => {
                               </div>
                             )}
 
-                          {/* Selected service amount */}
-
-                          <div className="mt-7 flex items-center justify-between gap-4 border-t border-zinc-100 pt-5">
-                            <div>
-                              <p className="text-sm text-zinc-600">{isCustomUnpricedItem(item) ? "Price confirmed later" : "Estimate"}</p>
-                            </div>
-
-                            <p className="shrink-0 text-lg font-semibold text-zinc-900">
-                              {isCustomUnpricedItem(item)
-                                ? "Custom"
-                                : formatCurrency(itemAmount)}
-                            </p>
-                          </div>
                         </div>
                       )}
                     </div>
@@ -3561,7 +3524,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                     }
                     rows={5}
                     placeholder="Is there anything else you'd like us to know?"
-                    className="mt-5 w-full resize-y rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3.5 text-sm leading-6 text-zinc-900 outline-none transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-300 focus:border-zinc-400 focus:bg-white focus:ring-4 focus:ring-zinc-900/[0.04]"
+                    className="mt-5 w-full resize-y rounded-xl border border-zinc-200 bg-white px-4 py-3.5 text-sm leading-6 text-zinc-900 outline-none transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-300 focus:border-zinc-400 focus:bg-white focus:ring-4 focus:ring-zinc-900/[0.04]"
                   />
 
                   <p className="mt-2 text-xs text-zinc-500">References, deadlines or preferences.</p>
@@ -3594,14 +3557,14 @@ const NewOrder = ({ forClient = null } = {}) => {
                 </section>}
 
                 {/* ==========================================================
-                    PAYMENT: on wide screens the sticky summary holds the payment
-                    choice and the Place order button, so this copy is for phones
-                    and tablets only.
+                    PAYMENT: the method cards show at every width. On wide
+                    screens the sticky summary holds Save draft and Place order,
+                    so this section's own buttons are for phones and tablets.
                 =========================================================== */}
 
-                {stage === "review" && <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7 lg:hidden">
+                {stage === "review" && <section aria-labelledby="new-order-payment-title" className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7">
 
-                  <h2 className="text-lg font-semibold text-zinc-900">
+                  <h2 id="new-order-payment-title" className="text-lg font-semibold text-zinc-900">
                     Payment method
                   </h2>
 
@@ -3687,7 +3650,7 @@ const NewOrder = ({ forClient = null } = {}) => {
 
                   {draftTotalCheck}
 
-                  <div className="mt-5 grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)]">
+                  <div className="mt-5 grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)] lg:hidden">
                     {!forAdmin && (
                       <button
                         type="button"
@@ -3822,13 +3785,9 @@ const NewOrder = ({ forClient = null } = {}) => {
                         {orderItems.length === 1 ? "service" : "services"}
                       </h2>
                     </div>
-
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-600">
-                      <CreditCard size={16} />
-                    </div>
                   </div>
 
-                  <div className="mt-6 space-y-3">
+                  <div className="mt-4 divide-y divide-zinc-100 border-t border-zinc-100">
                     {orderItems.map((item, index) => {
                       const itemAmount = itemEstimates[index] || 0;
                       const serviceId = String(item.service._id);
@@ -3865,27 +3824,11 @@ const NewOrder = ({ forClient = null } = {}) => {
                       return (
                         <article
                           key={serviceId}
-                          className={`
-                              w-full rounded-xl border p-3.5
-                              transition-all duration-200
-                              ${
-                                index === activeServiceIndex
-                                  ? "border-zinc-200 bg-zinc-100"
-                                  : "border-zinc-200 bg-zinc-50"
-                              }
-                            `}
+                          className="w-full py-3"
                         >
                           <div className="flex items-start gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setActiveServiceIndex(index)}
-                              className="min-w-0 flex-1 rounded-lg text-left"
-                            >
-                              <p className="text-xs text-zinc-500">
-                                Service {index + 1}
-                              </p>
-
-                              <p className="mt-1 truncate text-sm font-medium text-zinc-900">
+                            <div className="min-w-0 flex-1 pt-1.5">
+                              <p className="truncate text-sm font-medium text-zinc-900">
                                 {item.service.name}
                               </p>
 
@@ -3897,9 +3840,9 @@ const NewOrder = ({ forClient = null } = {}) => {
                                     ` · ${quantityInfo.quantity * gridPricingMode.itemsPerUnit} posts`}
                                 </p>
                               )}
-                            </button>
+                            </div>
 
-                            <div className="shrink-0 pt-3 text-right">
+                            <div className="shrink-0 pt-1.5 text-right tabular-nums">
                               {serviceCouponLine?.discountAmount > 0 && (
                                 <p className="text-xs text-zinc-500 line-through">
                                   {formatCurrency(itemAmount)}
@@ -3920,7 +3863,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                               onClick={() => handleToggleService(serviceId)}
                               aria-label={`Remove ${item.service.name} from order`}
                               title={`Remove ${item.service.name} from order`}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-red-500/10 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-40"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-red-500/10 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <Trash2 size={16} aria-hidden="true" />
                             </button>
@@ -4207,7 +4150,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                     })}
                   </div>
 
-                  <div className="mt-5 border-t border-zinc-200 pt-4">
+                  {stage === "review" && <div className="mt-5 border-t border-zinc-200 pt-4">
                     <label
                       htmlFor="order-coupon-code"
                       className="text-xs font-medium text-zinc-500"
@@ -4229,7 +4172,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                           }
                         }}
                         placeholder="Enter coupon code"
-                        className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm !text-zinc-900 caret-current outline-none placeholder:normal-case placeholder:text-zinc-400 focus:border-zinc-400 disabled:opacity-60"
+                        className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm !text-zinc-900 caret-current outline-none placeholder:normal-case placeholder:text-zinc-400 focus:border-zinc-400 disabled:opacity-60"
                       />
                       <button type="button" disabled={!couponInput.trim() || !orderItems.length || currentCouponLoading || submitting}
                         onClick={addCoupon} className="dashboard-action dashboard-action--primary shrink-0">
@@ -4261,7 +4204,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                       </p>
                     )}
                     {currentCouponError && !currentCouponLoading && (
-                      <p className="mt-2 text-xs text-red-300">
+                      <p role="alert" className="mt-2 text-xs text-red-700">
                         {currentCouponError}
                       </p>
                     )}
@@ -4270,7 +4213,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                         {currentCouponQuote.code} applied successfully.
                       </p>
                     )}
-                  </div>
+                  </div>}
 
                   <div className="mt-5 space-y-3 border-t border-zinc-200 pt-5">
                     <div className="flex items-center justify-between gap-4">
@@ -4387,71 +4330,8 @@ const NewOrder = ({ forClient = null } = {}) => {
                     </div>
                   </div>
 
-                  {/* Beside the form (wide screens) this is the one payment choice; below that width the form's own section takes over. */}
+                  {/* On wide screens the payment choice sits in the form's own section. */}
                   <div className="mt-5 hidden border-t border-zinc-200 pt-4 lg:block">
-                    {stage === "review" && <>
-                    <p className="mb-2.5 text-xs font-medium text-zinc-500">
-                      Payment method
-                    </p>
-
-                    <div
-                      className={`grid gap-2 ${allowMonthEndPayment || forAdmin ? "grid-cols-2" : "grid-cols-3"}`}
-                    >
-                      <PaymentMethodChip
-                        selected={paymentMethod === "cod"}
-                        onClick={() => selectPaymentMethod("cod")}
-                        icon={Banknote}
-                        label="Cash"
-                      />
-                      {!forAdmin && (
-                      <PaymentMethodChip
-                        selected={paymentMethod === "online"}
-                        onClick={() => selectPaymentMethod("online")}
-                        icon={CreditCard}
-                        label="Online"
-                        disabled={hasCustomUnpricedService && subtotal <= 0}
-                      />
-                      )}
-                      <PaymentMethodChip
-                        selected={paymentMethod === "cheque"}
-                        onClick={() => selectPaymentMethod("cheque")}
-                        icon={Landmark}
-                        label="Cheque"
-                      />
-                      {allowMonthEndPayment && (
-                        <PaymentMethodChip
-                          selected={paymentMethod === "month_end"}
-                          onClick={() => selectPaymentMethod("month_end")}
-                          icon={CalendarDays}
-                          label="Month end"
-                        />
-                      )}
-                    </div>
-                    {allowMonthEndPayment && (
-                      <p className="mt-2 text-xs leading-4 text-zinc-600">
-                        Eligible for month-end payment. Payment is due at the
-                        end of the month.
-                      </p>
-                    )}
-
-                    {paymentMethod === "cheque" && (
-                      <div className="mt-2 grid grid-cols-2 gap-2">
-                        <ChequeOption
-                          compact
-                          selected={chequeType === "with_gst"}
-                          onClick={() => setChequeType("with_gst")}
-                          title="With GST"
-                        />
-                        <ChequeOption
-                          compact
-                          selected={chequeType === "direct_collection"}
-                          onClick={() => setChequeType("direct_collection")}
-                          title="Self Cash Cheque"
-                        />
-                      </div>
-                    )}
-                    {draftTotalCheck}
-                    </>}
 
                     {!forAdmin && (
                       <button
@@ -4463,7 +4343,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                           !orderItems.length ||
                           Boolean(loadingServiceId)
                         }
-                        className={`dashboard-action dashboard-action--secondary ${stage === "review" ? "mt-3" : ""} flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-900 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50`}
+                        className={`dashboard-action dashboard-action--secondary flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-900 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50`}
                       >
                         {draftBusy ? (
                           <Loader2 size={14} className="animate-spin" />

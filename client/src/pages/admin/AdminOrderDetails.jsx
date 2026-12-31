@@ -43,6 +43,7 @@ import { BackLink, PageHeader, RecordLoading, RefreshButton, SaveBar, Stats, Tab
 import { useSaveStatus } from "../../components/dash/formState";
 import { tabPanelProps, useTabParam } from "../../components/dash/tabs";
 import { changesAsked } from "../../utils/orderReview";
+import "./admin-order.css";
 import useLeaveWarning from "../../hooks/useLeaveWarning";
 
 const ORDER_STATUS_OPTIONS = [
@@ -721,6 +722,10 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
           </InfoCard>
         )}
 
+        {order?.items?.length > 0 && (
+          <OrderItemsOverview order={order} part="brief" title="What the client ordered" />
+        )}
+
         {/* =================================================
             ADDITIONAL REQUIREMENTS
         ================================================== */}
@@ -827,19 +832,35 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
 
       </div>
 
-      <div {...tabPanelProps(tabsId, "deliverables", tab)} className="min-w-0 space-y-6">
+      <div {...tabPanelProps(tabsId, "deliverables", tab)} className="aod-work min-w-0">
+        <div className="aod-work__main min-w-0">
+          {(order?.items?.length > 0 || order?.serviceProgress) && (
+            <OrderItemsOverview
+              order={order}
+              part="delivery"
+              title="Work by service"
+              canManageProgress
+              onDeliverySave={handleServiceDeliverySave}
+              updatingProgressKey={progressUpdatingKey}
+              onProgressUpdate={handleServiceProgressUpdate}
+              renderServiceExtras={(item) => order.items?.length > 0 && item.serviceSnapshot?.slug === "ads"
+                ? <OrderAdCredit order={order} staffMode={staffMode} onUpdated={() => loadOrder(true)} /> : null}
+            />
+          )}
+        </div>
+
+        <aside className="aod-work__side min-w-0 space-y-4" aria-label="Delivery summary">
+          <WorkSummary order={order} />
           <InfoCard
             icon={Package}
             eyebrow="Client handoff"
             title="Delivery and invoice"
           >
-            <div className="grid min-w-0 gap-6 2xl:grid-cols-2">
+            <p className="-mt-2 mb-4 text-xs leading-5 text-text-secondary">Google Drive or another https:// link the client can open.</p>
+            <div className="grid min-w-0 gap-5">
               {/* Delivery */}
 
               <section className="min-w-0">
-                <h3 className="mb-3 text-sm font-medium text-zinc-800">
-                  Delivery link
-                </h3>
 
                 <label
                   htmlFor="delivery-link"
@@ -851,7 +872,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     text-text-body
                   "
                 >
-                  Google Drive or other HTTPS share link
+                  Delivery link
                 </label>
 
                 <input
@@ -867,13 +888,12 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     rounded-xl
                     border
                     border-border
-                    bg-surface-soft
+                    bg-surface
                     px-4
                     py-3
                     text-sm
                     outline-none
                     focus:border-zinc-400
-                    focus:bg-white
                   "
                 />
 
@@ -893,15 +913,8 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                   border-t
                   border-zinc-100
                   pt-5
-                  2xl:border-l
-                  2xl:border-t-0
-                  2xl:pl-6
-                  2xl:pt-0
                 "
               >
-                <h3 className="mb-3 text-sm font-medium text-zinc-800">
-                  Invoice link
-                </h3>
 
                 <label
                   htmlFor="invoice-name"
@@ -931,13 +944,12 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     rounded-xl
                     border
                     border-border
-                    bg-surface-soft
+                    bg-surface
                     px-4
                     py-3
                     text-sm
                     outline-none
                     focus:border-zinc-400
-                    focus:bg-white
                   "
                 />
 
@@ -951,7 +963,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     text-text-body
                   "
                 >
-                  Google Drive or other HTTPS invoice link
+                  Invoice link
                 </label>
 
                 <input
@@ -967,13 +979,12 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                     rounded-xl
                     border
                     border-border
-                    bg-surface-soft
+                    bg-surface
                     px-4
                     py-3
                     text-sm
                     outline-none
                     focus:border-zinc-400
-                    focus:bg-white
                   "
                 />
 
@@ -986,22 +997,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
               </section>
             </div>
           </InfoCard>
-        {/* =================================================
-            ORDER ITEMS
-        ================================================== */}
-
-        {(order?.items?.length > 0 || order?.serviceProgress) && (
-          <OrderItemsOverview
-            order={order}
-            canManageProgress
-            onDeliverySave={handleServiceDeliverySave}
-            updatingProgressKey={progressUpdatingKey}
-            onProgressUpdate={handleServiceProgressUpdate}
-            renderServiceExtras={(item) => order.items?.length > 0 && item.serviceSnapshot?.slug === "ads"
-              ? <OrderAdCredit order={order} staffMode={staffMode} onUpdated={() => loadOrder(true)} /> : null}
-          />
-        )}
-
+        </aside>
       </div>
 
       <div {...tabPanelProps(tabsId, "payments", tab)} className="min-w-0 space-y-6">
@@ -1329,6 +1325,40 @@ const SummaryCard = ({ icon, label, value }) => (
 /* =========================================================
    INFO CARD
 ========================================================= */
+
+/* One line per service: where its work stands, so the long list beside it needn't be read to know. */
+const WorkSummary = ({ order }) => {
+  const items = order?.items?.length ? order.items : order?.serviceProgress ? [{ _id: "order", serviceSnapshot: { name: order.service?.name || "Service" }, serviceProgress: order.serviceProgress }] : [];
+  if (!items.length) return null;
+  return (
+    <section className="dash-section">
+      <h2 className="mb-3 text-base font-semibold text-text-primary">Progress</h2>
+      <ul className="aod-sum">
+        {items.map((item) => {
+          const progress = item.serviceProgress;
+          const counts = progress?.type === "time_based" ? progress.deliverySummary : progress;
+          const total = Number(counts?.totalCount || 0);
+          const done = Number(counts?.completedCount || 0);
+          const status = progress?.displayStatus || progress?.status;
+          return (
+            <li key={String(item._id)} className="aod-sum__row">
+              <div className="flex min-w-0 items-start justify-between gap-3">
+                <p className="min-w-0 break-words text-sm font-medium text-text-primary">{item.serviceSnapshot?.name || item.service?.name || "Service"}</p>
+                {status && <StatusBadge status={status} />}
+              </div>
+              {total > 0 ? <>
+                <p className="mt-1 text-xs text-text-secondary">{done} of {total} {total === 1 ? "deliverable" : "deliverables"} completed</p>
+                <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-soft" aria-hidden="true">
+                  <div className={`h-full rounded-full ${done === total ? "bg-emerald-500" : "bg-blue-500"}`} style={{ width: `${Math.round((done / total) * 100)}%` }} />
+                </div>
+              </> : <p className="mt-1 text-xs text-text-secondary">No deliverables set up.</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
 
 // A titled block. Icon and eyebrow props are accepted for older call sites but not shown:
 // the heading alone names the block.
