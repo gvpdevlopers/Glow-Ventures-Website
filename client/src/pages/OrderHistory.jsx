@@ -1,3 +1,4 @@
+import { SkeletonTable } from "../components/dash/Skeleton";
 import useOrderStatusRefresh from "../hooks/useOrderStatusRefresh";
 import useAsyncResource from "../hooks/useAsyncResource";
 import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
@@ -12,10 +13,10 @@ import OrderItemsOverview from "../components/OrderItemsOverview";
 import OrderResourceAction from "../components/OrderResourceAction";
 import { hasProjectDetails, validResourceUrl } from "../utils/orderResources";
 import { useCallback, useId, useMemo, useState } from "react";
-import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, Loader2, RotateCcw, Search, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, RotateCcw, Search, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import orderService from "../services/orderService";
-import { CompactBand, RefreshButton, Segmented } from "../components/dash";
+import { CompactBand, RefreshButton, Segmented, SkeletonLine } from "../components/dash";
 import Pagination from "../components/dash/Pagination";
 import { showPage } from "../components/dash/listMotion";
 import usePaged from "../components/dash/usePaged";
@@ -69,7 +70,7 @@ const OrderHistory = () => {
   const live = orders.filter((order) => !CLOSED.includes(order.orderStatus));
   const inWorks = live.filter((order) => !DONE.includes(order.orderStatus)).length;
   const toPay = live.filter((order) => !["paid", "collected"].includes(order.paymentStatus)).length;
-  const bandLine = loading && !orders.length ? "Loading your orders…"
+  const bandLine = loading && !orders.length ? <SkeletonLine label="Loading your orders" />
     // No orders: the empty card below says so, so the band stays quiet.
     : !orders.length ? undefined
       : `${inWorks.toLocaleString("en-IN")} in the works, ${toPay ? `${toPay.toLocaleString("en-IN")} to pay` : "nothing to pay"}.`;
@@ -131,7 +132,7 @@ const OrderHistory = () => {
       ====================================================== */}
 
       {loading ? (
-        <div role="status" aria-label="Loading orders"><LoadingOrders /><span className="sr-only">Loading your orders...</span></div>
+        <LoadingOrders />
       ) : error && orders.length === 0 ? null : orders.length === 0 ? (
         <EmptyOrders />
       ) : (
@@ -239,46 +240,7 @@ const OrderHistory = () => {
    LOADING
 ============================================================ */
 
-const LoadingOrders = () => {
-  return (
-    <div
-      className="
-        relative
-        flex
-        min-h-[400px]
-        items-center
-        justify-center
-        overflow-hidden
-        rounded-xl
-        border border-zinc-200
-        bg-white
-      "
-    >
-
-      <div className="relative flex flex-col items-center gap-4 text-center">
-        <div
-          className="
-            flex h-12 w-12
-            items-center justify-center
-            rounded-xl
-            border border-zinc-200
-            bg-zinc-50
-          "
-        >
-          <Loader2 size={19} className="animate-spin text-zinc-500" />
-        </div>
-
-        <div>
-          <p className="text-sm font-medium text-zinc-700">Loading orders</p>
-
-          <p className="mt-1 text-xs text-zinc-400">
-            Fetching your latest orders...
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-};
+const LoadingOrders = () => <SkeletonTable rows={6} columns={5} label="Loading your orders" />;
 
 /* ============================================================
    DESKTOP ORDER ROW

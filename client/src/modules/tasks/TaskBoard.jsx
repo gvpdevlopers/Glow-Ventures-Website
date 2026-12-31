@@ -8,7 +8,7 @@ import useAsyncResource from "../../hooks/useAsyncResource";
 import tasksService from "./tasksService";
 import TaskEditor from "./TaskEditor";
 import TaskRow, { TaskMoveMenu } from "./TaskRow";
-import { BOARD_COLUMNS, PRIORITY, STATUS, moveTask, officeToday, useTasks } from "./shared";
+import { BOARD_COLUMNS, PRIORITY, STATUS, addDays, moveTask, officeToday, useTasks } from "./shared";
 import { Avatar, DueLabel, PriorityMark } from "./ui";
 import useEdgeFade from "../../hooks/useEdgeFade";
 import ModuleState from "../../components/dash/ModuleState";
@@ -18,6 +18,8 @@ const byUrgency = (a, b) => (b.overdue - a.overdue) || (PRIORITY[a.priority].ran
 
 /** Team Tasks > Tasks: a board by status, or a list grouped by status, person or due date. */
 const VIEW_KEY = "glow.tasks.view";
+// The board's Done column keeps the last two weeks; older finished work stays in the list view.
+const DONE_DAYS = 14;
 
 export default function TaskBoard() {
   const { isLead, people, me } = useTasks();
@@ -113,7 +115,10 @@ export default function TaskBoard() {
         : !tasks.length ? <EmptyState icon={ListChecks} title={search ? "No tasks match" : "No tasks yet"} description={search ? "Try another word." : "Create one with New task."} />
           : view === "board" ? <div ref={boardFade} className="tk-board" aria-label="Task board">
             {BOARD_COLUMNS.map((status) => {
-              const column = tasks.filter((task) => task.status === status);
+              const all = tasks.filter((task) => task.status === status);
+              const doneSince = new Date(`${addDays(today, -DONE_DAYS)}T00:00:00+05:30`).getTime();
+              const column = status === "done" ? all.filter((task) => !task.completedAt || new Date(task.completedAt).getTime() >= doneSince) : all;
+              const older = all.length - column.length;
               return <section key={status} className="tk-column" data-status={status} data-drop={dragging && dragging.status !== status ? "ready" : undefined}
                 aria-label={`${STATUS[status].label}, ${column.length}`}
                 onDragOver={(event) => { if (dragging) event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); drop(status); }}>
@@ -132,13 +137,14 @@ export default function TaskBoard() {
                     </div>
                   </li>)}
                   {!column.length && <li className="tk-column__empty">{dragging ? "Drop here" : "Nothing here"}</li>}
+                  {older > 0 && <li className="tk-column__older"><button type="button" className="tk-link" onClick={() => { chooseView("list"); setGroupBy("status"); }}>{older} finished earlier, in the list</button></li>}
                 </ul>
               </section>;
             })}
           </div>
             : groups.map((group) => <section key={group.key} className="tk-panel tk-panel--flush">
               <h2 className="tk-group__title" data-tone={group.tone}>{group.title}<span>{group.tasks.length}</span></h2>
-              <ul className="tk-rows">{group.tasks.map((task) => <TaskRow key={task._id} task={task} today={today} showPeople={scope !== "mine"} onChange={afterChange} />)}</ul>
+              <ul className="tk-rows">{group.tasks.map((task) => <TaskRow key={task._id} task={task} today={today} showPeople={scope !== "mine"} hideStatus={groupBy === "status"} onChange={afterChange} />)}</ul>
             </section>)}
     {list.data?.truncated && <p className="tk-hint">Showing the 500 most recently changed tasks. Search or choose a person to narrow it down.</p>}
 

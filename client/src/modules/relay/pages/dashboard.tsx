@@ -1,6 +1,6 @@
 import { SignedOut } from "@relay/lib/auth/gates";
 import { useCurrentUserState, type AppUser } from "@relay/lib/auth/use-current-user";
-import { Download, Plus, Search } from "lucide-react";
+import { Download, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { PageHead, Panel, Tabs } from "@relay/components/app/relay-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -27,6 +27,7 @@ import { downloadCsv, requestsToCsv } from "@relay/lib/csv";
 import { urgency, useNow } from "@relay/lib/now";
 import { isCheckDue } from "@relay/lib/time";
 import { serviceHealth, useDesk } from "@relay/lib/store";
+import { SkeletonPage, SkeletonTable } from "../../../components/dash/Skeleton";
 import {
   REQUEST_TYPES,
   TYPE_LABEL,
@@ -48,6 +49,15 @@ const TABS = [
   { id: "checks", label: "24h checks" },
   { id: "closed", label: "Closed" },
 ] as const;
+// What an empty queue says. Each line tells the team where things stand, not that something is missing.
+const EMPTY_LINE: Record<string, string> = {
+  all: "No requests yet.",
+  action: "Nothing needs action right now.",
+  pending: "Nothing is pending.",
+  in_progress: "Nothing is in progress.",
+  checks: "No 24-hour checks are due.",
+  closed: "No closed requests yet.",
+};
 const QUEUE_LABEL: Record<string, string> = { refund: "Refund window", overdue: "Overdue checks", waiting_senior: "Waiting on senior", open: "Open" };
 
 export default function ProtectedHome() {
@@ -55,9 +65,7 @@ export default function ProtectedHome() {
 
   if (isPending) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-bg text-fg">
-        <p className="text-sm text-muted">Loading workspace…</p>
-      </div>
+      <div className="min-h-dvh bg-bg p-6 text-fg"><SkeletonPage label="Loading SMM Support" /></div>
     );
   }
 
@@ -120,6 +128,8 @@ function Home({ user }: { user: AppUser }) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const wide = useWide();
   const searchRef = useRef<HTMLInputElement>(null);
+  // On phones the three pickers fold behind one "Filters" button so the list starts higher up.
+  const [showFilters, setShowFilters] = useState(false);
 
   // Assignee, type, service and search narrow everything, so the tab counts follow them.
   const scopedRequests = useMemo(() => {
@@ -157,6 +167,12 @@ function Home({ user }: { user: AppUser }) {
   // Empty queues stay out of the way; All, Need action and the open queue always show.
   const tabs: { id: string; label: string; count?: number }[] = TABS.filter((t) => t.id === "all" || t.id === "action" || t.id === filter || counts[t.id] > 0).map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }));
   const showService = serviceOptions.length > 1 || !!serviceFilter;
+  const activeFilters = (assignee !== "all" ? 1 : 0) + (typeFilter !== "all" ? 1 : 0) + (serviceFilter ? 1 : 0);
+  const narrowed = activeFilters > 0 || q.trim() !== "";
+  const empty = narrowed
+    ? { title: "No requests match this search or these filters.", hint: "Clear the search or a filter to see more." }
+    : { title: EMPTY_LINE[filter] ?? "Nothing in this queue." };
+  const pickers = showFilters ? "" : "max-sm:hidden";
   if (!TABS.some((t) => t.id === filter)) tabs.push({ id: filter, label: QUEUE_LABEL[filter] || "Filtered", count: list.length });
 
   return (
@@ -167,7 +183,7 @@ function Home({ user }: { user: AppUser }) {
           {user.role !== "viewer" && <Button className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => setOpenNew(true)}><Plus />New request</Button>}
         </>} />
         {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger"><span>{loaded ? "Could not refresh requests. Showing the last available data." : "Could not load requests."} {loadError}</span><Button variant="outline" size="sm" onClick={() => void load()} disabled={retrying}>{retrying ? "Retrying..." : "Try again"}</Button></div>}
-        {!loaded && !loadError && <p role="status" className="rounded-xl border border-border bg-surface p-6 text-sm text-muted">Loading requests...</p>}
+        {!loaded && !loadError && <SkeletonTable rows={6} columns={5} label="Loading requests" />}
         {servicesError && <p role="alert" className="rounded-xl border border-warn/30 bg-warn/10 p-4 text-sm text-warn">Could not load the service list. Previously recorded services are still shown.</p>}
         {loaded && <>
         <Tabs label="Request queues" items={tabs} value={filter} onChange={setFilter} />
@@ -180,24 +196,29 @@ function Home({ user }: { user: AppUser }) {
         <Panel id="request-list" className="scroll-mt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(320px,370px)]">
           <div className="min-w-0">
             <div className={`grid gap-3 p-4 sm:grid-cols-2 ${showService ? "lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]" : "lg:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))]"}`}>
-              <div className="relative min-w-0 sm:col-span-2 lg:col-span-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-                <Input ref={searchRef} className="pl-9" aria-label="Search requests" placeholder="Search order, customer, service, notes  (/)" value={q} onChange={(e) => setQ(e.target.value)} />
+              <div className="flex min-w-0 gap-2 sm:col-span-2 lg:col-span-1">
+                <div className="relative min-w-0 flex-1">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
+                  <Input ref={searchRef} className="pl-9" aria-label="Search requests" aria-keyshortcuts="/" placeholder="Search requests" value={q} onChange={(e) => setQ(e.target.value)} />
+                </div>
+                <Button type="button" variant="secondary" className="shrink-0 sm:hidden" aria-expanded={showFilters} aria-controls="request-filters" onClick={() => setShowFilters((v) => !v)}><SlidersHorizontal />Filters{activeFilters ? ` (${activeFilters})` : ""}</Button>
               </div>
+              <div id="request-filters" className="contents">
               {showService && <Select value={serviceFilter ?? "all"} onValueChange={(value) => setServiceFilter(value === "all" ? null : value)}>
-                <SelectTrigger aria-label="Filter by service"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Filter by service" className={pickers}><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">All services</SelectItem>{serviceOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
               </Select>}
               <Select value={assignee} onValueChange={setAssignee}>
-                <SelectTrigger aria-label="Filter by assignee"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Filter by assignee" className={pickers}><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">All assignees</SelectItem><SelectItem value="mine">Assigned to me</SelectItem><SelectItem value="none">Unassigned</SelectItem>{assigneeOptions.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
               </Select>
               <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as RequestType | "all")}>
-                <SelectTrigger aria-label="Filter by type of request"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Filter by type of request" className={pickers}><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">All types</SelectItem>{REQUEST_TYPES.map((t) => <SelectItem key={t} value={t}>{TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
               </Select>
+              </div>
             </div>
-            <div className="border-t border-border"><RequestTable rows={paged.pageItems} now={now} focusId={wide ? focused?.id ?? null : null} onSelect={select} /></div>
+            <div className="border-t border-border"><RequestTable rows={paged.pageItems} now={now} focusId={wide ? focused?.id ?? null : null} onSelect={select} empty={empty} /></div>
             <div className="border-t border-border px-4 empty:hidden"><Pagination paged={paged} label="requests" onPage={() => showPage("request-list")} /></div>
           </div>
           {wide && <aside aria-label="Selected request" className="border-l border-border"><RequestSummary request={focused} now={now} onOpen={() => focused && setActiveId(focused.id)} /></aside>}

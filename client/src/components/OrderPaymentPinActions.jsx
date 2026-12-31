@@ -1,10 +1,11 @@
 import { useId, useRef, useState } from "react";
-import { Eye, KeyRound, Loader2, X } from "lucide-react";
+import { Eye, KeyRound, X } from "lucide-react";
 import Modal from "./Modal";
 import PaymentPinDialog from "./PaymentPinDialog";
 import codService from "../services/codService";
 import { canUseOrderPaymentPin, canViewOrderPaymentPin } from "../utils/paymentPin";
 import { toast } from "sonner";
+import { SkeletonText } from "./dash/Skeleton";
 
 function PaymentPinActionsContent({ order, user, onUpdated, className = "" }) {
   const [entering, setEntering] = useState(false);
@@ -42,7 +43,7 @@ function PaymentPinActionsContent({ order, user, onUpdated, className = "" }) {
     {viewing && <Modal titleId={`${id}-title`} onClose={closeView} className="max-w-sm">
       <div className="flex items-center justify-between gap-3"><h2 id={`${id}-title`} className="font-semibold">Payment PIN</h2><button type="button" className="dashboard-action dashboard-action--tertiary dashboard-action--icon" onClick={closeView} aria-label="Close PIN display"><X size={18} /></button></div>
       <p className="mt-2 text-sm text-zinc-500">Order {order.orderNumber || order._id}</p>
-      {loading && <p role="status" className="mt-4 flex items-center gap-2 text-sm"><Loader2 size={16} className="animate-spin" />Loading PIN...</p>}
+      {loading && <SkeletonText lines={2} label="Loading PIN" className="mt-4" />}
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
       {pin && <><p className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-center font-mono text-2xl tracking-[0.3em]">{pin}</p><p className="mt-3 text-xs text-zinc-500">No automatic expiry. This PIN is single use and can be disabled by an admin.</p></>}
     </Modal>}

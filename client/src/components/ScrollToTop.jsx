@@ -10,6 +10,8 @@ const ScrollToTop = () => {
       left: 0,
       behavior: "auto",
     });
+    // On desktop dashboards the content area scrolls, not the window (utils/pageScroll.js).
+    document.getElementById("hub-main")?.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [pathname]);
 
   return null;

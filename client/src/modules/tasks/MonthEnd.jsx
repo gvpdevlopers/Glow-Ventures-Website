@@ -91,6 +91,9 @@ function PersonMonth({ row, month, onChange, inline = false }) {
   const [review, setReview] = useState(() => ({ rating: row.review?.rating || 0, strengths: row.review?.strengths || "", improve: row.review?.improve || "", goals: row.review?.goals || "" }));
   const [note, setNote] = useState(row.review?.selfNote || "");
   const [saving, setSaving] = useState("");
+  // On the page itself these sections sit under the page heading; in the side panel, under the person's name.
+  const Title = inline ? "h2" : "h3";
+  const Sub = inline ? "h3" : "h4";
 
   const saveReview = async () => {
     setSaving("review");
@@ -129,7 +132,7 @@ function PersonMonth({ row, month, onChange, inline = false }) {
     </div>
 
     <section className="tk-panel">
-      <h3 className="tk-panel__title">Review</h3>
+      <Title className="tk-panel__title">Review</Title>
       {canReview ? <div className="tk-form">
         <div className="tk-field"><span id={`rating-${row.userId}`}>Rating</span>
           <div className="tk-rating" role="radiogroup" aria-labelledby={`rating-${row.userId}`}>
@@ -147,13 +150,13 @@ function PersonMonth({ row, month, onChange, inline = false }) {
       </div>
         : row.review?.by ? <div className="tk-reviewread">
           <Stars rating={row.review.rating} />
-          {[["strengths", "What went well"], ["improve", "What to improve"], ["goals", "Goals for next month"]].filter(([key]) => row.review[key]).map(([key, label]) => <div key={key}><h4>{label}</h4><p>{row.review[key]}</p></div>)}
+          {[["strengths", "What went well"], ["improve", "What to improve"], ["goals", "Goals for next month"]].filter(([key]) => row.review[key]).map(([key, label]) => <div key={key}><Sub>{label}</Sub><p>{row.review[key]}</p></div>)}
           <p className="tk-muted">By {row.review.by.name}, {formatDateTime(row.review.at)}</p>
         </div> : <p className="tk-muted">{mine ? "Someone who can manage Tasks writes your review at the end of the month." : "No review yet."}</p>}
     </section>
 
     <section className="tk-panel">
-      <h3 className="tk-panel__title">{mine ? "Your note on the month" : `${row.name}'s own note`}</h3>
+      <Title className="tk-panel__title">{mine ? "Your note on the month" : `${row.name}'s own note`}</Title>
       {mine ? <div className="tk-form">
         <label className="tk-field"><span className="sr-only">Your note</span>
           <textarea rows={4} maxLength={3000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What you achieved, what got in the way, what you'd like help with." />

@@ -28,8 +28,8 @@ test("the theme switch is remembered and module frames follow it", async ({ page
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: /switch to dark theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.goto(url("/m/relay"));
+  await page.goto(url("/m/support"));
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  const frame = page.frameLocator('iframe[src*="/hub-apps/relay"]');
+  const frame = page.frameLocator('iframe[src*="/hub-apps/support"]');
   await expect(frame.locator("html")).toHaveClass(/\bdark\b/);
 });

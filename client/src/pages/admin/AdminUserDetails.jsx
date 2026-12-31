@@ -27,6 +27,7 @@ import { useSaveStatus } from "../../components/dash/formState";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
 import { showPage } from "../../components/dash/listMotion";
+import { SkeletonTable } from "../../components/dash/Skeleton";
 
 const AdminUserDetails = () => {
   const { id } = useParams();
@@ -439,31 +440,7 @@ const AdminUserDetailsContent = ({ id }) => {
         {/* Orders Loading */}
 
         {ordersLoading ? (
-          <div
-            className="
-              flex
-              min-h-[220px]
-              items-center
-              justify-center
-            "
-          >
-            <div
-              className="
-                flex
-                items-center
-                gap-3
-                text-sm
-                text-text-subtle
-              "
-            >
-              <Loader2
-                size={18}
-                className="animate-spin"
-              />
-
-              Loading orders...
-            </div>
-          </div>
+          <SkeletonTable rows={4} columns={4} label="Loading orders" />
         ) : ordersError ? (
           <div
             className="

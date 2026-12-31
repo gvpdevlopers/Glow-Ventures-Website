@@ -3,9 +3,9 @@ import mongoose from 'mongoose';
 import { SupportRequest, serializeRequest } from './request-model.js';
 import { Service } from './service-model.js';
 
-// Ported from Relay Desk (backend/src/requests.js). People are hub accounts:
+// Ported from SMM Support (backend/src/requests.js). People are hub accounts:
 // `people.assignable()` lists who can take requests, `people.findAssignable(id)`
-// checks one. req.user is the Relay view of the signed-in person (see index.js).
+// checks one. req.user is the SMM Support view of the signed-in person (see index.js).
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const statuses = ['pending', 'in_progress', 'pending_again', 'raised_again', 'completed', 'rejected', 'made_partial', 'refunded', 'processed_manually'];
 const terminal = ['completed', 'rejected', 'made_partial', 'refunded', 'processed_manually'];

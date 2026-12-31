@@ -19,7 +19,7 @@ import CustomSelect from "../../components/CustomSelect";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import RowMenu from "../../components/RowMenu";
 import { toast } from "sonner";
-import { CompactBand, RecordLink, RefreshButton } from "../../components/dash";
+import { CompactBand, RecordLink, RefreshButton, SkeletonLine } from "../../components/dash";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
 import { ListLoading, ListSearch, QuickViews, SortButton, PhoneFilters } from "../../components/dash/list";
@@ -91,7 +91,7 @@ const AdminUsers = () => {
   ].map((view) => ({ ...view, count: count(view.status, view.role), active: !filters.q.trim() && filters.status === view.status && filters.role === view.role,
     onSelect: () => setFilters((current) => ({ ...current, q: "", status: view.status, role: view.role })) }));
   const sortColumn = (key, first) => { const { state, next } = columnSort(filters.sort, key, { first }); return { state, onSort: () => setFilter("sort", next) }; };
-  const line = loading && !users.length ? "Loading people…"
+  const line = loading && !users.length ? <SkeletonLine label="Loading people" />
     : `${users.length.toLocaleString("en-IN")} ${users.length === 1 ? "person" : "people"} · ${count("all", "client")} clients · ${inactive} inactive`;
 
   return (

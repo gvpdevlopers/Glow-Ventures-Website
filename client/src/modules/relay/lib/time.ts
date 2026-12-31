@@ -10,16 +10,20 @@ export function addHours(iso: string, hours: number) {
   return new Date(new Date(iso).getTime() + hours * HOUR).toISOString();
 }
 
+const ZONE = "Asia/Kolkata";
+
 export function formatClock(iso: string | null, now = Date.now()) {
   if (!iso) return "—";
+  // The hub's style everywhere: "31 Dec, 10:15 am", India time.
   const d = new Date(iso);
-  const sameYear = d.getFullYear() === new Date(now).getFullYear();
-  return d.toLocaleString(undefined, {
-    day: "2-digit",
+  const year = (value: Date) => value.toLocaleDateString("en-IN", { year: "numeric", timeZone: ZONE });
+  return d.toLocaleString("en-IN", {
+    day: "numeric",
     month: "short",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    year: sameYear ? undefined : "numeric",
+    timeZone: ZONE,
+    year: year(d) === year(new Date(now)) ? undefined : "numeric",
   });
 }
 

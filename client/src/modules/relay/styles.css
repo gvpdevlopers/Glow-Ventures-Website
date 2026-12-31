@@ -40,7 +40,7 @@ html.dark {
   --app-surface-2: #1f1f22;
   --app-fg: #f3f3f5;
   --app-muted: #a0a1a9;
-  --app-subtle: #71717a;
+  --app-subtle: #8d8e97;
   --app-border: #2d2d31;
   --app-accent: oklch(86.5% 0.008 286);
   --app-accent-fg: oklch(20.5% 0.004 286);
@@ -57,7 +57,7 @@ html.light {
   --app-surface-2: #f4f4f5;
   --app-fg: #141414;
   --app-muted: #63636b;
-  --app-subtle: #8b8d96;
+  --app-subtle: #6b6d75;
   --app-border: #e4e4e7;
   --app-accent: #334155;
   --app-accent-fg: #f7f7f8;

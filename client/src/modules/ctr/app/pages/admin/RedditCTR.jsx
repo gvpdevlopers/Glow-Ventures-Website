@@ -6,6 +6,7 @@ import { Metrics, Notice } from "../../components/ui";
 import { MonitorFilters, ResultBadge, RetryButton, RunPanel, TableHead, VerifyActions, VerifyDialog } from "../../components/Monitor";
 import PlatformAnalytics from "../../components/Analytics";
 import { errorText, formatDateTime, todayIST, verifyBlock } from "../../utils/format";
+import { SkeletonTableRows } from "../../../../../components/dash/Skeleton";
 
 const labels = { done: "Done", suspicious: "Needs review", not_done: "Not done", pending: "Pending", unavailable: "Unavailable" };
 const filters = [["all", "All results"], ["done", "Done"], ["suspicious", "Needs review"], ["not_done", "Not done"], ["pending", "Pending"], ["unavailable", "Unavailable"]];
@@ -68,7 +69,7 @@ export default function RedditCTR() {
       <table>
         <thead><tr><th scope="col">User ID / usernames</th><th scope="col">Result</th><th scope="col">Comments · 24h</th><th scope="col">Post · 15d</th><th scope="col">Marked by</th><th scope="col">Marked at · IST</th><th scope="col">Verified at · IST</th></tr></thead>
         <tbody>
-          {loading ? <tr><td colSpan="7" className="ctr-empty">Loading results…</td></tr>
+          {loading ? <SkeletonTableRows rows={6} columns={7} label="Loading results" />
             : !shown.length ? <tr><td colSpan="7" className="ctr-empty">{rows.length ? "No results match these filters." : date === today ? "No Reddit account has been marked today yet." : "No Reddit accounts were marked on this day."}</td></tr>
             : shown.map((row) => <tr key={row.ctrCheckId}>
               <td><strong>{row.userId || "—"}</strong><span className="ctr-muted">{[row.usernames?.user1, row.usernames?.user2].filter(Boolean).join(" · ") || "No usernames"}</span></td>

@@ -9,6 +9,7 @@ import { BarList, Card, Kpis, SubTabs, TrendChart } from "./v2";
 import { formatRate } from "../utils/screens";
 import { PLATFORM_NAMES } from "../utils/format";
 import { RANGES, answered, countChange, doneRate, exportSummary, kpiHints, rateChange, shortDay, useCtrSummary } from "../utils/analytics";
+import { SkeletonChart, SkeletonText } from "../../../../components/dash/Skeleton";
 
 export default function PlatformAnalytics({ platform, description, actions, unit = "checks" }) {
   const [days, setDays] = useState("30");
@@ -44,13 +45,13 @@ export default function PlatformAnalytics({ platform, description, actions, unit
           series={[
             { name: `This period (${range})`, tone: "ink", values: block.daily.map(doneRate) },
             ...(block.previousDaily ? [{ name: `Previous ${days} days`, tone: "grey", dashed: true, values: block.previousDaily.map(doneRate) }] : []),
-          ]} /> : <p className="v2-empty">{loading ? "Loading…" : "No figures to show."}</p>}
+          ]} /> : (loading ? <SkeletonChart height={200} label="Loading figures" /> : <p className="v2-empty">No figures to show.</p>)}
       </Card>
       <Card title="By team member">
         <p className="v2-card__note">Done rate of each person's marks in this period.</p>
         {block ? <BarList label={`${name} done rate by team member`} emptyText="No verified marks in this period yet."
           items={people.map((person) => ({ label: person.name, value: person.rate, text: formatRate(person.rate), note: `${answered(person)} ${answered(person) === 1 ? "check" : "checks"}` }))} />
-          : <p className="v2-empty">{loading ? "Loading…" : "—"}</p>}
+          : (loading ? <SkeletonText lines={4} label="Loading team members" /> : <p className="v2-empty">—</p>)}
       </Card>
     </div>
   </>;

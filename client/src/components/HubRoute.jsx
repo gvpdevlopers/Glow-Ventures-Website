@@ -1,13 +1,13 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/authSessionContext";
-import PageLoader from "./PageLoader";
+import { SkeletonShell } from "./dash/Skeleton";
 
 // Glow Hub screens are for the team: admins and staff. Clients keep their dashboard.
 const HubRoute = ({ children }) => {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <PageLoader fullScreen label="Checking your sign-in" />;
+    return <SkeletonShell label="Checking your sign-in" />;
   }
 
   if (!user) return <Navigate to="/login" replace />;

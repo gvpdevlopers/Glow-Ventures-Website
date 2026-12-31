@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import CustomSelect from "./CustomSelect";
 import hubService from "../services/hubService";
 import { LEVEL_OPTIONS } from "../utils/hubAccess";
+import { SkeletonText } from "./dash/Skeleton";
 
 // Admins always keep Content at manage (server/utils/moduleAccess.js), so it is shown locked.
 const lockedFor = (role, key) => role === "admin" && key === "content";
@@ -31,7 +32,7 @@ export default function ModuleAccessEditor({ value = [], onChange, role, disable
 
   return <fieldset disabled={disabled} className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
     <legend className="px-1 text-sm font-semibold">Modules</legend>
-    {loading && <p role="status" className="text-sm text-zinc-500">Loading modules...</p>}
+    {loading && <SkeletonText lines={4} label="Loading modules" />}
     {error && <p role="alert" className="text-sm text-red-700">{error} <button type="button" className="underline" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>Retry</button></p>}
     {active.map((module) => {
       const locked = lockedFor(role, module.key);

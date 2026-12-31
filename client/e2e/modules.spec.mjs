@@ -4,8 +4,8 @@ import { login, url, watchErrors } from "./helpers.mjs";
 test("SMM Support lists requests, and its dialog dims the whole hub", async ({ page }) => {
   const watch = watchErrors(page);
   await login(page, "staff");
-  await page.goto(url("/m/relay"));
-  const frame = page.frameLocator('iframe[src*="/hub-apps/relay"]');
+  await page.goto(url("/m/support"));
+  const frame = page.frameLocator('iframe[src*="/hub-apps/support"]');
   await expect(frame.getByRole("heading", { name: "Requests" })).toBeAttached();
   await expect(frame.getByRole("button", { name: /Open request for order 700100/ })).toBeVisible();
 
@@ -19,8 +19,8 @@ test("SMM Support lists requests, and its dialog dims the whole hub", async ({ p
 
 test("Ctrl K also works from inside a module frame", async ({ page }) => {
   await login(page, "staff");
-  await page.goto(url("/m/relay"));
-  const frame = page.frameLocator('iframe[src*="/hub-apps/relay"]');
+  await page.goto(url("/m/support"));
+  const frame = page.frameLocator('iframe[src*="/hub-apps/support"]');
   // Click inside the frame so it has focus, as a person would before pressing the shortcut.
   await frame.getByText(/Order issues from intake/).click();
   await page.keyboard.press("Control+k");
@@ -92,12 +92,12 @@ test("CTR Monitor adds an Instagram account and lists it", async ({ page }) => {
 
 test("an SMM Support request shows its details beside the queue", async ({ page }) => {
   await login(page, "staff");
-  await page.goto(url("/m/relay"));
-  const frame = page.frameLocator('iframe[src*="/hub-apps/relay"]');
+  await page.goto(url("/m/support"));
+  const frame = page.frameLocator('iframe[src*="/hub-apps/support"]');
   // The detail panel beside the queue follows the row you pick.
   await frame.getByRole("button", { name: /Open request for order 700100/ }).click();
   await expect(frame.getByText("Order #700100")).toBeVisible();
   await frame.getByRole("button", { name: /Open request for order 700101/ }).click();
   await expect(frame.getByText("Order #700101")).toBeVisible();
-  await expect(frame.getByRole("button", { name: /View request/ })).toBeVisible();
+  await expect(frame.getByRole("button", { name: "Open request", exact: true })).toBeVisible();
 });

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { SupportRequest } from './request-model.js';
-// `relayPeople.everyone()` lists hub accounts with Relay access: { id, name, role, disabled }.
+// `relayPeople.everyone()` lists hub accounts with SMM Support access: { id, name, role, disabled }.
 export function createActivityRouter(relayPeople) {
 const router = Router();
 router.get('/', async (req, res, next) => {

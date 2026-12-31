@@ -1,6 +1,6 @@
-// Relay Desk module for Glow Hub (Phase 3). The hub mounts createRelayRouter()
-// at /api/m/relay behind its login and module check (server/server.js), so
-// every request has a signed-in person with Relay at view or more, and every
+// SMM Support module for Glow Hub (Phase 3). The hub mounts createRelayRouter()
+// at /api/m/support behind its login and module check (server/server.js), so
+// every request has a signed-in person with SMM Support at view or more, and every
 // change has edit or more.
 //
 // Levels: manage = admin (services, team activity, team roles), edit = works
@@ -29,13 +29,13 @@ const managersOnly = (req, res, next) => req.user.role === 'admin'
   ? next()
   : res.status(403).json({ error: 'This needs manage access to SMM Support. Ask an owner.' });
 
-/** Relay's role for one hub person, from their hub level and stored Relay role. */
+/** SMM Support's role for one hub person, from their hub level and stored SMM Support role. */
 export const relayRole = (level, storedRole) => (level === 'manage' ? 'admin' : level === 'view' ? 'viewer' : storedRole === 'senior' ? 'senior' : 'team');
 
 /**
- * @param listPeople  async () => hub accounts that may have Relay access
+ * @param listPeople  async () => hub accounts that may have SMM Support access
  * @param levelOf     (hubUser) => "view" | "edit" | "manage" | null
- * @param profiles    optional store of Relay roles (tests pass an in-memory one)
+ * @param profiles    optional store of SMM Support roles (tests pass an in-memory one)
  */
 export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfiles }) {
   const everyone = async () => {
@@ -62,7 +62,7 @@ export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfile
   router.get('/health', (_req, res) => res.json({ database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' }));
   router.use(databaseReady);
 
-  // From here on req.user is the Relay view of the person; the hub account stays on req.hubUser.
+  // From here on req.user is the SMM Support view of the person; the hub account stays on req.hubUser.
   router.use(async (req, res, next) => {
     try {
       const level = levelOf(req.user);
@@ -109,7 +109,7 @@ export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfile
           title: `${NOTE_TITLE[last?.kind] || last?.action || 'Request'} · order ${record.orderId}`,
           detail: [TYPE_NAME[record.type] || record.type, record.service?.name].filter(Boolean).join(' · '),
           at: last?.at || record.createdAt,
-          to: '/m/relay',
+          to: '/m/support',
         };
       });
       res.set('Cache-Control', 'no-store').json({ items });
@@ -126,30 +126,30 @@ export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfile
     if (err.code === 11000) return res.status(409).json({ error: err.keyPattern?.serviceId ? 'A service with this ID already exists.' : 'A record with this unique value already exists.' });
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' });
     if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request is too large.' });
-    console.error('Relay Desk request failed:', err.message);
+    console.error('SMM Support request failed:', err.message);
     res.status(500).json({ error: 'Internal server error.' });
   });
   return router;
 }
 
-/** Relay roles stored in the module's database. */
+/** SMM Support roles stored in the module's database. */
 export const mongoProfiles = {
   async all() { return new Map((await RelayProfile.find().lean()).map((profile) => [profile._id, profile.role])); },
   async get(id) { return (await RelayProfile.findById(id).lean())?.role || null; },
   async set(id, role) { await RelayProfile.updateOne({ _id: id }, { $set: { role } }, { upsert: true }); },
 };
 
-/** Connects the Relay database. Never throws: the routes answer 503 until it works. */
+/** Connects the SMM Support database. Never throws: the routes answer 503 until it works. */
 export async function connectRelay(uri) {
   if (!uri) {
-    console.warn('Relay Desk: MONGODB_URI_RELAY is not set; the module stays offline.');
+    console.warn('SMM Support: MONGODB_URI_RELAY is not set; the module stays offline.');
     return false;
   }
   try {
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
     return true;
   } catch (error) {
-    console.error('Relay Desk: MongoDB connection failed:', error.message);
+    console.error('SMM Support: MongoDB connection failed:', error.message);
     return false;
   }
 }

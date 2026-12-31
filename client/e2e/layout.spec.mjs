@@ -7,7 +7,7 @@ const PAGES = [
   "/admin", "/admin/orders", "/admin/services", "/admin/packages", "/admin/coupons", "/admin/users",
   "/admin/users/new", "/admin/cod", "/admin/contact-submissions", "/admin/modules", "/admin/activity",
   "/m/ranking", "/m/ranking/ranking-tracker", "/m/ranking/keywords", "/m/ranking/automation", "/m/ranking/analytics",
-  "/m/relay", "/m/cashbook", "/m/cashbook/entries", "/m/ctr", "/m/ctr/add-accounts", "/m/ctr/instagram", "/m/ctr/tasks",
+  "/m/support", "/m/cashbook", "/m/cashbook/entries", "/m/ctr", "/m/ctr/add-accounts", "/m/ctr/instagram", "/m/ctr/tasks",
 ];
 const SIZES = [{ width: 375, height: 812 }, { width: 768, height: 1024 }];
 

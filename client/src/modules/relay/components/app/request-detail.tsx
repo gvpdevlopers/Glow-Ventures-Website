@@ -21,6 +21,7 @@ import {
 import {
   Sheet,
   SheetContent,
+  SheetTitle,
 } from "@relay/components/ui/sheet";
 import { Textarea } from "@relay/components/ui/textarea";
 import { copyText } from "@relay/lib/copy";
@@ -55,6 +56,12 @@ function safeWebLink(value: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+// Counts as people read them (1,000), and the panel's created date as a hub date, not a raw timestamp.
+const count = (value: number) => value.toLocaleString("en-IN");
+function readableDate(value: string, now: number) {
+  return Number.isNaN(new Date(value).getTime()) ? value : formatClock(value, now);
 }
 
 export function RequestDetail({
@@ -224,7 +231,7 @@ export function RequestDetail({
         }
       }}
     >
-      <SheetContent>
+      <SheetContent aria-describedby={undefined}>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <header className="sticky top-0 z-10 border-b border-border bg-surface px-5 py-5 pr-12">
             <div className="flex items-center gap-2">
@@ -242,14 +249,15 @@ export function RequestDetail({
                   )
                 }
                 title="Copy order ID"
+                aria-label="Copy order ID"
               >
                 <Copy className="size-3.5" />
               </button>
             </div>
 
-            <h2 className="mt-1 text-[1.0625rem] font-semibold text-fg text-balance">
-              {TYPE_LABEL[request.type]}
-            </h2>
+            <SheetTitle className="mt-1 text-[1.0625rem] font-semibold text-fg text-balance">
+              {TYPE_LABEL[request.type]}<span className="sr-only"> request, order #{request.orderId}</span>
+            </SheetTitle>
 
             <div className="mt-3 flex flex-wrap gap-2">
               <Badge
@@ -388,9 +396,7 @@ export function RequestDetail({
                   label="Start"
                   value={
                     startCount != null
-                      ? String(
-                          startCount,
-                        )
+                      ? count(startCount)
                       : "—"
                   }
                 />
@@ -399,7 +405,7 @@ export function RequestDetail({
                   label="Current"
                   value={
                     current != null
-                      ? String(current)
+                      ? count(current)
                       : "Unavailable"
                   }
                 />
@@ -408,7 +414,7 @@ export function RequestDetail({
                   label="Quantity"
                   value={
                     quantity != null
-                      ? String(quantity)
+                      ? count(quantity)
                       : "Unavailable"
                   }
                 />
@@ -417,7 +423,7 @@ export function RequestDetail({
                   label="Remains"
                   value={
                     remains != null
-                      ? String(remains)
+                      ? count(remains)
                       : "—"
                   }
                 />
@@ -432,7 +438,7 @@ export function RequestDetail({
                 <Item
                   label="Created"
                   value={
-                    createdAt || "Unavailable"
+                    createdAt ? readableDate(createdAt, now) : "Unavailable"
                   }
                 />
 
@@ -781,7 +787,7 @@ export function RequestDetail({
                   )
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="New status">
                   <SelectValue />
                 </SelectTrigger>
 
@@ -842,7 +848,7 @@ function Item({
         {label}
       </dt>
 
-      <dd className="mt-0.5 break-all font-mono text-[13px] tabular-nums text-fg">
+      <dd className="mt-0.5 break-words text-sm tabular-nums text-fg">
         {value}
       </dd>
     </div>

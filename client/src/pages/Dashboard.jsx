@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound, Package, Plus } from "lucide-react";
 import ModuleState from "../components/dash/ModuleState";
-import { BandFiguresPlaceholder, EmptyState, InkBand, Panel, RecordLink, SectionHeader, SkeletonRows } from "../components/dash";
+import { BandFiguresPlaceholder, EmptyState, InkBand, Panel, RecordLink, SectionHeader, SkeletonRows, SkeletonLine } from "../components/dash";
 import { formatCompactRupees } from "../utils/money";
 
 import { useAuth } from "../context/authSessionContext";
@@ -145,7 +145,7 @@ function Band({ firstName, loading, failed, orders, needs, stats }) {
         <h1 className="hub-band__title hub-display-1">
           Hello, {firstName}.{" "}
           <span className="hub-band__rest" aria-live="polite">
-            {loading ? "Checking your orders…" : failed ? "We couldn't load your orders."
+            {loading ? <SkeletonLine label="Checking your orders" width="12rem" /> : failed ? "We couldn't load your orders."
               : needs.length ? `${needs.length} ${things} you.`
                 : orders.length ? "You're all set." : "Place your first order."}
           </span>

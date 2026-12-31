@@ -87,7 +87,7 @@ const requireSetup = (key, name, setting) => (req, res, next) => {
 app.use("/api/m/ranking", protect, requireModule("ranking"), requireSetup("ranking", "Rankings", "MONGODB_URI_RANKING"), (req, res, next) =>
   rankingRouter ? rankingRouter(req, res, next) : res.status(503).json({ error: "Ranking is starting. Try again shortly." }));
 
-// Relay Desk module (Phase 3). ES modules, so it loads asynchronously like Ranking.
+// SMM Support module (Phase 3). ES modules, so it loads asynchronously like Ranking.
 // SMMQuality's webhook only acknowledges and needs no login.
 let relayRouter = null;
 void (async () => {
@@ -100,11 +100,11 @@ void (async () => {
     levelOf: (user) => moduleLevel(user, "relay"),
   });
   if (ownsDatabase("relay")) await relay.connectRelay(moduleUri("relay"));
-  else console.warn("Relay Desk: MONGODB_URI_RELAY is not set; the module stays offline.");
-})().catch((error) => console.error("Relay Desk module failed to load:", error.message));
-app.post("/api/m/relay/webhooks/smmquality", (req, res) =>
+  else console.warn("SMM Support: MONGODB_URI_RELAY is not set; the module stays offline.");
+})().catch((error) => console.error("SMM Support module failed to load:", error.message));
+app.post("/api/m/support/webhooks/smmquality", (req, res) =>
   res.json({ success: true, received: true, receivedAt: new Date().toISOString() }));
-app.use("/api/m/relay", protect, requireModule("relay"), requireSetup("relay", "SMM Support", "MONGODB_URI_RELAY"), (req, res, next) =>
+app.use("/api/m/support", protect, requireModule("relay"), requireSetup("relay", "SMM Support", "MONGODB_URI_RELAY"), (req, res, next) =>
   relayRouter ? relayRouter(req, res, next) : res.status(503).json({ error: "SMM Support is starting. Try again shortly." }));
 
 // Cash Book module (Phase 2). Uses MONGODB_URI_CASHBOOK when set, otherwise the

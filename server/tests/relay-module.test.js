@@ -26,11 +26,11 @@ const memoryProfiles = (seed = {}) => {
 const buildApp = async (user, profiles = memoryProfiles({ [ids.senior]: "senior" })) => {
   const { createRelayRouter } = await import("../modules/relay/index.js");
   const app = express();
-  app.use("/api/m/relay", (req, res, next) => { req.user = user; next(); }, requireModule("relay"),
+  app.use("/api/m/support", (req, res, next) => { req.user = user; next(); }, requireModule("relay"),
     createRelayRouter({ listPeople: async () => people, levelOf: (u) => moduleLevel(u, "relay"), profiles }));
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
-  const base = `http://127.0.0.1:${server.address().port}/api/m/relay`;
+  const base = `http://127.0.0.1:${server.address().port}/api/m/support`;
   const call = async (path, method = "GET", body) => {
     const response = await fetch(base + path, { method, headers: { "content-type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     return { status: response.status, body: response.status === 204 ? null : await response.json() };
@@ -38,11 +38,11 @@ const buildApp = async (user, profiles = memoryProfiles({ [ids.senior]: "senior"
   return { call, close: () => new Promise((resolve) => server.close(resolve)) };
 };
 
-test("Relay Desk is an active module with its own database setting", () => {
+test("SMM Support is an active module with its own database setting", () => {
   const relay = getModule("relay");
   assert.equal(relay.status, "active");
   assert.equal(relay.dbEnv, "MONGODB_URI_RELAY");
-  assert.equal(relay.paths.staff, "/m/relay");
+  assert.equal(relay.paths.staff, "/m/support");
 });
 
 test("hub levels become Relay roles: manage is admin, view is viewer, edit keeps Team or Senior", async () => {

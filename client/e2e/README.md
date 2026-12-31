@@ -12,7 +12,7 @@ Each run starts a **disposable stack** (`server/scripts/e2eStack.js`) and remove
 - its own MongoDB in a temporary folder, on a free port (never a configured database);
 - an empty settings file instead of `server/.env`, and every database, payment and API-key setting cleared;
 - seeded accounts `e2e.owner`, `e2e.staff`, `e2e.viewer`, `e2e.client`, `e2e.client2` (a second client) and
-  `e2e.outsider` (staff with no modules), the starter services, 30 orders and 3 Relay requests;
+  `e2e.outsider` (staff with no modules), the starter services, 30 orders and 3 SMM Support requests;
 - the API and the dashboard on free ports.
 
 Setup signs each account in once and tests reuse that session, so a run stays under the API's login
@@ -25,7 +25,7 @@ Playwright's own Chromium (`npx playwright install chromium` once).
 What is covered: sign-in and sign-out for every role, access limits, every admin page loading without
 errors, Ctrl K search (also from inside module frames), the theme switch and frames following it,
 order paging, search and status changes reaching the client, a client placing a cash order end to end,
-Relay Desk's queue and dialog, a Cash Book expense, the date picker, and the phone menu.
+SMM Support's queue and dialog, a Cash Book expense, the date picker, and the phone menu.
 
 Also covered:
 

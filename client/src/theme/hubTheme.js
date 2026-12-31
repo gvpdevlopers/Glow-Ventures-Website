@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 // The dashboard theme: "light", "dark" or "system" (follow the device). It applies only while a
 // dashboard layout is mounted, so the public site and the sign-in page always stay light.
-// Relay Desk, CTR Monitor and Cash Book run in frames on the same address and read the same key.
+// SMM Support, CTR Monitor and Cash Book run in frames on the same address and read the same key.
 export const THEME_KEY = "glow.theme";
 const PREFS = ["light", "dark", "system"];
 const media = () => window.matchMedia("(prefers-color-scheme: dark)");
@@ -15,7 +15,7 @@ const read = () => {
 export const resolveTheme = (pref) => (pref === "system" ? (media().matches ? "dark" : "light") : pref);
 
 // Same address test as the inline script in index.html, so the first paint and React agree.
-const DASHBOARD_PATH = /^\/(hub|admin|staff|dashboard|m)(\/|$)/;
+export const DASHBOARD_PATH = /^\/(hub|admin|staff|dashboard|m)(\/|$)/;
 // The public site's light page, and the dashboards' ink top bar in each theme (styles/hub-brand.css).
 const PUBLIC_COLOR = "#f7f7f8";
 const META_COLOR = { light: "#141414", dark: "#1c1c1f" };

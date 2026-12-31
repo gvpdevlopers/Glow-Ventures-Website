@@ -24,7 +24,7 @@ async function session(role, { origin = ui(), headers = {}, fresh = false } = {}
 const PROTECTED = [
   "/auth/me", "/orders", "/orders/admin", "/orders/staff", "/users", "/coupons/admin", "/contact-submissions",
   "/hub/modules", "/hub/admin/activity", "/packages/admin", "/services/admin", "/cod/assigned",
-  "/m/relay/requests", "/m/cashbook/me", "/m/ctr/quora-accounts", "/m/ranking/keywords",
+  "/m/support/requests", "/m/cashbook/me", "/m/ctr/quora-accounts", "/m/ranking/keywords",
 ];
 
 test("every private endpoint refuses visitors without a session", async () => {
@@ -41,12 +41,12 @@ test("every private endpoint refuses visitors without a session", async () => {
 
 test("each role reaches only its own areas", async () => {
   const expectations = {
-    client: { ok: ["/orders", "/auth/me"], denied: ["/hub/insights/content", "/hub/notifications/content", "/hub/summary/content", "/m/relay/notifications", "/orders/admin", "/orders/staff", "/users", "/coupons/admin", "/contact-submissions", "/hub/admin/activity", "/packages/admin", "/m/relay/requests", "/m/cashbook/me", "/m/ctr/quora-accounts", "/m/ranking/keywords"] },
-    outsider: { ok: ["/auth/me", "/hub/modules"], denied: ["/hub/insights/content", "/hub/notifications/content", "/hub/summary/content", "/m/relay/summary", "/m/cashbook/summary", "/orders/staff", "/orders/admin", "/users", "/m/relay/requests", "/m/cashbook/me", "/m/ctr/quora-accounts", "/m/ranking/keywords"] },
-    viewer: { ok: ["/m/relay/requests", "/m/cashbook/me"], denied: ["/orders/staff", "/users", "/m/ctr/quora-accounts", "/m/ranking/keywords"] },
+    client: { ok: ["/orders", "/auth/me"], denied: ["/hub/insights/content", "/hub/notifications/content", "/hub/summary/content", "/m/support/notifications", "/orders/admin", "/orders/staff", "/users", "/coupons/admin", "/contact-submissions", "/hub/admin/activity", "/packages/admin", "/m/support/requests", "/m/cashbook/me", "/m/ctr/quora-accounts", "/m/ranking/keywords"] },
+    outsider: { ok: ["/auth/me", "/hub/modules"], denied: ["/hub/insights/content", "/hub/notifications/content", "/hub/summary/content", "/m/support/summary", "/m/cashbook/summary", "/orders/staff", "/orders/admin", "/users", "/m/support/requests", "/m/cashbook/me", "/m/ctr/quora-accounts", "/m/ranking/keywords"] },
+    viewer: { ok: ["/m/support/requests", "/m/cashbook/me"], denied: ["/orders/staff", "/users", "/m/ctr/quora-accounts", "/m/ranking/keywords"] },
     // Content insights are company money: owners and managers only (Content edit is not enough).
-    staff: { ok: ["/hub/notifications/content", "/hub/summary/content", "/m/relay/notifications", "/orders/staff", "/m/relay/requests", "/m/cashbook/me"], denied: ["/hub/insights/content", "/orders/admin", "/users", "/hub/admin/activity", "/contact-submissions"] },
-    owner: { ok: ["/orders/admin", "/users", "/hub/admin/activity", "/contact-submissions", "/m/relay/requests", "/m/cashbook/me"], denied: [] },
+    staff: { ok: ["/hub/notifications/content", "/hub/summary/content", "/m/support/notifications", "/orders/staff", "/m/support/requests", "/m/cashbook/me"], denied: ["/hub/insights/content", "/orders/admin", "/users", "/hub/admin/activity", "/contact-submissions"] },
+    owner: { ok: ["/orders/admin", "/users", "/hub/admin/activity", "/contact-submissions", "/m/support/requests", "/m/cashbook/me"], denied: [] },
   };
   for (const [role, { ok, denied }] of Object.entries(expectations)) {
     const client = await session(role);
@@ -58,7 +58,7 @@ test("each role reaches only its own areas", async () => {
 
 test("view-only and non-admin people cannot change data or promote themselves", async () => {
   const viewer = await session("viewer");
-  const write = await viewer.post(at("/m/relay/requests"), { data: { orderId: "999001", type: "refill", channel: "whatsapp" } });
+  const write = await viewer.post(at("/m/support/requests"), { data: { orderId: "999001", type: "refill", channel: "whatsapp" } });
   expect(write.status()).toBe(403);
   await viewer.dispose();
 
@@ -107,7 +107,7 @@ test("prototype-pollution and operator keys in bodies are refused everywhere", a
   const owner = await session("owner");
   const polluted = await owner.fetch(at("/coupons/admin"), { method: "POST", headers: { "Content-Type": "application/json" }, data: '{"code":"X1","__proto__":{"isOwner":true}}' });
   expect(polluted.status()).toBe(400);
-  const operator = await owner.post(at("/m/relay/requests"), { data: { orderId: { $gt: "" }, type: "refill" } });
+  const operator = await owner.post(at("/m/support/requests"), { data: { orderId: { $gt: "" }, type: "refill" } });
   expect(operator.status()).toBe(400);
   const cashbook = await owner.post(at("/m/cashbook/write"), { data: { op: "add", entry: { $where: "1" } } });
   expect(cashbook.status()).toBe(400);
@@ -166,7 +166,7 @@ test("bad IDs, broken JSON and unknown paths get clean 4xx answers, never a cras
   const client = await session("client");
   expect((await client.get(at("/drafts/not-an-id"))).status()).toBe(400);
   await client.dispose();
-  const relay = await owner.post(at("/m/relay/requests/not-an-id/actions"), { data: { action: "close" } });
+  const relay = await owner.post(at("/m/support/requests/not-an-id/actions"), { data: { action: "close" } });
   expect(relay.status()).toBeLessThan(500);
   const broken = await owner.fetch(at(`/orders/admin/${ids().order}/notes`), { method: "PATCH", headers: { "Content-Type": "application/json" }, data: "{nope" });
   expect(broken.status()).toBe(400);

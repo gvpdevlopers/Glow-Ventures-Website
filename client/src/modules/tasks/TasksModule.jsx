@@ -4,7 +4,7 @@ import { DatabaseZap, Lock } from "lucide-react";
 import { useAuth } from "../../context/authSessionContext";
 import { hasModule } from "../../utils/hubAccess";
 import useAsyncResource from "../../hooks/useAsyncResource";
-import PageLoader from "../../components/PageLoader";
+import { SkeletonPage } from "../../components/dash/Skeleton";
 import { EmptyState } from "../../components/dash";
 import tasksService from "./tasksService";
 import { TasksContext, atLeast } from "./shared";
@@ -43,7 +43,7 @@ export default function TasksModule() {
   }, [boot]);
 
   if (!allowed) {
-    if (recheck === "checking") return <PageLoader />;
+    if (recheck === "checking") return <SkeletonPage />;
     return <div className="max-w-[720px] py-10">
       <EmptyState icon={Lock} title="You don't have Tasks yet"
         description="Ask an admin to turn on Tasks for your account under Admin, Modules. Then open this page again."
@@ -51,7 +51,7 @@ export default function TasksModule() {
     </div>;
   }
   if (!value) {
-    if (boot.loading) return <PageLoader />;
+    if (boot.loading) return <SkeletonPage />;
     return <div className="max-w-[720px] py-10">
       <EmptyState icon={DatabaseZap} title="Tasks can't open right now" description={boot.error}
         action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => boot.reload()}>Try again</button>} />
@@ -60,7 +60,7 @@ export default function TasksModule() {
   const lead = (element) => (value.isLead ? element : <Navigate to="/m/tasks" replace />);
   return <TasksContext.Provider value={value}>
     <div className="tk-module">
-      <div key={pathname} className="hub-enter"><Suspense fallback={<PageLoader />}>
+      <div key={pathname} className="hub-enter"><Suspense fallback={<SkeletonPage />}>
         <Routes>
           <Route index element={<MyDay />} />
           <Route path="board" element={<TaskBoard />} />

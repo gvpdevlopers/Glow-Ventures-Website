@@ -5,7 +5,7 @@ import { hasModule } from '../../utils/hubAccess'
 import NotFound from './pages/NotFound'
 import NoAccess from './pages/NoAccess'
 import { levelFor, pageFor } from './utils/navigation'
-import PageLoader from '../../components/PageLoader'
+import { SkeletonPage } from '../../components/dash/Skeleton'
 import './index.css'
 import './control-states.css'
 import './ui-scale.css'
@@ -39,7 +39,7 @@ const screens = {
   ...Object.fromEntries(Object.entries(platformPaths).map(([path, platform]) => [path, <PlatformPage key={path} platform={platform} />])),
 }
 
-const loading = <PageLoader />
+const loading = <SkeletonPage />
 
 // Everything under /m/ranking. Paths here are relative to that prefix.
 export default function RankingModule() {

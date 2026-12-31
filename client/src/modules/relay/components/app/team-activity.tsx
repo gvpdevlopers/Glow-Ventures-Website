@@ -6,6 +6,7 @@ import { useCurrentUserState } from '@relay/lib/auth/use-current-user';
 import { SignedOut } from '@relay/lib/auth/gates';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@relay/components/ui/select';
 import { Avatar, PageHead, Panel } from './relay-ui';
+import { SkeletonPage, SkeletonTable } from '../../../../components/dash/Skeleton';
 
 type Person = {id:string; name:string; role:string; disabled:boolean; open:number; assigned:number; completedActions:number; actions:number};
 type Event = {requestId:string; orderId:string; at:string; actorId:string; actorName?:string; action:string; note?:string; kind?:string};
@@ -16,14 +17,16 @@ const RANGES = [{ id: '1', label: 'Today' }, { id: '7', label: 'Last 7 days' }, 
 const KINDS: [string, string][] = [['created', 'Logged'], ['assigned', 'Assigned'], ['updated', 'Updated'], ['checked', 'Checked'], ['closed', 'Closed'], ['undo', 'Undone']];
 const kindOf = (event: Event) => KINDS.some(([kind]) => kind === event.kind) ? event.kind! : 'updated';
 
-function dayKey(iso: string) { const d = new Date(iso); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
+// Days and times in India time, written the hub's way ("Thursday, 31 Dec", "10:15 am").
+const ZONE = 'Asia/Kolkata';
+function dayKey(iso: string) { return new Date(iso).toLocaleDateString('en-CA', { timeZone: ZONE }); }
 function dayLabel(iso: string) {
-  const d = new Date(iso), today = new Date(), yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
-  if (dayKey(iso) === dayKey(today.toISOString())) return 'Today';
-  if (dayKey(iso) === dayKey(yesterday.toISOString())) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+  const today = new Date().toISOString(), yesterday = new Date(Date.now() - 864e5).toISOString();
+  if (dayKey(iso) === dayKey(today)) return 'Today';
+  if (dayKey(iso) === dayKey(yesterday)) return 'Yesterday';
+  return new Date(iso).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: ZONE });
 }
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: ZONE });
 
 export function TeamActivity() {
   const {user,isPending} = useCurrentUserState();
@@ -41,7 +44,7 @@ export function TeamActivity() {
   const top = Math.max(1, ...byKind.map(row => row.count));
   const workload = useMemo(() => (data?.people ?? []).filter(p => p.assigned || p.open), [data]);
 
-  if (isPending) return <div className="grid min-h-dvh place-items-center bg-bg text-fg">Loading workspace...</div>;
+  if (isPending) return <div className="min-h-dvh bg-bg p-6 text-fg"><SkeletonPage label="Loading SMM Support" /></div>;
   if (!user) return <SignedOut />;
   if (user.role !== 'admin') return <Navigate to="/" replace/>;
   const capped = data?.since != null && (data?.recent.length ?? 0) >= 1000;
@@ -52,7 +55,7 @@ export function TeamActivity() {
       <Select value={member} onValueChange={setMember}><SelectTrigger aria-label="Member" className="h-11 w-52 gap-2 text-[15px] pointer-fine:h-11"><UserRound className="size-4 text-muted" /><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All members</SelectItem>{(data?.people ?? []).map(person => <SelectItem key={person.id} value={person.id}>{person.name}</SelectItem>)}</SelectContent></Select>
     </>} />
     {error && <p role="alert" className="rounded-lg border border-danger/30 p-4 text-sm text-danger">{error}</p>}
-    {loading && !data && <p className="text-sm text-muted">Loading activity...</p>}
+    {loading && !data && <SkeletonTable rows={5} columns={4} label="Loading activity" />}
     {data && <div className="grid gap-x-10 gap-y-8 border-t border-border pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,420px)]">
       <section aria-label="Activity" className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
         {days.length ? days.map((day, index) => <div key={day.label} className={index ? 'mt-6 border-t border-border pt-6' : ''}>

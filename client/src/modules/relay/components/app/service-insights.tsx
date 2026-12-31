@@ -1,4 +1,5 @@
 ﻿import { useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import DateField from "../../../../components/dash/DateField";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@relay/components/ui/select";
 import type { Service } from "@relay/lib/services";
@@ -14,9 +15,13 @@ export function ServiceInsights({ requests }: { requests: SupportRequest[]; serv
  if (!requests.length) return null;
  const field = "flex h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-subtle outline-none transition-[border-color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-accent/40";
  const amounts = (group: Group) => !group.refunds ? <span className="text-muted">—</span> : <>{group.amounts.size ? [...group.amounts].map(([currency,amount]) => `${currency} ${amount.toFixed(2)}`).join("; ") : <span className="text-muted">Not recorded</span>}{group.amounts.size > 0 && group.unknownAmounts > 0 ? <span className="text-muted"> ({group.unknownAmounts} not recorded)</span> : null}</>;
- return <section className="rounded-xl border border-border bg-surface" aria-labelledby="insights-title">
-  <div className="flex flex-wrap items-end justify-between gap-4 p-5">
-   <div><h2 id="insights-title" className="text-base font-semibold">Service insights</h2><p className="mt-1 text-sm text-muted">Requests and refunds per service.</p></div>
+ // Closed by default so the queue stays the first thing on the page; open it when reviewing services.
+ return <details className="group rounded-xl border border-border bg-surface">
+  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+   <span><span className="block text-base font-semibold">Service insights</span><span className="mt-1 block text-sm text-muted">Requests and refunds per service.</span></span>
+   <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" />
+  </summary>
+  <div className="flex flex-wrap items-end justify-end gap-4 border-t border-border p-5">
    <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-[9.5rem_9.5rem_11rem]">
     <DateField id="insights-from" aria-label="From date" placeholder="From date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} className={field} />
     <DateField id="insights-to" aria-label="To date" placeholder="To date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} className={field} />
@@ -25,5 +30,5 @@ export function ServiceInsights({ requests }: { requests: SupportRequest[]; serv
   </div>
   {from && to && from > to ? <p role="alert" className="border-t border-border p-5 text-sm text-danger">The end date must be on or after the start date.</p> : groups.length ? <div className="overflow-x-auto border-t border-border" tabIndex={0} role="region" aria-label="Service insights, scrollable table"><table className="relay-table min-w-[560px]"><thead><tr><th>Service</th><th className="text-right">Requests</th><th className="text-right">Refunds</th><th>Refunded amount</th></tr></thead><tbody>{groups.map(([key,group]) => <tr key={key}><td className={group.name === "Unknown service" ? "text-muted" : "font-medium"}>{group.name}</td><td className="text-right tabular-nums">{group.issues}</td><td className="text-right tabular-nums">{group.refunds}</td><td className="tabular-nums">{amounts(group)}</td></tr>)}</tbody></table></div> : <p className="border-t border-border p-5 text-sm text-muted">No requests match these filters.</p>}
   <p className="border-t border-border px-5 py-3 text-xs text-muted">By the date each request was logged. Refunds include partial refunds. Refund rates need total orders per service, which aren't tracked.</p>
- </section>;
+ </details>;
 }

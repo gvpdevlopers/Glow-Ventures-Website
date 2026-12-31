@@ -1,4 +1,4 @@
-// Relay Desk runs in a frame inside Glow Hub (/m/relay). The hub page sets
+// SMM Support runs in a frame inside Glow Hub (/m/support). The hub page sets
 // window.__GLOW_RELAY__ = { api, onUnauthorized }; requests use the hub login
 // cookie. Paths keep the old app's "/api/..." form and are mapped here.
 type HubSettings = { api: string; onUnauthorized?: () => void };
@@ -9,7 +9,7 @@ export function hubSettings(): HubSettings | null {
 const toHub = (path: string, base: string) => base + (path === '/api/auth/me' ? '/me' : path.replace(/^\/api/, ''));
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const hub = hubSettings();
-  const base = hub?.api ?? '/api/m/relay';
+  const base = hub?.api ?? '/api/m/support';
   const response = await fetch(toHub(path, base), { credentials: 'include', ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (response.status === 401) { try { hub?.onUnauthorized?.(); } catch { /* the hub handles sign-in */ } }

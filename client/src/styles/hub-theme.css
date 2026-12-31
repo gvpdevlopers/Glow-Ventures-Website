@@ -96,13 +96,7 @@
 @keyframes hub-enter { from { opacity: 0; } }
 .hub-enter { animation: hub-enter var(--hub-base) var(--hub-ease) both; }
 
-/* Loading placeholders that shimmer instead of spinners. */
-@keyframes hub-shimmer { to { background-position: -200% 0; } }
-.hub-skeleton {
-  border-radius: 0.5rem;
-  background: linear-gradient(90deg, var(--color-surface-muted) 25%, var(--color-border-soft) 37%, var(--color-surface-muted) 63%) 0 0 / 200% 100%;
-  animation: hub-shimmer 1.4s linear infinite;
-}
+/* Loading placeholders (.hub-skeleton) live in components/dash/skeleton.css, shared with the module frames. */
 
 /* Lists, tables and "nothing here" messages fade in when they replace a loading placeholder
    (or a filter brings them back), instead of popping in. */

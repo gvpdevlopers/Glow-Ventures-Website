@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 export type Theme = "light" | "dark";
 
-// Relay Desk runs in a frame on the Glow Hub's address, so it follows the hub's theme
+// SMM Support runs in a frame on the Glow Hub's address, so it follows the hub's theme
 // setting ("glow.theme": light, dark or system) and hears it change via the storage event.
 // The hub's top bar is the only theme switch; this module has none of its own.
 const KEY = "glow.theme";

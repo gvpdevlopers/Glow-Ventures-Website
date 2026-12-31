@@ -9,7 +9,7 @@ import useHiddenIds from "../../hooks/useHiddenIds";
 import { withUndo } from "../../utils/undo";
 import { useConfirm } from "../../components/confirmContext";
 import PackageServiceConfiguration from "../../components/PackageServiceConfiguration";
-import { CompactBand, SidePanel } from "../../components/dash";
+import { CompactBand, SidePanel, SkeletonLine } from "../../components/dash";
 import ActiveFilters from "../../components/ActiveFilters";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
@@ -189,7 +189,7 @@ export default function AdminPackages() {
   const activeCount = shownPackages.filter((item) => item.isActive).length;
   return <>
     <CompactBand start title="Packages"
-      line={loading ? "Loading packages…" : `${shownPackages.length} ${shownPackages.length === 1 ? "package" : "packages"} · ${activeCount} offered to clients`}
+      line={loading ? <SkeletonLine label="Loading packages" /> : `${shownPackages.length} ${shownPackages.length === 1 ? "package" : "packages"} · ${activeCount} offered to clients`}
       actions={<button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || Boolean(errors.services)} onClick={() => openPanel(blank())}><Plus size={16} aria-hidden="true" />New package</button>} />
     <div className="w-full max-w-(--page-data)">
     <QuickViews views={views} loading={loading} />

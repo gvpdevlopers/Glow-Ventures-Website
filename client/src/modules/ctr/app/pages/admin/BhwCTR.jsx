@@ -1,6 +1,7 @@
 import StatusSelect from "../../components/StatusSelect";
 import { useEffect, useState } from "react";
 import API from "../../services/api";
+import { SkeletonTableRows } from "../../../../../components/dash/Skeleton";
 
 
 export default function AdminBhwCTR() {
@@ -159,11 +160,7 @@ export default function AdminBhwCTR() {
 
           <tbody className="divide-y dark:divide-gray-700 text-gray-700 dark:text-gray-200">
             {loading ? (
-              <tr>
-                <td colSpan="9" className="text-center py-6">
-                  Loading...
-                </td>
-              </tr>
+              <SkeletonTableRows rows={6} columns={9} label="Loading" />
             ) : filteredRows.length === 0 ? (
               <tr>
                 <td

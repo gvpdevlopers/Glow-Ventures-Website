@@ -3,7 +3,7 @@ import { cn } from "@relay/lib/utils";
 import { statusTone } from "@relay/lib/labels";
 import { STATUS_LABEL, type Status } from "@relay/lib/types";
 
-// Shared pieces of the Dec 2026 Relay Desk screens: the page head, initials, status pills and tabs.
+// Shared pieces of the Dec 2026 SMM Support screens: the page head, initials, status pills and tabs.
 
 /** The head of a screen: one line on where things stand, actions on the right. Every screen is a
     hub page tab that already shows its name, so the name is kept for screen readers only. */
@@ -48,7 +48,7 @@ export function StatusPill({ status }: { status: Status }) {
 export function Tabs<T extends string>({ items, value, onChange, label }: { items: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; label: string }) {
   return <div role="tablist" aria-label={label} className="relay-tabs">
     {items.map((item) => <button key={item.id} type="button" role="tab" aria-selected={value === item.id} onClick={() => onChange(item.id)}>
-      <span>{item.label}</span>{item.count != null && <span className="relay-tabs__count">{item.count}</span>}
+      <span>{item.label}</span>{item.count != null && <><span className="sr-only">, </span><span className="relay-tabs__count">{item.count}</span></>}
     </button>)}
   </div>;
 }

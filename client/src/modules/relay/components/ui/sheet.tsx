@@ -6,6 +6,7 @@ import { cn } from "@relay/lib/utils";
 export const Sheet = DialogPrimitive.Root;
 export const SheetTrigger = DialogPrimitive.Trigger;
 export const SheetClose = DialogPrimitive.Close;
+export const SheetTitle = DialogPrimitive.Title;
 
 export function SheetContent({
   className,

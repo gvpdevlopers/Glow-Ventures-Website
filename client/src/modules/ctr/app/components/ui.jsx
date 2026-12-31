@@ -18,7 +18,7 @@ export function PageHead({ kicker, title, description, children }) {
   </header>;
 }
 
-// The hub's "Updated …" line. CTR's reloads swap the table for "Loading…", so it refreshes on a click
+// The hub's "Updated …" line. CTR's reloads swap the table for skeleton rows, so it refreshes on a click
 // rather than on its own (see hooks/useUpdated.js).
 export function RefreshButton({ onClick, busy = false }) {
   const { label, refresh } = useUpdated({ onRefresh: onClick, busy });

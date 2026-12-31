@@ -3,6 +3,7 @@ import adCreditService from "../services/adCreditService";
 import ConfirmDialog from "./ConfirmDialog";
 import { useConfirm } from "./confirmContext";
 import AdCreditBreakdown from "./AdCreditBreakdown";
+import { SkeletonText } from "./dash/Skeleton";
 
 const platforms = { metaAds: "Meta Ads", googleAds: "Google Ads" };
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -67,7 +68,7 @@ export default function OrderAdCredit({ order, staffMode, onUpdated }) {
       <p className="mt-1 text-sm text-zinc-500">Record confirmed unused campaign funds from this order, including while In Progress or from an older order. Source funds must be paid/collected. Service fees are separate.</p>
       {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
       {message && <p role="status" className="mt-3 text-sm text-emerald-700">{message}</p>}
-      {!data && !error && <p className="mt-3 text-sm text-zinc-500">Loading ad spend...</p>}
+      {!data && !error && <SkeletonText lines={2} label="Loading ad spend" className="mt-3" />}
       {data && Object.entries(platforms).filter(([key]) => data.budgets[key] > 0).map(([platform, label]) => (
         <div key={platform} className="mt-3 rounded-xl bg-zinc-50 p-4">
           <h5 className="text-sm font-medium">{label}</h5>

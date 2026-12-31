@@ -1,0 +1,4 @@
+/* Skeleton colours for the module frames (SMM Support, CTR Monitor), which have their own tokens.
+   Same greys as the hub (styles/hub-theme.css) so loading looks the same inside and outside a frame. */
+:root { --sk-base: #f4f4f5; --sk-shine: #ededee; --sk-line: #e5e7eb; --sk-surface: #ffffff; --sk-page: #f4f4f3; }
+:root[data-theme="dark"] { --sk-base: oklch(25% 0.005 286); --sk-shine: oklch(30% 0.006 286); --sk-line: oklch(30% 0.006 286); --sk-surface: oklch(20.5% 0.004 286); --sk-page: oklch(16.5% 0.003 286); }

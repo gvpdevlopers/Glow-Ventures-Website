@@ -15,6 +15,7 @@ import Pagination from '../../../../components/dash/Pagination';
 import usePaged from '../../../../components/dash/usePaged';
 import type { Service } from '@relay/lib/services';
 import { PageHead, Pill } from './relay-ui';
+import { SkeletonPage, SkeletonTable } from '../../../../components/dash/Skeleton';
 
 // Services are grouped by the platform named in them, so the long SMM list is easy to scan.
 const PLATFORMS: { id: string; label: string; match: RegExp }[] = [
@@ -55,7 +56,7 @@ export function ServiceManagement() {
   const filtered = useMemo(() => { const query = search.trim().toLowerCase(); return services.filter((s) => (platform === 'all' || platformOf(s).id === platform) && (status === 'all' || (status === 'active') === s.active) && (!query || `${s.serviceId} ${s.name}`.toLowerCase().includes(query))); }, [services, platform, status, search]);
   const paged = usePaged(filtered, { size: 25, resetKey: [platform, status, search].join('|') });
 
-  if (isPending) return <div className="grid min-h-dvh place-items-center bg-bg text-fg">Loading workspace...</div>;
+  if (isPending) return <div className="min-h-dvh bg-bg p-6 text-fg"><SkeletonPage label="Loading SMM Support" /></div>;
   if (!user) return <SignedOut />;
   if (user.role !== 'admin') return <Navigate to="/" replace />;
 
@@ -89,7 +90,7 @@ export function ServiceManagement() {
             {(status !== 'all' || services.some((s) => !s.active)) && <Select value={status} onValueChange={setStatus}><SelectTrigger aria-label="Status" className="w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select>}
           </div>
           {error ? <div role="alert" className="flex items-center gap-3 border-t border-border p-5 text-sm text-muted">{error} <Button variant="outline" onClick={() => void load()}>Retry</Button></div>
-            : loading && !services.length ? <p className="border-t border-border p-5 text-sm text-muted">Loading services...</p>
+            : loading && !services.length ? <div className="border-t border-border p-5"><SkeletonTable bare rows={5} columns={4} label="Loading services" /></div>
             : filtered.length === 0 ? <p className="border-t border-border p-5 text-sm text-muted">{services.length ? 'No services match.' : 'No services yet. Add one to get started.'}</p>
             : <div className="overflow-x-auto border-t border-border"><table className="relay-table md:min-w-[720px]">
               <thead className="bg-surface-2/60"><tr><th>Service</th>{platform === 'all' && <th className="max-md:hidden">Platform</th>}<th className="text-right max-sm:hidden">Requests</th><th>Status</th><th><span className="sr-only">Edit</span></th></tr></thead>

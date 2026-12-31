@@ -1,5 +1,5 @@
 // Explicit operator command; never loads application .env or uses its connection.
-// Moves the old Relay Desk database into Glow Hub. See Docs/hub-phase-3.md.
+// Moves the old SMM Support database into Glow Hub. See Docs/hub-phase-3.md.
 //
 //   MIGRATION_MONGO_URI=<hub core cluster> \
 //   MIGRATION_RELAY_SOURCE_URI=<old Relay cluster, read only> \

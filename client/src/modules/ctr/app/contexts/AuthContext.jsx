@@ -1,6 +1,7 @@
 // src/contexts/AuthContext.jsx
 import { createContext, useContext, useEffect, useState } from "react";
 import API from "../services/api";
+import { SkeletonPage } from "../../../../components/dash/Skeleton";
 
 const AuthContext = createContext(null);
 
@@ -19,7 +20,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   if (error) return <div className="ctr-frame-message" role="alert">{error}</div>;
-  if (!user) return <div className="ctr-frame-message" role="status">Loading CTR Monitor…</div>;
+  if (!user) return <div className="ctr-frame-message"><SkeletonPage label="Loading CTR Monitor" /></div>;
 
   return (
     <AuthContext.Provider

@@ -22,6 +22,21 @@ export default function TeamToday() {
   const data = team.data;
   const totals = data?.totals;
 
+  // Everyone whose report is due or missed today, one reminder each (their earliest open report).
+  const waitingAll = date === today ? (data?.people || []).flatMap((person) => {
+    const slot = person.slots.find((entry) => entry.state === "missed" || entry.state === "due");
+    return slot ? [{ person, slot }] : [];
+  }) : [];
+  const [remindingAll, setRemindingAll] = useState(false);
+  const remindAll = async () => {
+    setRemindingAll(true);
+    const results = await Promise.allSettled(waitingAll.map(({ person, slot }) => tasksService.nudge(person.id, slot.key, date, "")));
+    const failed = results.filter((result) => result.status === "rejected").length;
+    setRemindingAll(false);
+    if (failed) toast.error(`${failed} of ${results.length} reminders couldn't be sent. Try again.`);
+    else toast.success(`Reminder sent to ${results.length} ${results.length === 1 ? "person" : "people"}`);
+  };
+
   const nudge = async (person, slot) => {
     setNudging(`${person.id}:${slot.key}`);
     try {
@@ -36,7 +51,12 @@ export default function TeamToday() {
 
   return <div className="max-w-(--page-data)">
     <PageHeader title="Team today" description={date === today ? "Reports and work across the team, updated as people send them." : formatLongDay(date)}
-      actions={<RefreshButton onClick={() => team.reload(true)} busy={team.refreshing} />}>
+      actions={<>
+        <RefreshButton onClick={() => team.reload(true)} busy={team.refreshing} />
+        {waitingAll.length > 1 && <button type="button" className="dashboard-action dashboard-action--secondary" onClick={remindAll} disabled={remindingAll}>
+          <BellRing size={15} aria-hidden="true" />Remind all {waitingAll.length}
+        </button>}
+      </>}>
       <div className="tk-daynav" role="group" aria-label="Choose a day">
         <button type="button" className="tk-icon-button" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}><ChevronLeft size={16} aria-hidden="true" /></button>
         <span>{date === today ? "Today" : formatLongDay(date)}</span>
@@ -61,10 +81,10 @@ export default function TeamToday() {
             {data.people.map((person) => {
               const waiting = person.slots.filter((slot) => slot.state === "missed" || slot.state === "due");
               return <li key={person.id} className="tk-person" data-alert={person.slots.some((slot) => slot.state === "missed") || undefined}>
-                <button type="button" className="tk-person__who" onClick={() => setOpen(person)} aria-label={`Open ${person.name}'s day`}>
+                <button type="button" className="tk-person__who" onClick={() => setOpen(person)}>
                   <Avatar name={person.name} />
                   <span className="min-w-0">
-                    <span className="tk-person__name">{person.name}</span>
+                    <span className="tk-person__name">{person.name}<span className="sr-only">, open their day</span></span>
                     <span className="tk-muted">{person.off ? `${person.off.label}${person.off.note ? ` · ${person.off.note}` : ""}` : `${person.open} open${person.overdue ? ` · ${person.overdue} overdue` : ""}`}</span>
                   </span>
                 </button>

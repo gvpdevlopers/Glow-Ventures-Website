@@ -4,6 +4,7 @@ import { Link2, MessageSquare, Plus, Send, Trash2 } from "lucide-react";
 import useAsyncResource from "../hooks/useAsyncResource";
 import { validResourceUrl } from "../utils/orderResources";
 import OrderResourceAction from "./OrderResourceAction";
+import { SkeletonText } from "./dash/Skeleton";
 
 // One conversation per order between the client and the team. Files are shared as
 // links (Google Drive, Dropbox, WeTransfer), so nothing is uploaded here.
@@ -114,7 +115,7 @@ export default function OrderMessages({ orderId, load, send, audience = "client"
         </div>
       </div>
 
-      {loading ? <p className="text-sm text-zinc-500" role="status">Loading messages…</p>
+      {loading ? <SkeletonText lines={3} label="Loading messages" />
         : error && !messages.length ? <p className="text-sm text-red-700" role="alert">{error} <button type="button" className="underline underline-offset-4" onClick={() => reload()}>Try again</button></p>
         : !messages.length ? <p className="order-messages__empty"><MessageSquare size={16} aria-hidden="true" />{copy.empty}</p>
         : (

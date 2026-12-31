@@ -9,6 +9,7 @@ import { getQuoraProfiles } from "../../utils/quoraProfiles";
 import { Notice, RefreshButton } from "../../components/ui";
 import { Card, Kpis, Pill, PlatformMark } from "../../components/v2";
 import { dayLabel, todayIST } from "../../utils/format";
+import { SkeletonTableRows } from "../../../../../components/dash/Skeleton";
 
 const platforms = [{ key: "instagram", label: "Instagram" }, { key: "reddit", label: "Reddit" }, { key: "quora", label: "Quora" }];
 
@@ -72,7 +73,7 @@ export default function EmployeeDashboard() {
         <table className="v2-table">
           <thead><tr><th scope="col">Platform</th><th scope="col">Accounts</th><th scope="col">Marked</th><th scope="col">Remaining</th><th scope="col"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>
-            {loading && !data ? <tr><td colSpan={5} className="v2-empty">Loading today's work…</td></tr> : rows.map((row) => <tr key={row.key}>
+            {loading && !data ? <SkeletonTableRows rows={5} columns={5} label="Loading today's work" /> : rows.map((row) => <tr key={row.key}>
               <td><span className="v2-issue"><PlatformMark platform={row.key} />{row.label}</span></td>
               <td>{row.size} {row.unit}{row.size === 1 ? "" : "s"}</td>
               <td>{row.enabled ? row.marked : <span className="v2-muted">CTR paused</span>}</td>

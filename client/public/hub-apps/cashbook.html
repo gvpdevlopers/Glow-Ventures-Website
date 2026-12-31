@@ -20,15 +20,8 @@ button{cursor:pointer;background:none;border:0;padding:0}
 [hidden]{display:none!important}
 b,strong,h1,h2,h3,th,summary{font-weight:600}
 
-/* scrollbars: thin, rounded, follow the theme */
-@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--rec) transparent}html{scrollbar-color:var(--rec) var(--bg)}}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-track{background:transparent}
-html::-webkit-scrollbar-track{background:var(--bg)}
-::-webkit-scrollbar-thumb{background:var(--rec);border-radius:999px;border:3px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-thumb:hover{background:var(--muted);border:2px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-thumb:active{background:var(--acc);border:2px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-corner{background:transparent}
+/* scrollbars: the browser's own, the same as the rest of Glow Hub; dark in the dark theme */
+:root.dk{color-scheme:dark}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .num{font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -468,6 +461,14 @@ html.locked,html.locked body{overflow:hidden}
 .demo button:hover{border-color:var(--ink)}
 .demo b{display:block}
 .loading{min-height:100dvh;display:grid;place-items:center;color:var(--muted);padding:24px;text-align:center}
+/* Loading placeholders: the same grey shimmer as the hub and the other modules. */
+.cb-sk{max-width:1240px;margin:0 auto;padding:28px;display:grid;gap:20px}
+.cb-sk i{display:block;height:12px;border-radius:8px;background:linear-gradient(90deg,var(--soft) 25%,var(--line) 37%,var(--soft) 63%) 0 0/200% 100%;animation:cbsk 1.4s linear infinite}
+.cb-sk .cb-sk__cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.cb-sk .cb-sk__card,.cb-sk .cb-sk__table{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.cb-sk .cb-sk__table{padding:0;gap:0}.cb-sk .cb-sk__table i{margin:22px 20px}.cb-sk .cb-sk__table i+i{margin-top:0}
+@keyframes cbsk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.cb-sk i{animation:none}}
 
 /* toast */
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;text-align:center;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:var(--shadow);z-index:80;max-width:calc(100% - 32px);animation:pop .2s var(--ease)}
@@ -711,7 +712,7 @@ main .card.thread{padding:0}
 <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
 <symbol id="back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
 </defs></svg>
-<div id="root"><div class="loading" data-boot>Loading the cash book…</div></div>
+<div id="root"><div class="cb-sk" role="status" aria-label="Loading the cash book" data-boot><i style="width:220px;height:28px"></i><i style="width:min(420px,80%)"></i><div class="cb-sk__cards"><div class="cb-sk__card"><i style="width:45%"></i><i style="width:35%;height:26px"></i></div><div class="cb-sk__card"><i style="width:45%"></i><i style="width:35%;height:26px"></i></div><div class="cb-sk__card"><i style="width:45%"></i><i style="width:35%;height:26px"></i></div></div><div class="cb-sk__table"><i style="width:70%"></i><i style="width:55%"></i><i style="width:64%"></i><i style="width:48%"></i><i style="width:60%"></i></div></div></div>
 <script>
 /* In Glow Hub: say when the first real screen replaces the boot message, so the hub's own loader can stay up until then (one loading screen, not two). */
 if(window.parent!==window)(function(){var r=document.getElementById("root"),sent=false,o;function check(){if(sent)return;var f=r.firstElementChild;if(f&&f.hasAttribute("data-boot"))return;sent=true;if(o)o.disconnect();parent.postMessage({type:"glow:cashbook-ready"},location.origin);}o=new MutationObserver(check);o.observe(r,{childList:true});})();
@@ -1853,7 +1854,7 @@ document.addEventListener("submit", async function (e) {
     if (!u || !pw) { m.textContent = "Enter your username and password."; return; }
     $("loginBtn").disabled = true; m.textContent = "";
     if (SERVER) {
-      try { var lr = await srvApi("/api/login", { username: u, password: pw }); srvToken = lr.token; me = lr.account; saveSession(); srvConnect(); ui.tab = "overview"; root.innerHTML = '<div class="loading">Loading…</div>'; }
+      try { var lr = await srvApi("/api/login", { username: u, password: pw }); srvToken = lr.token; me = lr.account; saveSession(); srvConnect(); ui.tab = "overview"; root.innerHTML = '<div class="cb-sk" role="status" aria-label="Loading the cash book"><i style="width:220px;height:28px"></i><i style="width:min(420px,80%)"></i><div class="cb-sk__cards"><div class="cb-sk__card"><i style="width:45%"></i><i style="width:35%;height:26px"></i></div><div class="cb-sk__card"><i style="width:45%"></i><i style="width:35%;height:26px"></i></div><div class="cb-sk__card"><i style="width:45%"></i><i style="width:35%;height:26px"></i></div></div><div class="cb-sk__table"><i style="width:70%"></i><i style="width:55%"></i><i style="width:64%"></i><i style="width:48%"></i><i style="width:60%"></i></div></div>'; }
       catch (er) { m.textContent = er.srv ? er.message : "Can't reach the server. Check your internet."; $("loginBtn").disabled = false; }
       return;
     }
@@ -1870,7 +1871,7 @@ document.addEventListener("submit", async function (e) {
     if (sp.length < 6) { sm.textContent = "Use a password of at least 6 characters."; return; }
     $("setupBtn").disabled = true;
     if (SERVER) {
-      try { var sr = await srvApi("/api/setup", { name: name, username: su, password: sp, code: ($("sCode").value || "").trim() }); srvToken = sr.token; me = sr.account; srvSetup = false; canSetup = false; saveSession(); srvConnect(); root.innerHTML = '<div class="loading">Loading…</div>'; }
+      try { var sr = await srvApi("/api/setup", { name: name, username: su, password: sp, code: ($("sCode").value || "").trim() }); srvToken = sr.token; me = sr.account; srvSetup = false; canSetup = false; saveSession(); srvConnect(); root.innerHTML = '<div class="cb-sk" role="status" aria-label="Loading the cash book"><i style="width:220px;height:28px"></i><i style="width:min(420px,80%)"></i><div class="cb-sk__cards"><div class="cb-sk__card"><i style="width:45%"></i><i style="width:35%;height:26px"></i></div><div class="cb-sk__card"><i style="width:45%"></i><i style="width:35%;height:26px"></i></div><div class="cb-sk__card"><i style="width:45%"></i><i style="width:35%;height:26px"></i></div></div><div class="cb-sk__table"><i style="width:70%"></i><i style="width:55%"></i><i style="width:64%"></i><i style="width:48%"></i><i style="width:60%"></i></div></div>'; }
       catch (er) { sm.textContent = er.srv ? er.message : "Can't reach the server. Check your internet."; $("setupBtn").disabled = false; }
       return;
     }

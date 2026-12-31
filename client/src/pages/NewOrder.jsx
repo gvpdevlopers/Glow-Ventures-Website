@@ -19,6 +19,7 @@ import { PaymentOption, PaymentMethodChip, ChequeOption } from "./new-order/paym
 import { RepeatableGroup } from "./new-order/RepeatableGroup";
 import { buildServicesPayload, reduceOrderItems, getServiceCategory } from "./new-order/orderPayload";
 import { PackageEntryChoice, PackageCatalogue } from "./new-order/entry";
+import { SkeletonLine, SkeletonPage, SkeletonText } from "../components/dash/Skeleton";
 
 /* New order runs in three stages. The total and the main button stay in view throughout. */
 const STAGES = [
@@ -2237,15 +2238,8 @@ const NewOrder = ({ forClient = null } = {}) => {
 
   if (loadingServices) {
     return (
-      <div
-        role="status"
-        className="mx-auto flex min-h-[60vh] w-full max-w-[1180px] items-center justify-center px-5"
-      >
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 size={22} className="animate-spin text-zinc-400" />
-
-          <p className="text-sm text-zinc-400">Loading services...</p>
-        </div>
+      <div className="mx-auto w-full max-w-[1180px] px-5">
+        <SkeletonPage label="Loading services" stats={3} rows={4} />
       </div>
     );
   }
@@ -2518,9 +2512,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                   Start from a past order at today's prices.
                 </p>
                 {loadingPreviousOrders ? (
-                  <p className="text-xs text-zinc-500">
-                    Checking your latest order…
-                  </p>
+                  <SkeletonText lines={2} label="Checking your latest order" />
                 ) : previousOrdersError ? (
                   <p className="text-xs text-red-700">{previousOrdersError}</p>
                 ) : latestPreviousOrder ? (
@@ -2569,10 +2561,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                 )}
 
                 {loadingDrafts ? (
-                  <p className="mt-3 flex items-center gap-2 text-xs text-zinc-500">
-                    <Loader2 size={14} className="animate-spin" />
-                    Loading saved drafts...
-                  </p>
+                  <SkeletonText lines={2} label="Loading saved drafts" className="mt-3" />
                 ) : savedDrafts.length === 0 ? (
                   !draftsError && (
                     <p className="mt-3 text-xs text-zinc-500">
@@ -3541,10 +3530,7 @@ const NewOrder = ({ forClient = null } = {}) => {
               </div>
 
               {loadingServiceId && (
-                <div className="mt-4 flex items-center gap-2 text-xs text-zinc-400">
-                  <Loader2 size={13} className="animate-spin" />
-                  Loading service configuration...
-                </div>
+                <SkeletonText lines={3} label="Loading service configuration" className="mt-4" />
               )}
             </section>}
 
@@ -4525,7 +4511,7 @@ const NewOrder = ({ forClient = null } = {}) => {
               {hasCustomUnpricedService
                 ? "Custom pricing"
                 : estimatedTotal === null
-                  ? "Loading..."
+                  ? <SkeletonLine label="Working out the total" width="5rem" />
                   : formatCurrency(estimatedTotal)}
             </p>
           </div>

@@ -9,6 +9,7 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import { Notice, PageHead, PlatformBadge, RefreshButton } from "../../components/ui";
 import { SubTabs } from "../../components/v2";
 import { PLATFORM_NAMES, errorText, formatDate } from "../../utils/format";
+import { SkeletonLine, SkeletonTable } from "../../../../../components/dash/Skeleton";
 
 const PLATFORMS = ["instagram", "reddit", "quora", ...(BHW_ENABLED ? ["bhw"] : [])];
 const MAX_ROWS = 200;
@@ -157,8 +158,8 @@ export default function MyAccounts() {
     {loadError && <Notice onRetry={load}>{loadError}</Notice>}
     {listNotice && <Notice tone={listNotice.tone}>{listNotice.text}</Notice>}
     <section className="ctr-card" aria-labelledby="my-list">
-      <div className="ctr-card-head"><div><h2 id="my-list">Your accounts</h2><p>{loading ? "Loading…" : `${accounts.length} account${accounts.length === 1 ? "" : "s"}, ${accounts.filter((account) => account.status === "active").length} active.`}</p></div></div>
-      {loading && !accounts.length ? <p className="ctr-empty" role="status">Loading your accounts…</p>
+      <div className="ctr-card-head"><div><h2 id="my-list">Your accounts</h2><p>{loading ? <SkeletonLine label="Loading" width="10rem" /> : `${accounts.length} account${accounts.length === 1 ? "" : "s"}, ${accounts.filter((account) => account.status === "active").length} active.`}</p></div></div>
+      {loading && !accounts.length ? <SkeletonTable bare rows={5} columns={4} label="Loading your accounts" />
         : !accounts.length ? <p className="ctr-empty">{loadError ? "Your accounts could not be loaded." : "No accounts yet. Add your first one above."}</p>
         : <div className="ctr-table-scroll"><table className="ctr-table">
           <thead><tr><th scope="col">Platform</th><th scope="col">Username</th><th scope="col">Profile</th><th scope="col">Status</th><th scope="col">Added</th><th scope="col" className="ctr-num">Actions</th></tr></thead>

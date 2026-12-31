@@ -1,4 +1,4 @@
-// For the module screens that run in frames (Relay Desk, CTR Monitor). They live on the hub's
+// For the module screens that run in frames (SMM Support, CTR Monitor). They live on the hub's
 // address, so they read the hub's theme setting and hear it change through the storage event.
 // Sets html.dark / html.light and data-theme, which both apps' styles already key off.
 const KEY = "glow.theme";

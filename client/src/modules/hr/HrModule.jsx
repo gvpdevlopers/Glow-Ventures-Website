@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/authSessionContext";
 import { hasModule } from "../../utils/hubAccess";
-import PageLoader from "../../components/PageLoader";
+import { SkeletonPage } from "../../components/dash/Skeleton";
 import "./hr.css";
 import "./hr-design.css";
 
@@ -20,7 +20,7 @@ export default function HrModule() {
   if (!hasModule(user, "hr")) return <Navigate to="/hub" replace />;
   // Each screen fades in when you move between them, as the hub's own pages do.
   return <div className="hr-module">
-    <div key={pathname} className="hub-enter"><Suspense fallback={<PageLoader />}>
+    <div key={pathname} className="hub-enter"><Suspense fallback={<SkeletonPage />}>
       <Routes>
         <Route index element={<HiringPipeline />} />
         <Route path="careers-page" element={<HiringProcessEditor />} />

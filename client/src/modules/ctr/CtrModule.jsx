@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/authSessionContext'
 import { hasModule, moduleLevel } from '../../utils/hubAccess'
 import { ctrHash, ctrPages } from './navigation'
-import PageLoader from '../../components/PageLoader'
+import { SkeletonPage } from '../../components/dash/Skeleton'
 
 // CTR Monitor's screens are built as their own page (hub-apps/ctr.html) and run
 // in a frame, so their styles never mix with the hub's. The frame reads these
@@ -42,7 +42,7 @@ export default function CtrModule() {
 
   // Fills the page area under the top bar (hub-bleed undoes the page padding; see hub-shell.css).
   return <div className="hub-bleed">
-    {!loaded && <PageLoader overlay label="Loading CTR Monitor" />}
+    {!loaded && <SkeletonPage overlay label="Loading CTR Monitor" />}
     <iframe
       ref={frame}
       title="CTR Monitor"

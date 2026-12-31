@@ -97,7 +97,7 @@ async function seed(mongoose) {
     firstOrder ??= order;
     await Order.collection.updateOne({ _id: order._id }, { $set: { createdAt: new Date(Date.now() - i * 86400000) } });
   }
-  // Relay Desk: a few requests so the queue, filters and dialogs have something to show.
+  // SMM Support: a few requests so the queue, filters and dialogs have something to show.
   const relay = mongoose.connection.client.db("e2e_relay").collection("supportrequests");
   const at = new Date().toISOString();
   await relay.insertMany(["refill", "speedup", "cancellation"].map((type, i) => ({

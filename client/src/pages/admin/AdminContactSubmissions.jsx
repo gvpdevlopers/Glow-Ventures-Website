@@ -1,16 +1,17 @@
 import FormFeedback from "../../components/FormFeedback";
 import Modal from "../../components/Modal";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { MessageSquareText, RefreshCw, Trash2, X } from "lucide-react";
+import { MessageSquareText, Trash2, X } from "lucide-react";
 
 import useHiddenIds from "../../hooks/useHiddenIds";
 import { withUndo } from "../../utils/undo";
 import CustomSelect from "../../components/CustomSelect";
 import contactSubmissionService from "../../services/contactSubmissionService";
-import { CompactBand, RefreshButton } from "../../components/dash";
+import { CompactBand, RefreshButton, SkeletonLine } from "../../components/dash";
 import { ListSearch, QuickViews } from "../../components/dash/list";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
+import { SkeletonTable, SkeletonText } from "../../components/dash/Skeleton";
 
 const STATUS_OPTIONS = [
   { value: "new", label: "New" },
@@ -238,7 +239,7 @@ const AdminContactSubmissions = () => {
   return (
     <>
     <CompactBand start title="Contact forms"
-      line={loading && !submissions.length ? "Loading enquiries…" : `${shown.length} ${shown.length === 1 ? "enquiry" : "enquiries"} · ${fresh} new`}
+      line={loading && !submissions.length ? <SkeletonLine label="Loading enquiries" /> : `${shown.length} ${shown.length === 1 ? "enquiry" : "enquiries"} · ${fresh} new`}
       actions={<RefreshButton onClick={() => loadSubmissions()} busy={loading} />} />
     <div className="w-full max-w-(--page-data)">
 
@@ -272,10 +273,7 @@ const AdminContactSubmissions = () => {
       </section>
 
       {loading && submissions.length === 0 ? (
-        <div className="flex min-h-48 items-center justify-center rounded-xl border border-border bg-white text-sm text-text-muted">
-          <RefreshCw size={17} className="mr-2 animate-spin" aria-hidden="true" />
-          Loading contact submissions...
-        </div>
+        <SkeletonTable rows={6} columns={4} label="Loading contact submissions" />
       ) : filteredSubmissions.length ? (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
           <div className="min-w-0">
@@ -304,7 +302,7 @@ const AdminContactSubmissions = () => {
             </ul>
             <Pagination paged={paged} label="enquiries" className="mt-4" />
           </div>
-          {wide && <section aria-label="Enquiry details" className="sticky top-24 min-w-0 rounded-xl border border-border bg-white p-6">{details}</section>}
+          {wide && <section aria-label="Enquiry details" className="sticky top-[calc(var(--hub-sticky-top,4.5rem)+1.5rem)] min-w-0 rounded-xl border border-border bg-white p-6">{details}</section>}
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-border-strong bg-white px-5 py-14 text-center">
@@ -354,7 +352,7 @@ const SubmissionDetails = ({ submission, loading, error, feedback, onStatus, onD
   const [showPhone, setShowPhone] = useState(false);
   const [phoneFor, setPhoneFor] = useState("");
   if (submission && phoneFor !== submission._id) { setPhoneFor(submission._id); setShowPhone(false); }
-  if (loading) return <div className="flex min-h-48 items-center justify-center text-sm text-text-muted"><RefreshCw size={17} className="mr-2 animate-spin" aria-hidden="true" />Loading submission...</div>;
+  if (loading) return <SkeletonText lines={6} label="Loading the enquiry" />;
   if (error) return <div className="rounded-xl border border-danger-border bg-danger-bg p-4 text-sm text-red-700" role="alert">{error}</div>;
   if (!submission) return <p className="py-10 text-center text-sm text-text-muted">Pick an enquiry to see its details.</p>;
   return <>

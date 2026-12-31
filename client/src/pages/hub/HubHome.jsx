@@ -147,7 +147,7 @@ function waitingItems(figures, cleared = new Set()) {
   add("cod", content?.codToCollect, "COD payment", "COD payments", "to collect", "/admin/cod?filter=pending", "Content", "content", ["COD payment", "COD payments"]);
   add("assigned", content?.assignedToMe, "order", "orders", "assigned to you", content && `${content.orderRoot}?assignee=me`, "Content", "content", ["Assigned to you", "Assigned to you"]);
   add("hr", hr?.newResponses, "billing response", "billing responses", "to review", "/m/hr/billing", "HR", "hr", ["Billing to review", "Billing to review"]);
-  add("relay", relay?.mine, "Support request", "Support requests", "assigned to you", "/m/relay", "SMM Support", "relay", ["Support request", "Support requests"]);
+  add("relay", relay?.mine, "Support request", "Support requests", "assigned to you", "/m/support", "SMM Support", "relay", ["Support request", "Support requests"]);
   add("team", tasks?.teamMissed, "missed team report", "missed team reports", "to follow up", "/m/tasks/team", "Tasks", "tasks", ["Missed team report", "Missed team reports"]);
   add("ctr", ctr?.pending, "CTR check", "CTR checks", "to verify", "/m/ctr", "CTR Monitor", "ctr", ["CTR check", "CTR checks"]);
   return items;
@@ -424,7 +424,7 @@ function MoneyIn({ overviewPath }) {
 function glanceRows(figures) {
   const { relay, tasks, ranking, cashbook } = figures;
   const rows = [];
-  if (relay) rows.push({ key: "relay", label: "Open support requests", value: (relay.open || 0).toLocaleString("en-IN"), note: relay.mine ? `${relay.mine} assigned to you` : "None assigned to you", to: "/m/relay" });
+  if (relay) rows.push({ key: "relay", label: "Open support requests", value: (relay.open || 0).toLocaleString("en-IN"), note: relay.mine ? `${relay.mine} assigned to you` : "None assigned to you", to: "/m/support" });
   if (tasks?.blocked != null) rows.push({ key: "blocked", label: "Blocked tasks", value: tasks.blocked.toLocaleString("en-IN"), note: tasks.blocked ? "Waiting on someone or something" : "Nothing is stuck", to: "/m/tasks" });
   if (ranking) rows.push({ key: "ranking", label: "Keywords in the top 10", value: ranking.tracked ? (ranking.top10 || 0).toLocaleString("en-IN") : "—",
     note: ranking.tracked ? `Of ${count(ranking.active || 0, "keyword")} tracked` : `${count(ranking.active || 0, "keyword")}, not checked yet`, to: "/m/ranking",

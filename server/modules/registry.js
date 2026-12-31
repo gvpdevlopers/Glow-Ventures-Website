@@ -49,7 +49,7 @@ const MODULES = Object.freeze([
     phase: 3,
     // Needs its own database: without MONGODB_URI_RELAY the module stays offline.
     dbEnv: "MONGODB_URI_RELAY",
-    paths: { staff: "/m/relay", admin: "/m/relay" },
+    paths: { staff: "/m/support", admin: "/m/support" },
   },
   {
     key: "ctr",

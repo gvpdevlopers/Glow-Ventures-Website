@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import adCreditService from "../services/adCreditService";
 import useAsyncResource from "../hooks/useAsyncResource";
 import { formatRupees } from "../utils/money";
+import { SkeletonText } from "./dash/Skeleton";
 
 const platforms = { metaAds: "Meta Ads", googleAds: "Google Ads" };
 const money = formatRupees;
@@ -25,7 +26,7 @@ export default function AdCreditWallet({ hideWhenEmpty = false }) {
       </div>
       <p className="mt-1 text-sm text-zinc-600">Unused campaign funds available for matching platform ad spend. Service fees and other charges are separate.</p>
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
-      {loading ? <p role="status" className="mt-3 text-sm text-zinc-600">Loading wallet...</p> : data && <>
+      {loading ? <SkeletonText lines={2} label="Loading wallet" className="mt-3" /> : data && <>
         <dl className="mt-4 grid grid-cols-2 gap-4">
           {Object.entries(platforms).map(([key, label]) => <div key={key}><dt className="text-sm text-zinc-600">{label}</dt><dd className="mt-1 text-xl font-semibold">{money(data.available?.[key])}</dd></div>)}
         </dl>

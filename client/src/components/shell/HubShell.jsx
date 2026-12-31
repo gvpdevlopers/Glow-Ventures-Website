@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, House, ListChecks, LogOut, Menu, Monitor, Moon, Plus, Search, Sun, X } from "lucide-react";
 import { ModuleMark } from "../dash/brand";
+import { SkeletonPage } from "../dash/Skeleton";
 import CommandPalette from "./CommandPalette";
 import ShortcutsHelp from "./ShortcutsHelp";
 import NotificationBell from "./NotificationBell";
@@ -82,6 +83,29 @@ export default function HubShell({ sections, user, onLogout }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [drawer]);
 
+  // Desktop: the content area scrolls, not the window (styles/hub-shell.css). Until something in it has
+  // focus, the browser sends scrolling keys to the window, which doesn't move; pass them on.
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      const fromPage = target === document.body || target === document.documentElement;
+      const fromHeader = target instanceof Element && target.closest(".hub-chrome") && (event.key === "PageDown" || event.key === "PageUp");
+      if (!fromPage && !fromHeader) return;
+      const main = document.getElementById("hub-main");
+      if (!main || !/(auto|scroll)/.test(getComputedStyle(main).overflowY)) return;
+      const page = main.clientHeight * 0.9;
+      const moves = { PageDown: page, PageUp: -page, " ": event.shiftKey ? -page : page, ArrowDown: 40, ArrowUp: -40 };
+      if (event.key === "Home") main.scrollTo({ top: 0 });
+      else if (event.key === "End") main.scrollTo({ top: main.scrollHeight });
+      else if (event.key in moves) main.scrollBy({ top: moves[event.key] });
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // reducedMotion="user": with Reduce motion on, Framer Motion keeps fades and drops movement.
   return (
     <MotionConfig reducedMotion="user">
@@ -114,7 +138,7 @@ export default function HubShell({ sections, user, onLogout }) {
         <main id="hub-main" tabIndex={-1} className="hub-main">
           {/* A module keeps one key across its pages, so its frame is not reloaded on every click. */}
           <div key={pathname.startsWith("/m/") ? pathname.split("/").slice(0, 3).join("/") : pathname} className="hub-enter">
-            <TabPageContext.Provider value={isTabPage(sections, group, pathname)}><Outlet /></TabPageContext.Provider>
+            <TabPageContext.Provider value={isTabPage(sections, group, pathname)}><Suspense fallback={<SkeletonPage />}><Outlet /></Suspense></TabPageContext.Provider>
           </div>
         </main>
         {tabs && <PhoneTabs tabs={tabs} menuOpen={drawer} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
@@ -486,7 +510,7 @@ function UserMenu({ user, onLogout }) {
   </div>;
 }
 
-/** The tab names the page first, like the module frames ("Relay Desk · Glow Hub"). */
+/** The tab names the page first, like the module frames ("SMM Support · Glow Hub"). */
 function tabTitle(crumbs, user) {
   const area = ["admin", "employee"].includes(user?.role) ? "Glow Hub" : "Glow Ventures";
   const parts = crumbs.filter((crumb) => crumb !== "Glow Hub").reverse();

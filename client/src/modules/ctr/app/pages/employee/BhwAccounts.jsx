@@ -2,6 +2,7 @@ import StatusSelect from "../../components/StatusSelect";
 import { useEffect, useState } from "react";
 import API from "../../services/api";
 import { Metrics } from "../../components/ui";
+import { SkeletonTableRows } from "../../../../../components/dash/Skeleton";
 
 export default function BhwAccounts() {
   const [accounts, setAccounts] = useState([]);
@@ -148,11 +149,7 @@ export default function BhwAccounts() {
 
           <tbody className="text-gray-800 dark:text-gray-100">
             {loading ? (
-              <tr>
-                <td colSpan="8" className="py-6 text-center text-gray-400">
-                  Loading...
-                </td>
-              </tr>
+              <SkeletonTableRows rows={6} columns={8} label="Loading" />
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan="8" className="py-6 text-center text-gray-400">

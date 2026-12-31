@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ExternalLink, Loader2, PencilLine, Repeat2, Send, Trash2 } from "lucide-react";
+import { Check, ExternalLink, Loader2, PencilLine, Play, Plus, Repeat2, RotateCcw, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { BackLink, EmptyState, SkeletonRows } from "../../components/dash";
 import CustomSelect from "../../components/CustomSelect";
@@ -10,6 +10,15 @@ import tasksService from "./tasksService";
 import TaskEditor from "./TaskEditor";
 import { PRIORITY, REPEAT, STATUS, errorText, formatDateTime, isConflict, moveTask, officeToday, relativeDay } from "./shared";
 import { Avatar, DueLabel, StatusPill } from "./ui";
+
+/** The one obvious next step for a task, shown as the main button. */
+const NEXT = {
+  todo: { status: "in_progress", label: "Start", icon: Play },
+  in_progress: { status: "done", label: "Mark done", icon: Check },
+  review: { status: "done", label: "Mark done", icon: Check },
+  blocked: { status: "in_progress", label: "Unblock and start", icon: Play },
+  done: { status: "in_progress", label: "Reopen", icon: RotateCcw },
+};
 
 const VERBS = { created: "created the task", assigned: "", edited: "", checklist: "", comment: "" };
 
@@ -29,6 +38,7 @@ export default function TaskDetail() {
   const [editing, setEditing] = useState(false);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState("");
+  const [newItem, setNewItem] = useState("");
   const confirm = useConfirm();
   const task = detail.data?.task;
   const today = officeToday();
@@ -87,6 +97,17 @@ export default function TaskDetail() {
   if (!task) return <div className="max-w-[720px]"><BackLink to="/m/tasks/board">Tasks</BackLink><EmptyState title="Task not found" description={detail.error} /></div>;
 
   const canProgress = Boolean(task.rights);
+  const next = canProgress ? NEXT[task.status] : null;
+  const NextIcon = next?.icon;
+  const setLocal = (saved) => detail.setData((current) => ({ ...current, task: saved }));
+  // Adding an item needs full rights (the people doing it can tick items, not change the list).
+  const addItem = async (event) => {
+    event.preventDefault();
+    const text = newItem.trim();
+    if (!text) return;
+    await save({ checklist: [...(task.checklist || []), { text, done: false }] }, "add-item");
+    setNewItem("");
+  };
   const toggle = (index) => save({ checklist: task.checklist.map((item, at) => (at === index ? { ...item, done: !item.done } : item)) }, `check-${index}`);
 
   return <div className="max-w-(--page-read)">
@@ -98,6 +119,7 @@ export default function TaskDetail() {
       </div>
       <div className="tk-detail__actions">
         {canProgress && <button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => setEditing(true)}><PencilLine size={15} aria-hidden="true" />Edit</button>}
+        {next && <button type="button" className="dashboard-action dashboard-action--primary" disabled={Boolean(busy)} onClick={() => moveTask(task, next.status, setLocal)}><NextIcon size={15} aria-hidden="true" />{next.label}</button>}
         {task.canDelete && <button type="button" className="dashboard-action dashboard-action--secondary" onClick={remove} disabled={busy === "delete"}><Trash2 size={15} aria-hidden="true" />Delete</button>}
       </div>
     </header>
@@ -113,9 +135,9 @@ export default function TaskDetail() {
           </li>)}</ul>}
         </section>
 
-        {task.checklist?.length > 0 && <section className="tk-panel">
-          <div className="tk-panel__head"><h2 className="tk-panel__title">Checklist</h2><p className="tk-muted">{task.checklistDone} of {task.checklist.length} done</p></div>
-          <div className="tk-progress" role="img" aria-label={`${task.checklistDone} of ${task.checklist.length} done`}><span style={{ transform: `scaleX(${task.checklistDone / task.checklist.length})` }} /></div>
+        {(task.checklist?.length > 0 || task.rights === "all") && <section className="tk-panel">
+          <div className="tk-panel__head"><h2 className="tk-panel__title">Checklist</h2>{task.checklist?.length > 0 && <p className="tk-muted">{task.checklistDone} of {task.checklist.length} done</p>}</div>
+          {task.checklist?.length > 0 && <div className="tk-progress" role="img" aria-label={`${task.checklistDone} of ${task.checklist.length} done`}><span style={{ transform: `scaleX(${task.checklistDone / task.checklist.length})` }} /></div>}
           <ul className="tk-checklist">{task.checklist.map((item, index) => <li key={item.id}>
             <label>
               <input type="checkbox" checked={item.done} disabled={!canProgress || Boolean(busy)} onChange={() => toggle(index)} />
@@ -123,6 +145,11 @@ export default function TaskDetail() {
             </label>
             {item.done && item.doneBy && <span className="tk-muted">{item.doneBy.name}</span>}
           </li>)}</ul>
+          {task.rights === "all" && (task.checklist?.length || 0) < 50 && <form className="tk-additem" onSubmit={addItem}>
+            <label className="sr-only" htmlFor="tk-new-item">New checklist item</label>
+            <input id="tk-new-item" value={newItem} maxLength={300} onChange={(event) => setNewItem(event.target.value)} placeholder={task.checklist?.length ? "Add another step" : "Break it into steps"} disabled={busy === "add-item"} />
+            <button type="submit" className="tk-quick" disabled={!newItem.trim() || busy === "add-item"}>{busy === "add-item" ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}Add</button>
+          </form>}
         </section>}
 
         <section className="tk-panel">

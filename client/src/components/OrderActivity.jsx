@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Archive, CircleDot, ClipboardCheck, IndianRupee, Link2, ListChecks, ShoppingBag, StickyNote, UserRound } from "lucide-react";
 import adminOrderService from "../services/adminOrderService";
 import useAsyncResource from "../hooks/useAsyncResource";
+import { SkeletonText } from "./dash/Skeleton";
 
 // The order's history in one list, newest first: who changed what, and when.
 // `version` changes after a save on the page, which reloads the list quietly.
@@ -36,7 +37,7 @@ export default function OrderActivity({ orderId, staffMode = false, version = 0 
       <h2 id="order-activity-title" className="text-base font-semibold text-zinc-900">Activity</h2>
       {!loading && !error && events.length > 0 && <span className="text-xs text-zinc-500">{events.length} {events.length === 1 ? "event" : "events"}</span>}
     </div>
-    {loading ? <p className="text-sm text-zinc-500" role="status">Loading activity…</p>
+    {loading ? <SkeletonText lines={3} label="Loading activity" />
       : error ? <p className="text-sm text-red-700" role="alert">{error} <button type="button" className="underline underline-offset-4" onClick={() => reload()}>Try again</button></p>
       : !events.length ? <p className="text-sm text-zinc-500">Nothing has happened on this order yet.</p>
       : <>

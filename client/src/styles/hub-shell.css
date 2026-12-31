@@ -12,8 +12,15 @@
   --hub-pad-bottom: 2.5rem;
   min-height: 100dvh;
   color: var(--color-text-primary);
+  /* The page never scrolls sideways: wide tables scroll inside their own box, and anything else that
+     pokes past the edge is clipped instead of adding a horizontal scrollbar. (clip, unlike hidden,
+     keeps the sticky top bar working.) */
+  overflow-x: clip;
 }
 .hub-shell--subnav { --hub-topbar: calc(var(--hub-bar) + var(--hub-subbar)); }
+/* --hub-sticky-top: where sticky panels stop. Under the header while the window scrolls (phones);
+   at the top of the content area on desktop, where only that area scrolls (below). */
+.hub-shell { --hub-sticky-top: var(--hub-topbar); }
 @media (min-width: 1024px) { .hub-shell { --hub-pad-x: 2rem; --hub-pad-top: 2rem; } }
 @media (min-width: 1280px) { .hub-shell { --hub-pad-x: 2.5rem; } }
 
@@ -239,6 +246,22 @@
 /* Modules that fill the page edge to edge (Relay Desk, CTR Monitor, Cash Book frames). */
 .hub-bleed { position: relative; margin: calc(-1 * var(--hub-pad-top)) calc(-1 * var(--hub-pad-x)) calc(-1 * var(--hub-pad-bottom)); }
 .hub-frame { display: block; width: 100%; height: calc(100dvh - var(--hub-topbar)); border: 0; background: var(--hub-page); }
+/* Desktop: the top bar and the page tabs stay put and only the content under them scrolls, the same
+   way the module frames (SMM Support, CTR Monitor, Cash Book) scroll inside themselves. So every
+   dashboard shows one scrollbar, starting under the tabs. Phones keep the window scrolling, so the
+   browser bar can still tuck away. Scroll code uses utils/pageScroll.js to follow either. */
+@media (min-width: 1024px) {
+  .hub-body { display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
+  .hub-chrome { position: relative; flex: none; }
+  /* position: relative makes the content area the box that absolutely placed pieces (screen-reader
+     labels, chart tooltips) sit in; otherwise they escape it and make the window scroll as well. */
+  .hub-main { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
+  /* Sticky offsets count from inside the content area's top padding; cancel it so panels sit where they did. */
+  .hub-shell { --hub-sticky-top: calc(-1 * var(--hub-pad-top)); }
+}
+/* A module frame (SMM Support, CTR Monitor, Cash Book) fills the screen and scrolls inside itself, so the
+   page around it never scrolls: one scrollbar, not two, even when rounding makes the frame a pixel tall. */
+html:has(.hub-frame), .hub-main:has(.hub-frame) { overflow: hidden; }
 
 /* Quick jump (⌘K): a top-bar trigger and a centred search dialog. */
 .hub-jump { display: inline-flex; align-items: center; gap: 0.5rem; flex: none; height: 2.125rem; margin-left: 0.75rem; padding: 0 0.5rem 0 0.75rem; border: 1px solid var(--hub-ink-line); border-radius: 0.5rem; background: var(--hub-ink-raised); font-size: 0.8125rem; color: var(--hub-on-ink-muted); transition: border-color var(--hub-fast) var(--hub-ease), color var(--hub-fast) var(--hub-ease); }

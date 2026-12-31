@@ -14,7 +14,7 @@ const getActivity = async (params = {}) => (await api.get("/hub/admin/activity",
 
 // Counts for the home "Needs attention" row, one small call per module.
 const getContentSummary = async () => (await api.get("/hub/summary/content")).data;
-const getRelaySummary = async () => (await api.get("/m/relay/summary")).data;
+const getRelaySummary = async () => (await api.get("/m/support/summary")).data;
 const getCashbookSummary = async () => (await api.get("/m/cashbook/summary")).data;
 const getHrSummary = async () => (await api.get("/m/hr/summary")).data;
 // Ranking: keywords tracked and how many sit in the top 10 (the module's own overview).
@@ -32,7 +32,7 @@ const getCtrToday = async () => {
 const getContentInsights = async (days = 30) => (await api.get("/hub/insights/content", { params: { days } })).data;
 const getContentBreakdown = async (days = 30) => (await api.get("/hub/insights/content/breakdown", { params: { days } })).data;
 const getContentNotifications = async () => (await api.get("/hub/notifications/content")).data;
-const getRelayNotifications = async () => (await api.get("/m/relay/notifications")).data;
+const getRelayNotifications = async () => (await api.get("/m/support/notifications")).data;
 const getHrNotifications = async () => (await api.get("/m/hr/notifications")).data;
 const getTasksNotifications = async () => (await api.get("/m/tasks/notifications")).data;
 const getTasksSummary = async () => (await api.get("/m/tasks/summary")).data?.summary || null;

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-// People with Relay Desk access and their Relay role. Adding people, removing
+// People with SMM Support access and their SMM Support role. Adding people, removing
 // them and passwords are handled in Glow Hub; managers set Team or Senior here.
 export function createTeamRouter(people, profiles) {
   const router = Router();

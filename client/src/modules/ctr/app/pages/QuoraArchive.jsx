@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { Notice, RefreshButton } from "../components/ui";
 import { Card, Detail, DetailRow, Initials, Pill, StatStrip } from "../components/v2";
 import { formatDate } from "../utils/format";
+import { SkeletonTableRows, SkeletonText } from "../../../../components/dash/Skeleton";
 
 function ProfileLink({ url }) {
   let href = "";
@@ -76,7 +77,7 @@ export default function QuoraArchive() {
               <th scope="col">Record</th><th scope="col">User ID</th><th scope="col">Archived on</th><th scope="col">State</th>
             </tr></thead>
             <tbody>
-              {loading ? <tr><td colSpan={colSpan} className="v2-empty">Loading accounts…</td></tr>
+              {loading ? <SkeletonTableRows rows={6} columns={colSpan} label="Loading accounts" />
                 : !filtered.length ? <tr><td colSpan={colSpan} className="v2-empty">{search || state !== "all" ? "No accounts match these filters." : "No Quora accounts yet."}</td></tr>
                 : filtered.map((account) => {
                   const chosen = current?._id === account._id;
@@ -102,7 +103,7 @@ export default function QuoraArchive() {
         </Fragment>)}
         <DetailRow icon={CalendarDays} label="Archived on">{current.archivedAt ? formatDate(current.archivedAt) : "Not archived"}</DetailRow>
         <DetailRow icon={Archive} label="Reason">{current.archiveReason || "—"}</DetailRow>
-      </Detail> : <aside className="v2-detail"><p className="v2-empty">{loading ? "Loading…" : "Choose an account to see its details."}</p></aside>}
+      </Detail> : <aside className="v2-detail">{loading ? <SkeletonText lines={5} label="Loading" /> : <p className="v2-empty">Choose an account to see its details.</p>}</aside>}
     </div>
   </div>;
 }

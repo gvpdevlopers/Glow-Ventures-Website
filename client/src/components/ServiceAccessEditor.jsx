@@ -4,6 +4,7 @@ import CustomSelect from "./CustomSelect";
 import serviceService from "../services/serviceService";
 
 import { defaultServiceAccess, getEditableServiceAccess } from "../utils/serviceAccess";
+import { SkeletonText } from "./dash/Skeleton";
 const groups = [["content", "Content"], ["seo", "SEO"], ["development", "Development"]];
 
 export default function ServiceAccessEditor({ value = defaultServiceAccess, onChange, disabled = false }) {
@@ -33,7 +34,7 @@ export default function ServiceAccessEditor({ value = defaultServiceAccess, onCh
     {access.mode === "groups" ? <div className="flex flex-wrap gap-4">{groups.map(([id, name]) =>
       <label key={id} className="flex items-center gap-2 text-sm"><input type="checkbox" className="dash-check" checked={access.groups.includes(id)} onChange={() => toggle("groups", id)} />{name}{!loading && !error && <span className="text-xs text-zinc-500">({activeCount(id)} active)</span>}</label>)}</div>
       : <div className="max-h-64 space-y-2 overflow-y-auto">
-        {loading && <p role="status" className="text-sm">Loading services...</p>}
+        {loading && <SkeletonText lines={4} label="Loading services" />}
         {error && <p role="alert" className="text-sm text-red-700">{error} <button type="button" className="underline" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>Retry</button></p>}
         <label className="block text-sm">Find a service<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search service names" disabled={loading || Boolean(error)} className="mt-2 w-full rounded-lg border border-zinc-200 p-2" /></label>
         {!loading && !error && !services.length && <p className="text-sm text-zinc-500">No services have been created yet.</p>}
@@ -53,7 +54,7 @@ export default function ServiceAccessEditor({ value = defaultServiceAccess, onCh
         {!loading && !error && access.serviceIds.filter((id) => !services.some((service) => String(service._id) === id)).map((id) =>
           <label key={id} className="flex items-center gap-2 text-sm"><input type="checkbox" className="dash-check" checked onChange={() => toggle("serviceIds", id)} />Unavailable service: {id}</label>)}
       </div>}
-    {access.mode === "groups" && loading && <p role="status" className="text-sm text-zinc-500">Checking available services...</p>}
+    {access.mode === "groups" && loading && <SkeletonText lines={3} label="Checking available services" />}
     {access.mode === "groups" && error && <p role="alert" className="text-sm text-red-700">Unable to check available services. <button type="button" className="underline" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>Retry</button></p>}
     {access.mode === "groups" && !loading && !error && emptyGroups.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
       {emptyGroups.map(([, name]) => name).join(" and ")} {emptyGroups.length > 1 ? "have" : "has"} no active services yet, so the client can't order from {emptyGroups.length > 1 ? "them" : "it"}.{" "}

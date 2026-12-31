@@ -5,6 +5,7 @@ import type { Service } from "@relay/lib/services";
 import { useCurrentUserState } from "@relay/lib/auth/use-current-user";
 import type { Employee } from "@relay/lib/types";
 import { LoaderCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@relay/components/ui/button";
 import {
   Dialog,
@@ -337,12 +338,12 @@ export function NewRequestDialog({
           <div className="space-y-2">
             <Label htmlFor="service-search">Service</Label>
             <ServicePicker services={services} value={serviceRef} onChange={id => { setServiceRef(id); setError(""); }} disabled={servicesLoading || Boolean(serviceError)} />
-            {serviceError ? <p role="alert" className="text-sm text-danger">{serviceError}</p> : !servicesLoading && services.length === 0 ? <p className="text-sm text-muted">No active services available. Ask an admin to add one.</p> : null}
+            {serviceError ? <p role="alert" className="text-sm text-danger">{serviceError}</p> : !servicesLoading && services.length === 0 ? <p className="text-sm text-muted">{user?.role === "admin" ? <>No active services yet. <Link to="/services" className="text-fg underline underline-offset-4" onClick={() => onOpenChange(false)}>Add one in Services</Link>.</> : "No active services yet. Ask an admin to add one."}</p> : null}
           </div>
           <div className="space-y-2"><Label htmlFor="assigned-employee">Assigned employee</Label><Select value={assigneeId} onValueChange={setAssigneeId} disabled={Boolean(employeeError)}><SelectTrigger id="assigned-employee"><SelectValue placeholder="Select an employee" /></SelectTrigger><SelectContent>{employees.map(employee => <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>)}</SelectContent></Select>{employeeError && <p role="alert" className="text-sm text-danger">{employeeError}</p>}</div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Request type</Label>
+              <Label htmlFor="request-type">Request type</Label>
 
               <Select
                 value={type}
@@ -352,7 +353,7 @@ export function NewRequestDialog({
                   )
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="request-type">
                   <SelectValue />
                 </SelectTrigger>
 
@@ -376,7 +377,7 @@ export function NewRequestDialog({
             </div>
 
             <div className="space-y-2">
-              <Label>Channel</Label>
+              <Label htmlFor="request-channel">Channel</Label>
 
               <Select
                 value={channel}
@@ -386,7 +387,7 @@ export function NewRequestDialog({
                   )
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="request-channel">
                   <SelectValue />
                 </SelectTrigger>
 

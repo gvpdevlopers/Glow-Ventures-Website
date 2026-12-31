@@ -13,8 +13,8 @@ test("a view-only employee sees only their modules and no edit controls", async 
   await expect(nav.getByText("SMM Support")).toBeVisible();
   await expect(nav.getByText("Cash Book")).toBeVisible();
   await expect(nav.getByText("Content")).toHaveCount(0);
-  await page.goto(url("/m/relay"));
-  const frame = page.frameLocator('iframe[src*="/hub-apps/relay"]');
+  await page.goto(url("/m/support"));
+  const frame = page.frameLocator('iframe[src*="/hub-apps/support"]');
   await expect(frame.getByRole("heading", { name: "Requests" })).toBeVisible();
   await expect(frame.getByRole("button", { name: /new request/i })).toHaveCount(0);
 });

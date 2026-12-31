@@ -6,6 +6,7 @@ import useAsyncResource from "../../hooks/useAsyncResource";
 import hrService from "./hrService";
 import { useCopy } from "./editorHooks";
 import { formatDateTime } from "./billingShared";
+import { SkeletonText } from "../../components/dash/Skeleton";
 
 const messageOf = (error, fallback) => error?.response?.data?.message || fallback;
 
@@ -81,7 +82,7 @@ export default function SheetBackup({ level, onChanged }) {
       </span>}
     </div>
 
-    {loading && !data && <p className="mt-3 text-xs text-zinc-500">Loading…</p>}
+    {loading && !data && <SkeletonText lines={2} label="Loading the backup sheet" className="mt-3" />}
     {error && !data && <p className="mt-3 text-xs text-red-700">{error} <button type="button" className="underline" onClick={() => reload()}>Try again</button></p>}
 
     {data && connected && <>

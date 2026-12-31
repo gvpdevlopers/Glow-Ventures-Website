@@ -9,14 +9,15 @@ import { api } from '@relay/lib/api';
 import { SignedOut } from '@relay/lib/auth/gates';
 import { useCurrentUserState } from '@relay/lib/auth/use-current-user';
 import { Avatar, PageHead } from './relay-ui';
+import { SkeletonPage, SkeletonTable } from '../../../../components/dash/Skeleton';
 
-// Who has Relay Desk, at which level, and whether edit-level people act as
+// Who has SMM Support, at which level, and whether edit-level people act as
 // Team or Senior. People, passwords and levels are managed in Admin → People.
 type Person = { id: string; name: string; email: string; level: 'view' | 'edit' | 'manage'; role: 'admin' | 'senior' | 'team' | 'viewer' };
 // The same access words as Admin → People.
 const levelText = { manage: 'Can manage', edit: 'Can edit', view: 'Can view' };
 const actsAs = (person: Person) => person.level === 'manage' ? 'Senior' : person.level === 'view' ? "Doesn't work requests" : person.role === 'senior' ? 'Senior' : 'Team';
-// What each Glow Hub level allows in Relay Desk.
+// What each Glow Hub level allows in SMM Support.
 const PERMISSIONS: { label: string; levels: Person['level'][] }[] = [
   { label: 'View requests', levels: ['view', 'edit', 'manage'] },
   { label: 'Log and update requests', levels: ['edit', 'manage'] },
@@ -40,7 +41,7 @@ export function TeamRoles() {
   }
   useEffect(() => { if (user?.role === 'admin') void load(); }, [user?.role]);
   const list = useMemo(() => { const query = search.trim().toLowerCase(); return (people ?? []).filter((p) => (access === 'all' || p.level === access) && (!query || `${p.name} ${p.email}`.toLowerCase().includes(query))); }, [people, search, access]);
-  if (isPending) return <div className="grid min-h-dvh place-items-center bg-bg text-fg">Loading workspace...</div>;
+  if (isPending) return <div className="min-h-dvh bg-bg p-6 text-fg"><SkeletonPage label="Loading SMM Support" /></div>;
   if (!user) return <SignedOut />;
   if (user.role !== 'admin') return <Navigate to="/" replace />;
 
@@ -63,7 +64,7 @@ export function TeamRoles() {
     <div className="relay-page space-y-6">
       <PageHead title="Team roles" line="Who works requests, and whether they act as Team or Senior." actions={<Button asChild className="h-11 px-4 text-[15px] pointer-fine:h-11"><a href="/admin/users/new" target="_top"><Plus /> Add person</a></Button>} />
       {error && <p role="alert" className="rounded-lg border border-danger/30 p-4 text-sm text-danger">{error}</p>}
-      {!people && !error && <p className="text-sm text-muted">Loading the team...</p>}
+      {!people && !error && <SkeletonTable rows={5} columns={3} label="Loading the team" />}
       {people && <section aria-label="Team roles" className="overflow-hidden rounded-xl border border-border bg-surface lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="min-w-0">
           {(people.length > 5 || search || access !== 'all') && <div className="flex flex-wrap gap-3 p-4">

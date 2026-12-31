@@ -14,6 +14,7 @@ import { Card, Pill, PlatformMark } from "./v2";
 import { getQuoraProfiles } from "../utils/quoraProfiles";
 import { percent } from "../utils/screens";
 import { PLATFORM_NAMES, downloadFile, errorText } from "../utils/format";
+import { SkeletonLine, SkeletonTableRows, SkeletonText } from "../../../../components/dash/Skeleton";
 
 const KINDS = {
   keywords: {
@@ -178,13 +179,13 @@ export default function ListPage({ kind: kindName }) {
         <option value="all">All platforms</option>
         {PLATFORMS.map((key) => <option key={key} value={key}>{PLATFORM_NAMES[key]}</option>)}
       </StatusSelect>}
-      <span className="v2-toolbar__count">{loading ? "Loading…" : `${shown.length} of ${plural(items.length, kind)}`}</span>
+      <span className="v2-toolbar__count">{loading ? <SkeletonLine label="Loading" width="6rem" /> : `${shown.length} of ${plural(items.length, kind)}`}</span>
     </div>
     <div className="v2-table-wrap" role="region" aria-label={kind.title} tabIndex={0}>
       <table className="v2-table">
         <thead><tr><th scope="col">{isTasks ? "Task" : "Keyword"}</th><th scope="col">Platform</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
-          {loading ? <tr><td colSpan={colSpan} className="v2-empty">Loading {kind.other}…</td></tr>
+          {loading ? <SkeletonTableRows rows={6} columns={colSpan} label={`Loading ${kind.other}`} />
             : !shown.length ? <tr><td colSpan={colSpan} className="v2-empty">{items.length ? `No ${kind.other} match these filters.` : isAdmin ? `No ${kind.other} yet. Add the first ones.` : `No ${kind.other} yet. A manager adds them.`}</td></tr>
             : shown.map((item) => <tr key={item._id}>
               <td className="v2-wrap"><strong>{item[kind.text]}</strong></td>
@@ -218,7 +219,7 @@ export default function ListPage({ kind: kindName }) {
       <Card title="Today's progress">
         {progress.failed ? <Notice onRetry={progress.reload}>Could not load today's marks. Try again.</Notice>
           : <div className="v2-progress">
-            <strong>{progress.loading ? "Loading…" : `${totals.done} of ${totals.total} working accounts marked today`}</strong>
+            <strong>{progress.loading ? <SkeletonLine label="Loading today's marks" width="16rem" /> : `${totals.done} of ${totals.total} working accounts marked today`}</strong>
             <span className="v2-progress__track" role="progressbar" aria-label="Accounts marked today" aria-valuemin={0} aria-valuemax={totals.total || 1} aria-valuenow={totals.done}><span className="v2-progress__fill" style={{ width: `${Math.round(share * 100)}%` }} /></span>
             <span className="v2-progress__pct">{progress.loading ? "" : percent(share)}</span>
           </div>}
@@ -226,7 +227,7 @@ export default function ListPage({ kind: kindName }) {
       <div className="v2-split">
         {table}
         <Card title="Left to mark today">
-          {progress.loading ? <p className="v2-empty">Loading…</p> : progress.failed ? <p className="v2-empty">Not available right now.</p>
+          {progress.loading ? <SkeletonText lines={4} label="Loading what is left to mark" /> : progress.failed ? <p className="v2-empty">Not available right now.</p>
             : <ul className="v2-left-list">{progress.platforms.map((row) => {
               const left = row.total - row.done;
               return <li key={row.key}>

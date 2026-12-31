@@ -6,6 +6,7 @@ import DateField from "../../../../components/dash/DateField";
 import StatusSelect from "./StatusSelect";
 import { PageHead, RefreshButton } from "./ui";
 import { dayLabel, formatDateTime } from "../utils/format";
+import { SkeletonLine } from "../../../../components/dash/Skeleton";
 
 const OPERATIONS = { baseline: "Baseline capture", archive: "Account management", claim_undo: "Claim undo" };
 const SOURCES = { scheduled: "Scheduled run", manual: "Manual run", recovery: "Recovery run" };
@@ -70,7 +71,7 @@ export function MonitorFilters({ search, onSearch, searchLabel, filter, onFilter
 
 export function TableHead({ title, shown, total, date, loading, children }) {
   return <div className="ctr-table-head">
-    <div><h2>{title}</h2><p>{loading ? "Loading results…" : `${shown} of ${total} · ${dayLabel(date)}`}</p></div>
+    <div><h2>{title}</h2><p>{loading ? <SkeletonLine label="Loading results" width="10rem" /> : `${shown} of ${total} · ${dayLabel(date)}`}</p></div>
     {children}
   </div>;
 }

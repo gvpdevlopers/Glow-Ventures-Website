@@ -10,7 +10,7 @@ import AssignedPaymentPins from "../components/AssignedPaymentPins";
 import PaymentStatusBadge from "../components/PaymentStatusBadge";
 import StatusBadge from "../components/OrderStatusBadge";
 import ModuleState from "../components/dash/ModuleState";
-import { CompactBand, EmptyState, NeedsAttention, Panel, RecordLink, SectionHeader, SkeletonRows } from "../components/dash";
+import { CompactBand, EmptyState, NeedsAttention, Panel, RecordLink, SectionHeader, SkeletonRows, SkeletonLine } from "../components/dash";
 import { attentionGroups } from "../utils/orderAttention";
 import OrderTrends from "../components/dash/OrderTrends";
 import useAsyncResource from "../hooks/useAsyncResource";
@@ -66,7 +66,7 @@ const ManagerOverview = () => {
   return (
     <div>
       {/* The first load failed: figures say "—", never 0, and the line says why. */}
-      <CompactBand title="Overview" loading={loading} placeholders={4} line={loading ? "Checking orders…" : failed ? "Couldn't load your orders." : mineLine}
+      <CompactBand title="Overview" loading={loading} placeholders={4} line={loading ? <SkeletonLine label="Checking orders" /> : failed ? "Couldn't load your orders." : mineLine}
         figures={[
           { key: "mine", label: "Assigned to you", value: failed ? "—" : counts.mine.toLocaleString("en-IN"), note: failed ? undefined : counts.mineOverdue ? `${counts.mineOverdue} overdue` : "None overdue", to: "/staff/orders?assignee=me" },
           { key: "active", label: "Active", value: failed ? "—" : counts.active.toLocaleString("en-IN"), note: "Open orders", to: "/staff/orders" },

@@ -2,13 +2,13 @@ import { Navigate } from "react-router-dom";
 
 import { useAuth } from "../context/authSessionContext";
 import { canOpenContent } from "../utils/hubAccess";
-import PageLoader from "./PageLoader";
+import { SkeletonShell } from "./dash/Skeleton";
 
 const OrderStaffRoute = ({ children }) => {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <PageLoader fullScreen label="Checking your sign-in" />;
+    return <SkeletonShell label="Checking your sign-in" />;
   }
 
   if (!user) {

@@ -6,6 +6,7 @@ import { Metrics, Notice } from "../../components/ui";
 import { MonitorFilters, ResultBadge, RetryButton, RunPanel, TableHead, VerifyActions, VerifyDialog } from "../../components/Monitor";
 import PlatformAnalytics from "../../components/Analytics";
 import { errorText, formatDateTime, todayIST, verifyBlock } from "../../utils/format";
+import { SkeletonTableRows } from "../../../../../components/dash/Skeleton";
 
 const labels = { done: "Done", suspicious: "Needs review", not_done: "Not done", pending: "Pending", unavailable: "Unavailable" };
 const filters = [["all", "All results"], ["done", "Done"], ["suspicious", "Needs review"], ["not_done", "Not done"], ["pending", "Pending"], ["unavailable", "Unavailable"]];
@@ -75,7 +76,7 @@ export default function InstagramCTR() {
       <table>
         <thead><tr><th scope="col">Account</th><th scope="col">Result</th><th scope="col">Following · 24h</th><th scope="col">Posts · 15d</th><th scope="col">Marked by</th><th scope="col">Marked at · IST</th><th scope="col">Verified at · IST</th></tr></thead>
         <tbody>
-          {loading ? <tr><td colSpan="7" className="ctr-empty">Loading results…</td></tr>
+          {loading ? <SkeletonTableRows rows={6} columns={7} label="Loading results" />
             : !shown.length ? <tr><td colSpan="7" className="ctr-empty">{rows.length ? "No results match these filters." : date === today ? "No Instagram account has been marked today yet." : "No Instagram accounts were marked on this day."}</td></tr>
             : shown.map((row) => <tr key={row.accountId || row.username}>
               <td><strong>{row.username || "—"}</strong></td>

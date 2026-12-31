@@ -1,3 +1,5 @@
+import { onPageScroll, pageAtBottom, scrollPageTo } from "../../utils/pageScroll";
+import { SkeletonPage, SkeletonText } from "../../components/dash/Skeleton";
 import { BackLink, PageHeader, SaveBar } from "../../components/dash";
 import ServiceClientPreview from "../../components/ServiceClientPreview";
 import ServiceTemplatePicker from "../../components/ServiceTemplatePicker";
@@ -21,7 +23,6 @@ import {
   ChevronDown,
   Copy,
   Layers3,
-  Loader2,
   Plus,
   Settings2,
   Trash2,
@@ -1547,7 +1548,7 @@ const AdminEditService = () => {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const atBottom = pageAtBottom();
       let current = SECTIONS[0].id;
       for (const { id: sectionId } of SECTIONS) {
         const node = document.getElementById(sectionId);
@@ -1556,8 +1557,8 @@ const AdminEditService = () => {
       setCurrentSection(atBottom ? SECTIONS[SECTIONS.length - 1].id : current);
     };
     const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); if (frame) window.cancelAnimationFrame(frame); };
+    const stop = onPageScroll(onScroll);
+    return () => { stop(); if (frame) window.cancelAnimationFrame(frame); };
   }, [loading, serviceNotFound]);
 
   const jumpTo = (sectionId) => {
@@ -1819,7 +1820,7 @@ const AdminEditService = () => {
         });
       }
 
-      window.scrollTo({
+      scrollPageTo({
         top: 0,
         behavior: "smooth",
       });
@@ -1857,7 +1858,7 @@ const AdminEditService = () => {
         setSavedForm(form);
       }
 
-      window.scrollTo({
+      scrollPageTo({
         top: 0,
         behavior: "smooth",
       });
@@ -1873,7 +1874,7 @@ const AdminEditService = () => {
       setError(message);
       toast.error(message);
 
-      window.scrollTo({
+      scrollPageTo({
         top: 0,
         behavior: "smooth",
       });
@@ -1889,21 +1890,8 @@ const AdminEditService = () => {
   if (loading) {
     return (
       <div className="max-w-(--page-data)">
-        <div className="flex min-h-[60vh] items-center justify-center rounded-xl border border-border bg-white">
-          <div className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-surface-muted">
-              <Loader2 size={22} className="animate-spin text-text-secondary" />
-            </div>
-
-            <p className="mt-4 text-sm font-semibold text-zinc-800">
-              Loading service
-            </p>
-
-            <p className="mt-1 text-xs text-text-subtle">
-              Fetching the current service configuration...
-            </p>
-          </div>
-        </div>
+        <SkeletonPage label="Loading the service" rows={0} stats={0} />
+        <div className="mt-6"><SkeletonText lines={8} label="Loading the service settings" /></div>
       </div>
     );
   }

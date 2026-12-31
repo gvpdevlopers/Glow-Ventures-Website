@@ -1,0 +1,61 @@
+/* Loading placeholders for every dashboard and module (Jan 2027): one shimmer, one set of shapes.
+   Loaded by the hub and by the module frames (SMM Support, CTR Monitor). Colours come from the
+   page's own tokens; a frame without them sets --sk-base / --sk-shine / --sk-line / --sk-surface. */
+@keyframes hub-shimmer { to { background-position: -200% 0; } }
+.hub-skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg,
+    var(--sk-base, var(--color-surface-muted, #f4f4f5)) 25%,
+    var(--sk-shine, var(--color-border-soft, #ededee)) 37%,
+    var(--sk-base, var(--color-surface-muted, #f4f4f5)) 63%) 0 0 / 200% 100%;
+  animation: hub-shimmer 1.4s linear infinite;
+}
+.sk-block { display: block; height: 0.75rem; max-width: 100%; }
+.sk-inline { display: inline-block; height: 0.75em; vertical-align: middle; max-width: 100%; }
+
+/* A whole page: header, optional figures, then a table or a panel. */
+.sk-page { display: grid; gap: 1.5rem; width: 100%; padding-block: 0.25rem; }
+.sk-page__head { display: grid; gap: 0.75rem; }
+.sk-page__title { height: 2rem; width: min(16rem, 60%); border-radius: 0.625rem; }
+.sk-page__line { height: 0.875rem; width: min(28rem, 85%); }
+
+.sk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
+.sk-stat { display: grid; gap: 0.625rem; padding: 1.125rem 1.25rem; border: 1px solid var(--sk-line, var(--color-border, #e5e7eb)); border-radius: var(--radius-panel, 0.875rem); background: var(--sk-surface, var(--color-surface, #fff)); }
+.sk-stat .sk-block:first-child { width: 45%; height: 0.75rem; }
+.sk-stat .sk-block:last-child { width: 30%; height: 1.75rem; border-radius: 0.5rem; }
+
+.sk-table { border: 1px solid var(--sk-line, var(--color-border, #e5e7eb)); border-radius: var(--radius-panel, 0.875rem); background: var(--sk-surface, var(--color-surface, #fff)); overflow: hidden; }
+.sk-table__head, .sk-table__row { display: grid; grid-template-columns: var(--sk-cols); gap: 1.5rem; align-items: center; padding: 0 1.25rem; }
+.sk-table__head { height: 2.75rem; border-bottom: 1px solid var(--sk-line, var(--color-border, #e5e7eb)); }
+.sk-table__head .sk-block { height: 0.625rem; width: 50%; opacity: 0.7; }
+.sk-table__row { height: 3.5rem; }
+.sk-table__row + .sk-table__row { border-top: 1px solid var(--sk-line, var(--color-border-soft, #ededee)); }
+.sk-table--bare { border: 0; border-radius: 0; background: transparent; }
+.sk-table--bare .sk-table__head, .sk-table--bare .sk-table__row { padding-inline: 0; }
+
+.sk-panel { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid var(--sk-line, var(--color-border, #e5e7eb)); border-radius: var(--radius-panel, 0.875rem); background: var(--sk-surface, var(--color-surface, #fff)); }
+.sk-text { display: grid; gap: 0.625rem; }
+.sk-chart { width: 100%; border-radius: 0.75rem; }
+
+/* Table rows inside an existing <tbody> while it loads. */
+.sk-tr td { height: 3.25rem; }
+.sk-tr .sk-block { height: 0.75rem; }
+
+/* Over a module frame until its first screen is ready. */
+.sk-overlay { position: absolute; inset: 0; z-index: 2; overflow: hidden; padding: 1.5rem clamp(1rem, 3vw, 2.5rem); background: var(--hub-page, var(--color-bg, #f7f7f8)); }
+
+/* Before the hub knows who is signed in: the ink top bar, then a page. */
+.sk-shell { min-height: 100dvh; background: var(--hub-page, #f7f7f8); }
+.sk-shell__top { height: 4.25rem; background: var(--hub-ink, #141414); display: flex; align-items: center; gap: 1.5rem; padding-inline: clamp(1rem, 3vw, 2.5rem); }
+.sk-shell__top .hub-skeleton { --sk-base: var(--hub-ink-raised, #262626); --sk-shine: var(--hub-ink-line, #333); height: 1.75rem; }
+.sk-shell__body { padding: 2rem clamp(1rem, 3vw, 2.5rem); max-width: 90rem; margin-inline: auto; }
+
+@media (max-width: 640px) {
+  .sk-table__head, .sk-table__row { gap: 1rem; padding-inline: 1rem; }
+  .sk-hide-sm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hub-skeleton { animation: none; } }
+
+/* The sign-in check shows before the hub's theme styles load, so the shell carries its own dark greys. */
+:root[data-theme="dark"] .sk-shell { --sk-base: oklch(25% 0.005 286); --sk-shine: oklch(30% 0.006 286); --sk-line: oklch(30% 0.006 286); --sk-surface: oklch(20.5% 0.004 286); background: var(--hub-page, oklch(16.5% 0.003 286)); }
+:root[data-theme="dark"] .sk-shell__top { background: var(--hub-ink, #1c1c1f); }

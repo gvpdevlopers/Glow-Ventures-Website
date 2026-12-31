@@ -1,20 +1,19 @@
-import { ArrowUpRight } from "lucide-react";
 import { urgencyCopy } from "@relay/lib/labels";
 import { formatClock, urgency } from "@relay/lib/time";
 import { CHANNEL_LABEL, TYPE_LABEL, type SupportRequest } from "@relay/lib/types";
 import { Button } from "@relay/components/ui/button";
-import { Avatar, StatusPill } from "./relay-ui";
+import { StatusPill } from "./relay-ui";
 
 export function serviceOf(r: SupportRequest) { return r.service?.name || r.order.service || "Unknown service"; }
 export function hasService(r: SupportRequest) { return !!(r.service?.name || r.order.service); }
 export function updatedAt(r: SupportRequest) { return r.history[r.history.length - 1]?.at || r.createdAt; }
 
 /** The request list. A row selects the request (the panel beside it shows it) or, without a panel, opens it. */
-export function RequestTable({ rows, now, focusId, onSelect }: { rows: SupportRequest[]; now: number; focusId: string | null; onSelect: (id: string) => void }) {
+export function RequestTable({ rows, now, focusId, onSelect, empty }: { rows: SupportRequest[]; now: number; focusId: string | null; onSelect: (id: string) => void; empty?: { title: string; hint?: string } }) {
   if (rows.length === 0) {
-    return <div className="px-4 py-16 text-center">
-      <p className="text-fg">Nothing in this view</p>
-      <p className="mt-1 text-sm text-muted">Log a request or switch filters.</p>
+    return <div className="px-4 py-14 text-center" role="status">
+      <p className="text-fg">{empty?.title ?? "Nothing in this view"}</p>
+      {empty?.hint && <p className="mt-1 text-sm text-muted">{empty.hint}</p>}
     </div>;
   }
   return <div className="overflow-x-auto">
@@ -30,14 +29,22 @@ export function RequestTable({ rows, now, focusId, onSelect }: { rows: SupportRe
               <span className="block truncate text-sm text-muted" title={`${TYPE_LABEL[r.type]} · ${r.order.user || CHANNEL_LABEL[r.channel]}`}>{TYPE_LABEL[r.type]} · {r.order.user || CHANNEL_LABEL[r.channel]}</span>
             </td>
             <td className="max-w-[170px] max-md:hidden"><span className={`block truncate ${hasService(r) ? "" : "text-muted"}`} title={serviceOf(r)}>{serviceOf(r)}</span></td>
-            <td className="whitespace-nowrap max-sm:hidden">{r.assignedTo ? <span className="inline-flex items-center gap-2.5"><Avatar name={r.assignedTo.name} size="sm" />{r.assignedTo.name}</span> : <span className="text-muted">Unassigned</span>}</td>
-            <td className="sm:whitespace-nowrap"><StatusPill status={r.status} />{flag && <span className={`mt-1 block text-xs ${u === "refund" || u === "overdue" ? "text-danger" : "text-muted"}`}>{flag}</span>}</td>
+            <td className="whitespace-nowrap max-sm:hidden">{r.assignedTo ? r.assignedTo.name : <span className="text-muted">Unassigned</span>}</td>
+            <td className="sm:whitespace-nowrap"><StatusCell status={r.status} flag={flag} urgent={u === "refund" || u === "overdue"} /></td>
             <td className="whitespace-nowrap tabular-nums text-fg max-md:hidden">{formatClock(updatedAt(r), now)}</td>
           </tr>;
         })}
       </tbody>
     </table>
   </div>;
+}
+
+/** One line per row: a pill only when the status says something beyond "Pending", and the urgency
+    note (a due check, the refund window) beside it rather than on a second line. */
+function StatusCell({ status, flag, urgent }: { status: SupportRequest["status"]; flag: string; urgent: boolean }) {
+  const note = flag && <span className={`text-sm ${urgent ? "font-medium text-danger" : "text-muted"}`}>{flag}</span>;
+  if (status === "pending") return note || <span className="text-muted">Pending</span>;
+  return <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><StatusPill status={status} />{note}</span>;
 }
 
 /** The selected request beside the list: who, what, the notes and the latest activity. */
@@ -52,7 +59,7 @@ export function RequestSummary({ request, now, onOpen }: { request: SupportReque
       <StatusPill status={request.status} />
     </div>
     <dl className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-[15px]">
-      <dt className="text-muted">Customer</dt><dd className="min-w-0"><span className={`block truncate ${request.order.user ? "" : "text-muted"}`}>{request.order.user || "Not recorded"}</span>{link && <a href={link} target="_blank" rel="noreferrer" className="block truncate text-sm text-muted underline-offset-4 hover:text-fg hover:underline">{link}</a>}</dd>
+      <dt className="text-muted">Customer</dt><dd className="min-w-0"><span className={`block truncate ${request.order.user ? "" : "text-muted"}`}>{request.order.user || "Not recorded"}</span>{link && <a href={link} target="_blank" rel="noreferrer" title={link} className="mt-0.5 inline-block text-sm text-muted underline underline-offset-4 hover:text-fg">Open post<span className="sr-only"> (opens in a new tab)</span></a>}</dd>
       <dt className="text-muted">Service</dt><dd className={`min-w-0 break-words ${hasService(request) ? "" : "text-muted"}`}>{serviceOf(request)}</dd>
       <dt className="text-muted">Assigned to</dt><dd className={request.assignedTo ? "" : "text-muted"}>{request.assignedTo?.name || "Unassigned"}</dd>
       <dt className="text-muted">Channel</dt><dd>{CHANNEL_LABEL[request.channel]}</dd>
@@ -67,6 +74,6 @@ export function RequestSummary({ request, now, onOpen }: { request: SupportReque
         <div className="min-w-0"><p className="text-xs tabular-nums text-muted">{formatClock(h.at, now)}</p><p className="text-fg">{h.action}{h.actorName ? ` by ${h.actorName}` : ""}</p>{h.note && <p className="truncate text-muted" title={h.note}>{h.note}</p>}</div>
       </li>)}</ol> : <p className="mt-2 text-sm text-muted">No activity recorded yet.</p>}
     </div>
-    <Button className="mt-auto h-12 w-full text-[15px] pointer-fine:h-12" onClick={onOpen}>View request <ArrowUpRight /></Button>
+    <Button variant="secondary" className="mt-auto h-11 w-full text-[15px] pointer-fine:h-11" onClick={onOpen}>Open request</Button>
   </div>;
 }

@@ -7,6 +7,7 @@ import hubService from "../../services/hubService";
 import orderService from "../../services/orderService";
 import "../../styles/notifications.css";
 import { EASE, FAST } from "../../utils/motion";
+import { SkeletonText } from "../dash/Skeleton";
 
 const POLL_MS = 60_000;
 const ICONS = { content: ShoppingBag, relay: LifeBuoy, hr: FileSignature, tasks: SquareCheckBig };
@@ -40,7 +41,7 @@ const relative = (at) => {
 const isToday = (at) => new Date(at).toDateString() === new Date().toDateString();
 
 /**
- * The bell in the top bar: new orders (Content), Relay requests assigned to you
+ * The bell in the top bar: new orders (Content), SMM Support requests assigned to you
  * and new billing responses (HR), newest first. Polls every minute and when the
  * tab regains focus; items that arrive while the app is open also show a toast.
  * Read state is kept per person in this browser. Clients get changes the team made to
@@ -153,7 +154,7 @@ export default function NotificationBell({ user }) {
           </button>
         </div>
         <div className="hub-notes__list">
-          {!loaded ? <p className="hub-notes__empty">Loading…</p>
+          {!loaded ? <div className="hub-notes__empty"><SkeletonText lines={3} label="Loading notifications" /></div>
             : items.length === 0 ? <p className="hub-notes__empty"><Inbox size={20} strokeWidth={1.6} aria-hidden="true" />You're all caught up.</p>
             : <>{group("Today", today)}{group("Earlier", earlier)}</>}
         </div>

@@ -273,10 +273,10 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 .dash-timeline__meta { margin: 0.125rem 0 0; font-size: 0.75rem; color: var(--color-text-muted); }
 
 /* Service editor: a jump row that stays under the top bar, and the client preview beside the form. */
-.svc-nav { position: sticky; top: calc(var(--hub-topbar, 3.5rem) + 0.5rem); z-index: 5; width: fit-content; max-width: 100%; margin: 0 0 1.25rem; padding: 0.25rem; border: 1px solid var(--color-border); border-radius: 999px; background: color-mix(in oklab, var(--color-surface) 90%, transparent); backdrop-filter: blur(10px); }
+.svc-nav { position: sticky; top: calc(var(--hub-sticky-top, var(--hub-topbar, 3.5rem)) + 0.5rem); z-index: 5; width: fit-content; max-width: 100%; margin: 0 0 1.25rem; padding: 0.25rem; border: 1px solid var(--color-border); border-radius: 999px; background: color-mix(in oklab, var(--color-surface) 90%, transparent); backdrop-filter: blur(10px); }
 .svc-nav .dash-view:not([aria-current="true"]) { border-color: transparent; background: transparent; }
 .svc-section { scroll-margin-top: calc(var(--hub-topbar, 3.5rem) + 4.5rem); }
-.svc-aside { position: sticky; top: calc(var(--hub-topbar, 3.5rem) + 0.5rem); max-height: calc(100dvh - var(--hub-topbar, 3.5rem) - 1.5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 5rem; }
+.svc-aside { position: sticky; top: calc(var(--hub-sticky-top, var(--hub-topbar, 3.5rem)) + 0.5rem); max-height: calc(100dvh - var(--hub-topbar, 3.5rem) - 1.5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 5rem; }
 .svc-preview-toggle { border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); }
 .svc-preview-toggle > summary { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; padding: 0 1rem; font-size: 0.875rem; font-weight: 600; color: var(--color-text-primary); cursor: pointer; list-style: none; }
 .svc-preview-toggle > summary::-webkit-details-marker { display: none; }
@@ -513,3 +513,14 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 .dash-filter-button__count{margin-left:auto;min-width:1.375rem;padding:0 .375rem;border-radius:999px;background:var(--color-slate-700);font-size:.75rem;line-height:1.375rem;text-align:center;color:var(--color-white)}
 .dash-filter-sheet{display:grid;gap:.75rem}
 .dash-filter-sheet>*{width:100%}
+
+/* Activity log (Admin → Activity log): one compact filter row, rows grouped by day. */
+.act-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.act-filters > .custom-select, .act-filters > :first-child { min-width: 11rem; }
+.act-filters__date { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--color-text-muted); }
+.act-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.25rem 0.125rem 0.75rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.8125rem; color: var(--color-text-primary); }
+.act-chip button { display: inline-flex; width: 1.75rem; height: 1.75rem; align-items: center; justify-content: center; border-radius: 999px; color: var(--color-text-muted); }
+.act-chip button:hover { background: var(--color-surface-muted); color: var(--color-text-primary); }
+.act-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: baseline; padding: 0.75rem 1.25rem; font-size: 0.875rem; line-height: 1.5rem; color: var(--color-text-body); }
+.act-row > time { font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--color-text-subtle); white-space: nowrap; }
+@media (max-width: 639px) { .act-row { grid-template-columns: minmax(0, 1fr) auto; } .act-row > time { grid-column: 1 / -1; } }

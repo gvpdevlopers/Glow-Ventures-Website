@@ -9,7 +9,7 @@ export function updatedLabel(at, now) {
 }
 
 /**
- * The state behind every "Updated …" line (hub, Ranking, CTR, Relay).
+ * The state behind every "Updated …" line (hub, Ranking, CTR, SMM Support).
  * Returns the line's text and `refresh`, which runs `onRefresh` now.
  * With `auto`, it also refreshes when you come back to the tab (after 20 s away) and every minute
  * while the tab is visible, never while a dialog is open. Use `auto` only where `onRefresh` keeps

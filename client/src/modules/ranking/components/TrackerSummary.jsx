@@ -6,6 +6,7 @@ import RankingHeader from './RankingHeader'
 import LoadFailed from './LoadFailed'
 import { api } from '../services/api'
 import { errorMessage } from '../utils/ranking'
+import { SkeletonLine } from '../../../components/dash/Skeleton'
 
 const dateLabel = value => value ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`)) : '—'
 const SOURCES = [['manual', 'Manual'], ['google_search_console', 'Search Console'], ['youtube_api', 'YouTube API']]
@@ -91,7 +92,7 @@ export default function TrackerSummary({ onDaily, canEdit }) {
       <label className="ts-search"><Search size={17} aria-hidden="true" /><span className="sr-only">Search keyword</span><input value={search} placeholder="Search keyword" onChange={e => { setSearch(e.target.value); setPage(1) }} /></label>
     </div>
     {state.error ? <LoadFailed error={state.error} what="the ranking summary" onRetry={() => setRetry(x => x + 1)} /> : <section className="rk-panel ts-panel" aria-label="Keyword positions">
-      <div className="ts-panel__top"><strong>{state.loading && !state.data ? 'Loading keywords…' : `${rows.length} ${rows.length === 1 ? 'keyword' : 'keywords'}`}</strong><span>Lower position is better</span></div>
+      <div className="ts-panel__top"><strong>{state.loading && !state.data ? <SkeletonLine label="Loading keywords" width="6rem" /> : `${rows.length} ${rows.length === 1 ? 'keyword' : 'keywords'}`}</strong><span>Lower position is better</span></div>
       {!state.loading && !rows.length ? <p className="rk-empty">{search ? 'No keywords match this search.' : 'No active keywords are tracked for these filters.'}</p> : <div className="ts-table-wrap" tabIndex={0} role="region" aria-label="Keyword positions, scrollable table"><table className="rk-table ts-table">
         <thead><tr>
           <th aria-sort={ariaSort('keyword')}><button type="button" onClick={() => sortBy('keyword')}>Keyword</button></th><th>Platform</th>

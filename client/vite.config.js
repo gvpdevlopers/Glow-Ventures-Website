@@ -32,13 +32,13 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
     "import.meta.env.VITE_API_URL": JSON.stringify(env.VITE_DASHBOARD_API_URL || "/api"),
   } : {},
   // The manifest tells scripts/prerender-public.mjs which CSS each prerendered route needs.
-  // The hub build also emits module screens that run in a frame (Relay Desk, CTR Monitor).
+  // The hub build also emits module screens that run in a frame (SMM Support, CTR Monitor).
   // The dashboard build must include the Relay and CTR module pages too: without them the frames
   // load the website's home page in production.
   build: publicWebsite ? { outDir: "dist-public", manifest: publicHtmlBuild } : {
     ...(dashboardWebsite ? { outDir: "dist-dashboard" } : {}),
     rollupOptions: {
-      input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), relay: fileURLToPath(new URL("./hub-apps/relay.html", import.meta.url)), ctr: fileURLToPath(new URL("./hub-apps/ctr.html", import.meta.url)) },
+      input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), support: fileURLToPath(new URL("./hub-apps/support.html", import.meta.url)), ctr: fileURLToPath(new URL("./hub-apps/ctr.html", import.meta.url)) },
       // Left alone, every icon and small shared helper becomes its own file, and a first screen
       // waits for about 50 of them in waves. Grouping them keeps the request count low.
       output: {

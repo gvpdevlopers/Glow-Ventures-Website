@@ -19,7 +19,11 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     ...(channel ? { channel } : {}),
     viewport: { width: 1440, height: 900 },
-    trace: "retain-on-failure",
+    // Failed tests keep a trace of steps, network and console, plus a screenshot at the point of failure.
+    // DOM snapshots and the screencast are left out: recording them inside the module frames
+    // (SMM Support, CTR Monitor, Cash Book) slowed each frame page by 10+ seconds, enough to time out
+    // tests that visit many of them.
+    trace: { mode: "retain-on-failure", snapshots: false, screenshots: false, sources: false },
     screenshot: "only-on-failure",
   },
   projects: [

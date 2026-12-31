@@ -7,6 +7,7 @@ import { MonitorFilters, ResultBadge, RetryButton, RunPanel, TableHead, VerifyAc
 import PlatformAnalytics from "../../components/Analytics";
 import "./QuoraCTR.css";
 import { errorText, formatDateTime, todayIST, verifyBlock } from "../../utils/format";
+import { SkeletonTableRows } from "../../../../../components/dash/Skeleton";
 
 const labels = { done: "Done", partial: "Partial", not_done: "Not done", pending: "Pending", unavailable: "Unavailable", suspicious: "Needs review" };
 const filters = [["all", "All results"], ["done", "Done"], ["partial", "Partial"], ["not_done", "Not done"], ["pending", "Pending"], ["unavailable", "Unavailable"], ["setup", "Missing URL or baseline"], ["scraper", "Scraper issues"], ["suspicious", "Needs review"]];
@@ -79,7 +80,7 @@ export default function QuoraCTR() {
       <table>
         <thead><tr><th scope="col">User / profile</th><th scope="col">Result</th><th scope="col">Following · 24h</th><th scope="col">Answers · 24h</th><th scope="col">Questions · 15d</th><th scope="col">Marked by</th><th scope="col">Marked at · IST</th><th scope="col">Verified at · IST</th></tr></thead>
         <tbody>
-          {loading ? <tr><td colSpan="8" className="ctr-empty">Loading results…</td></tr>
+          {loading ? <SkeletonTableRows rows={6} columns={8} label="Loading results" />
             : !shown.length ? <tr><td colSpan="8" className="ctr-empty">{rows.length ? "No results match these filters." : date === today ? "No Quora profile has been marked today yet." : "No Quora profiles were marked on this day."}</td></tr>
             : shown.map((row) => <tr key={row._id}>
               <td><strong>{row.userId}</strong><span className="ctr-muted">{row.profile || "Legacy result"}</span></td>

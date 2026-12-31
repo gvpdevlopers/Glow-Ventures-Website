@@ -20,7 +20,7 @@ export function TaskMoveMenu({ task, onChange, onBlocked }) {
 }
 
 /** One task in a list: what it is, who has it, when it's due, and one button for the next step. */
-export default function TaskRow({ task, today, onChange, showPeople = false }) {
+export default function TaskRow({ task, today, onChange, showPeople = false, hideStatus = false }) {
   const step = task.rights ? nextStep(task) : null;
   // The row changes at once; the change is sent when its toast closes, and Undo puts it back.
   const move = () => moveTask(task, step.status, onChange);
@@ -31,7 +31,7 @@ export default function TaskRow({ task, today, onChange, showPeople = false }) {
         <span className="tk-label">{task.label}</span><span data-record-title>{task.title}</span>
       </RecordLink>
       <div className="tk-row__meta">
-        <StatusPill status={task.status} />
+        {!hideStatus && <StatusPill status={task.status} />}
         <PriorityMark priority={task.priority} />
         <DueLabel task={task} today={today} />
         {task.checklist?.length > 0 && <span className="tk-meta"><ListChecks size={13} aria-hidden="true" />{task.checklistDone}/{task.checklist.length}</span>}

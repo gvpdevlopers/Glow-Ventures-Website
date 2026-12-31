@@ -13,6 +13,7 @@ import { Card, Kpis, PlatformMark, TrendChart } from "../../components/v2";
 import { formatRate } from "../../utils/screens";
 import { PLATFORM_NAMES, formatDateTime } from "../../utils/format";
 import { RANGES, answered, countChange, doneRate, exportSummary, kpiHints, rateChange, sumCounts, useCtrSummary, weeks } from "../../utils/analytics";
+import { SkeletonChart } from "../../../../../components/dash/Skeleton";
 
 const PLATFORMS = ["instagram", "reddit", "quora", ...(BHW_ENABLED ? ["bhw"] : [])];
 const CHECKED = ["instagram", ...(REDDIT_CTR_ENABLED ? ["reddit"] : []), "quora"];
@@ -113,7 +114,7 @@ export default function AdminDashboard() {
         {data ? <TrendChart title={`Weekly done rate by platform, ${range}`}
           labels={weekly[0]?.rows.map((row) => row.label) || []}
           series={weekly.map(({ key, rows }) => ({ name: PLATFORM_NAMES[key], tone: TONES[key], values: rows.map((row) => doneRate(row.counts)) }))} />
-          : <p className="v2-empty">{summary.loading ? "Loading…" : "No figures to show."}</p>}
+          : (summary.loading ? <SkeletonChart height={200} label="Loading figures" /> : <p className="v2-empty">No figures to show.</p>)}
       </Card>
       <Card title="By platform" flush>
         <div className="v2-table-wrap"><table className="v2-table v2-table--compact">

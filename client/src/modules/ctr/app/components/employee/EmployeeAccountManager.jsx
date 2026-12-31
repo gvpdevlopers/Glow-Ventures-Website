@@ -12,6 +12,7 @@ import { Notice, RefreshButton } from "../ui";
 import { AccountStatus, Card, Pill, StatStrip, StatusField, SubTabs } from "../v2";
 import { useSheetScroll } from "../../utils/sheetScroll";
 import { downloadFile, formatDate, formatTime } from "../../utils/format";
+import { SkeletonLine, SkeletonTableRows } from "../../../../../components/dash/Skeleton";
 
 // Who may do what (the server checks the same): everyone with edit access adds,
 // edits, marks and changes status; a mark is undone by whoever made it or a
@@ -137,7 +138,7 @@ function MarkCell({ claim, canEdit, canUndo, onUndo, onMark, disabled, busy, not
   return <span className="v2-mark-cell">
     <button type="button" className={`v2-btn v2-btn--small${compact ? "" : " v2-btn--primary"}`} disabled={disabled} onClick={onMark}>{busy ? "Saving…" : "Mark done"}</button>
     {notWorking && <small>Account not working</small>}
-    {loadingClaims && <small>Loading today's marks…</small>}
+    {loadingClaims && <small><SkeletonLine label="Loading today's marks" width="8rem" /></small>}
     {claimError && <small>Reload marks to continue</small>}
   </span>;
 }
@@ -343,7 +344,7 @@ export default function EmployeeAccountManager({ platform }) {
             {headers.map((label) => <th scope="col" key={label}>{label === "Actions" ? <span className="sr-only">Actions</span> : label}</th>)}
           </tr></thead>
           <tbody>
-            {loading ? <tr><td colSpan={colSpan} className="v2-empty">Loading accounts…</td></tr>
+            {loading ? <SkeletonTableRows rows={6} columns={colSpan} label="Loading accounts" />
               : !rows.length ? <tr><td colSpan={colSpan} className="v2-empty">{search || filter !== "all" ? "No accounts match these filters." : `No ${config.name} accounts yet.`}</td></tr>
               : platform === "quora" ? rows.map((account) => {
                 if (account._missingUserId) return <tr key={`missing-${account._missingUserId}`}>

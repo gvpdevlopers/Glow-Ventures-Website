@@ -13,3 +13,6 @@ export const errorMessage=e=>e.response?.data?.error||'Unable to reach the serve
 export const marketOf=id=>String(id).endsWith('_usa')?'United States':'India'
 export const marketShort=id=>String(id).endsWith('_usa')?'USA':'India'
 export const engineOf=id=>String(id).startsWith('youtube')?'YouTube':'Google'
+const ENTITIES={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",'#39':"'",'#34':'"'}
+/** YouTube returns titles HTML-escaped ("Tips &amp; tricks"); show them as plain text. */
+export const plainTitle=text=>String(text||'').replace(/&(amp|lt|gt|quot|apos|#39|#34);/g,(_,name)=>ENTITIES[name])

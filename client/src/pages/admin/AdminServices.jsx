@@ -18,7 +18,7 @@ import { withUndo } from "../../utils/undo";
 import CustomSelect from "../../components/CustomSelect";
 import RowMenu from "../../components/RowMenu";
 import { toast } from "sonner";
-import { CompactBand, RefreshButton } from "../../components/dash";
+import { CompactBand, RefreshButton, SkeletonLine } from "../../components/dash";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
 import { ListLoading, ListSearch, QuickViews, SortButton, PhoneFilters } from "../../components/dash/list";
@@ -180,7 +180,7 @@ const AdminServices = () => {
   return (
     <>
     <CompactBand start title="Services"
-      line={loading ? "Loading services…" : failed ? "Couldn't load the services."
+      line={loading ? <SkeletonLine label="Loading services" /> : failed ? "Couldn't load the services."
         : `${totalServices} ${totalServices === 1 ? "service" : "services"} · ${activeServices} active · ${inactiveServices} hidden`}
       actions={<>
         <RefreshButton onClick={() => fetchServices(true)} busy={refreshing} failed={failed} />

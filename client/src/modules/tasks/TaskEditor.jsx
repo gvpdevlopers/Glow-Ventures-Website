@@ -5,7 +5,14 @@ import { SidePanel } from "../../components/dash";
 import DateField from "../../components/dash/DateField";
 import CustomSelect from "../../components/CustomSelect";
 import tasksService from "./tasksService";
-import { PRIORITY, REPEAT, STATUS, errorText, isConflict, useTasks } from "./shared";
+import { PRIORITY, REPEAT, STATUS, addDays, errorText, isConflict, officeToday, useTasks } from "./shared";
+
+/** Quick due dates: today, tomorrow, and the coming Monday (office dates in India). */
+function dueShortcuts() {
+  const today = officeToday();
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+  return [{ label: "Today", date: today }, { label: "Tomorrow", date: addDays(today, 1) }, { label: "Next Monday", date: addDays(today, ((8 - weekday) % 7) || 7) }];
+}
 
 const blank = (me) => ({
   title: "", description: "", assigneeIds: [me.id], priority: "normal", status: "todo", dueDate: "", dueTime: "",
@@ -93,6 +100,9 @@ export default function TaskEditor({ open, task = null, defaults = {}, onClose, 
           <div className="tk-field">
             <span id={`${id}-due`}>Due date <em>Optional</em></span>
             <DateField aria-labelledby={`${id}-due`} value={form.dueDate} clearable onChange={(event) => set("dueDate", event.target.value)} />
+            <div className="tk-shortcuts" role="group" aria-label="Quick due dates">
+              {dueShortcuts().map((entry) => <button key={entry.label} type="button" className="tk-shortcut" aria-pressed={form.dueDate === entry.date} onClick={() => set("dueDate", entry.date)}>{entry.label}</button>)}
+            </div>
           </div>
           <label className="tk-field">
             <span>Due time <em>Optional</em></span>

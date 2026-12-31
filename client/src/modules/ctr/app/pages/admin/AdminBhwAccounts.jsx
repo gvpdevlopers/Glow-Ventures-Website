@@ -2,6 +2,7 @@ import StatusSelect from "../../components/StatusSelect";
 import { useEffect, useState } from "react";
 import API from "../../services/api";
 import { Metrics } from "../../components/ui";
+import { SkeletonTableRows } from "../../../../../components/dash/Skeleton";
 
 /* ========= COMMON UI CLASSES ========= */
 
@@ -166,11 +167,7 @@ export default function AdminBhwAccounts() {
 
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan="8" className="py-6 text-center text-gray-400">
-                  Loading...
-                </td>
-              </tr>
+              <SkeletonTableRows rows={6} columns={8} label="Loading" />
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan="8" className="py-6 text-center text-gray-400">

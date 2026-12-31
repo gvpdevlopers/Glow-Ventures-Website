@@ -1,7 +1,7 @@
-// Moving the old Relay Desk database into Glow Hub. Pure functions, shared by
+// Moving the old SMM Support database into Glow Hub. Pure functions, shared by
 // scripts/importRelay.js and the tests.
 //
-// 1. proposeRelayMap: each old Relay account is matched to a hub account by
+// 1. proposeRelayMap: each old SMM Support account is matched to a hub account by
 //    email, then by exact name. Disabled accounts default to "skip". The owner
 //    reviews the result in a JSON file.
 // 2. convertRelay: requests point at hub account ids. Old passwords, sessions
@@ -17,7 +17,7 @@ const levelFor = (account) => (account.role === "admin" ? "manage" : "edit");
 const relayRoleFor = (account) => (account.role === "senior" ? "senior" : "team");
 
 /**
- * @param oldUsers  Relay's users: { _id, name, email, role, disabled }
+ * @param oldUsers  SMM Support's users: { _id, name, email, role, disabled }
  * @param hubUsers  hub accounts: { _id, name, email, username, role, isActive }
  */
 function proposeRelayMap(oldUsers, hubUsers) {

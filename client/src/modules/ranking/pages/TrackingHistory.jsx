@@ -10,6 +10,7 @@ import { api } from '../services/api'
 import { useRankingAccess } from '../utils/access'
 import { engineOf, errorMessage, marketShort } from '../utils/ranking'
 import './tracking-history.css'
+import { SkeletonLine, SkeletonTable } from '../../../components/dash/Skeleton'
 
 const STATES = ['pending', 'running', 'completed', 'partial', 'failed']
 const LABELS = { pending: 'Pending', running: 'Running', completed: 'Completed', partial: 'Partially completed', failed: 'Failed' }
@@ -103,9 +104,9 @@ export default function TrackingHistory() {
       {filtered && <button type="button" className="history-clear" onClick={() => { setFilters({ from: '', to: '', source: 'all', country: 'all', status: 'all' }); setPage(1); setExpanded(null) }}>Clear filters</button>}
     </div>
     <section className="rk-panel history-panel" aria-label="Tracking runs">
-      <div className="history-summary"><strong>{state.loading && !state.data ? 'Loading runs' : `${total} ${total === 1 ? 'run' : 'runs'}`}</strong><span>Times in India (IST)</span></div>
+      <div className="history-summary"><strong>{state.loading && !state.data ? <SkeletonLine label="Loading runs" width="5rem" /> : `${total} ${total === 1 ? 'run' : 'runs'}`}</strong><span>Times in India (IST)</span></div>
       {state.error && (state.data ? <div className="history-error" role="alert">Could not refresh. Showing the last loaded results. {state.error} <button type="button" onClick={refresh}>Try again</button></div> : <LoadFailed error={state.error} what="tracking history" onRetry={refresh} />)}
-      {state.loading && !state.data ? <div className="history-empty" role="status">Loading tracking history…</div>
+      {state.loading && !state.data ? <SkeletonTable rows={6} columns={5} label="Loading tracking history" />
         : !state.data ? null
           : !jobs.length ? <div className="history-empty"><strong>No runs found</strong><span>{filtered ? 'Try changing the filters.' : 'Runs appear here after the first automatic or manual check.'}</span></div>
             : <div className="history-table-wrap" role="region" aria-label="Tracking runs, scrollable table" tabIndex={0}>

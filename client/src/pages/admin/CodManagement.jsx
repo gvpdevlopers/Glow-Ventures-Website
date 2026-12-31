@@ -11,7 +11,7 @@ import PinEmployeeSelect from "../../components/PinEmployeeSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { getCurrentGeneratedPin } from "../../utils/paymentPin";
 import { useAuth } from "../../context/authSessionContext";
-import { CompactBand, EmptyState, RefreshButton } from "../../components/dash";
+import { CompactBand, EmptyState, RefreshButton, SkeletonLine } from "../../components/dash";
 import ActiveFilters from "../../components/ActiveFilters";
 import { ListLoading, ListSearch, QuickViews, PhoneFilters } from "../../components/dash/list";
 import { sortItems, useListParams } from "../../components/dash/listState";
@@ -67,7 +67,7 @@ const CodManagement = () => {
     <>
     {/* One line: what is outstanding and how many payments; the counts per state are the quick views below. */}
     <CompactBand start eyebrow="Glow Hub Content" title="COD and cheque payments" loading={loading}
-      line={loading ? "Loading payments…" : failed ? "Couldn't load the payments." : due ? `${formatCurrency(outstanding)} outstanding across ${count(due, "payment", "payments")} · Generate a PIN when the team collects` : "Every cash and cheque payment is collected"}
+      line={loading ? <SkeletonLine label="Loading payments" /> : failed ? "Couldn't load the payments." : due ? `${formatCurrency(outstanding)} outstanding across ${count(due, "payment", "payments")} · Generate a PIN when the team collects` : "Every cash and cheque payment is collected"}
       actions={<RefreshButton onClick={() => loadOrders(true)} busy={refreshing} failed={failed} />} />
     <div className="w-full max-w-(--page-data)">
 

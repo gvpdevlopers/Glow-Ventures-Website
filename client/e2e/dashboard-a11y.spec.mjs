@@ -41,7 +41,7 @@ for (const theme of ["light", "dark"]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await login(page, "owner", { theme });
     const report = [];
-    for (const [path, file] of [["/m/relay", "relay.html"], ["/m/cashbook", "cashbook.html"], ["/m/ctr", "ctr.html"]]) {
+    for (const [path, file] of [["/m/support", "support.html"], ["/m/cashbook", "cashbook.html"], ["/m/ctr", "ctr.html"]]) {
       await page.goto(url(path));
       await page.locator(`iframe[src*="/hub-apps/${file}"]`).waitFor();
       await page.waitForLoadState("networkidle");

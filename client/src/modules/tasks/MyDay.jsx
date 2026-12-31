@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { BellRing, CalendarOff, ChevronLeft, ChevronRight, ClipboardList, ListChecks, Plus } from "lucide-react";
+import { BellRing, CalendarOff, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, ListChecks, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, RefreshButton, SidePanel, SkeletonRows } from "../../components/dash";
 import DateField from "../../components/dash/DateField";
@@ -62,6 +62,13 @@ export default function MyDay() {
     ].filter((group) => group.tasks.length);
   }, [tasks, today]);
 
+  // Finished that day: what the server knows, plus tasks marked done on this page (Undo can still bring them back).
+  const finished = useMemo(() => {
+    const seen = new Map();
+    for (const task of [...(data?.tasks || []), ...(data?.finished || [])]) if (task.status === "done" && !seen.has(task._id)) seen.set(task._id, task);
+    return [...seen.values()];
+  }, [data]);
+
   const sentCount = data?.slots.filter((slot) => slot.state === "done" || slot.state === "late").length || 0;
   const owed = data?.slots.filter((slot) => slot.state !== "off").length || 0;
   const firstSlot = data?.slots.find((slot) => slot.state !== "off" && !slot.report);
@@ -72,7 +79,13 @@ export default function MyDay() {
     if (writeKey) setParams((current) => { const next = new URLSearchParams(current); next.delete("write"); return next; }, { replace: true });
   };
 
-  const replaceTask = (saved) => day.setData((current) => ({ ...current, tasks: current.tasks.map((task) => (task._id === saved._id ? saved : task)) }));
+  // A task reopened from the finished list moves back into the open list.
+  const replaceTask = (saved) => day.setData((current) => {
+    const inTasks = current.tasks.some((task) => task._id === saved._id);
+    return { ...current,
+      tasks: inTasks ? current.tasks.map((task) => (task._id === saved._id ? saved : task)) : [saved, ...current.tasks],
+      finished: (current.finished || []).filter((task) => task._id !== saved._id || saved.status === "done").map((task) => (task._id === saved._id ? saved : task)) };
+  });
 
   return <div className="max-w-(--page-read)">
     <PageHeader title="My day"
@@ -134,12 +147,16 @@ export default function MyDay() {
         <Link to="/m/tasks/board" className="tk-link">All tasks</Link>
       </div>
       {day.loading && !data ? <SkeletonRows rows={4} />
-        : !tasks.length ? <EmptyState icon={ListChecks} title="Nothing on your list" description="Tasks given to you, and the ones you add, show up here."
+        : !tasks.length ? <EmptyState icon={ListChecks} title={finished.length ? "All done for now" : "Nothing on your list"} description={finished.length ? "Everything open is finished. New tasks show up here." : "Tasks given to you, and the ones you add, show up here."}
           action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => setEditing(true)}><Plus size={15} aria-hidden="true" />Add a task</button>} />
           : groups.map((group) => <div key={group.key} className="tk-group">
             <h3 className="tk-group__title" data-tone={group.tone}>{group.title}<span>{group.tasks.length}</span></h3>
             <ul className="tk-rows">{group.tasks.map((task) => <TaskRow key={task._id} task={task} today={today} onChange={replaceTask} />)}</ul>
           </div>)}
+      {finished.length > 0 && <details className="tk-finished">
+        <summary><span>{date === today ? "Finished today" : "Finished that day"}</span><span className="tk-finished__count">{finished.length}</span><ChevronDown size={16} aria-hidden="true" className="tk-finished__chevron" /></summary>
+        <ul className="tk-rows">{finished.map((task) => <TaskRow key={task._id} task={task} today={today} onChange={replaceTask} />)}</ul>
+      </details>}
     </section>
 
     {writing && <ReportComposer open date={date} slot={writing} tasks={tasks} suggestion={writing.kind === "start" && writing === data?.slots[0] ? plan : ""}

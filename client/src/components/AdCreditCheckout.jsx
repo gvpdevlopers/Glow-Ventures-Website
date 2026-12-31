@@ -1,4 +1,5 @@
 import { RefreshCw } from "lucide-react";
+import { SkeletonLine } from "./dash/Skeleton";
 
 const labels = { metaAds: "Meta Ads", googleAds: "Google Ads" };
 const money = (value) => `\u20b9${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -14,7 +15,7 @@ export default function AdCreditCheckout({ platform, data, error, budgets, selec
     <div className="mt-3 rounded-xl border border-zinc-200 bg-white p-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-medium text-zinc-700">
-          {label} credit: {data ? `${money(available)} available` : "Loading..."}
+          {label} credit: {data ? `${money(available)} available` : <SkeletonLine label="Loading credit" width="5rem" />}
         </p>
         <button type="button" onClick={onRefresh} disabled={disabled}
           aria-label={`Refresh ${label} credit balance`} title="Refresh balance"

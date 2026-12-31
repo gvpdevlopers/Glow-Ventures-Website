@@ -29,7 +29,7 @@ import adminOrderService from "../../services/adminOrderService";
 import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
-import { CompactBand, RecordLink, RefreshButton, Segmented } from "../../components/dash";
+import { CompactBand, RecordLink, RefreshButton, Segmented, SkeletonLine } from "../../components/dash";
 import { ListLoading, PhoneFilters } from "../../components/dash/list";
 import DateField from "../../components/dash/DateField";
 import Pagination from "../../components/dash/Pagination";
@@ -327,7 +327,7 @@ const AdminOrders = () => {
   const overdueCount = shownOrders.filter((order) => isOverdue(order)).length;
   const unassignedCount = shownOrders.filter((order) => OPEN.includes(order.orderStatus) && !order.assignedTo).length;
   const mineCount = shownOrders.filter((order) => OPEN.includes(order.orderStatus) && String(order.assignedTo?._id || order.assignedTo || "") === String(context.userId)).length;
-  const bandLine = loading && !orders.length ? "Loading orders…"
+  const bandLine = loading && !orders.length ? <SkeletonLine label="Loading orders" />
     : archived ? `${shownOrders.length.toLocaleString("en-IN")} archived ${shownOrders.length === 1 ? "order" : "orders"}.`
       : [`${openCount.toLocaleString("en-IN")} open`, staffMode ? `${mineCount} assigned to you` : `${unassignedCount} not assigned`, `${overdueCount} overdue`].join(" · ");
 

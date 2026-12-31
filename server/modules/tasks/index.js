@@ -307,16 +307,20 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
     const { items, reports, schedules, days, meta, nudges } = await store.collections();
     const userId = await personFor(req, req.query.user);
     const date = dateParam(req.query.date);
-    const [schedule, dayReports, dayMarks, settings, openTasks, asks] = await Promise.all([
+    // Tasks finished on that office day (India time), so My day can show progress and undo a slip.
+    const dayStart = new Date(`${date}T00:00:00+05:30`);
+    const [schedule, dayReports, dayMarks, settings, openTasks, asks, finished] = await Promise.all([
       schedules.findOne({ _id: userId }), reports.find({ userId, date }).toArray(),
       days.find({ date, $or: [{ userId }, { kind: "holiday" }] }).toArray(), settingsOf(meta),
       items.find({ "assignees.id": userId, status: { $in: R.OPEN_STATUSES } }, { projection: { updates: 0 } }).sort({ dueDate: 1, number: 1 }).limit(100).toArray(),
       nudges.find({ to: userId, date }).sort({ at: -1 }).limit(10).toArray(),
+      items.find({ "assignees.id": userId, status: "done", completedAt: { $gte: dayStart, $lt: new Date(dayStart.getTime() + 86400000) } }, { projection: { updates: 0 } }).sort({ completedAt: -1 }).limit(50).toArray(),
     ]);
     const board = R.dayBoard({ schedule, date, reports: dayReports, days: dayMarks, userId, now: now(), settings });
     res.set("Cache-Control", "no-store").json({
       ...board, schedule, settings,
       tasks: openTasks.map((task) => taskView(task, req)),
+      finished: finished.map((task) => taskView(task, req)),
       // A reminder stops showing once the report it asked for is sent.
       nudges: asks.filter((nudge) => !answered(nudge, dayReports, board))
         .map((nudge) => ({ id: String(nudge._id), by: nudge.by.name, slot: nudge.slot, at: nudge.at, text: nudge.text })),
@@ -416,7 +420,8 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
       date, settings, people: byPerson,
       totals: { sent: count("done") + count("late"), late: count("late"), missed: count("missed"), due: count("due"),
         onLeave: byPerson.filter((person) => person.off && person.off.kind !== "holiday").length,
-        overdue: byPerson.reduce((sum, person) => sum + person.overdue, 0), blocked: byPerson.reduce((sum, person) => sum + person.blocked.length, 0) },
+        // A task shared by two people is still one task.
+        overdue: open.filter((task) => R.isOverdue(task, at)).length, blocked: open.filter((task) => task.status === "blocked").length },
     });
   }));
 

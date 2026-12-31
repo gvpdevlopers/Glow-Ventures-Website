@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import AppToaster from "./components/AppToaster";
 import ScrollToTop from "./components/ScrollToTop";
@@ -22,6 +22,8 @@ import AdminRoute from "./components/AdminRoute";
 import OrderStaffRoute from "./components/OrderStaffRoute";
 import HubRoute from "./components/HubRoute";
 import PageLoader from "./components/PageLoader";
+import { SkeletonShell } from "./components/dash/Skeleton";
+import { DASHBOARD_PATH } from "./theme/hubTheme";
 
 // Layouts
 
@@ -31,12 +33,23 @@ const AcceptInvite = lazy(() => import("./pages/AcceptInvite"));
 const HubHome = lazy(() => import("./pages/hub/HubHome"));
 // Development only: the brand kit page is never part of a build.
 const BrandKit = import.meta.env.DEV ? lazy(() => import("./pages/hub/BrandKit")) : null;
+// While a page's code loads: the dashboard frame with grey shapes on dashboard addresses, the logo on the public site.
+function RouteFallback() {
+  return DASHBOARD_PATH.test(window.location.pathname) ? <SkeletonShell /> : <PageLoader fullScreen />;
+}
+
+// Sends an old SMM Support address to the same screen at /m/support.
+function LegacySupportRedirect() {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate to={`${pathname.replace(/^\/m\/relay/, "/m/support")}${search}${hash}`} replace />;
+}
+
 const AdminModules = lazy(() => import("./pages/hub/AdminModules"));
 const AdminActivity = lazy(() => import("./pages/hub/AdminActivity"));
 import ModuleGate from "./components/dash/ModuleGate";
 const RankingModule = lazy(() => import("./modules/ranking/RankingModule"));
 const CashbookModule = lazy(() => import("./modules/cashbook/CashbookModule"));
-const RelayModule = lazy(() => import("./modules/relay/RelayModule"));
+const SupportModule = lazy(() => import("./modules/relay/SupportModule"));
 const CtrModule = lazy(() => import("./modules/ctr/CtrModule"));
 const HrModule = lazy(() => import("./modules/hr/HrModule"));
 const TasksModule = lazy(() => import("./modules/tasks/TasksModule"));
@@ -82,7 +95,7 @@ const App = () => {
       <AppToaster />
       <NetworkStatus />
 
-      <Suspense fallback={<PageLoader fullScreen />}>
+      <Suspense fallback={<RouteFallback />}>
       <Routes>
         {/* =====================================================
             PUBLIC WEBSITE
@@ -143,7 +156,9 @@ const App = () => {
             {BrandKit && <Route path="/hub/kit" element={<BrandKit />} />}
             <Route path="/m/ranking/*" element={<ModuleGate moduleKey="ranking" name="Rankings"><RankingModule /></ModuleGate>} />
             <Route path="/m/cashbook/*" element={<CashbookModule />} />
-            <Route path="/m/relay/*" element={<ModuleGate moduleKey="relay" name="SMM Support"><RelayModule /></ModuleGate>} />
+            <Route path="/m/support/*" element={<ModuleGate moduleKey="relay" name="SMM Support"><SupportModule /></ModuleGate>} />
+            {/* Old SMM Support links (bookmarks, installed app) move to the new address. */}
+            <Route path="/m/relay/*" element={<LegacySupportRedirect />} />
             <Route path="/m/ctr/*" element={<ModuleGate moduleKey="ctr" name="CTR Monitor"><CtrModule /></ModuleGate>} />
             <Route path="/m/hr/*" element={<ModuleGate moduleKey="hr" name="HR"><HrModule /></ModuleGate>} />
             <Route path="/m/tasks/*" element={<ModuleGate moduleKey="tasks" name="Tasks"><TasksModule /></ModuleGate>} />

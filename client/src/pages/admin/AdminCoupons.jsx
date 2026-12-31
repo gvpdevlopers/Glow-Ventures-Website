@@ -21,7 +21,7 @@ import useHiddenIds from "../../hooks/useHiddenIds";
 import { withUndo } from "../../utils/undo";
 
 import couponService from "../../services/couponService";
-import { CompactBand, RefreshButton, SidePanel } from "../../components/dash";
+import { CompactBand, RefreshButton, SidePanel, SkeletonLine } from "../../components/dash";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
 import { ListLoading, ListSearch, QuickViews, PhoneFilters } from "../../components/dash/list";
@@ -345,7 +345,7 @@ const AdminCoupons = () => {
   return (
     <>
     <CompactBand start title="Coupons"
-      line={loading ? "Loading coupons…" : `${shownCoupons.length} ${shownCoupons.length === 1 ? "coupon" : "coupons"} · ${stateCount("available")} available to clients`}
+      line={loading ? <SkeletonLine label="Loading coupons" /> : `${shownCoupons.length} ${shownCoupons.length === 1 ? "coupon" : "coupons"} · ${stateCount("available")} available to clients`}
       actions={<>
         <RefreshButton onClick={() => loadData(true)} busy={loading} />
         <button type="button" className="dashboard-action dashboard-action--primary" disabled={loading || sortedServices.length === 0} onClick={() => openPanel(blankForm())}>
