@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ListChecks, Plus, Search } from "lucide-react";
+import { ListChecks, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, RecordLink, RefreshButton, Segmented, SkeletonRows } from "../../components/dash";
 import CustomSelect from "../../components/CustomSelect";
@@ -12,6 +12,7 @@ import { BOARD_COLUMNS, PRIORITY, STATUS, addDays, moveTask, officeToday, useTas
 import { Avatar, DueLabel, PriorityMark } from "./ui";
 import useEdgeFade from "../../hooks/useEdgeFade";
 import ModuleState from "../../components/dash/ModuleState";
+import { ListSearch } from "../../components/dash/list";
 
 const byUrgency = (a, b) => (b.overdue - a.overdue) || (PRIORITY[a.priority].rank - PRIORITY[b.priority].rank)
   || String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")) || b.number - a.number;
@@ -126,10 +127,7 @@ export default function TaskBoard() {
         <CustomSelect aria-label="Show" value={show} onChange={(value) => setParam("show", value)} compact
           options={[{ value: "", label: "All tasks" }, ...SHOWS]} />
       </div>
-      <label className="tk-search">
-        <Search size={15} aria-hidden="true" />
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tasks, people, labels" aria-label="Search tasks" />
-      </label>
+      <ListSearch className="tk-search" value={query} onChange={setQuery} placeholder="Search tasks, people, labels" label="Search tasks" />
     </div>
 
     {list.loading && !list.data ? <SkeletonRows rows={6} />

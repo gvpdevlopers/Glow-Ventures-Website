@@ -8,10 +8,10 @@
 .ranking-module .pf-sub--end { margin: 0.75rem 0 0; }
 .ranking-module .pf-count, .ranking-module .pf-hint { font-size: 0.875rem; color: var(--color-text-secondary); }
 .ranking-module .pf-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
-.ranking-module .pf-search { position: relative; display: inline-flex; align-items: center; flex: 0 1 16rem; min-width: 12rem; margin-left: auto; }
-.ranking-module .pf-search svg { position: absolute; left: 0.75rem; color: var(--color-text-muted); pointer-events: none; }
-.ranking-module .pf-search input { width: 100%; min-height: 2.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--color-border-strong); border-radius: 0.625rem; background: var(--color-surface); font-size: 0.875rem; color: var(--color-text-primary); }
-.ranking-module .pf-search svg + input { padding-left: 2.25rem; }
+.ranking-module .pf-search { flex: 0 1 16rem; min-width: 12rem; margin-left: auto; }
+/* The module's own input rule (index.css) outranks the hub search box; restore its padding, corners and size. */
+.ranking-module .dash-search__input { padding: 0 0.75rem 0 2.5rem; border-radius: 0.75rem; font-size: 0.875rem; }
+@media (pointer: coarse) { .ranking-module .dash-search__input { font-size: 1rem; } }
 .ranking-module .pf-quiet { color: var(--color-text-muted); font-weight: 400; }
 .ranking-module .pf-error { color: var(--color-danger); font-size: 0.875rem; }
 .ranking-module .pf-warn { margin: 0 0 1rem; padding: 0.625rem 0.875rem; border-radius: 0.625rem; background: var(--color-warning-bg); color: var(--color-warning); font-size: 0.875rem; }

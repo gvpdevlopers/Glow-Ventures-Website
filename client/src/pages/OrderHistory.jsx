@@ -11,13 +11,14 @@ import OrderResourceAction from "../components/OrderResourceAction";
 import { validResourceUrl } from "../utils/orderResources";
 import { waitingReview } from "../utils/orderReview";
 import { useCallback, useMemo, useState } from "react";
-import { ChevronRight, Plus, Search, X } from "lucide-react";
+import { ChevronRight, Plus, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import orderService from "../services/orderService";
 import { EmptyState, PageHeader, RecordLink, RefreshButton, Segmented, SkeletonLine } from "../components/dash";
 import Pagination from "../components/dash/Pagination";
 import { showPage } from "../components/dash/listMotion";
 import usePaged from "../components/dash/usePaged";
+import { ListSearch } from "../components/dash/list";
 import "./order-list.css";
 
 // Status tabs for the client's own list. "Open" is anything still being worked on.
@@ -141,11 +142,7 @@ const OrderHistory = () => {
       ) : (
         <div id="order-list" className="scroll-mt-20">
           <div className="ol-tools">
-            <div className="ol-search">
-              <Search size={16} aria-hidden="true" />
-              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search your orders"
-                placeholder="Search by order number or service" />
-            </div>
+            <ListSearch className="ol-search" value={query} onChange={setQuery} label="Search your orders" placeholder="Search by order number or service" />
             <div className="ol-filter"><Segmented label="Show orders" value={tab} onChange={setTab}
               options={STATUS_TABS.map((item) => ({ value: item.value, label: <>{item.label}<span className="dash-segmented__count">{orders.filter(item.test).length}</span></> }))} /></div>
           </div>

@@ -1,10 +1,11 @@
 import DateField from "../../components/dash/DateField";
 import { useCallback, useEffect, useState } from "react";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 import CustomSelect from "../../components/CustomSelect";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
 import { PageHeader, SkeletonTable } from "../../components/dash";
+import { ListSearch } from "../../components/dash/list";
 
 const MODULE_NAMES = { core: "People and access", content: "Content", hr: "HR", tasks: "Tasks" };
 const MODULE_OPTIONS = [{ value: "", label: "All modules" }, ...Object.entries(MODULE_NAMES).map(([value, label]) => ({ value, label }))];
@@ -152,10 +153,7 @@ export default function AdminActivity() {
     <PageHeader title="Activity log" description="Changes people made in the hub, kept for 12 months." />
 
     <div className="dash-filters act-filters">
-      <label className="act-search">
-        <Search size={15} aria-hidden="true" />
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search people, actions, records" aria-label="Search the activity log" />
-      </label>
+      <ListSearch className="act-search" value={query} onChange={setQuery} placeholder="Search people, actions, records" label="Search the activity log" />
       <div className="w-52"><CustomSelect compact aria-label="Module" value={filters.module} options={MODULE_OPTIONS} onChange={(module) => update({ module })} /></div>
       <label className="act-filters__date"><span>From</span>
         <DateField value={filters.from} max={filters.to || undefined} onChange={(event) => update({ from: event.target.value })} className={inputClass} />

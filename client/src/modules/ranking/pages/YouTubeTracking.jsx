@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Play, Save, Search } from 'lucide-react'
+import { Play, Save } from 'lucide-react'
+import { ListSearch } from '../../../components/dash/list'
 import { Link } from 'react-router-dom'
 import { api } from '../services/api'
 import { dateLabel, errorMessage, plainTitle } from '../utils/ranking'
@@ -70,7 +71,7 @@ export default function YouTubeTracking({ platform }) {
       {notice && <p className="ranking-result" role="status">{notice}</p>}
       <div className="pf-filters">
         {canEdit && <span className="pf-hint">{selected.length ? `${selected.length} selected. Check now runs only these.` : 'Tick keywords to check only those.'}</span>}
-        <label className="pf-search"><Search size={16} aria-hidden="true" /><input type="search" value={search} aria-label="Search keywords" placeholder="Search keywords" onChange={e => { setSearch(e.target.value); setPage(1) }} /></label>
+        <ListSearch className="pf-search" value={search} label="Search keywords" placeholder="Search keywords" onChange={value => { setSearch(value); setPage(1) }} />
       </div>
       {data && !items.length ? <p className="rk-empty">{search ? `No keywords match “${search}”.` : 'No keywords for YouTube yet.'}</p>
         : <div className="rk-table-wrap" tabIndex={0} role="region" aria-label={channelMode ? 'Channel videos table' : 'Target videos table'}>

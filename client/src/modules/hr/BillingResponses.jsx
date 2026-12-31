@@ -1,9 +1,10 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowRight, ArrowUp, Clock3, Download, Loader2, Search, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Clock3, Download, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { CompactBand, EmptyState, RefreshButton, SkeletonRows } from "../../components/dash";
 import ModuleState from "../../components/dash/ModuleState";
+import { ListSearch } from "../../components/dash/list";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import { moduleLevel } from "../../utils/hubAccess";
@@ -163,10 +164,7 @@ export default function BillingResponses() {
     <div className={`hr-split${current ? " has-detail" : ""}`}>
       <section className="hr-split__list" aria-label="Responses">
         {(responses.length > SMALL_LIST || filtered) && <div className="hr-split__filters">
-          <div className="hr-searchbox">
-            <Search size={16} aria-hidden="true" />
-            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search reference, company, or email" aria-label="Search responses" />
-          </div>
+          <ListSearch className="hr-searchbox" value={query} onChange={setQuery} placeholder="Search reference, company, or email" label="Search responses" />
           <div className="hr-daterange">
             <input type="date" aria-label="From date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} />
             <span aria-hidden="true">–</span>

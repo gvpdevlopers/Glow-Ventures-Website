@@ -3,12 +3,12 @@
 // The order lands on the client's account and records the admin who placed it. Drafts and online
 // payment are left out: a draft would appear in the client's list, and only the client can pay online.
 import { useLayoutEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
 import NewOrder from "../NewOrder";
 import adminUserService from "../../services/adminUserService";
 import { setOrderFor } from "../../services/orderFor";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import { BackLink, EmptyState, PageHeader, SkeletonRows } from "../../components/dash";
+import { ListSearch } from "../../components/dash/list";
 import "./admin-new-order.css";
 
 const loadClients = async () => {
@@ -31,11 +31,7 @@ function ClientPicker({ onPick }) {
   return <div className="admin-new-order">
     <BackLink to="/admin/orders">Orders</BackLink>
     <PageHeader record title="New order" description="Pick the client this order is for. It goes on their account, with their prices and payment terms." />
-    <div className="admin-new-order__search">
-      <Search size={16} aria-hidden="true" />
-      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, email or username"
-        aria-label="Search clients" autoFocus />
-    </div>
+    <ListSearch className="admin-new-order__search" value={query} onChange={setQuery} placeholder="Search by name, email or username" label="Search clients" autoFocus />
     {error ? <p role="alert" className="admin-new-order__error">{error} <button type="button" onClick={() => reload()}>Try again</button></p>
       : loading && !data ? <SkeletonRows rows={5} label="Loading clients" />
         : !clients.length ? <EmptyState title={query ? "No client matches" : "No active clients"} description={query ? "Try another name or email." : "Add a client in Users first."} />

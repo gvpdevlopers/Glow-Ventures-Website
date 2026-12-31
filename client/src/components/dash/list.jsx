@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Search, SlidersHorizontal, X } from "lucide-react";
 import useEdgeFade from "../../hooks/useEdgeFade";
 import { SidePanel, SkeletonRows } from "./index";
 import { usePhoneLayout } from "./listState";
@@ -24,12 +24,15 @@ export function QuickViews({ views, loading = false, label = "Quick views" }) {
   </div>;
 }
 
-/** The list's search box, the first thing in its filter bar. */
-export function ListSearch({ value, onChange, label, placeholder }) {
-  return <div className="dash-search">
-    <Search size={17} aria-hidden="true" className="dash-search__icon" />
+/** The one search box of the hub: an icon inside one bordered field, the same height, corners and
+    focus ring as the menus and date fields beside it. className sizes it for its bar. */
+export function ListSearch({ value, onChange, label, placeholder, className = "", ...rest }) {
+  return <div className={className ? `dash-search ${className}` : "dash-search"}>
+    <Search size={16} aria-hidden="true" className="dash-search__icon" />
     <input type="search" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} placeholder={placeholder}
-      className="dash-search__input" autoComplete="off" />
+      className="dash-search__input" autoComplete="off" {...rest} />
+    {value ? <button type="button" className="dash-search__clear" aria-label="Clear the search"
+      onClick={(event) => { onChange(""); event.currentTarget.previousElementSibling?.focus(); }}><X size={15} aria-hidden="true" /></button> : null}
   </div>;
 }
 

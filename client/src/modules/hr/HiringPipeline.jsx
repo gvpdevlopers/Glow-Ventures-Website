@@ -1,9 +1,10 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
-import { ChevronRight, Columns2, List, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronRight, Columns2, List, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { CompactBand, EmptyState, RefreshButton, SidePanel, SkeletonRows } from "../../components/dash";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ModuleState from "../../components/dash/ModuleState";
+import { ListSearch } from "../../components/dash/list";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import { moduleLevel } from "../../utils/hubAccess";
@@ -252,10 +253,7 @@ export default function HiringPipeline() {
     <div className={`hr-pipe-layout${current ? " has-detail" : ""}`}>
       <section className="hr-pipe-main" aria-label="Candidates">
         {!none && <div className="hr-pipe-filters">
-          <div className="hr-searchbox">
-            <Search size={16} aria-hidden="true" />
-            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search candidates" aria-label="Search candidates" />
-          </div>
+          <ListSearch className="hr-searchbox" value={query} onChange={setQuery} placeholder="Search candidates" label="Search candidates" />
           {(roles.length > 1 || role !== "all") && <label className="hr-inline-select"><span>Role:</span>
             <select value={role} onChange={(event) => setRole(event.target.value)}><option value="all">All roles</option>{roles.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>}
           <div className="hr-view-switch" role="group" aria-label="View">

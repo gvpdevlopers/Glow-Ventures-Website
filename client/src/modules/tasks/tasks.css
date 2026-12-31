@@ -111,9 +111,7 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
 /* ---------- toolbar ---------- */
 .tk-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; margin: 0.25rem 0 1rem; }
 .tk-toolbar__select { min-width: 12rem; }
-.tk-search { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 14rem; min-width: 12rem; max-width: 22rem; margin-left: auto; padding: 0 0.75rem; border: 1px solid var(--color-border); border-radius: 0.625rem; background: var(--color-surface); color: var(--color-text-muted); }
-.tk-search:focus-within { border-color: var(--color-border-strong); }
-.dashboard-ui .tk-search input { flex: 1; min-width: 0; min-height: 2.5rem; padding: 0; border: 0; background: transparent; box-shadow: none; font-size: 0.875rem; color: var(--color-text-primary); outline: none; }
+.tk-search { flex: 1 1 14rem; min-width: 12rem; max-width: 22rem; margin-left: auto; }
 
 /* ---------- board ---------- */
 .tk-board { display: grid; grid-template-columns: repeat(5, minmax(12.5rem, 1fr)); gap: 0.625rem; overflow-x: auto; padding-bottom: 0.5rem; scroll-snap-type: x proximity; }

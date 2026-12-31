@@ -19,7 +19,6 @@ import {
   ClipboardList,
   Download,
   Plus,
-  Search,
   X,
 } from "lucide-react";
 
@@ -30,7 +29,7 @@ import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
 import { CompactBand, RecordLink, RefreshButton, Segmented, SkeletonLine } from "../../components/dash";
-import { ListLoading, PhoneFilters } from "../../components/dash/list";
+import { ListLoading, ListSearch, PhoneFilters } from "../../components/dash/list";
 import DateField from "../../components/dash/DateField";
 import Pagination from "../../components/dash/Pagination";
 import { showPage } from "../../components/dash/listMotion";
@@ -417,12 +416,7 @@ const AdminOrders = () => {
       <section className="dash-filters mb-5" aria-label="Filters">
         {/* Phones: search on its own line, then the four menus two by two. */}
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-row lg:items-center">
-          <div className="relative col-span-2 flex-1">
-            <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-text-subtle" />
-            <input type="search" value={filters.q} onChange={(event) => setFilter("q", event.target.value)}
-              aria-label="Search orders" placeholder="Search orders, clients or services..."
-              className="h-10 w-full rounded-xl border border-border bg-surface-soft pl-11 pr-4 text-sm text-text-primary outline-none transition-all duration-200 placeholder:text-text-subtle hover:border-border-strong hover:bg-white focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5" />
-          </div>
+          <div className="col-span-2 flex min-w-0 flex-1"><ListSearch value={filters.q} onChange={(value) => setFilter("q", value)} label="Search orders" placeholder="Search orders, clients or services" /></div>
           <PhoneFilters count={["status", "payment", "range"].filter((key) => filters[key] !== DEFAULT_FILTERS[key]).length}>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter orders by status" value={filters.status} onChange={(value) => setFilter("status", value)}

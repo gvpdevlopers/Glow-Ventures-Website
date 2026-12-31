@@ -6,7 +6,7 @@ import { Panel, Delta } from '../components/design'
 import { useRankingAccess } from '../utils/access'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { LineChart, Line, ResponsiveContainer, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts'
 import { api } from '../services/api'
 import { defaultMetric, metricLabel, metricOptions, sourceOptions, sourceLabel, platformLabel, statusLabel, dateLabel, errorMessage } from '../utils/ranking'
@@ -14,6 +14,7 @@ import './rankings.css'
 import YouTubeTracking from './YouTubeTracking'
 import LoadFailed from '../components/LoadFailed'
 import { SkeletonTable } from '../../../components/dash/Skeleton'
+import { ListSearch } from '../../../components/dash/list'
 
 const TINT = 'var(--tint-m-ranking)'
 const CHECKED = ['ranked', 'available', 'not_found_within_depth']
@@ -123,7 +124,7 @@ export default function PlatformPage({ platform, comparisonOnly = false }) {
         {sources.length > 1 && <label className="rk-field rk-field--inline"><span>Source</span><CustomSelect aria-label="Source" value={source} onChange={e => { picked.current = true; reset(setSource, e.target.value) }}>{sources.map(s => <option key={s} value={s}>{sourceLabel(s)}</option>)}</CustomSelect></label>}
         {metrics.length > 1 && <label className="rk-field rk-field--inline"><span>Measure</span><CustomSelect aria-label="Measurement" value={metric} onChange={e => reset(setMetric, e.target.value)}>{metrics.map(m => <option key={m} value={m}>{metricLabel(m)}</option>)}</CustomSelect></label>}
         <label className="rk-field rk-field--inline"><span>Compare with</span><CustomSelect aria-label="Compare with" value={comparison} onChange={e => reset(setComparison, e.target.value)}><option value="available">Previous check</option><option value="calendar">The day before</option></CustomSelect></label>
-        <label className="pf-search"><Search size={16} aria-hidden="true" /><input type="search" value={search} aria-label="Search keywords" placeholder="Search keywords" onChange={e => reset(setSearch, e.target.value)} /></label>
+        <ListSearch className="pf-search" value={search} label="Search keywords" placeholder="Search keywords" onChange={value => reset(setSearch, value)} />
       </div>
       {state.error ? <LoadFailed error={state.error} what="the positions" onRetry={() => setRetry(x => x + 1)} />
         : state.loading && !items.length ? <SkeletonTable bare rows={8} columns={5} label="Loading positions" />
