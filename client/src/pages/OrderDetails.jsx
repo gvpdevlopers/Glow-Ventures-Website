@@ -401,7 +401,7 @@ const OrderSide = ({ order, onTab }) => {
 
 const NEXT = {
   pending: "We have your order. Our team will confirm it and get started.",
-  processing: "Your order is confirmed. Our team starts work on it next.",
+  processing: "Our team is working on it. The delivery shows up here when it's ready.",
   confirmed: "Your order is confirmed. Our team starts work on it next.",
   in_progress: "Our team is working on it. The delivery shows up here when it's ready.",
   on_hold: "Your order is on hold. The team may need something from you: check Messages.",

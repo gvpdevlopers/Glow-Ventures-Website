@@ -287,7 +287,7 @@ function NeedsYou({ loading, items, onEnterPin }) {
 
 // What happens next on an order still in the works, in a few words.
 const NEXT_SHORT = {
-  pending: "We'll confirm it soon.", processing: "Confirmed. Work starts next.", confirmed: "Confirmed. Work starts next.",
+  pending: "We'll confirm it soon.", processing: "Our team is working on it.", confirmed: "Confirmed. Work starts next.",
   in_progress: "Our team is working on it.", on_hold: "On hold. Check Messages.",
 };
 const nextStepOf = (order) => (waitingReview(order) ? "Ready for your review."

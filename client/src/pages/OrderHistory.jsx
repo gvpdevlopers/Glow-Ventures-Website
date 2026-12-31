@@ -6,20 +6,19 @@ import PaymentPinDialog from "../components/PaymentPinDialog";
 import { useAuth } from "../context/authSessionContext";
 import { canEnterPaymentPin, canUseOrderPaymentPin } from "../utils/paymentPin";
 import { toast } from "sonner";
-import PaymentStatusBadge from "../components/PaymentStatusBadge";
-import StatusBadge from "../components/OrderStatusBadge";
 import ClientOrderStatus from "../components/ClientOrderStatus";
-import OrderItemsOverview from "../components/OrderItemsOverview";
 import OrderResourceAction from "../components/OrderResourceAction";
-import { hasProjectDetails, validResourceUrl } from "../utils/orderResources";
-import { useCallback, useId, useMemo, useState } from "react";
-import { ArrowRight, ChevronDown, ChevronUp, ClipboardList, RotateCcw, Search, X } from "lucide-react";
+import { validResourceUrl } from "../utils/orderResources";
+import { waitingReview } from "../utils/orderReview";
+import { useCallback, useMemo, useState } from "react";
+import { ChevronRight, Plus, Search, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import orderService from "../services/orderService";
-import { CompactBand, RefreshButton, Segmented, SkeletonLine } from "../components/dash";
+import { EmptyState, PageHeader, RecordLink, RefreshButton, Segmented, SkeletonLine } from "../components/dash";
 import Pagination from "../components/dash/Pagination";
 import { showPage } from "../components/dash/listMotion";
 import usePaged from "../components/dash/usePaged";
+import "./order-list.css";
 
 // Status tabs for the client's own list. "Open" is anything still being worked on.
 const DONE = ["completed", "delivered"];
@@ -33,7 +32,7 @@ const STATUS_TABS = [
 
 /** Text a client might search by: order number, service names, category and amount. */
 const searchTextOf = (order) => [
-  order.orderNumber, getServiceName(order), order.service?.category, order.amount, `${Number(order.amount || 0).toLocaleString("en-IN")}`,
+  order.orderNumber, titleOf(order), getServiceName(order), order.service?.category, order.amount, `${Number(order.amount || 0).toLocaleString("en-IN")}`,
   ...(order.items || []).map((item) => item.service?.name || item.serviceSnapshot?.name || item.serviceName),
 ].filter(Boolean).join(" ").toLowerCase();
 
@@ -66,19 +65,22 @@ const OrderHistory = () => {
   }, [orders, tab, query]);
   const paged = usePaged(filtered, { size: 20, resetKey: `${tab}|${query}` });
 
-  // One line for the band: what is still in the works and what is left to pay (cancelled orders count in neither).
+  // One line at the top: what is still in the works and what is left to pay (cancelled orders count in neither).
   const live = orders.filter((order) => !CLOSED.includes(order.orderStatus));
   const inWorks = live.filter((order) => !DONE.includes(order.orderStatus)).length;
-  const toPay = live.filter((order) => !["paid", "collected"].includes(order.paymentStatus)).length;
-  const bandLine = loading && !orders.length ? <SkeletonLine label="Loading your orders" />
-    // No orders: the empty card below says so, so the band stays quiet.
+  const unpaid = live.filter((order) => !isPaymentCompleted(order));
+  const dueAmount = unpaid.reduce((sum, order) => sum + Number(order.amount || 0), 0);
+  const headLine = loading && !orders.length ? <SkeletonLine label="Loading your orders" />
+    // No orders: the empty card below says so, so the header stays quiet.
     : !orders.length ? undefined
-      : `${inWorks.toLocaleString("en-IN")} in the works, ${toPay ? `${toPay.toLocaleString("en-IN")} to pay` : "nothing to pay"}.`;
+      : `${inWorks.toLocaleString("en-IN")} in the works. ${unpaid.length ? `${formatCurrency(dueAmount)} to pay on ${unpaid.length.toLocaleString("en-IN")} ${unpaid.length === 1 ? "order" : "orders"}.` : "Nothing to pay."}`;
 
   return (
-    <>
-    <CompactBand title="Orders" line={bandLine} actions={loading || orders.length ? <RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading} /> : undefined} />
-    <div className="mx-auto max-w-(--page-data)">
+    <div className="ol">
+    <PageHeader title="Orders" description={headLine} actions={<>
+      {(loading || orders.length > 0) && <RefreshButton auto={false} onClick={() => loadOrders(true)} busy={loading} />}
+      <Link to="/dashboard/new-order" className="dashboard-action dashboard-action--primary"><Plus size={15} aria-hidden="true" />New order</Link>
+    </>} />
 
       {/* =====================================================
           ERROR
@@ -131,95 +133,38 @@ const OrderHistory = () => {
           LOADING
       ====================================================== */}
 
+      <div className="ol-body">
       {loading ? (
         <LoadingOrders />
       ) : error && orders.length === 0 ? null : orders.length === 0 ? (
         <EmptyOrders />
       ) : (
         <div id="order-list" className="scroll-mt-20">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative min-w-0 flex-1 sm:max-w-md">
-              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+          <div className="ol-tools">
+            <div className="ol-search">
+              <Search size={16} aria-hidden="true" />
               <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search your orders"
-                placeholder="Search by order number or service"
-                className="min-h-11 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-500 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5" />
+                placeholder="Search by order number or service" />
             </div>
-            <div className="overflow-x-auto"><Segmented label="Show orders" value={tab} onChange={setTab}
+            <div className="ol-filter"><Segmented label="Show orders" value={tab} onChange={setTab}
               options={STATUS_TABS.map((item) => ({ value: item.value, label: <>{item.label}<span className="dash-segmented__count">{orders.filter(item.test).length}</span></> }))} /></div>
           </div>
-          {filtered.length === 0 && (
-            <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center">
-              <p className="text-sm font-medium text-zinc-800">No orders match</p>
-              <p className="mt-1 text-sm text-zinc-500">Try another search or show all orders.</p>
-              <button type="button" className="dashboard-action dashboard-action--secondary mt-4" onClick={() => { setQuery(""); setTab("all"); }}>
+          {filtered.length === 0 ? (
+            <EmptyState title="No orders match" description="Try another search or show all orders."
+              action={<button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => { setQuery(""); setTab("all"); }}>
                 <X size={15} aria-hidden="true" />Clear search
-              </button>
-            </div>
-          )}
-          {/* =================================================
-              DESKTOP TABLE
-          ================================================== */}
-
-          <div
-            hidden={filtered.length === 0}
-            className="
-              hidden
-              overflow-hidden
-              rounded-xl
-              border border-zinc-200
-              bg-white
-              lg:block
-            "
-          >
-            {/* Table Header */}
-
-            <div
-              className="
-                grid
-                grid-cols-[minmax(0,1.25fr)_minmax(0,1.5fr)_minmax(0,0.7fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1fr)_60px]
-                items-center
-                gap-4
-                border-b
-                border-zinc-200
-                bg-zinc-50
-                px-6
-                py-4
-                text-xs
-                font-medium
-                text-zinc-500
-              "
-            >
-              <span>Order</span>
-              <span>Service</span>
-              <span>Qty.</span>
-              <span>Amount</span>
-              <span>Payment</span>
-              <span>Status</span>
-              <span>Date</span>
-              <span />
-            </div>
-
-            {/* Table Rows */}
-
-            <div>
+              </button>} />
+          ) : (
+            <ul className="ol-list" aria-label="Your orders">
               {paged.pageItems.map((order) => (
-                <OrderTableRow key={order._id || order.id} order={order} onEnterPin={user?.role === "client" ? openPin : undefined} />
+                <OrderRow key={order._id || order.id} order={order} onEnterPin={user?.role === "client" ? openPin : undefined} />
               ))}
-            </div>
-          </div>
-
-          {/* =================================================
-              MOBILE CARDS
-          ================================================== */}
-
-          <div className="grid gap-3 md:grid-cols-2 lg:hidden">
-            {paged.pageItems.map((order) => (
-              <OrderMobileCard key={order._id || order.id} order={order} onEnterPin={user?.role === "client" ? openPin : undefined} />
-            ))}
-          </div>
+            </ul>
+          )}
           <Pagination paged={paged} label="orders" onPage={() => showPage("order-list")} />
         </div>
       )}
+      </div>
       {pinOrder && canUseOrderPaymentPin(pinOrder, user) && (
         <PaymentPinDialog key={`${pinOrder._id || pinOrder.id}:${pinOrder.codPinGeneratedAt}`} order={pinOrder} onClose={() => setPinOrder(null)}
           onVerified={(update) => {
@@ -232,7 +177,6 @@ const OrderHistory = () => {
           }} />
       )}
     </div>
-    </>
   );
 };
 
@@ -243,207 +187,53 @@ const OrderHistory = () => {
 const LoadingOrders = () => <SkeletonTable rows={6} columns={5} label="Loading your orders" />;
 
 /* ============================================================
-   DESKTOP ORDER ROW
+   ORDER ROW
+   What was ordered and where it stands on the left; the money and the one thing the client
+   can do on the right. The whole row opens the order; its buttons sit above that link.
 ============================================================ */
 
-const OrderTableRow = ({ order, onEnterPin }) => {
-  const [expanded, setExpanded] = useState(false);
-  const detailsId = useId();
-  const serviceName = getServiceName(order);
-
-  const paymentDone = isPaymentCompleted(order);
-
-  return (
-    <>
-    <div
-      className="
-        group
-        grid
-        grid-cols-[minmax(0,1.25fr)_minmax(0,1.5fr)_minmax(0,0.7fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1fr)_60px]
-        items-center
-        gap-4
-        border-b
-        border-zinc-100
-        px-6
-        py-3.5
-        transition
-        duration-200
-        last:border-b-0
-        hover:bg-zinc-50
-      "
-    >
-      {/* Order */}
-
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-zinc-900">
-          {order.orderNumber || "—"}
-        </p>
-        {validResourceUrl(order.invoice?.url) && <div className="mt-2"><InvoiceAction order={order} /></div>}
-      </div>
-
-      {/* Service */}
-
-      <div className="min-w-0">
-        <p className="truncate text-sm text-zinc-600">{serviceName}</p>
-
-        {order.service?.category && (
-          <p className="mt-1 truncate text-xs text-zinc-400">
-            {order.service.category}
-          </p>
-        )}
-        <OrderArtifactIndicator order={order} />
-      </div>
-
-      {/* Quantity */}
-
-      <p className="text-sm text-zinc-600">{formatQuantity(order.quantity)}</p>
-
-      {/* Amount */}
-
-      <p className="text-sm font-medium text-zinc-800">
-        {formatCurrency(order.amount)}
-      </p>
-
-      {/* Payment */}
-
-      <div>
-        {paymentDone ? (
-          <PaymentStatusBadge status="paid" />
-        ) : (
-          <PaymentStatusBadge status={order.paymentStatus} />
-        )}
-        <EnterPaymentPinAction order={order} onEnterPin={onEnterPin} />
-
-        <p className="mt-1 text-xs text-zinc-500">{paymentMethodLabel(order)}</p>
-      </div>
-
-      {/* Order Status */}
-
-      <div>
-        <StatusBadge client status={order.orderStatus} />
-      </div>
-
-      {/* Date */}
-
-      <p className="text-sm text-zinc-500">{formatDate(order.createdAt)}</p>
-
-      {/* View */}
-
-      <button type="button" aria-expanded={expanded} aria-controls={detailsId}
-        aria-label={`${expanded ? "Collapse" : "Expand"} ${order.orderNumber || "order"} details`}
-        onClick={() => setExpanded((current) => !current)}
-        className="flex h-9 w-9 items-center justify-center justify-self-end rounded-xl border border-zinc-200 bg-white text-zinc-500 transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500">
-        {expanded ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-      </button>
-    </div>
-    <div id={detailsId} hidden={!expanded} className="min-w-0 border-b border-zinc-100 bg-zinc-50/60 p-5 sm:p-6">
-      {expanded && <ExpandedOrder order={order} />}
-    </div>
-    </>
-  );
+const NEXT_SHORT = {
+  pending: "We'll confirm it soon.", processing: "Our team is working on it.", confirmed: "Confirmed. Work starts next.",
+  in_progress: "Our team is working on it.", on_hold: "On hold. Check Messages.",
+  completed: "Delivered.", delivered: "Delivered.", cancelled: "Cancelled.", rejected: "Declined.",
 };
 
-/* ============================================================
-   MOBILE ORDER CARD
-============================================================ */
-
-const OrderMobileCard = ({ order, onEnterPin }) => {
-  const [expanded, setExpanded] = useState(false);
-  const detailsId = useId();
-  const serviceName = getServiceName(order);
-  const paymentDone = isPaymentCompleted(order);
-
-  // Phone card: number, status, service and money in three short lines; the rest is under "Details".
+const OrderRow = ({ order, onEnterPin }) => {
+  const id = order._id || order.id;
+  const to = `/dashboard/orders/${id}`;
+  const status = String(order.orderStatus || "pending").toLowerCase();
+  const paid = isPaymentCompleted(order);
+  const closed = CLOSED.includes(status);
+  const review = closed ? 0 : waitingReview(order);
+  const payOnline = !closed && !paid && order.paymentMethod === "online";
+  const pin = onEnterPin && canEnterPaymentPin(order);
+  const next = review ? (review === 1 ? "A delivery is ready for your review." : `${review} deliveries are ready for your review.`)
+    : payOnline ? "Waiting for your payment." : NEXT_SHORT[status] || "In the works.";
+  const delivered = order.deliveryLink || order.items?.some((item) => item.delivery?.url);
   return (
-    <div className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 transition-colors duration-200 hover:border-zinc-300">
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 truncate text-sm font-medium text-zinc-900">
-          {order.orderNumber || "—"}
-          <span className="ml-2 text-xs font-normal text-zinc-500">{formatDate(order.createdAt)}</span>
-        </p>
+    <li className="ol-row grid">
+      <div className="ol-row__main">
+        <RecordLink to={to} title={order.orderNumber} className="ol-row__link"><span data-record-title>{titleOf(order)}</span></RecordLink>
+        <p className="ol-row__meta"><span className="ol-row__num">{order.orderNumber || "—"}</span> · {formatDate(order.createdAt)}</p>
       </div>
-      <p className="mt-1.5 truncate text-sm text-zinc-700">
-        {serviceName}
-        {order.service?.category && <span className="text-zinc-500"> · {order.service.category}</span>}
-        {Number(order.quantity) > 1 && <span className="text-zinc-500"> · Qty {formatQuantity(order.quantity)}</span>}
-      </p>
-      <div className="mt-2"><ClientOrderStatus status={order.orderStatus} payment={order.paymentStatus} paymentDone={paymentDone} /></div>
-      <OrderArtifactIndicator order={order} />
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span className="text-sm font-semibold tabular-nums text-zinc-900">{formatCurrency(order.amount)}</span>
-          <span className="text-xs text-zinc-500">{paymentMethodLabel(order)}</span>
-        </div>
-        <button type="button" aria-expanded={expanded} aria-controls={detailsId}
-          aria-label={`${expanded ? "Hide" : "Show"} ${order.orderNumber || "order"} details`}
-          onClick={() => setExpanded((current) => !current)}
-          className="dashboard-action dashboard-action--secondary dashboard-action--compact inline-flex shrink-0 items-center gap-1.5">
-          {expanded ? "Hide" : "Details"}
-          {expanded ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
-        </button>
+      <div className="ol-row__state">
+        <ClientOrderStatus status={status} payment={order.paymentStatus} paymentDone={paid} />
+        <p className="ol-row__next">{next}{delivered && !review ? " Delivery available." : ""}</p>
       </div>
-      {order.paymentMethod === "cheque" && (
-        <p className="mt-1 text-xs text-zinc-500">
-          Subtotal {formatCurrency(order.subtotal)} · GST ({Number(order.gstRate || 0)}%) {formatCurrency(order.gstAmount)}
-        </p>
-      )}
-      <EnterPaymentPinAction order={order} onEnterPin={onEnterPin} />
-      {validResourceUrl(order.invoice?.url) && <div className="mt-3"><InvoiceAction order={order} /></div>}
-      <div id={detailsId} hidden={!expanded} className="min-w-0">
-        {expanded && <div className="mt-4 border-t border-zinc-100 pt-4"><ExpandedOrder order={order} /></div>}
+      <div className="ol-row__money">
+        <span className="ol-row__amount">{formatCurrency(order.amount)}</span>
+        <span className="ol-row__method">{paymentMethodLabel(order)}</span>
       </div>
-    </div>
-  );
-};
-
-const EnterPaymentPinAction = ({ order, onEnterPin }) => onEnterPin && canEnterPaymentPin(order) ? (
-  <button type="button" onClick={() => onEnterPin(order)} aria-haspopup="dialog"
-    aria-label={`Enter PIN for ${order.orderNumber || "order"}`}
-    className="dashboard-action dashboard-action--secondary dashboard-action--compact mt-2 w-full min-w-0 [overflow-wrap:anywhere] sm:w-auto">
-    Enter PIN
-  </button>
-) : null;
-
-const InvoiceAction = ({ order }) => (
-  <OrderResourceAction url={order.invoice?.url} download label="Invoice" name={order.invoice?.name}
-    ariaLabel={`Download invoice for ${order.orderNumber || "order"}`} />
-);
-
-const ExpandedOrder = ({ order }) => (
-  <div className="min-w-0 space-y-4">
-    <OrderItemsOverview order={order} compact />
-    {hasProjectDetails(order.additionalRequirements) && (
-      <section className="rounded-xl border border-zinc-200 bg-white p-4">
-        <h3 className="text-xs font-semibold text-zinc-700">Additional Requirements</h3>
-        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-600">{order.additionalRequirements}</p>
-      </section>
-    )}
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4">
-      <OrderResourceAction url={order.deliveryLink} label="Open order delivery" />
-      <Link to={`/dashboard/new-order?repeat=${order._id || order.id}`} className="dashboard-action dashboard-action--secondary w-full sm:ml-auto sm:w-auto">
-        <RotateCcw size={15} aria-hidden="true" />Order again
-      </Link>
-      <Link to={`/dashboard/orders/${order._id || order.id}`} className="dashboard-action dashboard-action--primary w-full sm:w-auto">
-        View full details <ArrowRight size={15} aria-hidden="true" />
-      </Link>
-    </div>
-  </div>
-);
-
-const OrderArtifactIndicator = ({ order }) => {
-  const available = [
-    order?.deliveryLink ? "Delivery" : null,
-    order?.items?.some((item) => item.delivery?.url) ? "Service delivery" : null,
-  ].filter(Boolean);
-
-  if (!available.length) {
-    return null;
-  }
-
-  return (
-    <p className="mt-1 truncate text-xs font-medium text-emerald-700">
-      {available.join(" · ")} available
-    </p>
+      <div className="ol-row__act">
+        {review > 0 && <Link to={`${to}?tab=deliverables`} className="dashboard-action dashboard-action--primary dashboard-action--compact">Review</Link>}
+        {!review && payOnline && <Link to={to} className="dashboard-action dashboard-action--primary dashboard-action--compact">Pay now</Link>}
+        {pin && <button type="button" onClick={() => onEnterPin(order)} aria-haspopup="dialog" aria-label={`Enter PIN for ${order.orderNumber || "order"}`}
+          className="dashboard-action dashboard-action--secondary dashboard-action--compact">Enter PIN</button>}
+        {validResourceUrl(order.invoice?.url) && <OrderResourceAction url={order.invoice?.url} download label="Invoice" name={order.invoice?.name}
+          ariaLabel={`Download invoice for ${order.orderNumber || "order"}`} />}
+        <ChevronRight size={16} aria-hidden="true" className="ol-row__go" />
+      </div>
+    </li>
   );
 };
 
@@ -451,103 +241,10 @@ const OrderArtifactIndicator = ({ order }) => {
    EMPTY STATE
 ============================================================ */
 
-const EmptyOrders = () => {
-  return (
-    <div
-      className="
-        relative
-        flex
-        min-h-[430px]
-        flex-col
-        items-center
-        justify-center
-        overflow-hidden
-        rounded-xl
-        border
-        border-zinc-200
-        bg-white
-        px-6
-        text-center
-      "
-    >
-
-      <div className="relative">
-        <div
-          className="
-            mx-auto
-            flex
-            h-14
-            w-14
-            items-center
-            justify-center
-            rounded-xl
-            border
-            border-zinc-200
-            bg-zinc-50
-          "
-        >
-          <ClipboardList
-            size={22}
-            strokeWidth={1.5}
-            className="icon-accent-blue text-zinc-400"
-          />
-        </div>
-
-        <h2 className="mt-6 text-xl font-medium text-zinc-900">
-          No orders yet
-        </h2>
-
-        <p
-          className="
-            mx-auto
-            mt-3
-            max-w-sm
-            text-sm
-            leading-6
-            text-zinc-500
-          "
-        >
-          Once you place your first service order, it will appear here.
-        </p>
-
-        <Link
-          to="/dashboard/new-order"
-          className="dashboard-action dashboard-action--primary
-            group
-            mt-7
-            inline-flex
-            items-center
-            gap-2
-            rounded-xl
-            bg-zinc-900
-            px-5
-            py-3
-            text-sm
-            font-medium
-            !text-white
-            transition-all
-            duration-200
-            hover:bg-zinc-800
-            hover:!text-white
-          "
-        >
-          <span className="!text-white">Create New Order</span>
-
-          <ArrowRight
-            size={16}
-            strokeWidth={1.8}
-            className="
-              !text-white
-              transition-transform
-              duration-200
-              group-hover:translate-x-1
-            "
-          />
-        </Link>
-      </div>
-    </div>
-  );
-};
+const EmptyOrders = () => (
+  <EmptyState title="No orders yet" description="Your orders show up here once you place one."
+    action={<Link to="/dashboard/new-order" className="dashboard-action dashboard-action--primary"><Plus size={15} aria-hidden="true" />New order</Link>} />
+);
 
 /* ============================================================
    HELPERS
@@ -557,20 +254,18 @@ const getServiceName = (order) => {
   return order?.service?.name || order?.serviceSnapshot?.name || "Service";
 };
 
+/** What the order is, in a few words: the package, or the first service and how many more. */
+const titleOf = (order) => {
+  if (order?.packageSnapshot?.name) return order.packageSnapshot.name;
+  const items = order?.items || [];
+  const first = items[0]?.serviceSnapshot?.name || items[0]?.service?.name || getServiceName(order);
+  return items.length > 1 ? `${first} and ${items.length - 1} more` : first;
+};
+
 const formatCurrency = (amount) => {
   const value = Number(amount || 0);
 
   return `₹${value.toLocaleString("en-IN")}`;
-};
-
-const formatQuantity = (quantity) => {
-  const value = Number(quantity);
-
-  if (!Number.isFinite(value) || value < 1) {
-    return "—";
-  }
-
-  return value.toLocaleString("en-IN");
 };
 
 const isPaymentCompleted = (order) => {
@@ -601,7 +296,7 @@ export default OrderHistory;
 
 function paymentMethodLabel(order) {
   if (order.paymentMethod === "month_end") return "Pay at month end";
-  if (order.paymentMethod === "online") return "Online";
-  if (order.paymentMethod === "cheque") return order.chequeType === "with_gst" ? "Cheque · with GST" : "Cheque · direct collection";
+  if (order.paymentMethod === "online") return "Pay online";
+  if (order.paymentMethod === "cheque") return order.chequeType === "with_gst" ? "Cheque, with GST" : "Cheque";
   return "Cash";
 }
