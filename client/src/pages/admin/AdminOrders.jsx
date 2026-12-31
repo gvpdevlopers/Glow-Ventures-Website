@@ -28,7 +28,7 @@ import adminOrderService from "../../services/adminOrderService";
 import CustomSelect from "../../components/CustomSelect";
 import OrderPaymentPinActions from "../../components/OrderPaymentPinActions";
 import { useAuth } from "../../context/authSessionContext";
-import { CompactBand, RecordLink, RefreshButton, Segmented, SkeletonLine } from "../../components/dash";
+import { CompactBand, EmptyState, LoadProblem, RecordLink, RefreshButton, Segmented, SkeletonLine } from "../../components/dash";
 import { ListLoading, ListSearch, PhoneFilters } from "../../components/dash/list";
 import DateField from "../../components/dash/DateField";
 import Pagination from "../../components/dash/Pagination";
@@ -46,18 +46,6 @@ import {
 
 // Desktop grid: select box, order, client, service, amount, payment, status, actions.
 const ROW_GRID = "grid-cols-[2rem_minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.75fr)_minmax(0,1fr)_minmax(0,1.1fr)_var(--orders-actions-width,0px)]";
-
-// The payment column: method and state as one tinted label, amber while it is due, green once paid.
-const PaymentPill = ({ method, status }) => {
-  const state = String(status || "pending").toLowerCase();
-  const name = method === "cod" ? "COD" : method === "cheque" ? "Cheque" : "";
-  const [text, tone] = ["paid", "collected"].includes(state) ? [name ? `${name} paid` : "Paid", "bg-success-bg text-success"]
-    : state === "failed" ? [name ? `${name} / Payment failed` : "Payment failed", "bg-danger-bg text-danger"]
-      : state === "refunded" ? ["Refunded", "bg-surface-muted text-text-secondary"]
-        : state === "processing" ? ["Payment processing", "bg-surface-muted text-text-secondary"]
-          : [name ? `${name} / Payment due` : "Payment due", "bg-warning-bg text-warning"];
-  return <span className={`inline-flex max-w-full items-center rounded-md px-2.5 py-1 text-[0.8125rem] font-medium leading-tight ${tone}`}><span className="truncate">{text}</span></span>;
-};
 
 const AdminOrders = () => {
   const { user } = useAuth();
@@ -352,12 +340,7 @@ const AdminOrders = () => {
       ====================================================== */}
 
       {error && (
-        <div role="alert" className="mb-6 flex flex-col gap-3 rounded-xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-danger">{error}</p>
-          <button type="button" onClick={() => loadOrders()} className="self-start text-sm font-medium text-danger underline underline-offset-4 transition hover:text-red-800 sm:self-auto">
-            Try again
-          </button>
-        </div>
+        <div className="mb-6"><LoadProblem title="Orders didn't load" reason={error} onRetry={() => loadOrders()} retrying={loading} /></div>
       )}
 
       {/* =====================================================
@@ -473,7 +456,7 @@ const AdminOrders = () => {
         <div id="orders-list" className="scroll-mt-20">
           {/* Desktop */}
           <div className="hidden overflow-hidden rounded-xl border border-border bg-white lg:block">
-            <div className={`grid ${ROW_GRID} items-center border-b border-border bg-surface-muted px-6 py-3.5 text-sm font-semibold text-text-primary`}>
+            <div className={`grid ${ROW_GRID} items-center border-b border-border bg-surface-soft px-5 py-2.5 text-xs font-medium text-text-secondary`}>
               <span className="flex items-center">
                 <input ref={selectAllRef} type="checkbox" className="dash-check" checked={pageIds.length > 0 && pageSelected === pageIds.length}
                   onChange={togglePage} aria-label="Select every order on this page" />
@@ -603,8 +586,9 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
         items-center
         border-b
         border-zinc-100
-        px-6
-        py-3.5
+        min-h-[4.25rem]
+        px-5
+        py-2.5
         last:border-b-0
         transition
         duration-(--hub-move)
@@ -626,11 +610,11 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
       {/* Order */}
 
       <div className="min-w-0">
-        <p className="truncate text-[0.9375rem] font-semibold text-text-primary">
+        <p className="truncate text-sm font-semibold text-text-primary">
           {order?.orderNumber || "—"}
         </p>
 
-        <p className="mt-0.5 text-[0.8125rem] text-text-secondary">
+        <p className="mt-0.5 text-xs text-text-secondary">
           {formatDate(order?.createdAt)}
         </p>
       </div>
@@ -638,32 +622,27 @@ const AdminOrderRow = ({ order, orderPath, user, selected, onToggle, onPreview, 
       {/* Client */}
 
       <div className="min-w-0">
-        <p className="truncate text-[0.9375rem] text-text-primary" title={order?.client?.email || undefined}>{clientName}</p>
+        <p className="truncate text-sm text-text-primary" title={order?.client?.email || undefined}>{clientName}</p>
       </div>
 
       {/* Service */}
 
       <div className="min-w-0 pr-4">
-        <p className="truncate text-[0.9375rem] text-text-primary">{serviceName}</p>
+        <p className="truncate text-sm text-text-primary" title={serviceName}>{serviceName}</p>
         <OrderArtifactBadges order={order} />
       </div>
 
       {/* Amount */}
 
       <div className="min-w-0 pr-6 text-right">
-        <p className="text-[0.9375rem] font-semibold tabular-nums text-text-primary">
+        <p className="text-sm font-semibold tabular-nums text-text-primary">
           ₹{Number(amount).toLocaleString("en-IN")}
         </p>
       </div>
 
-      {/* Payment: method and state in one label. */}
+      {/* Payment: its state, with the method (and cheque kind) beside it. */}
       <div className="min-w-0">
-        <PaymentPill method={order?.paymentMethod} status={order?.paymentStatus} />
-        {order?.paymentMethod === "cheque" && (
-          <p className="mt-1 text-xs text-text-muted">
-            {order.chequeType === "with_gst" ? "With GST" : "Direct collection"}
-          </p>
-        )}
+        <PaymentBadge order={order} />
         <OrderPaymentPinActions order={order} user={user} onUpdated={onUpdated} />
       </div>
 
@@ -728,8 +707,7 @@ const AdminOrderMobileCard = ({ order, orderPath, user, onHide, onUpdated, onArc
       <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
           <span className="text-sm font-semibold tabular-nums text-text-primary">₹{Number(amount).toLocaleString("en-IN")}</span>
-          <PaymentBadge method={order?.paymentMethod} status={order?.paymentStatus} />
-          {order?.paymentMethod === "cheque" && <span className="text-xs text-text-muted">{order.chequeType === "with_gst" ? "With GST" : "Direct collection"}</span>}
+          <PaymentBadge order={order} />
         </div>
         <div className="table-actions">
           <OrderArchiveAction iconOnly order={order} user={user} onHide={onHide} onUpdated={onArchiveChanged} />
@@ -762,109 +740,28 @@ const TeamLine = ({ order }) => {
   </p>;
 };
 
-// Phone cards: the status badge with the method beside it.
-const PaymentBadge = ({ method, status }) => (
-  <div className="flex min-w-0 items-center gap-2">
-    <PaymentStatusBadge status={status} />
-    <span className="text-xs text-text-muted">{paymentMethodLabel(method)}</span>
+// The payment state with the method beside it, the same on the table and the phone cards.
+const PaymentBadge = ({ order }) => (
+  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+    <PaymentStatusBadge status={order?.paymentStatus} />
+    <span className="text-xs text-text-secondary">
+      {paymentMethodLabel(order?.paymentMethod)}
+      {order?.paymentMethod === "cheque" && (order.chequeType === "with_gst" ? " · With GST" : " · Direct collection")}
+    </span>
   </div>
 );
 /* =========================================================
    EMPTY STATE
 ========================================================= */
 
-const EmptyOrders = ({ hasFilters, onClear }) => {
-  return (
-    <div
-      className="
-        relative
-        flex
-        min-h-[240px]
-        flex-col
-        items-center
-        justify-center
-        overflow-hidden
-        rounded-xl
-        border border-border
-        bg-white
-        px-6
-        text-center
-      "
-    >
-
-      <div className="relative">
-        <div
-          className="
-            mx-auto
-            flex h-14 w-14
-            items-center
-            justify-center
-            rounded-xl
-            border border-border
-            bg-surface-soft
-            text-text-subtle
-          "
-        >
-          <ClipboardList className="icon-accent-blue" size={22} strokeWidth={1.6} />
-        </div>
-
-        <h2
-          className="
-            mt-5
-            text-lg
-            font-medium
-            text-text-primary
-          "
-        >
-          {hasFilters ? "No matching orders" : "No orders yet"}
-        </h2>
-
-        <p
-          className="
-            mt-2
-            max-w-sm
-            text-sm
-            leading-6
-            text-text-muted
-          "
-        >
-          {hasFilters
-            ? "Try changing your search or filters."
-            : "Orders placed by clients will appear here."}
-        </p>
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="dashboard-action dashboard-action--primary
-              mt-5
-              inline-flex
-              items-center
-              gap-2
-              rounded-xl
-              border border-border
-              bg-white
-              px-4
-              py-2.5
-              text-sm
-              font-medium
-              text-text-body
-              transition-all
-              duration-200
-              hover:border-zinc-900
-              hover:bg-zinc-900
-              hover:text-white
-            "
-          >
-            <X size={15} />
-            Clear filters
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
+const EmptyOrders = ({ hasFilters, onClear }) => (
+  <EmptyState
+    icon={ClipboardList}
+    title={hasFilters ? "No matching orders" : "No orders yet"}
+    description={hasFilters ? "Try changing your search or filters." : "Orders placed by clients will appear here."}
+    action={hasFilters ? <button type="button" onClick={onClear} className="dashboard-action dashboard-action--secondary"><X size={15} aria-hidden="true" />Clear filters</button> : null}
+  />
+);
 
 /* =========================================================
    HELPERS
