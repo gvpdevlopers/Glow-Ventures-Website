@@ -67,7 +67,11 @@ const AdminContactSubmissions = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  // ?status=new (from Home) opens the list on enquiries waiting for a first reply.
+  const [statusFilter, setStatusFilter] = useState(() => {
+    const wanted = new URLSearchParams(window.location.search).get("status");
+    return STATUS_OPTIONS.some((option) => option.value === wanted) ? wanted : "all";
+  });
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsLoading, setDetailsLoading] = useState(false);

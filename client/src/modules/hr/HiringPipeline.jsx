@@ -49,9 +49,13 @@ function StageMark({ stage }) {
   return <span className="hr-stage" data-stage={stage}><i aria-hidden="true" />{STAGE_LABEL[stage] || stage}</span>;
 }
 
-function NextStep({ candidate }) {
+/** A next step whose day has passed on someone still in the process: the thing HR needs to act on. */
+const isLate = (candidate, now) => Boolean(candidate.nextAt) && !["hired", "closed"].includes(candidate.stage) && new Date(candidate.nextAt).getTime() < now;
+
+function NextStep({ candidate, now }) {
   if (!candidate.nextStep && !candidate.nextAt) return <span className="hr-muted">—</span>;
-  return <span>{candidate.nextStep || "Next step"}{candidate.nextAt && <span className="hr-muted-inline"> ({nextDay(candidate.nextAt)})</span>}</span>;
+  const late = isLate(candidate, now);
+  return <span>{candidate.nextStep || "Next step"}{candidate.nextAt && <span className={late ? "hr-late" : "hr-muted-inline"}> ({late ? "late, was " : ""}{nextDay(candidate.nextAt)})</span>}</span>;
 }
 
 function timelineLine(entry) {
@@ -183,6 +187,9 @@ export default function HiringPipeline() {
   const [role, setRole] = useState("all");
   const [stage, setStage] = useState("all");
   const [view, setView] = useState("list");
+  const [lateOnly, setLateOnly] = useState(false);
+  // The time the list was read, so "late" doesn't change under the reader between renders.
+  const [now] = useState(() => Date.now());
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({ open: false, candidate: null, key: 0 });
   const openForm = (candidate) => setForm((old) => ({ open: true, candidate, key: old.key + 1 }));
@@ -192,8 +199,9 @@ export default function HiringPipeline() {
   const candidates = useMemo(() => data?.candidates || [], [data]);
   const counts = data?.counts || { all: 0 };
   const roles = useMemo(() => [...new Set(candidates.map((candidate) => candidate.role))].sort((a, b) => a.localeCompare(b)), [candidates]);
-  const shown = useMemo(() => candidates.filter((candidate) => (role === "all" || candidate.role === role) && (stage === "all" || candidate.stage === stage)
-    && (!search || [candidate.name, candidate.role, candidate.email, candidate.phone, candidate.nextStep].some((value) => String(value || "").toLowerCase().includes(search)))), [candidates, role, stage, search]);
+  const late = useMemo(() => candidates.filter((candidate) => isLate(candidate, now)).length, [candidates, now]);
+  const shown = useMemo(() => candidates.filter((candidate) => (!lateOnly || isLate(candidate, now)) && (role === "all" || candidate.role === role) && (stage === "all" || candidate.stage === stage)
+    && (!search || [candidate.name, candidate.role, candidate.email, candidate.phone, candidate.nextStep].some((value) => String(value || "").toLowerCase().includes(search)))), [candidates, role, stage, search, lateOnly, now]);
   const current = candidates.find((candidate) => candidate.id === selected) || null;
 
   // Puts a saved candidate back into the list, most recently updated first.
@@ -235,6 +243,12 @@ export default function HiringPipeline() {
       </button>)}
     </nav>}
 
+    {(late > 0 || lateOnly) && <p className="hr-pipe-late">
+      <button type="button" aria-pressed={lateOnly} onClick={() => setLateOnly((value) => !value)}>
+        {lateOnly ? "Show every candidate" : `${late} ${late === 1 ? "next step is" : "next steps are"} past their day`}
+      </button>
+    </p>}
+
     <div className={`hr-pipe-layout${current ? " has-detail" : ""}`}>
       <section className="hr-pipe-main" aria-label="Candidates">
         {!none && <div className="hr-pipe-filters">
@@ -254,7 +268,7 @@ export default function HiringPipeline() {
         {none && <div className="p-6"><EmptyState title="No candidates yet"
           description={canEdit ? "Use Add candidate for the people you are talking to, then move them through screening, interview, offer and hired." : "Candidates HR adds show up here."} /></div>}
         {data && candidates.length > 0 && !shown.length && <div className="p-6"><EmptyState title="Nothing matches" description="No candidate fits these filters."
-          action={<button type="button" className="hr-secondary" onClick={() => { setQuery(""); setRole("all"); setStage("all"); }}>Show everyone</button>} /></div>}
+          action={<button type="button" className="hr-secondary" onClick={() => { setQuery(""); setRole("all"); setStage("all"); setLateOnly(false); }}>Show everyone</button>} /></div>}
 
         {shown.length > 0 && view === "list" && <div className="hr-table-wrap">
           <table className="hr-table hr-pipe-table">
@@ -264,7 +278,7 @@ export default function HiringPipeline() {
                 <span className="hr-avatar" aria-hidden="true">{initials(candidate.name)}</span><span className="hr-person__name">{candidate.name}</span></button></td>
               <td>{candidate.role}</td>
               <td><StageMark stage={candidate.stage} /></td>
-              <td className="hr-pipe-next"><NextStep candidate={candidate} /></td>
+              <td className="hr-pipe-next"><NextStep candidate={candidate} now={now} /></td>
               <td className="hr-nowrap">{when(candidate.updatedAt)}</td>
               <td className="hr-chevron"><ChevronRight size={17} aria-hidden="true" /></td>
             </tr>)}</tbody>
@@ -279,7 +293,7 @@ export default function HiringPipeline() {
               {people.length ? <ul>{people.map((candidate) => <li key={candidate.id}>
                 <button type="button" className={`hr-board__card${candidate.id === selected ? " is-selected" : ""}`} onClick={() => setSelected(candidate.id)} aria-pressed={candidate.id === selected}>
                   <strong>{candidate.name}</strong><span>{candidate.role}</span>
-                  {(candidate.nextStep || candidate.nextAt) && <small><NextStep candidate={candidate} /></small>}
+                  {(candidate.nextStep || candidate.nextAt) && <small><NextStep candidate={candidate} now={now} /></small>}
                 </button></li>)}</ul> : <p className="hr-board__empty">No one here</p>}
             </section>;
           })}

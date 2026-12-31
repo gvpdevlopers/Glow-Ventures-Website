@@ -43,7 +43,7 @@ function headline(data){
  const s=data?.summary,d=data?.distribution,checks=Object.values(data?.platforms||{}).map(p=>p.lastChecked).filter(Boolean).sort(),last=checks.at(-1),of=d?`of ${d.total} ${d.total===1?'position':'positions'}`:undefined
  const markets=Object.values(data?.platforms||{}).filter(p=>p.tracked>0).length
  return [
-  {key:'tracked',value:s?s.tracked:'—',label:'keywords tracked',note:s&&s.tracked!==s.active?`of ${s.active} active`:markets>1?`in ${markets} markets`:undefined},
+  {key:'tracked',value:s?s.tracked:'—',label:'keywords tracked',note:s&&s.tracked!==s.active?`of ${s.active} active`:s?.positions&&s.positions!==s.tracked?`${s.positions} positions${markets>1?` in ${markets} markets`:''}`:markets>1?`in ${markets} markets`:undefined},
   {key:'top3',value:d?d.top3:0,label:'in top 3',note:of},
   {key:'top10',value:s?.top10??0,label:'in top 10',note:of},
   {key:'improved',value:s?.improved??'—',label:'improved',note:s?.improved==null?'Needs two checks to compare':`${s.declined} declined`},
@@ -67,9 +67,11 @@ function attentionLines(data,canEdit){
  const failedMarkets=[...new Set(open.map(j=>j.platform))]
  if(open.length===1){const j=open[0];lines.push({key:'jobs',text:<><strong>{platformLabel(j.platform)}</strong> check {j.status==='failed'?'failed':`missed ${j.failedCount} keyword${j.failedCount===1?'':'s'}`} on {dateFull(j.createdAt)}</>,to:'/m/ranking/tracking-history'})}
  else if(open.length)lines.push({key:'jobs',text:<><strong>{open.length} automatic checks</strong> had problems on {listNames(failedMarkets.map(platformLabel))}</>,to:'/m/ranking/tracking-history'})
+ // A line that covers several markets opens the all-markets summary; one market opens that market's grid.
+ const linkFor=list=>{const markets=[...new Set(list.map(x=>x.platform))];return markets.length===1&&list.length?`/m/ranking/ranking-tracker?platform=${markets[0]}`:'/m/ranking/ranking-tracker?view=summary'}
  const drop=a.declines[0]
- if(drop)lines.push({key:'drops',text:a.declineTotal===1?<><strong>{drop.keyword}</strong> fell from {drop.previousPosition} to {drop.currentPosition} on {platformLabel(drop.platform)}</>:<><strong>{a.declineTotal} keywords fell 5 or more places.</strong> Biggest: {drop.keyword}, {drop.previousPosition} to {drop.currentPosition} on {platformLabel(drop.platform)}</>,to:`/m/ranking/ranking-tracker?platform=${drop.platform}`})
- if(a.notFoundTotal)lines.push({key:'nf',text:<><strong>{a.notFoundTotal} {a.notFoundTotal===1?'position':'positions'}</strong> not found on {a.notFoundTotal===1?'its':'their'} latest check</>,to:a.notFound[0]?`/m/ranking/ranking-tracker?platform=${a.notFound[0].platform}`:'/m/ranking/ranking-tracker'})
+ if(drop)lines.push({key:'drops',text:a.declineTotal===1?<><strong>{drop.keyword}</strong> fell from {drop.previousPosition} to {drop.currentPosition} on {platformLabel(drop.platform)}</>:<><strong>{a.declineTotal} positions fell 5 or more places.</strong> Biggest: {drop.keyword}, {drop.previousPosition} to {drop.currentPosition} on {platformLabel(drop.platform)}</>,to:a.declineTotal===1?`/m/ranking/ranking-tracker?platform=${drop.platform}`:linkFor(a.declines.length>=a.declineTotal?a.declines:[...a.declines,{platform:'*'}])})
+ if(a.notFoundTotal)lines.push({key:'nf',text:<><strong>{a.notFoundTotal} {a.notFoundTotal===1?'position':'positions'}</strong> not found on {a.notFoundTotal===1?'its':'their'} latest check</>,to:linkFor(a.notFound.length>=a.notFoundTotal?a.notFound:[...a.notFound,{platform:'*'}])})
  return lines
 }
 

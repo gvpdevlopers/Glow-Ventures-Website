@@ -1,6 +1,6 @@
 import DateField from "../../components/dash/DateField";
-import { useCallback, useState } from "react";
-import { X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Search, X } from "lucide-react";
 import CustomSelect from "../../components/CustomSelect";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
@@ -118,8 +118,18 @@ function Row({ row, onPick, showModule }) {
 }
 
 export default function AdminActivity() {
-  const [filters, setFilters] = useState({ module: "", from: "", to: "", actor: "", actorName: "" });
+  const [filters, setFilters] = useState({ module: "", from: "", to: "", actor: "", actorName: "", q: "" });
   const [page, setPage] = useState(1);
+  // The search is sent once typing pauses, not on every key.
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const q = query.trim();
+      setFilters((current) => (current.q === q ? current : { ...current, q }));
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   const load = useCallback(() => hubService.getActivity({
     page,
@@ -127,7 +137,10 @@ export default function AdminActivity() {
     ...(filters.from ? { from: filters.from } : {}),
     ...(filters.to ? { to: filters.to } : {}),
     ...(filters.actor ? { actor: filters.actor } : {}),
+    ...(filters.q ? { q: filters.q } : {}),
   }), [filters, page]);
+  const filtered = Boolean(filters.module || filters.from || filters.to || filters.actor || filters.q);
+  const clearAll = () => { setQuery(""); update({ module: "", from: "", to: "", actor: "", actorName: "", q: "" }); };
   const { data, loading, error } = useAsyncResource(load, { errorMessage: "Unable to load the activity log." });
   const entries = data?.entries || [];
   const days = groupEntries(entries);
@@ -139,6 +152,10 @@ export default function AdminActivity() {
     <PageHeader title="Activity log" description="Changes people made in the hub, kept for 12 months." />
 
     <div className="dash-filters act-filters">
+      <label className="act-search">
+        <Search size={15} aria-hidden="true" />
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search people, actions, records" aria-label="Search the activity log" />
+      </label>
       <div className="w-52"><CustomSelect compact aria-label="Module" value={filters.module} options={MODULE_OPTIONS} onChange={(module) => update({ module })} /></div>
       <label className="act-filters__date"><span>From</span>
         <DateField value={filters.from} max={filters.to || undefined} onChange={(event) => update({ from: event.target.value })} className={inputClass} />
@@ -156,7 +173,10 @@ export default function AdminActivity() {
 
     {error && <p role="alert" className="mt-6 text-sm text-red-700">{error}</p>}
     {loading && <div className="mt-6"><SkeletonTable rows={6} columns={3} label="Loading activity" /></div>}
-    {!loading && !error && entries.length === 0 && <p className="mt-6 text-sm text-text-muted">Nothing recorded for these filters.</p>}
+    {!loading && !error && entries.length === 0 && <p className="mt-6 text-sm text-text-secondary">
+      {filtered ? <>Nothing recorded for this search or these filters. <button type="button" className="font-medium text-text-primary underline underline-offset-2" onClick={clearAll}>Clear them</button></> : "Nothing recorded yet."}
+    </p>}
+    {!loading && data?.total > 0 && filtered && <p className="mt-4 text-sm text-text-secondary" aria-live="polite">{data.total.toLocaleString("en-IN")} {data.total === 1 ? "entry matches" : "entries match"}</p>}
 
     {days.map((day) => <section key={day.key} className="mt-6" aria-labelledby={`day-${day.key}`}>
       <h2 id={`day-${day.key}`} className="text-sm font-semibold text-text-primary">{formatDay(day.key)}</h2>

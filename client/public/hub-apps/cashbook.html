@@ -1146,7 +1146,6 @@ function approvalsCard() {
 }
 
 /* ---------- team member home (portal) ---------- */
-function greet() { var h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
 function myCard() {
   var list = personTx(me.name), t = totals(list), p = pos(me.name);
   var note = p.owed > 0 ? "You paid " + money(p.owed) + " from your pocket. It comes off your next cash." : p.hand > 0 ? "Ready to spend. Nothing owed to you." : (me.readOnly ? "No cash in hand." : "No cash in hand. Take cash from the cash box or ask the Boss.");
@@ -1169,7 +1168,8 @@ function balancesCard() {
     '<p class="note" style="margin-top:8px">Balances only. Everyone\'s entries stay private.</p></article>';
 }
 function homeHTML() {
-  return '<div class="ph"><div><h1>' + greet() + ", " + esc(first(me.name)) + '</h1><p class="sub">Your cash at a glance · ' + longDate() + "</p></div>" +
+  // Same head as the admin's Overview: the tab already names the page, so the title is for screen readers only.
+  return '<div class="ph"><div><h1 class="tabname">Overview</h1><p class="sub">Your cash, your spending and the cash box · ' + longDate() + "</p></div>" +
     '<button class="btn ghost" data-act="copycsv" data-scope="month">' + I("copy") + " Copy my month</button></div>" +
     '<section class="g12 home"><div class="s12 o1">' + myCard() + '</div><div class="s5 o2">' + boxCard() + '</div><div class="s7 o3">' + recentCard() + '</div><div class="s6 o4">' + catsHTML() + '</div><div class="s6 o5">' + balancesCard() + "</div></section>";
 }

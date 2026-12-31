@@ -45,10 +45,16 @@
 .hh-skeleton { display: grid; gap: 0.625rem; margin-top: 1.25rem; }
 .hh-skeleton .hub-skeleton { height: 3.25rem; }
 
+.hh-money__scope { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--color-text-secondary); }
+
 /* The queue: a table of waiting records. */
 .hh-queue { display: flex; flex-direction: column; }
 /* A row: the count, what it is with its first record under it, and the one step that clears it. */
 .hh-qlist { margin: 0.75rem 0 0; padding: 0; list-style: none; }
+/* Yours, then the team's: a quiet line names each group when both are there. */
+.hh-qgroup + .hh-qgroup { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-border); }
+.hh-qgroup__title { margin: 0.75rem 0 0; font-size: 0.875rem; font-weight: 600; color: var(--color-text-secondary); }
+.hh-qgroup__title + .hh-qlist { margin-top: 0.25rem; }
 .hh-qrow-wrap { overflow: hidden; }
 .hh-qrow-wrap + .hh-qrow-wrap { border-top: 1px solid var(--color-border); }
 .hh-qrow { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; min-height: 4.5rem; padding: 0.75rem 0; background: var(--color-surface); }

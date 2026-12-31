@@ -2427,7 +2427,7 @@ const NewOrder = ({ forClient = null } = {}) => {
 
   return (
     <div
-      className={`mx-auto w-full max-w-[1180px] px-2 py-6 sm:px-5 sm:py-10 ${orderItems.length ? "new-order-has-shortcut" : ""}`}
+      className={`mx-auto w-full max-w-[1180px] px-2 pb-6 sm:px-5 sm:pb-10 ${orderItems.length ? "new-order-has-shortcut" : ""}`}
     >
       {selectedPackageId && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
         <div><p className="text-sm font-semibold text-slate-800">{availablePackages.find((item) => String(item._id) === selectedPackageId)?.name || "Package order"}</p><p className="mt-1 text-xs leading-5 text-slate-600">Complete the remaining service details below. Package quantities and saved defaults apply at checkout. Switch to a custom order to change the bundle.</p></div>
@@ -3790,7 +3790,7 @@ const NewOrder = ({ forClient = null } = {}) => {
             id="new-order-summary"
             tabIndex={-1}
             aria-label="Order summary"
-            className="scroll-mt-28 order-summary-scroll min-w-0 self-start lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
+            className="scroll-mt-28 order-summary-scroll min-w-0 self-start lg:sticky lg:top-[calc(var(--hub-sticky-top,0px)+1.5rem)] lg:max-h-[calc(100dvh-var(--hub-topbar,4.5rem)-3rem)] lg:overflow-y-auto"
           >
             {orderItems.length === 0 ? (
               <section className="rounded-xl border border-zinc-200 bg-zinc-50 p-6 sm:p-7">
@@ -3908,7 +3908,9 @@ const NewOrder = ({ forClient = null } = {}) => {
                               <p className="text-sm font-medium text-zinc-900">
                                 {isCustomUnpricedItem(item)
                                   ? "Custom"
-                                  : formatCurrency(discountedItemAmount)}
+                                  : itemAmount > 0
+                                    ? formatCurrency(discountedItemAmount)
+                                    : <span className="text-xs font-normal text-zinc-600">No price yet</span>}
                               </p>
                             </div>
 
@@ -4162,7 +4164,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                               {serviceCouponLine && (
                                 <div className="flex items-start justify-between gap-3 rounded-lg bg-zinc-50 px-2.5 py-2">
                                   <div>
-                                    <p className="text-xs text-emerald-200/80">
+                                    <p className="text-xs text-emerald-700">
                                       Coupon discount {serviceCouponLine.discountType === "combined" ? "(combined coupons)" : serviceCouponLine.discountType === "fixed" ? "(fixed amount)" : `(${serviceCouponLine.discountPercent}%)`}
                                     </p>
                                     {serviceCouponLine.optionBreakdown?.map(option => <p key={option.key} className="mt-1 text-xs text-zinc-700">{option.label}: -{formatCurrency(option.discountAmount)}</p>)}
@@ -4177,7 +4179,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                                       </p>
                                     )}
                                   </div>
-                                  <p className="shrink-0 text-xs font-medium text-emerald-200">
+                                  <p className="shrink-0 text-xs font-medium text-emerald-700">
                                     −
                                     {formatCurrency(
                                       serviceCouponLine.discountAmount,
@@ -4264,7 +4266,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                       </p>
                     )}
                     {hasCurrentCouponQuote && !currentCouponLoading && (
-                      <p className="mt-2 text-xs text-emerald-200">
+                      <p className="mt-2 text-xs text-emerald-700">
                         {currentCouponQuote.code} applied successfully.
                       </p>
                     )}
@@ -4287,14 +4289,14 @@ const NewOrder = ({ forClient = null } = {}) => {
                       <>
                         <div className="flex items-center justify-between gap-4">
                           <div>
-                            <p className="text-xs text-emerald-200/80">
+                            <p className="text-xs text-emerald-700">
                               Coupon {currentCouponQuote.code}
                             </p>
                             <p className="mt-0.5 text-xs text-zinc-500">
                               Eligible service / option discounts
                             </p>
                           </div>
-                          <p className="text-sm font-medium text-emerald-200">
+                          <p className="text-sm font-medium text-emerald-700">
                             −{formatCurrency(couponDiscountTotal)}
                           </p>
                         </div>
@@ -4330,7 +4332,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                     )}
 
                     {adCreditTotal > 0 && (
-                      <div className="flex items-center justify-between text-sm text-emerald-300">
+                      <div className="flex items-center justify-between text-sm text-emerald-700">
                         <span>Ad credit applied</span>
                         <span>-{formatCurrency(adCreditTotal)}</span>
                       </div>

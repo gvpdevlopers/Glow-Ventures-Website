@@ -516,6 +516,9 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 
 /* Activity log (Admin → Activity log): one compact filter row, rows grouped by day. */
 .act-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.act-search { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 16rem; max-width: 22rem; min-height: 2.5rem; padding: 0 0.75rem; border: 1px solid var(--color-border); border-radius: 0.625rem; background: var(--color-surface); color: var(--color-text-muted); }
+.act-search:focus-within { border-color: var(--color-border-strong); outline: 2px solid var(--color-border-strong); outline-offset: 1px; }
+.act-search input { flex: 1; min-width: 0; min-height: 2.375rem; border: 0; background: transparent; font-size: 0.9375rem; color: var(--color-text-primary); outline: none; }
 .act-filters > .custom-select, .act-filters > :first-child { min-width: 11rem; }
 .act-filters__date { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--color-text-muted); }
 .act-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.25rem 0.125rem 0.75rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.8125rem; color: var(--color-text-primary); }

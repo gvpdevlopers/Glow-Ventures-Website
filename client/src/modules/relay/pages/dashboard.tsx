@@ -94,10 +94,14 @@ function Home({ user }: { user: AppUser }) {
   const undo = useDesk((s) => s.undo);
   const now = useNow();
   // Team activity links here with ?order=ID: start on that order, in every queue.
-  const orderParam = new URLSearchParams(useLocation().search).get("order") ?? "";
-  const [filter, setFilter] = useState(orderParam ? "all" : "action");
+  // Home links here with ?queue= (a tab, or "overdue") and ?assignee=none|mine, so its counts open the same list.
+  const search = new URLSearchParams(useLocation().search);
+  const orderParam = search.get("order") ?? "";
+  const queueParam = search.get("queue") ?? "";
+  const assigneeParam = search.get("assignee") ?? "";
+  const [filter, setFilter] = useState(orderParam ? "all" : [...TABS.map((t) => t.id as string), "overdue", "open"].includes(queueParam) ? queueParam : "action");
   const [typeFilter, setTypeFilter] = useState<RequestType | "all">("all");
-  const [assignee, setAssignee] = useState("all");
+  const [assignee, setAssignee] = useState(["none", "mine"].includes(assigneeParam) ? assigneeParam : "all");
   const [serviceFilter, setServiceFilter] = useState<string | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [servicesError, setServicesError] = useState(false);

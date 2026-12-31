@@ -20,6 +20,20 @@ const byUrgency = (a, b) => (b.overdue - a.overdue) || (PRIORITY[a.priority].ran
 const VIEW_KEY = "glow.tasks.view";
 // The board's Done column keeps the last two weeks; older finished work stays in the list view.
 const DONE_DAYS = 14;
+const SHOWS = [
+  { value: "overdue", label: "Overdue", empty: "Nothing is overdue." },
+  { value: "today", label: "Due today", empty: "Nothing is due today." },
+  { value: "upcoming", label: "Upcoming", empty: "Nothing is due later." },
+  { value: "blocked", label: "Blocked", empty: "Nothing is blocked." },
+  { value: "done", label: "Done", empty: "Nothing is done yet." },
+];
+const SHOW_TEST = {
+  overdue: (task) => task.status !== "done" && task.overdue,
+  today: (task, today) => task.status !== "done" && !task.overdue && task.dueDate === today,
+  upcoming: (task, today) => task.status !== "done" && Boolean(task.dueDate) && task.dueDate > today,
+  blocked: (task) => task.status === "blocked",
+  done: (task) => task.status === "done",
+};
 
 export default function TaskBoard() {
   const { isLead, people, me } = useTasks();
@@ -37,6 +51,9 @@ export default function TaskBoard() {
     setParam("view", "");
   };
   const person = isLead ? params.get("person") || "" : "";
+  // ?show= narrows the list to one kind of work, so a count elsewhere (Home, Team today) can open
+  // exactly the tasks it counts.
+  const show = SHOWS.some((option) => option.value === params.get("show")) ? params.get("show") : "";
   const setParam = (key, value) => setParams((current) => { const next = new URLSearchParams(current); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true });
   const [query, setQuery] = useState("");
   const [groupBy, setGroupBy] = useState("status");
@@ -53,8 +70,9 @@ export default function TaskBoard() {
   const load = useCallback(() => tasksService.listTasks({ scope, status: "all", person: person || undefined }), [scope, person]);
   const list = useAsyncResource(load, { errorMessage: "Couldn't load the tasks." });
   const tasks = useMemo(() => (list.data?.tasks || []).filter((task) => task.status !== "cancelled")
+    .filter((task) => !show || SHOW_TEST[show](task, today))
     .filter((task) => !search || `${task.label} ${task.title} ${(task.labels || []).join(" ")} ${task.assignees.map((entry) => entry.name).join(" ")}`.toLowerCase().includes(search))
-    .sort(byUrgency), [list.data, search]);
+    .sort(byUrgency), [list.data, search, show, today]);
 
   const replace = (saved) => list.setData((current) => ({ ...current, tasks: current.tasks.some((task) => task._id === saved._id) ? current.tasks.map((task) => (task._id === saved._id ? saved : task)) : [saved, ...current.tasks] }));
   // A repeating task that is done gets its next copy on the server; reload once the server has it,
@@ -104,6 +122,10 @@ export default function TaskBoard() {
         <CustomSelect aria-label="Person" value={person} onChange={(value) => setParam("person", value)} searchable compact
           options={[{ value: "", label: "Everyone" }, ...people.map((entry) => ({ value: entry.id, label: entry.id === me.id ? `${entry.name} (me)` : entry.name }))]} />
       </div>}
+      <div className="tk-toolbar__select">
+        <CustomSelect aria-label="Show" value={show} onChange={(value) => setParam("show", value)} compact
+          options={[{ value: "", label: "All tasks" }, ...SHOWS]} />
+      </div>
       <label className="tk-search">
         <Search size={15} aria-hidden="true" />
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tasks, people, labels" aria-label="Search tasks" />
@@ -112,7 +134,8 @@ export default function TaskBoard() {
 
     {list.loading && !list.data ? <SkeletonRows rows={6} />
       : list.error && !list.data ? <ModuleState compact what="the tasks" detail={list.error} onRetry={() => list.reload()} />
-        : !tasks.length ? <EmptyState icon={ListChecks} title={search ? "No tasks match" : "No tasks yet"} description={search ? "Try another word." : "Create one with New task."} />
+        : !tasks.length ? <EmptyState icon={ListChecks} title={search || show ? "No tasks match" : "No tasks yet"}
+          description={search ? "Try another word." : show ? SHOWS.find((option) => option.value === show).empty : "Create one with New task."} />
           : view === "board" ? <div ref={boardFade} className="tk-board" aria-label="Task board">
             {BOARD_COLUMNS.map((status) => {
               const all = tasks.filter((task) => task.status === status);

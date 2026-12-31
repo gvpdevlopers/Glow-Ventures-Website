@@ -1,23 +1,27 @@
 // New order: the first screen (pick services or a package) and the package list. Moved verbatim from NewOrder.jsx.
 import { EmptyState, PageHeader, SkeletonRows } from "../../components/dash";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ListChecks, Package } from "lucide-react";
 
-export const EntryOption = ({ title, text, onClick }) => (
+export const EntryOption = ({ icon: Icon, title, text, points = [], action, onClick }) => (
   <button type="button" onClick={onClick} className="new-order-choice group">
-    <span className="min-w-0 flex-1">
-      <span className="block text-base font-semibold text-zinc-900">{title}</span>
-      <span className="mt-1 block text-sm leading-6 text-zinc-500">{text}</span>
-    </span>
-    <ArrowRight size={18} aria-hidden="true" className="new-order-choice__arrow shrink-0 text-zinc-400" />
+    <span className="new-order-choice__icon" aria-hidden="true"><Icon size={20} strokeWidth={1.75} /></span>
+    <span className="new-order-choice__title">{title}</span>
+    <span className="new-order-choice__text">{text}</span>
+    {points.length > 0 && <span className="new-order-choice__points">{points.map((point) => <span key={point}><Check size={15} aria-hidden="true" />{point}</span>)}</span>}
+    <span className="new-order-choice__go">{action}<ArrowRight size={16} aria-hidden="true" className="new-order-choice__arrow" /></span>
   </button>
 );
 
 export const PackageEntryChoice = ({ onCustom, onPackages }) => (
-  <div className="mx-auto w-full max-w-[760px]">
+  <div className="new-order-start">
     <PageHeader title="New order" />
-    <div className="grid gap-3 sm:grid-cols-2">
-      <EntryOption title="Pick services" text="Choose the services you need and fill in the details." onClick={onCustom} />
-      <EntryOption title="Choose a package" text="A ready-made set of services at one price." onClick={onPackages} />
+    <div className="new-order-start__head">
+      <h2 className="new-order-start__title">How would you like to order?</h2>
+      <p className="new-order-start__sub">Build your own order from our services, or start from a package. You review the price before you pay.</p>
+    </div>
+    <div className="new-order-start__options">
+      <EntryOption icon={ListChecks} title="Pick services" text="Choose the services you need and set the details for each one." points={["Pick one service or several", "Add a brief and options to each", "Save a draft and finish later"]} action="Start with services" onClick={onCustom} />
+      <EntryOption icon={Package} title="Choose a package" text="A ready-made set of services at one price." points={["Several services together", "One price for the whole set", "Packages set up for your account"]} action="See packages" onClick={onPackages} />
     </div>
   </div>
 );

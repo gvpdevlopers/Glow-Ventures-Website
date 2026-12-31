@@ -16,6 +16,11 @@
 /* Shared bits */
 .hr-muted { color: var(--color-text-muted); }
 .hr-muted-inline { color: var(--color-text-secondary); }
+.hr-late { font-weight: 500; color: var(--color-danger); }
+/* One line under the stage strip when next steps have gone late; it filters the list to them. */
+.hr-pipe-late { margin: -0.5rem 0 1rem; }
+.hr-pipe-late button { min-height: 2.75rem; padding: 0; border: 0; background: none; font-size: 0.9375rem; font-weight: 500; color: var(--color-danger); text-decoration: underline; text-underline-offset: 3px; }
+.hr-pipe-late button[aria-pressed="true"] { color: var(--color-text-primary); }
 .hr-nowrap { white-space: nowrap; }
 .hr-ellipsis { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hr-count { padding: 0.75rem 1.25rem; font-size: 0.875rem; color: var(--color-text-secondary); }

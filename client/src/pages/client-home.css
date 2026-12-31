@@ -1,0 +1,63 @@
+/* The client's Home (Dashboard.jsx). A light hero panel with the greeting, one status line, the two
+   main actions and four figures along its foot; then the work (Needs you, Active orders) beside a
+   narrow column for ad credit, help and recent deliveries. Panels sit on the page with a hairline,
+   no shadow and no tint; text stays in the text inks. */
+.ch { display: grid; gap: 2rem; max-width: var(--page-data); margin: 0 auto; }
+
+.ch-hero { padding: 2rem 2rem 0; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
+.ch-hero__top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; }
+.ch-hero__intro { min-width: 0; }
+.ch-hero__date { margin: 0; font-size: 0.875rem; color: var(--color-text-secondary); }
+.ch-hero__title { margin: 0.375rem 0 0; font-family: var(--font-display); font-size: clamp(2rem, 1.55rem + 1.5vw, 2.75rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; color: var(--color-text-primary); font-synthesis: none; }
+.ch-hero__status { display: flex; align-items: center; gap: 0.5rem; min-height: 1.75rem; margin: 0.625rem 0 0; font-size: 1.0625rem; line-height: 1.5; color: var(--color-text-secondary); }
+.ch-hero__dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--color-warning); }
+.ch-hero__actions { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+
+/* Four figures in one row, split by hairlines, closing the panel. */
+.ch-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 1.75rem -2rem 0; padding: 0; border-top: 1px solid var(--color-border); list-style: none; }
+.ch-figures > li, .ch-figures > .ch-figure { min-width: 0; }
+.ch-figures > li + li, .ch-figures > .ch-figure + .ch-figure { border-left: 1px solid var(--color-border); }
+.ch-figure { display: grid; gap: 0.25rem; height: 100%; padding: 1.25rem 2rem 1.5rem; color: var(--color-text-primary); }
+.ch-figure__label { font-size: 0.875rem; font-weight: 500; color: var(--color-text-secondary); }
+.ch-figure__value { font-family: var(--font-display); font-size: 1.875rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.ch-figure__note { font-size: 0.8125rem; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.ch-figure__skeleton { display: block; width: 5rem; height: 0.875rem; }
+.ch-figure__skeleton--value { width: 7rem; height: 2rem; }
+.ch-figure--link { transition: background-color var(--hub-fast) var(--hub-ease); }
+.ch-figures > li:last-child .ch-figure--link { border-bottom-right-radius: 1rem; }
+.ch-figures > li:first-child .ch-figure--link { border-bottom-left-radius: 1rem; }
+@media (hover: hover) {
+  .ch-figure--link:hover { background: var(--color-surface-hover); }
+  .ch-figure--link:hover .ch-figure__label { color: var(--color-text-primary); }
+}
+.ch-figure--link:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: -2px; }
+
+/* The work, then the side column beside it on wide screens. */
+.ch-grid { display: grid; gap: 2rem; align-items: start; }
+.ch-main { min-width: 0; }
+.ch-main > section:first-child .dash-section-header { margin-top: 0; }
+.ch-side { display: grid; gap: 1.5rem; min-width: 0; }
+.ch-side > section { margin: 0; }
+.ch-side .dash-section-header { margin: 0 0 0.875rem; }
+@media (min-width: 1100px) {
+  .ch-grid { grid-template-columns: minmax(0, 1fr) 22.5rem; gap: 2.5rem; }
+}
+
+.ch-help { padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); }
+.ch-help__title { margin: 0; font-size: 1rem; font-weight: 600; color: var(--color-text-primary); }
+.ch-help__text { margin: 0.375rem 0 0; font-size: 0.875rem; line-height: 1.55; color: var(--color-text-secondary); }
+.ch-help__call { margin-top: 1rem; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 767px) {
+  .ch { gap: 1.5rem; }
+  .ch-hero { padding: 1.5rem 1.25rem 0; }
+  .ch-hero__actions { width: 100%; }
+  .ch-hero__actions > * { flex: 1 1 0; justify-content: center; }
+  .ch-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 1.5rem -1.25rem 0; }
+  .ch-figures > li:nth-child(3) { border-left: 0; }
+  .ch-figures > li:nth-child(n + 3) { border-top: 1px solid var(--color-border); }
+  .ch-figure { padding: 1rem 1.25rem 1.125rem; }
+  .ch-figure__value { font-size: 1.5rem; }
+  .ch-figures > li:first-child .ch-figure--link { border-bottom-left-radius: 0; }
+  .ch-figures > li:nth-child(3) .ch-figure--link { border-bottom-left-radius: 1rem; }
+}

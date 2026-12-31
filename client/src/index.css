@@ -386,7 +386,8 @@ html {
   --color-warning-bg: #fefce8;
   --color-warning-border: #fde68a;
 
-  --color-danger: #dc2626;
+  /* red-700: 4.5:1 or better on white and on --color-danger-bg, so red text on a red tint stays readable. */
+  --color-danger: #b91c1c;
   --color-danger-bg: #fef2f2;
   --color-danger-border: #fecaca;
 
@@ -889,10 +890,11 @@ button:disabled {
 }
 
 #order-coupon-code {
-  color: #fff !important;
-  -webkit-text-fill-color: #fff;
-  caret-color: #fff;
+  color: var(--color-text-primary) !important;
+  -webkit-text-fill-color: var(--color-text-primary);
+  caret-color: var(--color-text-primary);
 }
+#order-coupon-code::placeholder { color: var(--color-text-subtle); -webkit-text-fill-color: var(--color-text-subtle); }
 
 /* Shared form states follow Login; native choice, file and hidden controls retain their behavior. */
 :root { --control-border: #e4e4e7; --control-hover-border: #d4d4d8; --control-focus-border: #a1a1aa; --control-focus-shadow: 0 0 0 4px rgb(24 24 27 / 0.04); }

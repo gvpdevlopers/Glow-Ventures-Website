@@ -4,6 +4,7 @@ const User = require("../models/User");
 const ActivityLog = require("../models/ActivityLog");
 const Order = require("../models/Order");
 const Service = require("../models/Service");
+const ContactSubmission = require("../models/ContactSubmission");
 const OrderMessage = require("../models/OrderMessage");
 const { messageNotificationItems } = require("./clientNotificationsController");
 const { MODULES } = require("../modules/registry");
@@ -37,13 +38,15 @@ const getModuleStatus = (req, res) => {
   return res.json({ success: true, key: module.key, ready: missing.length === 0, missing: req.user.role === "admin" ? missing : [] });
 };
 
-// The nightly backup script (deploy/hub/backup-databases.sh) writes this file.
+// The nightly backup script (deploy/hub/backup-databases.sh) writes this file. Its absence and an
+// unreadable file are told apart, so the page never shows "not set up" for a broken status file.
 const readBackupStatus = async () => {
   const file = process.env.BACKUP_STATUS_FILE || "/var/lib/glow-hub/backup-status.json";
   try {
-    return JSON.parse(await fs.readFile(file, "utf8"));
-  } catch {
-    return null;
+    const status = JSON.parse(await fs.readFile(file, "utf8"));
+    return status && typeof status === "object" ? { ...status, state: "recorded" } : { state: "unreadable" };
+  } catch (error) {
+    return { state: error?.code === "ENOENT" ? "missing" : "unreadable" };
   }
 };
 
@@ -82,7 +85,7 @@ const getModuleOverview = async (req, res) => {
       };
     }));
 
-    return res.json({ success: true, modules, backupFinishedAt: backup?.finishedAt || null });
+    return res.json({ success: true, modules, backupFinishedAt: backup?.finishedAt || null, backupState: backup?.state || "missing" });
   } catch (error) {
     console.error("Module overview error:", error);
     return res.status(500).json({ success: false, message: "Unable to load modules." });
@@ -111,6 +114,13 @@ const getActivity = async (req, res) => {
       if (isDay(from)) filter.createdAt.$gte = new Date(`${from}T00:00:00.000+05:30`);
       if (isDay(to)) filter.createdAt.$lte = new Date(`${to}T23:59:59.999+05:30`);
     }
+    // ?q= searches who did it, what it was done to, and the action's words ("payment", "assigned").
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 80) : "";
+    if (q) {
+      const pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      const actions = Object.entries(ACTIONS).filter(([key, label]) => pattern.test(label) || pattern.test(key)).map(([key]) => key);
+      filter.$or = [{ actorName: pattern }, { targetName: pattern }, ...(actions.length ? [{ action: { $in: actions } }] : [])];
+    }
 
     const [entries, total] = await Promise.all([
       ActivityLog.find(filter).sort({ createdAt: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
@@ -134,6 +144,9 @@ const getActivity = async (req, res) => {
 // anyone with Content; cash-on-delivery still to collect for admins, who own
 // the COD page.
 const PENDING_PREVIEW = 3;
+// Order states as the order lists use them (client/src/utils/orderAttention.js, orderListState.js).
+const OPEN_ORDER = ["pending", "processing", "confirmed", "in_progress", "on_hold"];
+const CLOSED_ORDER = ["completed", "cancelled", "delivered", "rejected"];
 
 const getContentSummary = async (req, res) => {
   try {
@@ -150,8 +163,23 @@ const getContentSummary = async (req, res) => {
       { statusHistory: { $elemMatch: { changedBy: req.user._id, changedAt: { $gte: dayStart }, source: "manual" } } },
       { activity: { $elemMatch: { actor: req.user._id, at: { $gte: dayStart }, type: "payment_status" } } },
     ] };
-    const codQuery = { ...live, paymentMethod: "cod", paymentStatus: { $nin: ["paid", "collected"] }, orderStatus: { $ne: "cancelled" } };
+    // Same definitions as the Content overview's list (client/src/utils/orderAttention.js), so a count
+    // on Home matches the list its link opens: cash and cheque payments not yet paid, on orders still live.
+    const codQuery = { ...live, paymentMethod: { $in: ["cod", "cheque"] }, paymentStatus: { $nin: ["paid", "collected"] }, orderStatus: { $nin: ["cancelled", "rejected"] } };
     const admin = req.user.role === "admin";
+    // The team's side of the order work, for people who assign it: open orders nobody has, and open
+    // orders past their due day.
+    const team = admin || hasModuleAccess(req.user, "content", "manage");
+    const unassignedQuery = { ...live, orderStatus: { $in: OPEN_ORDER }, $or: [{ assignedTo: null }, { assignedTo: { $exists: false } }] };
+    const overdueQuery = { ...live, orderStatus: { $nin: CLOSED_ORDER }, dueDate: { $ne: null, $lt: dayStart } };
+    const [unassignedCount, unassignedFirst, overdueOrders, newEnquiries] = await Promise.all([
+      team ? Order.countDocuments(unassignedQuery) : null,
+      team ? Order.find(unassignedQuery).sort({ createdAt: 1 }).limit(PENDING_PREVIEW).select("orderNumber client service items.service createdAt")
+        .populate("client", "name username").populate("service", "name").populate("items.service", "name").lean() : [],
+      team ? Order.countDocuments(overdueQuery) : null,
+      // Website enquiries waiting for a first reply; the list itself is for admins only.
+      admin ? ContactSubmission.countDocuments({ status: "new" }) : null,
+    ]);
     const [pendingOrders, toStart, codToCollect, codFirst, oldest, mineCount, mineFirst, clearedToday] = await Promise.all([
       Order.countDocuments({ ...live, orderStatus: "pending" }),
       Order.countDocuments(toStartQuery),
@@ -192,6 +220,13 @@ const getContentSummary = async (req, res) => {
       services: Math.max(order.items?.length || 0, 1),
       placedAt: order.createdAt,
     }));
+    const unassigned = unassignedFirst.map((order) => ({
+      id: String(order._id),
+      number: order.orderNumber || "",
+      client: order.client?.name || order.client?.username || "",
+      service: order.items?.[0]?.service?.name || order.service?.name || "",
+      placedAt: order.createdAt,
+    }));
     const cod = codFirst.map((order) => ({
       id: String(order._id),
       number: order.orderNumber || "",
@@ -200,6 +235,7 @@ const getContentSummary = async (req, res) => {
     }));
     res.set("Cache-Control", "no-store");
     return res.json({ success: true, clearedToday, pendingOrders, toStart, codToCollect, cod, pending, assignedToMe: mineCount, assigned: mine,
+      unassignedCount, unassigned, overdueOrders, newEnquiries,
       canStart: hasModuleAccess(req.user, "content", "edit"), canSeeMoney: hasModuleAccess(req.user, "content", "manage") });
   } catch (error) {
     console.error("Content summary error:", error);

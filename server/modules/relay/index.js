@@ -86,12 +86,25 @@ export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfile
       const open = { archivedAt: null, status: { $nin: TERMINAL } };
       // Requests this person closed today: finished now, with a step of theirs since the office day began.
       const dayStart = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())}T00:00:00+05:30`).toISOString();
-      const [openCount, mine, clearedToday] = await Promise.all([
+      const [openCount, mine, clearedToday, openList] = await Promise.all([
         SupportRequest.countDocuments(open),
         SupportRequest.countDocuments({ ...open, 'assignedTo.id': String(req.user._id) }),
         SupportRequest.countDocuments({ status: { $in: TERMINAL }, history: { $elemMatch: { actorId: String(req.user._id), kind: 'closed', at: { $gte: dayStart } } } }),
+        SupportRequest.find(open).select('status firstRaisedAt nextCheckAt assignedTo').lean(),
       ]);
-      res.set('Cache-Control', 'no-store').json({ open: openCount, mine, clearedToday });
+      // "Need action" and "overdue checks" as the request list works them out (client lib/time.ts urgency),
+      // so the count on Home matches the tab its link opens.
+      const now = Date.now();
+      const HOUR = 3600000;
+      const checking = (r) => ['in_progress', 'raised_again'].includes(r.status) && r.nextCheckAt && Number.isFinite(new Date(r.nextCheckAt).getTime());
+      const overdueChecks = openList.filter((r) => checking(r) && new Date(r.nextCheckAt).getTime() <= now).length;
+      const needAction = openList.filter((r) => (r.firstRaisedAt && now - new Date(r.firstRaisedAt).getTime() >= 72 * HOUR)
+        || (checking(r) && new Date(r.nextCheckAt).getTime() - now <= 2 * HOUR)
+        || ['pending', 'pending_again'].includes(r.status)).length;
+      const unassigned = openList.filter((r) => !r.assignedTo?.id).length;
+      res.set('Cache-Control', 'no-store').json({ open: openCount, mine, clearedToday, needAction, overdueChecks, unassigned,
+        // Admins and seniors hand requests out, so Home shows them the team's queue too.
+        canManage: ['admin', 'senior'].includes(req.user.role) });
     } catch (error) { next(error); }
   });
   // The bell in the hub top bar: open requests assigned to the signed-in person,

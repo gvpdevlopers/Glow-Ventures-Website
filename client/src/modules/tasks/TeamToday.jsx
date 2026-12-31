@@ -11,6 +11,8 @@ import TaskRow from "./TaskRow";
 import { SLOT_STATE, addDays, errorText, formatLongDay, formatTime, officeToday, timeLabel } from "./shared";
 import { Avatar } from "./ui";
 
+const people = (n) => (n === 1 ? "1 person" : `${n} people`);
+
 /** Team Tasks > Team today: who has sent which report, what each person is working on, who needs a nudge. */
 export default function TeamToday() {
   const today = officeToday();
@@ -64,13 +66,16 @@ export default function TeamToday() {
       </div>
     </PageHeader>
 
+    {/* Report figures count reports; the line under each says how many people that is. Task figures
+        open the task list filtered to exactly those tasks. */}
     <Stats loading={team.loading && !data} items={[
-      { label: "Reports sent", value: totals?.sent ?? 0, hint: totals?.late ? `${totals.late} late` : undefined, tone: "warning" },
-      { label: "Missed", value: totals?.missed ?? 0, tone: totals?.missed ? "danger" : undefined },
-      { label: "Due now", value: totals?.due ?? 0 },
-      { label: "On leave", value: totals?.onLeave ?? 0 },
-      { label: "Overdue tasks", value: totals?.overdue ?? 0 },
-      { label: "Blocked", value: totals?.blocked ?? 0 },
+      { label: "Reports sent", value: totals?.sent ?? 0, hint: [totals?.expected ? `Of ${totals.expected} expected` : "", totals?.late ? `${totals.late} late` : ""].filter(Boolean).join(", ") || undefined },
+      { label: "Reports missed", value: totals?.missed ?? 0, hint: totals?.missed ? people(totals.missedPeople) : undefined, tone: totals?.missed ? "danger" : undefined },
+      { label: "Reports due now", value: totals?.due ?? 0, hint: totals?.due ? people(totals.duePeople) : undefined },
+      { label: "On leave", value: totals?.onLeave ?? 0, hint: totals?.onLeave ? people(totals.onLeave) : undefined },
+      { label: "Tasks overdue", value: totals?.overdue ?? 0, hint: totals?.dueToday ? `${totals.dueToday} due today` : undefined, tone: totals?.overdue ? "danger" : undefined,
+        to: totals?.overdue ? "/m/tasks/board?scope=team&show=overdue&view=list" : undefined },
+      { label: "Tasks blocked", value: totals?.blocked ?? 0, to: totals?.blocked ? "/m/tasks/board?scope=team&show=blocked&view=list" : undefined },
     ]} />
 
     {team.loading && !data ? <SkeletonRows rows={6} />

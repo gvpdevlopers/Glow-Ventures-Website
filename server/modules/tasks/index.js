@@ -416,9 +416,14 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
       };
     }).filter((person) => person.hasSchedule || person.open || person.slots.length);
     const count = (state) => byPerson.reduce((sum, person) => sum + person.slots.filter((slot) => slot.state === state).length, 0);
+    // People and reports are counted apart: one person can owe two reports.
+    const peopleWith = (state) => byPerson.filter((person) => person.slots.some((slot) => slot.state === state)).length;
     res.set("Cache-Control", "no-store").json({
       date, settings, people: byPerson,
       totals: { sent: count("done") + count("late"), late: count("late"), missed: count("missed"), due: count("due"),
+        expected: byPerson.reduce((sum, person) => sum + person.slots.filter((slot) => slot.state !== "off").length, 0),
+        missedPeople: peopleWith("missed"), duePeople: peopleWith("due"),
+        dueToday: open.filter((task) => task.dueDate === date).length,
         onLeave: byPerson.filter((person) => person.off && person.off.kind !== "holiday").length,
         // A task shared by two people is still one task.
         overdue: open.filter((task) => R.isOverdue(task, at)).length, blocked: open.filter((task) => task.status === "blocked").length },
@@ -636,13 +641,19 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
       canUpdate: level(req) !== "view",
     };
     if (isLead(req)) {
-      const [allSchedules, dayReports, dayMarks, blocked] = await Promise.all([
+      const [allSchedules, dayReports, dayMarks, blocked, dueBy] = await Promise.all([
         schedules.find({ active: true }).toArray(), reports.find({ date }).toArray(), days.find({ date }).toArray(),
         items.countDocuments({ status: "blocked" }),
+        // Open tasks due today or earlier, for the team's overdue count (each task once, however many people have it).
+        items.find({ status: { $in: R.OPEN_STATUSES }, dueDate: { $ne: null, $lte: date } }, { projection: { status: 1, dueDate: 1, dueTime: 1 } }).toArray(),
       ]);
-      summary.teamMissed = allSchedules.reduce((sum, entry) => sum + R.dayBoard({ schedule: entry, date, reports: dayReports, days: dayMarks, userId: entry._id, now: at, settings })
-        .slots.filter((slot) => slot.state === "missed").length, 0);
+      // Missed reports and the people who missed them are different figures: one person can miss two.
+      const missedBy = allSchedules.map((entry) => R.dayBoard({ schedule: entry, date, reports: dayReports, days: dayMarks, userId: entry._id, now: at, settings })
+        .slots.filter((slot) => slot.state === "missed").length);
+      summary.teamMissed = missedBy.reduce((sum, n) => sum + n, 0);
+      summary.teamMissedPeople = missedBy.filter((n) => n > 0).length;
       summary.blocked = blocked;
+      summary.teamOverdue = dueBy.filter((task) => R.isOverdue(task, at)).length;
     }
     res.set("Cache-Control", "no-store").json({ summary });
   }));

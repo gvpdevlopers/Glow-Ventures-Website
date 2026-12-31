@@ -76,7 +76,7 @@ export default function OrderInsights({ days }) {
             })}
             {workload.unassigned > 0 && <li>
               <div className="dash-rank__line">
-                <Link to={`${base}?assignee=none`} className="dash-rank__name dash-link">Not assigned</Link>
+                <Link to={`${base}?status=open&assignee=none`} className="dash-rank__name dash-link">Not assigned</Link>
                 <span className="dash-rank__value">{plural(workload.unassigned, "open order")}</span>
               </div>
               <span className="dash-rank__bar" aria-hidden="true"><span style={{ "--share": `${Math.max(2, (workload.unassigned / workMax) * 100)}%` }} /></span>

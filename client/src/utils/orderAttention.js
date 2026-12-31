@@ -49,7 +49,7 @@ export function attentionGroups(orders, { root, userId, codList }) {
       (order) => row(order, `Was due ${dueDay(order)} · ${STATUS[statusOf(order)] || "Open"}`, "Open")),
     group("changes", "Changes asked by the client", changes, root,
       (order) => row(order, `${changesAsked(order) === 1 ? "1 delivery" : `${changesAsked(order)} deliveries`} sent back`, "See changes", "deliverables")),
-    group("unassigned", "Not assigned", unassigned, `${root}?assignee=none`,
+    group("unassigned", "Not assigned", unassigned, `${root}?status=open&assignee=none`,
       (order) => row(order, `Placed ${day(order.createdAt)} · ${STATUS[statusOf(order)]}`, "Assign")),
     group("collect", "Payments to collect", collect, codList,
       (order) => row(order, `${rupees(order.amount)} by ${order.paymentMethod === "cheque" ? "cheque" : "cash"} · Placed ${day(order.createdAt)}`, "Open payment", "payments")),

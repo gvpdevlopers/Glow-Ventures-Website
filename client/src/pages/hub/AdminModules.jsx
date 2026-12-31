@@ -35,9 +35,12 @@ function Storage({ module }) {
 }
 
 // One line for the whole page: the nightly job backs every database up at the same time.
-function BackupLine({ finishedAt, modules }) {
+function BackupLine({ finishedAt, state, modules }) {
   const failed = modules.filter((module) => module.lastBackup && !module.lastBackup.ok);
-  if (!finishedAt) return <p className="text-sm text-amber-700">No backup recorded yet.</p>;
+  // No status file: the nightly job has never written one here (not set up, or not run yet). A file
+  // that can't be read is a different problem. Neither is shown as a backup that worked.
+  if (state === "unreadable") return <p className="text-sm font-medium text-red-700">The backup status file couldn't be read, so the last backup isn't known. Check the nightly backup job on the server.</p>;
+  if (!finishedAt) return <p className="text-sm text-amber-700">No backup recorded on this server. The nightly backup job hasn't written a status yet, so it may not be set up here.</p>;
   const stale = backupIsStale(finishedAt);
   return <p className="text-sm text-text-muted">
     Last backup <span className={stale ? "font-medium text-amber-700" : "text-text-primary"}>{formatWhen(finishedAt)}</span>
@@ -67,7 +70,7 @@ export default function AdminModules() {
     {active.length > 0 && <section aria-labelledby="live-modules">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 id="live-modules" className="text-sm font-semibold text-text-primary">Live</h2>
-        <BackupLine finishedAt={data?.backupFinishedAt} modules={active} />
+        <BackupLine finishedAt={data?.backupFinishedAt} state={data?.backupState} modules={active} />
       </div>
       <Panel className="mt-3">
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Live modules">

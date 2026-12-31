@@ -70,22 +70,12 @@ const AdminDashboard = () => {
 
   // One row per order that needs a step, with every issue it has (utils/orderAttention.js).
   const attentionList = useMemo(() => attentionItems(normalizedOrders, { root: "/admin/orders" }), [normalizedOrders]);
-  const codOut = useMemo(() => normalizedOrders.filter((order) => order.normalizedPaymentMethod === "cod" && !["cancelled", "rejected"].includes(order.normalizedOrderStatus)
-    && !["paid", "collected"].includes(order.normalizedPaymentStatus)).reduce((sum, order) => sum + Number(order.amount || 0), 0), [normalizedOrders]);
-
-  const pendingCodOrders = useMemo(() => {
-    return normalizedOrders.filter((order) => {
-      if (order.normalizedPaymentMethod !== "cod" || order.normalizedOrderStatus === "cancelled") {
-        return false;
-      }
-
-      const paymentCompleted =
-        order.normalizedPaymentStatus === "paid" ||
-        order.normalizedPaymentStatus === "collected";
-
-      return !paymentCompleted;
-    }).length;
-  }, [normalizedOrders]);
+  // Cash and cheque payments still to collect, on orders still live: the same orders the COD page's
+  // "Payment due" list and Home count, so the figure, its amount and the list agree.
+  const toCollect = useMemo(() => normalizedOrders.filter((order) => ["cod", "cheque"].includes(order.normalizedPaymentMethod)
+    && !["cancelled", "rejected"].includes(order.normalizedOrderStatus) && !["paid", "collected"].includes(order.normalizedPaymentStatus)), [normalizedOrders]);
+  const pendingCodOrders = toCollect.length;
+  const codOut = toCollect.reduce((sum, order) => sum + Number(order.amount || 0), 0);
 
   const statusSegments = useMemo(() => {
     const count = (statuses) => normalizedOrders.filter((order) => statuses.includes(order.normalizedOrderStatus)).length;
@@ -111,9 +101,9 @@ const AdminDashboard = () => {
           <Link to="/admin/orders/new" className="dashboard-action dashboard-action--primary"><Plus size={15} aria-hidden="true" />New order</Link>
         </>}
         figures={[
-          { key: "open", label: "Open orders", value: figure(openOrders.length), note: failed ? "Couldn't load" : `${inProgressOrders.toLocaleString("en-IN")} in progress`, to: "/admin/orders" },
-          { key: "unassigned", label: "Not assigned", value: figure(unassigned), note: failed ? undefined : unassigned ? "Open orders with no one on them" : "Everyone has an owner" },
-          { key: "cod", label: "COD to collect", value: figure(pendingCodOrders), note: failed ? undefined : pendingCodOrders ? `${formatCompactRupees(codOut)} outstanding` : "Nothing out", to: "/admin/cod?filter=pending" },
+          { key: "open", label: "Open orders", value: figure(openOrders.length), note: failed ? "Couldn't load" : `${inProgressOrders.toLocaleString("en-IN")} in progress, any date`, to: "/admin/orders?status=open" },
+          { key: "unassigned", label: "Not assigned", value: figure(unassigned), note: failed ? undefined : unassigned ? "Open orders with no one on them" : "Everyone has an owner", to: unassigned ? "/admin/orders?status=open&assignee=none" : undefined },
+          { key: "cod", label: "Cash to collect", value: figure(pendingCodOrders), note: failed ? undefined : pendingCodOrders ? `${formatCompactRupees(codOut)} by cash or cheque` : "Nothing out", to: "/admin/cod?filter=pending" },
         ]} />
 
       {/* A refresh failed but the last load's figures are still here: say so, keep them. */}

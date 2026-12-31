@@ -7,9 +7,10 @@ import PaymentPinDialog from "../components/PaymentPinDialog";
 import { useCallback, useMemo } from "react";
 import { useState } from "react";
 
-import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound, Package, Plus } from "lucide-react";
+import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound, Package, Phone, Plus } from "lucide-react";
 import ModuleState from "../components/dash/ModuleState";
-import { BandFiguresPlaceholder, EmptyState, InkBand, Panel, RecordLink, SectionHeader, SkeletonRows, SkeletonLine } from "../components/dash";
+import { EmptyState, Panel, RecordLink, SectionHeader, SkeletonRows, SkeletonLine } from "../components/dash";
+import "./client-home.css";
 import { formatCompactRupees } from "../utils/money";
 
 import { useAuth } from "../context/authSessionContext";
@@ -61,9 +62,8 @@ const Dashboard = () => {
   const supportPhone = "+91 70452 15444";
 
   return (
-    <div>
-      <Band firstName={firstName} loading={loading} failed={failed} orders={orders} needs={needs} stats={stats} />
-      <div className="mx-auto max-w-(--page-data)">
+    <div className="ch">
+      <Hero firstName={firstName} loading={loading} failed={failed} orders={orders} needs={needs} stats={stats} />
 
       {/* A refresh failed: keep what was loaded and say so. A failed first load is shown below instead. */}
       {error && !failed && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3">
@@ -71,6 +71,8 @@ const Dashboard = () => {
         <button type="button" onClick={() => loadOrders(true)} className="text-sm font-medium text-red-700 underline underline-offset-4">Try again</button>
       </div>}
 
+      <div className="ch-grid">
+      <div className="ch-main">
       {(loading || orders.length > 0) && <NeedsYou loading={loading} items={needs} onEnterPin={setPinOrder} />}
 
       <SectionHeader title="Active orders" to="/dashboard/orders" linkLabel="All orders" />
@@ -84,25 +86,33 @@ const Dashboard = () => {
             onEnterPin={canUseOrderPaymentPin(order, user) ? setPinOrder : undefined} />)}
         </Panel>}
 
-      {!loading && deliveries.length > 0 && <>
+      </div>
+
+      {/* Beside the work: money held for ads, who to call, and what was delivered lately. */}
+      <aside className="ch-side" aria-label="Your account">
+      <AdCreditWallet hideWhenEmpty />
+
+      <section className="ch-help" aria-labelledby="ch-help-title">
+        <h2 id="ch-help-title" className="ch-help__title">Need help with an order?</h2>
+        <p className="ch-help__text">For payments, deliveries or anything else about an order, call our team.</p>
+        <a href={`tel:${supportPhone.replace(/\s/g, "")}`} className="dashboard-action dashboard-action--secondary ch-help__call"><Phone size={15} aria-hidden="true" />{supportPhone}</a>
+      </section>
+
+      {!loading && deliveries.length > 0 && <section aria-label="Recent deliveries" className="ch-side__block">
         <SectionHeader title="Recent deliveries" to="/dashboard/orders?tab=done" linkLabel="All delivered" />
         <Panel className="divide-y divide-zinc-100">
-          {deliveries.map((item) => <div key={idOf(item.order)} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          {deliveries.map((item) => <div key={idOf(item.order)} className="flex flex-col gap-2.5 px-4 py-3.5 sm:px-5">
             <Link to={`/dashboard/orders/${idOf(item.order)}`} className="group min-w-0">
               <span className="block truncate text-sm font-medium text-text-primary group-hover:underline group-hover:underline-offset-4">{nameOf(item.order)}</span>
               <span className="mt-0.5 block text-sm text-text-muted">{item.order.orderNumber} · Delivered {shortDate(item.at)}</span>
             </Link>
             <a href={item.order.deliveryLink} target="_blank" rel="noopener noreferrer"
-              className="dashboard-action dashboard-action--secondary dashboard-action--compact self-start sm:self-auto">Open delivery<ExternalLink size={14} aria-hidden="true" /></a>
+              className="dashboard-action dashboard-action--secondary dashboard-action--compact self-start">Open delivery<ExternalLink size={14} aria-hidden="true" /></a>
           </div>)}
         </Panel>
-      </>}
-
-      <div className="mt-8"><AdCreditWallet hideWhenEmpty /></div>
-
-      <p className="mt-8 text-sm text-text-muted">
-        Need help with an order? Call <a href={`tel:${supportPhone.replace(/\s/g, "")}`} className="font-medium text-text-primary underline-offset-4 hover:underline">{supportPhone}</a>
-      </p>
+      </section>}
+      </aside>
+      </div>
 
       {pinOrder && canUseOrderPaymentPin(pinOrder, user) && (
         <PaymentPinDialog
@@ -115,7 +125,6 @@ const Dashboard = () => {
           }}
         />
       )}
-      </div>
     </div>
   );
 };
@@ -124,13 +133,16 @@ const today = () => new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "nu
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
 
 /**
- * The top of the client's Home, in ink: the greeting, how many steps wait on them, and their
- * orders and money as big figures. Each figure opens its list.
+ * The top of the client's Home: a light panel with the greeting, what waits on them in one line,
+ * the two things they come here to do, and their orders and money as four figures along the
+ * bottom. Each figure that has a list opens it.
  */
-function Band({ firstName, loading, failed, orders, needs, stats }) {
-  const things = needs.length === 1 ? "thing needs" : "things need";
+function Hero({ firstName, loading, failed, orders, needs, stats }) {
   // The exact amount goes under a compact figure, unless the figure is exact already.
   const exactIf = (value) => (formatCompactRupees(value) === rupees(value) ? "" : rupees(value));
+  const status = loading ? null : failed ? "We couldn't load your orders just now."
+    : needs.length ? `${plural(needs.length, "thing needs", "things need")} your attention.`
+      : orders.length ? "You're all set. Nothing needs you right now." : "Place your first order to get started.";
   const figures = [
     { key: "open", label: "Open orders", value: stats.open.toLocaleString("en-IN"), note: "In the works", to: "/dashboard/orders?tab=open" },
     { key: "done", label: "Completed", value: stats.completed.toLocaleString("en-IN"), note: "Delivered to you", to: "/dashboard/orders?tab=done" },
@@ -138,37 +150,39 @@ function Band({ firstName, loading, failed, orders, needs, stats }) {
     { key: "due", label: "To pay", value: formatCompactRupees(stats.toPay), exact: rupees(stats.toPay),
       note: !stats.unpaid ? "Nothing due" : exactIf(stats.toPay) ? `${exactIf(stats.toPay)} on ${plural(stats.unpaid, "order")}` : `On ${plural(stats.unpaid, "order")}`, to: stats.unpaid ? "/dashboard/orders" : undefined },
   ];
-  return <InkBand as="header" className="hub-band" style={{ "--band-width": "1500px" }}>
-    <div className="hub-band__inner">
-      <p className="hub-band__date">{today()}</p>
-      <div className="hub-band__head">
-        <h1 className="hub-band__title hub-display-1">
-          Hello, {firstName}.{" "}
-          <span className="hub-band__rest" aria-live="polite">
-            {loading ? <SkeletonLine label="Checking your orders" width="12rem" /> : failed ? "We couldn't load your orders."
-              : needs.length ? `${needs.length} ${things} you.`
-                : orders.length ? "You're all set." : "Place your first order."}
-          </span>
-        </h1>
+  return <header className="ch-hero">
+    <div className="ch-hero__top">
+      <div className="ch-hero__intro">
+        <p className="ch-hero__date">{today()}</p>
+        <h1 className="ch-hero__title">Hello, {firstName}.</h1>
+        <p className="ch-hero__status" aria-live="polite">
+          {loading ? <SkeletonLine label="Checking your orders" width="16rem" /> : <>
+            {needs.length > 0 && <span className="ch-hero__dot" aria-hidden="true" />}{status}
+          </>}
+        </p>
+      </div>
+      <div className="ch-hero__actions">
+        {orders.length > 0 && <Link to="/dashboard/orders" className="dashboard-action dashboard-action--secondary">View orders</Link>}
         <Link to="/dashboard/new-order" className="dashboard-action dashboard-action--primary"><Plus size={16} aria-hidden="true" />New order</Link>
       </div>
-      {loading && <BandFiguresPlaceholder count={4} />}
-      {!loading && orders.length > 0 && <ul className="hub-band-figures">
+    </div>
+    {loading ? <div className="ch-figures" aria-hidden="true">{figures.map((figure) => <div key={figure.key} className="ch-figure">
+      <span className="hub-skeleton ch-figure__skeleton" /><span className="hub-skeleton ch-figure__skeleton ch-figure__skeleton--value" /></div>)}</div>
+      : orders.length > 0 && <ul className="ch-figures">
         {figures.map((figure) => {
           const body = <>
-            <span className="hub-band-figure__module">{figure.label}</span>
-            <span className="hub-band-figure__count hub-figure-l">
+            <span className="ch-figure__label">{figure.label}</span>
+            <span className="ch-figure__value">
               <span aria-hidden={figure.exact ? "true" : undefined}>{figure.value}</span>{figure.exact && <span className="sr-only">{figure.exact}</span>}
             </span>
-            <span className="hub-band-figure__label">{figure.note}</span>
+            <span className="ch-figure__note">{figure.note}</span>
           </>;
           return <li key={figure.key}>{figure.to
-            ? <Link to={figure.to} className="hub-band-figure">{body}</Link>
-            : <div className="hub-band-figure">{body}</div>}</li>;
+            ? <Link to={figure.to} className="ch-figure ch-figure--link">{body}</Link>
+            : <div className="ch-figure">{body}</div>}</li>;
         })}
       </ul>}
-    </div>
-  </InkBand>;
+  </header>;
 }
 
 const DONE = ["completed", "delivered"];

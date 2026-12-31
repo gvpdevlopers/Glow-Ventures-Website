@@ -14,6 +14,11 @@ export const STATUS_OPTIONS = [
   { value: "rejected", label: "Rejected" },
 ];
 
+// "Open" filters to every state that still needs work, so counts such as "not assigned" on Home and
+// the overview open the same orders. It is a filter only, never a status an order can be set to.
+export const OPEN_STATUSES = ["pending", "processing", "confirmed", "in_progress", "on_hold"];
+export const STATUS_FILTER_OPTIONS = [{ value: "open", label: "Open (not finished)" }, ...STATUS_OPTIONS];
+
 export const PAYMENT_OPTIONS = [
   { value: "pending", label: "Payment due" },
   { value: "paid", label: "Paid" },
@@ -69,7 +74,7 @@ export function filtersFromParams(params) {
   const isoDate = (key) => (/^\d{4}-\d{2}-\d{2}$/.test(params.get(key) || "") ? params.get(key) : "");
   return {
     q: params.get("q") || "",
-    status: pick("status", STATUS_OPTIONS.map((option) => option.value)),
+    status: pick("status", STATUS_FILTER_OPTIONS.map((option) => option.value)),
     payment: pick("payment", PAYMENT_OPTIONS.map((option) => option.value)),
     range: pick("range", RANGE_OPTIONS.map((option) => option.value)),
     from: isoDate("from"),
@@ -96,7 +101,7 @@ export function suggestViewName(filters) {
   const label = (options, value) => options.find((option) => option.value === value)?.label;
   const parts = [
     filters.q.trim() && `"${filters.q.trim()}"`,
-    filters.status !== "all" && label(STATUS_OPTIONS, filters.status),
+    filters.status !== "all" && label(STATUS_FILTER_OPTIONS, filters.status),
     filters.payment !== "all" && label(PAYMENT_OPTIONS, filters.payment),
     filters.delivery === "missing" && "No delivery link",
     filters.assignee === "me" && "Mine",
@@ -168,7 +173,7 @@ export function applyOrderFilters(orders, filters, now = new Date(), { userId } 
   const search = filters.q.trim().toLowerCase();
   const [start, end] = rangeWindow(filters, now);
   return orders.filter((order) => {
-    if (filters.status !== "all" && order?.orderStatus !== filters.status) return false;
+    if (filters.status === "open" ? !OPEN_STATUSES.includes(order?.orderStatus || "pending") : filters.status !== "all" && order?.orderStatus !== filters.status) return false;
     if (filters.payment !== "all" && order?.paymentStatus !== filters.payment) return false;
     if (filters.delivery === "missing" && order?.deliveryLink) return false;
     if (filters.assignee === "me" && (!userId || assigneeIdOf(order) !== String(userId))) return false;

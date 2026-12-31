@@ -40,9 +40,9 @@ import Modal from "../../components/Modal";
 import { MAX_SAVED_VIEWS, MAX_VIEW_NAME, newViewId, readSavedViews, savedViewsKey, viewNameError, writeSavedViews } from "../../utils/savedViews";
 import useEdgeFade from "../../hooks/useEdgeFade";
 import {
-  DEFAULT_FILTERS, ORDER_EXPORT_COLUMNS, PAYMENT_OPTIONS, QUICK_VIEWS, RANGE_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS,
+  DEFAULT_FILTERS, ORDER_EXPORT_COLUMNS, PAYMENT_OPTIONS, QUICK_VIEWS, RANGE_OPTIONS, SORT_OPTIONS, STATUS_FILTER_OPTIONS, STATUS_OPTIONS,
   amountOf, applyOrderFilters, assigneeNameOf, clientNameOf, dueDayOf, exportFileName, filtersFromParams, filtersToParams, hasActiveFilters,
-  isOverdue, isViewActive, paymentMethodName, serviceNameOf, suggestViewName, viewFilters,
+  isOverdue, isViewActive, OPEN_STATUSES, paymentMethodName, serviceNameOf, suggestViewName, viewFilters,
 } from "../../utils/orderListState";
 
 // Desktop grid: select box, order, client, service, amount, payment, status, actions.
@@ -315,7 +315,7 @@ const AdminOrders = () => {
     if (selectAllRef.current) selectAllRef.current.indeterminate = pageSelected > 0 && pageSelected < pageIds.length;
   }, [pageSelected, pageIds.length]);
 
-  const statusLabel = STATUS_OPTIONS.find((option) => option.value === filters.status)?.label;
+  const statusLabel = STATUS_FILTER_OPTIONS.find((option) => option.value === filters.status)?.label;
   const paymentLabel = PAYMENT_OPTIONS.find((option) => option.value === filters.payment)?.label;
   const rangeLabel = filters.range === "custom"
     ? [filters.from, filters.to].filter(Boolean).join(" to ") || ""
@@ -426,7 +426,7 @@ const AdminOrders = () => {
           <PhoneFilters count={["status", "payment", "range"].filter((key) => filters[key] !== DEFAULT_FILTERS[key]).length}>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter orders by status" value={filters.status} onChange={(value) => setFilter("status", value)}
-              options={[{ value: "all", label: "All statuses" }, ...STATUS_OPTIONS]} />
+              options={[{ value: "all", label: "All statuses" }, ...STATUS_FILTER_OPTIONS]} />
           </div>
           <div className="min-w-0 lg:w-[180px] lg:shrink-0">
             <CustomSelect compact aria-label="Filter orders by payment status" value={filters.payment} onChange={(value) => setFilter("payment", value)}
@@ -757,12 +757,14 @@ const dueFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "sho
 const TeamLine = ({ order }) => {
   const day = dueDayOf(order);
   const name = assigneeNameOf(order);
-  if (!day && !name) return null;
+  // An open order nobody has is worth seeing in the list, not only in the "Not assigned" filter.
+  const open = OPEN_STATUSES.includes(order?.orderStatus || "pending");
+  if (!day && !name && !open) return null;
   const overdue = isOverdue(order);
-  return <p className="mt-1 truncate text-xs text-text-muted" title={[day && `Due ${day}`, name && `Assigned to ${name}`].filter(Boolean).join(" · ")}>
+  return <p className="mt-1 truncate text-xs text-text-muted" title={[day && `Due ${day}`, name ? `Assigned to ${name}` : open && "Not assigned"].filter(Boolean).join(" · ")}>
     {day && <span className={overdue ? "font-medium text-red-700" : undefined}>{overdue ? "Overdue · " : "Due "}{dueFormat.format(new Date(`${day}T12:00:00Z`))}</span>}
-    {day && name && <span aria-hidden="true"> · </span>}
-    {name}
+    {day && (name || open) && <span aria-hidden="true"> · </span>}
+    {name || (open && <span className="font-medium text-text-secondary">Not assigned</span>)}
   </p>;
 };
 
@@ -783,7 +785,7 @@ const EmptyOrders = ({ hasFilters, onClear }) => {
       className="
         relative
         flex
-        min-h-[400px]
+        min-h-[240px]
         flex-col
         items-center
         justify-center

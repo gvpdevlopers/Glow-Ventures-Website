@@ -45,6 +45,12 @@ const ago = (value) => {
 };
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+// How long a record has waited, in whole days once it is over a day: "Waiting 23 days".
+const waited = (value) => {
+  if (!value) return "";
+  const days = Math.floor((Date.now() - new Date(value).getTime()) / 86400000);
+  return days >= 1 ? `Waiting ${days === 1 ? "1 day" : `${days} days`}` : `Placed ${ago(value).replace(/^Just now$/, "just now")}`;
+};
 const todayIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date());
 // "18:30" -> "6:30 pm"
 const clock = (time) => {
@@ -111,8 +117,13 @@ function waitingRecords(key, figures) {
     title: order.client || order.number || "Order",
     detail: [order.client && order.number, order.service + (order.services > 1 ? ` +${order.services - 1}` : ""), ago(order.placedAt)].filter(Boolean).join(" · "),
   }));
+  if (key === "unassigned") return (content?.unassigned || []).map((order) => ({
+    id: `unassigned:${order.id}`, kind: null, target: order, to: `${content.orderRoot}/${order.id}`,
+    title: order.client || order.number || "Order",
+    detail: [order.client && order.number, order.service, waited(order.placedAt)].filter(Boolean).join(" · "),
+  }));
   if (key === "cod") return (content?.cod || []).map((order) => ({
-    id: `cod:${order.id}`, kind: null, target: order, to: `${content.orderRoot}/${order.id}`,
+    id: `cod:${order.id}`, kind: null, target: order, to: `${content.orderRoot}/${order.id}?tab=payments`,
     title: order.client || order.number || "Order",
     detail: [order.client && order.number, order.placedAt && `Placed ${ago(order.placedAt).replace(/^Just now$/, "just now")}`].filter(Boolean).join(" · "),
   }));
@@ -127,28 +138,42 @@ function waitingRecords(key, figures) {
   return [];
 }
 
-/** What is waiting on this person, most urgent first. Items at zero are left out. Cleared records count down at once. */
+/**
+ * What is waiting, most urgent first: the person's own work, then the team's (for people who hand work
+ * out). Items at zero are left out. Cleared records count down at once. Each count's link opens the
+ * list filtered to exactly what it counts.
+ */
 function waitingItems(figures, cleared = new Set()) {
   const items = [];
   const { content, relay, ctr, hr, tasks } = figures;
+  let group = "mine";
   // label: the count's words; task: one record's kind, for the queue table; short: the strip's words.
   const add = (key, total, one, many, rest, to, module, mark, [shortOne, shortMany] = []) => {
     const all = waitingRecords(key, figures);
     const records = all.filter((record) => !cleared.has(record.id));
     const n = Math.max(0, (total || 0) - (all.length - records.length));
-    const phrase = `${n === 1 ? one : many} ${rest}`;
+    const phrase = `${n === 1 ? one : many} ${rest}`.trim();
     const short = shortOne ? (n === 1 ? shortOne : shortMany) : capital(phrase);
     const more = (k) => <><span aria-hidden="true">+{k.toLocaleString("en-IN")} more</span><span className="sr-only">{`${k.toLocaleString("en-IN")} more ${k === 1 ? one : many} ${rest}`}</span></>;
-    if (n) items.push({ key, count: n, label: capital(phrase), task: capital(`${one} ${rest}`), short, more, to, module, mark, records });
+    if (n) items.push({ key, group, count: n, label: capital(phrase), task: capital(`${one} ${rest}`.trim()), short, more, to, module, mark, records });
   };
-  add("assigned", content?.assignedToMe, "order", "orders", "assigned to you", content && `${content.orderRoot}?assignee=me`, "Content", "content", ["Assigned to you", "Assigned to you"]);
+  // Yours: work with your name on it, late work first.
   add("reports", tasks?.reportsDue, "report", "reports", "to send", "/m/tasks", "Tasks", "tasks", ["Report to send", "Reports to send"]);
-  add("overdue", tasks?.overdue, "task", "tasks", "overdue", "/m/tasks", "Tasks", "tasks", ["Overdue task", "Overdue tasks"]);
-  add("cod", content?.codToCollect, "COD payment", "COD payments", "to collect", "/admin/cod?filter=pending", "Content", "content", ["COD payment", "COD payments"]);
+  add("overdue", tasks?.overdue, "overdue task", "overdue tasks", "of yours", "/m/tasks/board?scope=mine&show=overdue&view=list", "Tasks", "tasks", ["Overdue task", "Overdue tasks"]);
   add("assigned", content?.assignedToMe, "order", "orders", "assigned to you", content && `${content.orderRoot}?assignee=me`, "Content", "content", ["Assigned to you", "Assigned to you"]);
+  add("relay", relay?.mine, "support request", "support requests", "assigned to you", "/m/support?queue=open&assignee=mine", "SMM Support", "relay", ["Support request", "Support requests"]);
   add("hr", hr?.newResponses, "billing response", "billing responses", "to review", "/m/hr/billing", "HR", "hr", ["Billing to review", "Billing to review"]);
-  add("relay", relay?.mine, "Support request", "Support requests", "assigned to you", "/m/support", "SMM Support", "relay", ["Support request", "Support requests"]);
-  add("team", tasks?.teamMissed, "missed team report", "missed team reports", "to follow up", "/m/tasks/team", "Tasks", "tasks", ["Missed team report", "Missed team reports"]);
+  // The team's: work nobody has picked up, or that has gone late, for the people who hand it out.
+  group = "team";
+  add("overdueOrders", content?.overdueOrders, "order", "orders", "past the due day", content && `${content.orderRoot}?due=overdue`, "Content", "content", ["Overdue order", "Overdue orders"]);
+  add("unassigned", content?.unassignedCount, "order", "orders", "not assigned", content && `${content.orderRoot}?status=open&assignee=none`, "Content", "content", ["Order not assigned", "Orders not assigned"]);
+  add("teamOverdue", tasks?.teamOverdue, "overdue task", "overdue tasks", "in the team", "/m/tasks/board?scope=team&show=overdue&view=list", "Tasks", "tasks", ["Overdue team task", "Overdue team tasks"]);
+  add("team", tasks?.teamMissed, "missed report", "missed reports", tasks?.teamMissedPeople > 1 ? `from ${tasks.teamMissedPeople} people` : "to follow up", "/m/tasks/team", "Tasks", "tasks", ["Missed team report", "Missed team reports"]);
+  add("blocked", tasks?.blocked, "blocked task", "blocked tasks", "in the team", "/m/tasks/board?scope=team&show=blocked&view=list", "Tasks", "tasks", ["Blocked task", "Blocked tasks"]);
+  add("relayAction", relay?.canManage ? relay?.needAction : 0, "support request", "support requests", "needing action", "/m/support?queue=action", "SMM Support", "relay", ["Support request", "Support requests"]);
+  add("relayNone", relay?.canManage ? relay?.unassigned : 0, "open support request", "open support requests", "not assigned", "/m/support?queue=open&assignee=none", "SMM Support", "relay", ["Support not assigned", "Support not assigned"]);
+  add("cod", content?.codToCollect, "cash or cheque payment", "cash or cheque payments", "to collect", "/admin/cod?filter=pending", "Content", "content", ["Payment to collect", "Payments to collect"]);
+  add("enquiries", content?.newEnquiries, "website enquiry", "website enquiries", "to answer", "/admin/contact-submissions?status=new", "Content", "content", ["New enquiry", "New enquiries"]);
   add("ctr", ctr?.pending, "CTR check", "CTR checks", "to verify", "/m/ctr", "CTR Monitor", "ctr", ["CTR check", "CTR checks"]);
   return items;
 }
@@ -164,8 +189,9 @@ const ACTIONS = {
   // A billing response is read before it is marked reviewed, so Review opens it.
   review: { label: "Review", link: true },
 };
-/** The step for a record with no one-click action: COD opens to collect, anything else opens. */
-const openLabel = (key) => (key === "cod" ? "View" : "Open");
+/** The step for a row with no one-click action, named for what the person will do there. */
+const OPEN_LABEL = { unassigned: "Assign", cod: "Open payment", enquiries: "Reply", overdueOrders: "Review", teamOverdue: "Review", blocked: "Review", relayAction: "Review", relayNone: "Assign", team: "Follow up", ctr: "Verify" };
+const openLabel = (key) => OPEN_LABEL[key] || "Open";
 
 /**
  * A number that rolls to its new value: down when work is cleared, up when more arrives.
@@ -226,6 +252,8 @@ function SwipeRow({ record, onAct, children }) {
   </div>;
 }
 
+const QUEUE_GROUPS = [["mine", "Yours"], ["team", "The team's"]];
+
 /** The queue's rows: one per kind of work, its first record when there is one, and how many more wait. */
 function queueRows(items) {
   return items.map((item) => {
@@ -265,9 +293,15 @@ function Queue({ items, loading, cleared, onAct, onRefresh, refreshing, failed =
       {!loading && cleared > 0 && <p className="hh-sec__note" aria-live="polite">{count(cleared, "thing")} cleared today</p>}
     </div>
     {loading ? <div className="hh-skeleton" role="img" aria-label="Loading">{[0, 1, 2, 3].map((index) => <span key={index} className="hub-skeleton" />)}</div>
-      : rows.length ? <ul className="hh-qlist">
+      : rows.length ? QUEUE_GROUPS.map(([group, title]) => {
+        const shown = rows.filter((row) => row.item.group === group);
+        if (!shown.length) return null;
+        const split = rows.some((row) => row.item.group !== group);
+        return <div key={group} className="hh-qgroup">
+          {split && <h3 className="hh-qgroup__title">{title}</h3>}
+          <ul className="hh-qlist">
         <AnimatePresence initial={false}>
-          {rows.map((row) => {
+          {shown.map((row) => {
             const swipe = touch && row.record?.kind && !ACTIONS[row.record.kind].link;
             const detail = row.record ? [row.title, row.detail].filter(Boolean).join(" · ") : row.item.module;
             const cells = <>
@@ -287,7 +321,9 @@ function Queue({ items, loading, cleared, onAct, onRefresh, refreshing, failed =
             </motion.li>;
           })}
         </AnimatePresence>
-      </ul>
+          </ul>
+        </div>;
+      })
         : failed.length ? null : <div className="hh-queue__clear">
           <motion.span className="hh-queue__tick" initial={celebrate ? { scale: 0.4, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 420, damping: 22 }}>
@@ -413,8 +449,9 @@ function MoneyIn({ overviewPath }) {
             : !totals.orders ? <p className="hh-money__empty">No orders in the last {days} days yet.</p> : null}
           <dl className="hh-money__split">
             <div><dt>Collected</dt><dd className="hub-figure-s">{formatCompactRupees(totals.collected)}</dd></div>
-            <div><dt>Outstanding</dt><dd className="hub-figure-s">{formatCompactRupees(Math.max(0, totals.value - totals.collected))}</dd></div>
+            <div><dt>Still to collect</dt><dd className="hub-figure-s">{formatCompactRupees(Math.max(0, totals.value - totals.collected))}</dd></div>
           </dl>
+          <p className="hh-money__scope">Both are for orders placed in the last {days} days. Cancelled orders are left out.</p>
           <Link to={overviewPath} className="hh-money__foot"><span>Open full overview</span><ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" /></Link>
         </>}
   </section>;
@@ -424,10 +461,13 @@ function MoneyIn({ overviewPath }) {
 function glanceRows(figures) {
   const { relay, tasks, ranking, cashbook } = figures;
   const rows = [];
-  if (relay) rows.push({ key: "relay", label: "Open support requests", value: (relay.open || 0).toLocaleString("en-IN"), note: relay.mine ? `${relay.mine} assigned to you` : "None assigned to you", to: "/m/support" });
-  if (tasks?.blocked != null) rows.push({ key: "blocked", label: "Blocked tasks", value: tasks.blocked.toLocaleString("en-IN"), note: tasks.blocked ? "Waiting on someone or something" : "Nothing is stuck", to: "/m/tasks" });
-  if (ranking) rows.push({ key: "ranking", label: "Keywords in the top 10", value: ranking.tracked ? (ranking.top10 || 0).toLocaleString("en-IN") : "—",
-    note: ranking.tracked ? `Of ${count(ranking.active || 0, "keyword")} tracked` : `${count(ranking.active || 0, "keyword")}, not checked yet`, to: "/m/ranking",
+  if (relay) rows.push({ key: "relay", label: "Open support requests", value: (relay.open || 0).toLocaleString("en-IN"), note: relay.needAction ? `${relay.needAction} need action` : "None need action", to: "/m/support?queue=open" });
+  // Blocked tasks are in the queue for leads; others see their own open work here.
+  if (tasks && tasks.blocked == null) rows.push({ key: "tasks", label: "Your open tasks", value: (tasks.open || 0).toLocaleString("en-IN"), note: tasks.dueToday ? `${tasks.dueToday} due today` : "None due today", to: "/m/tasks/board?scope=mine&view=list" });
+  // A position is one keyword on one platform and market; the top 10 counts positions, so it is
+  // shown out of positions, with the keyword count beside it.
+  if (ranking) rows.push({ key: "ranking", label: "Positions in the top 10", value: ranking.tracked ? (ranking.top10 || 0).toLocaleString("en-IN") : "—",
+    note: ranking.tracked ? `Of ${count(ranking.positions || 0, "position")}, ${count(ranking.tracked, "keyword")}` : `${count(ranking.active || 0, "keyword")}, not checked yet`, to: "/m/ranking",
   });
   if (cashbook) rows.push({ key: "cash", label: "Cash in the box", value: formatCompactRupees(cashbook.left), note: `Of ${formatCompactRupees(cashbook.collected)} collected`, to: "/m/cashbook" });
   return rows;
