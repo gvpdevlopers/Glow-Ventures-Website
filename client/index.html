@@ -23,11 +23,16 @@
         var bar = document.querySelector('meta[name="theme-color"]');
         if (bar) bar.setAttribute("content", dark ? "#1c1c1f" : "#141414");
       })();
-      // Every full load of the home page: start dark so the logo intro (HeroPreloader) opens from
-      // the first paint while the site loads behind it.
+      // The first full load of the home page in a visit (until the tab or browser closes): start dark
+      // so the logo intro (HeroPreloader) opens from the first paint while the site loads behind it.
+      // Owner decision, 31 Dec 2026: once per visit, not on every load.
       (function () {
         if (location.pathname !== "/" || location.hash) return;
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        try {
+          if (sessionStorage.getItem("gv-intro-seen")) return;
+          sessionStorage.setItem("gv-intro-seen", "1");
+        } catch (error) { /* Storage blocked: play it, as before. */ }
         var root = document.documentElement;
         root.classList.add("intro-pending", "intro-cover");
         // Safety nets if the scripts never run: lift the dark cover, then let the hero animate in.

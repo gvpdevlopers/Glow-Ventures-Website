@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import { infinityPaths, infinityViewBox } from "../../../assets/glow-infinity-paths";
 import "../../../styles/hero-preloader.css";
 
-// index.html decides before the first paint whether this load gets the intro (a full load of the
-// home page, motion allowed) and marks <html> with intro-pending / intro-cover.
+// index.html decides before the first paint whether this load gets the intro (the first full load
+// of the home page in a visit, motion allowed) and marks <html> with intro-pending / intro-cover.
 const root = () => document.documentElement;
 const releaseHero = () => root().classList.remove("intro-pending", "intro-cover");
 // Decided once per page load and kept, so a re-render (or React's StrictMode re-running effects in
