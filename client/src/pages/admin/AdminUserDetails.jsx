@@ -401,7 +401,7 @@ const AdminUserDetailsContent = ({ id }) => {
               autoComplete="new-password"
               aria-label="New password"
               placeholder="New password (at least 8 characters)"
-              className="w-full rounded-xl border border-border bg-surface-soft px-4 py-3 pr-12 text-sm outline-none transition focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/5"
+              className="w-full rounded-xl border border-border bg-surface px-4 py-3 pr-12 text-sm outline-none transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5"
             />
             <button
               type="button"

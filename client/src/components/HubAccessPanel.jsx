@@ -57,7 +57,7 @@ export default function HubAccessPanel({ user, onSaved }) {
     </div>
 
     {owner
-      ? <p className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm leading-6 text-zinc-600">Owners can open every module.</p>
+      ? <p className="text-sm leading-6 text-zinc-600">Owners can open every module.</p>
       : <form onSubmit={saveModules} className="space-y-3">
         <ModuleAccessEditor role={user.role} value={modules} onChange={setModules} disabled={saving} />
         <button type="submit" disabled={saving || sameAccess(modules, saved)}
@@ -75,7 +75,7 @@ export default function HubAccessPanel({ user, onSaved }) {
       <div className="flex flex-wrap items-center gap-3">
       <SaveStatus status={ownerStatus} />
       <button type="button" onClick={toggleOwner} disabled={ownerSaving || !user.isActive}
-        className="dashboard-action inline-flex min-h-10 items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-900 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50">
+        className="dashboard-action dashboard-action--secondary">
         {ownerSaving ? "Saving…" : owner ? "Remove owner" : "Make owner"}
       </button>
       </div>
@@ -88,7 +88,7 @@ export default function HubAccessPanel({ user, onSaved }) {
           <p className="mt-1 text-xs leading-5 text-zinc-500">Lets this person set their own password.</p>
         </div>
         <button type="button" onClick={makeInvite} disabled={inviting || !user.isActive}
-          className="dashboard-action inline-flex min-h-10 items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-900 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50">
+          className="dashboard-action dashboard-action--secondary">
           {inviting ? "Creating..." : invite ? "Create a new link" : "Create invite link"}
         </button>
       </div>

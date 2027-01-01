@@ -30,14 +30,14 @@ export default function ModuleAccessEditor({ value = [], onChange, role, disable
     : [...value, { key, level: "edit" }]);
   const setLevel = (key, level) => onChange(value.map((item) => item.key === key ? { ...item, level } : item));
 
-  return <fieldset disabled={disabled} className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-    <legend className="px-1 text-sm font-semibold">Modules</legend>
+  return <fieldset disabled={disabled} className="min-w-0">
+    <legend className="sr-only">Modules</legend>
     {loading && <SkeletonText lines={4} label="Loading modules" />}
     {error && <p role="alert" className="text-sm text-red-700">{error} <button type="button" className="underline" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>Retry</button></p>}
     {active.map((module) => {
       const locked = lockedFor(role, module.key);
       const current = locked ? { key: module.key, level: "manage" } : entry(module.key);
-      return <div key={module.key} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white p-3">
+      return <div key={module.key} className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 py-3 first-of-type:border-t-0 first-of-type:pt-0">
         <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
           <input type="checkbox" className="dash-check mt-0.5" checked={Boolean(current)} disabled={locked}
             onChange={() => toggle(module.key)} />
@@ -53,9 +53,9 @@ export default function ModuleAccessEditor({ value = [], onChange, role, disable
         </div>}
       </div>;
     })}
-    {!loading && !error && planned.length > 0 && <p className="text-xs leading-5 text-zinc-500">
+    {!loading && !error && planned.length > 0 && <p className="mt-3 text-xs leading-5 text-zinc-600">
       Coming later: {planned.map((module) => module.name).join(", ")}. They can be assigned once they go live.
     </p>}
-    <p className="text-xs leading-5 text-zinc-500">In most modules, Can view opens it read-only, Can edit allows day-to-day work and Can manage also covers its settings. Where a module differs, the line under it says so.</p>
+    <p className="mt-2 text-xs leading-5 text-zinc-600">In most modules, Can view opens it read-only, Can edit allows day-to-day work and Can manage also covers its settings. Where a module differs, the line under it says so.</p>
   </fieldset>;
 }

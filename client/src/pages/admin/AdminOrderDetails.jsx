@@ -736,28 +736,9 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
             eyebrow="Client submission"
             title="Additional requirements"
           >
-            <div
-              className="
-                min-w-0
-                rounded-xl
-                border
-                border-border
-                bg-surface-soft
-                p-5
-              "
-            >
-              <p
-                className="
-                  whitespace-pre-wrap
-                  break-words
-                  text-sm
-                  leading-7
-                  text-text-body
-                "
-              >
-                {order.additionalRequirements}
-              </p>
-            </div>
+            <p className="min-w-0 whitespace-pre-wrap break-words text-sm leading-7 text-text-body">
+              {order.additionalRequirements}
+            </p>
           </InfoCard>
         )}
 
@@ -791,7 +772,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 rounded-xl
                 border
                 border-border
-                bg-surface-soft
+                bg-surface
                 px-4
                 py-3
                 text-sm
@@ -802,9 +783,7 @@ const AdminOrderDetailsContent = ({ id, staffMode, user }) => {
                 transition
                 duration-200
                 hover:border-border-strong
-                hover:bg-white
                 focus:border-zinc-400
-                focus:bg-white
                 focus:ring-2
                 focus:ring-zinc-900/5
               "

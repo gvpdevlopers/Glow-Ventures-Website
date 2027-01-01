@@ -30,7 +30,7 @@ export default function InviteLinkBox({ link, expiresAt, title = "Invite link" }
       <input readOnly value={link} onFocus={(event) => event.target.select()} aria-label="Invite link"
         className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 font-mono text-xs text-zinc-700" />
       <button type="button" onClick={copy}
-        className="dashboard-action inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-900 transition hover:bg-zinc-100">
+        className="dashboard-action dashboard-action--secondary">
         {copied ? <Check size={15} strokeWidth={1.8} aria-hidden="true" /> : <Copy size={15} strokeWidth={1.8} aria-hidden="true" />}
         {copied ? "Copied" : "Copy link"}
       </button>
