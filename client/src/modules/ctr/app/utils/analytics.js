@@ -43,6 +43,8 @@ const n = (value) => Math.abs(value).toLocaleString("en-IN");
 /** A count's change against the period before: "+12.0%", or "+1,769" when the earlier count is small. */
 export function countChange(now, before, days) {
   if (now == null || before == null) return null;
+  // Nothing in either period: there is no change to report, so no badge beside the zero.
+  if (now === 0 && before === 0) return null;
   const note = `vs. previous ${days} days`;
   if (now === before) return { text: before < MIN_BASE ? "No change" : "0.0%", direction: "flat", note };
   if (before < MIN_BASE) {

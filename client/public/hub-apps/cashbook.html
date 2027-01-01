@@ -475,7 +475,9 @@ html.locked,html.locked body{overflow:hidden}
 
 /* bottom bar (phones) */
 .bnav{display:none}
-@media (max-width:1100px){.g12>.s4,.g12>.s5,.g12>.s7,.g12>.s8{grid-column:span 6}.mycash{flex-direction:column!important;align-items:stretch}.mstats div:first-child{border-left:0;padding-left:0}.acts{flex-wrap:wrap}.acts .btn{flex:1 1 auto}.search{width:190px}.prof div{display:none}.cards,.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media (max-width:1100px){.g12>.s4,.g12>.s5,.g12>.s7,.g12>.s8{grid-column:span 6}
+/* The team ledger is a table: below 1100px it takes the full row rather than half. */
+.g12>.s-ledger{grid-column:1/-1}.mycash{flex-direction:column!important;align-items:stretch}.mstats div:first-child{border-left:0;padding-left:0}.acts{flex-wrap:wrap}.acts .btn{flex:1 1 auto}.search{width:190px}.prof div{display:none}.cards,.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
 @media (max-width:860px){.search{display:none}.menu{margin-left:6px}}
 @media (max-width:700px){
   :root{--gap:16px}.g12{grid-template-columns:1fr}.g12>div{grid-column:1/-1!important}
@@ -1181,8 +1183,10 @@ function overviewHTML() {
   return '<div class="ph"><div><h1 class="tabname">' + (isAdmin() ? "Overview" : "My book") + '</h1><p class="sub">' + sub + " · " + longDate() + "</p></div>" +
     '<button class="btn ghost" data-act="copycsv" data-scope="month">' + I("copy") + " Copy this month</button></div>" +
     '<section class="g12">' + (approvalsCard() ? '<div class="s12">' + approvalsCard() + "</div>" : "") +
-    '<div class="s4 o1">' + boxCard() + '</div><div class="s8 o3">' + chartHTML() + "</div>" +
-    (names.length ? '<div class="s8 o2">' + teamCashCard(names) + "</div>" : "") +
+    /* The ledger first: the cash box and who holds what, then the period charts below them. */
+    '<div class="s4 o1">' + boxCard() + "</div>" +
+    (names.length ? '<div class="s8 o2 s-ledger">' + teamCashCard(names) + "</div>" : "") +
+    '<div class="s8 o3">' + chartHTML() + "</div>" +
     '<div class="s4 o4">' + catsHTML() + "</div></section>" + empty;
 }
 

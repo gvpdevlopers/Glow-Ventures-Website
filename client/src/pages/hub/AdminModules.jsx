@@ -107,7 +107,6 @@ export default function AdminModules() {
         {planned.map((module) => <li key={module.key} className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-medium text-text-primary">{module.name}</span>
           <span className="text-text-muted">{module.description}</span>
-          <span className="text-xs text-text-subtle">· Phase {module.phase}</span>
         </li>)}
       </ul>
     </section>}

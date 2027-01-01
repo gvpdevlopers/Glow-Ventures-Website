@@ -415,7 +415,7 @@ a.dash-statusbar__key:hover { background: var(--color-surface-hover); color: var
 .dash-filters :is(input:not([type="checkbox"]):not([type="radio"]), select, .custom-select-trigger) { background-color: var(--color-surface); }
 
 /* Inside a panel, an empty state is the panel's content, so it drops its own dashed box. */
-:is(.dash-panel, .tk-panel, .hh-panel) .dash-empty { border: 0; background: transparent; padding-block: 1.5rem 1rem; }
+:is(.dash-panel, .tk-panel, .hh-panel, .rk-panel, .hr-pipe-main, .hr-split__list) .dash-empty { border: 0; background: transparent; padding-block: 1.5rem 1rem; }
 
 /* Order preview (Orders list): the facts a person scans before opening an order. */
 .order-preview { display: grid; gap: 1.25rem; }
