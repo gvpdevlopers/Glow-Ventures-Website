@@ -231,8 +231,14 @@ a.hub-strip__item:focus-visible { outline-offset: -2px; border-radius: 0.5rem; }
 
 @media (max-width: 639px) {
   .hub-page-head { margin-bottom: 1.25rem; }
-  .hub-page-head__actions { width: 100%; }
-  .hub-page-head .dash-updated { margin-left: auto; }
+  .hub-page-head__actions { width: 100%; justify-content: flex-end; }
+  /* A view switch in the header gets its own row, so the buttons line up under it instead of wrapping one by one. */
+  .hub-page-head__actions > .dash-segmented { flex: 1 1 100%; }
+  .hub-page-head__actions > .dash-segmented > button { flex: 1 1 0; }
+  /* Phones: Refresh is an icon button like Export, so the header actions keep to one row where they can.
+     "Refresh" stays in the button's name for screen readers. */
+  .hub-page-head .dash-updated__do { width: var(--ui-control-h); padding: 0; justify-content: center; }
+  .hub-page-head .dash-updated__do-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hub-strip { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hub-strip > li { padding: 0; }
   .hub-strip > li + li .hub-strip__item { border-left: 0; }
