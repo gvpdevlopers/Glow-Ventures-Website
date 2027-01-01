@@ -16,7 +16,9 @@ const EDITABLE_DAYS = 3;
 
 /** Team Tasks > My day: today's reports and my open tasks, in the order to deal with them. */
 export default function MyDay() {
-  const { today: bootToday, schedule } = useTasks();
+  const { today: bootToday, schedule, isManager } = useTasks();
+  // Only managers can open Schedules & leave, so only they are pointed there.
+  const noReports = isManager ? "No daily reports are set for you. Set them under Schedules & leave." : "No daily reports are set for you. HR or your lead sets them up.";
   const today = officeToday() || bootToday;
   const [date, setDate] = useState(today);
   const load = useCallback(() => tasksService.getDay({ date }), [date]);
@@ -114,11 +116,11 @@ export default function MyDay() {
         {owed > 0 && <p className="tk-muted">{sentCount} of {owed} sent</p>}
       </div>
       {/* The schedule comes with the module, so the loading shape matches what will show. */}
-      {day.loading && !data ? (!schedule?.active ? <p className="tk-quiet"><ClipboardList size={16} aria-hidden="true" />No daily reports are set for you. HR sets them under Schedules & leave.</p>
+      {day.loading && !data ? (!schedule?.active ? <p className="tk-quiet"><ClipboardList size={16} aria-hidden="true" />{noReports}</p>
         : <div className="tk-slots">{Array.from({ length: Math.max(1, schedule.slots?.length || 2) }, (_, index) => <span key={index} className="hub-skeleton tk-slot-skeleton" />)}</div>)
         : day.error && !data ? <p className="tk-muted">{day.error}</p>
           : data.off ? <p className="tk-quiet"><CalendarOff size={16} aria-hidden="true" />{data.off.label}{data.off.note ? ` · ${data.off.note}` : ""}. {data.slots.length ? "Only the reports below are expected." : "No reports are expected."}</p>
-            : !data.schedule?.active ? <p className="tk-quiet"><ClipboardList size={16} aria-hidden="true" />No daily reports are set for you. HR sets them under Schedules & leave.</p>
+            : !data.schedule?.active ? <p className="tk-quiet"><ClipboardList size={16} aria-hidden="true" />{noReports}</p>
               : !data.slots.length ? <p className="tk-quiet">No reports today: it isn't one of your working days.</p> : null}
       {data && data.slots.length > 0 && <ol className="tk-slots" style={{ "--slots": data.slots.length }}>
         {data.slots.map((slot) => {

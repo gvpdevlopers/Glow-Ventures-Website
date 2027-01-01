@@ -52,7 +52,7 @@ const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(
 const formatCount = (value) => Math.round(value).toLocaleString("en-IN");
 
 /** A number that counts from its old value to a new one (after a refresh). The first render shows it as is. */
-export function AnimatedValue({ value }) {
+function AnimatedValue({ value }) {
   const ref = useRef(null);
   const previous = useRef(value);
   useEffect(() => {
@@ -224,9 +224,9 @@ export function Section({ title, note, actions, children, className = "", ...res
   </section>;
 }
 
-export { ModuleMark, StatusDot, Sparkline, SparkLegend, HeroFigure, SegmentBar, InkBand, BandFiguresPlaceholder, CompactBand } from "./brand";
+export { ModuleMark, StatusDot, Sparkline, SparkLegend, HeroFigure, SegmentBar, InkBand, CompactBand } from "./brand";
 export { default as NeedsAttention } from "./NeedsAttention";
-export { Skeleton, SkeletonLine, SkeletonText, SkeletonStats, SkeletonTable, SkeletonTableRows, SkeletonChart, SkeletonPanel, SkeletonPage, SkeletonShell } from "./Skeleton";
+export { Skeleton, SkeletonLine, SkeletonText, SkeletonTable, SkeletonTableRows, SkeletonChart, SkeletonPage, SkeletonShell } from "./Skeleton";
 
 /** A link that opens a record: the row's title (the element marked data-record-title, else the link)
     moves into the record page's header. */

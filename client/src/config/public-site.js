@@ -111,7 +111,7 @@ export const publicPages = {
   },
 };
 // Short or retired paths. The public build writes a redirect page for each (see vite.config.js).
-export const publicAliases = { "/privacy": "/privacy-policy", "/terms": "/terms-conditions", "/home-2": "/", "/home-3": "/", "/home-4": "/" };
+export const publicAliases = { "/privacy": "/privacy-policy", "/terms": "/terms-conditions" };
 
 const pageUrl = (origin, path) => `${origin}${path === "/" ? "/" : path}`;
 

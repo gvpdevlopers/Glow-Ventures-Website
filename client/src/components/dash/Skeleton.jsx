@@ -28,13 +28,6 @@ export function SkeletonText({ lines = 3, label = "Loading", className = "" }) {
   </Status>;
 }
 
-/** A row of figure cards. */
-export function SkeletonStats({ count = 4, label = "Loading figures" }) {
-  return <Status label={label} className="sk-stats">
-    {Array.from({ length: count }, (_, index) => <div key={index} className="sk-stat"><Skeleton /><Skeleton /></div>)}
-  </Status>;
-}
-
 /** A table: header and rows, in a bordered panel unless `bare`. */
 export function SkeletonTable({ rows = 6, columns = 4, label = "Loading", bare = false, className = "" }) {
   const cols = Math.max(1, Math.min(6, columns));
@@ -56,14 +49,6 @@ export function SkeletonTableRows({ rows = 5, columns = 4, label = "Loading" }) 
 /** A chart area. */
 export function SkeletonChart({ height = 240, label = "Loading chart" }) {
   return <Status label={label}><Skeleton className="sk-chart" height={height} /></Status>;
-}
-
-/** A panel with a title and a few lines. */
-export function SkeletonPanel({ lines = 4, label = "Loading", className = "" }) {
-  return <Status label={label} className={`sk-panel ${className}`}>
-    <Skeleton width="35%" height="1.125rem" />
-    {Array.from({ length: lines }, (_, index) => <Skeleton key={index} width={w(index, 1)} />)}
-  </Status>;
 }
 
 /**

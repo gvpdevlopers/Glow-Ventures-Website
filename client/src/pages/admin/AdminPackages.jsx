@@ -9,7 +9,8 @@ import useHiddenIds from "../../hooks/useHiddenIds";
 import { withUndo } from "../../utils/undo";
 import { useConfirm } from "../../components/confirmContext";
 import PackageServiceConfiguration from "../../components/PackageServiceConfiguration";
-import { CompactBand, SidePanel, SkeletonLine } from "../../components/dash";
+import { CompactBand, EmptyState, SidePanel, SkeletonLine } from "../../components/dash";
+import "./admin-packages.css";
 import ActiveFilters from "../../components/ActiveFilters";
 import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
@@ -33,24 +34,57 @@ const currency = (value) => `\u20b9${Number(value).toLocaleString("en-IN", { max
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const serviceCount = (item) => { const count = item.services?.length || 0; return `${count} ${count === 1 ? "service" : "services"}`; };
-// Names come populated from the server; the loaded service list fills in any that arrive as bare ids.
-const serviceNames = (item, services) => (item.services || []).map((entry) => entry.service?.name || services.find((service) => String(service._id) === String(entry.service))?.name).filter(Boolean).join(", ") || "No services";
 const eligibility = (item) => item.visibility === "selected" ? `${item.clients?.length || 0} selected ${item.clients?.length === 1 ? "client" : "clients"}` : "All eligible clients";
 
-// Green while clients can pick it, amber while it is switched off.
-function PackageStatus({ active }) {
-  return <span className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold ${active ? "bg-success-bg text-success" : "bg-warning-bg text-warning"}`}><span className={`h-2 w-2 rounded-full ${active ? "bg-success" : "bg-warning"}`} aria-hidden="true" />{active ? "Active" : "Inactive"}</span>;
-}
-
-// Edit, then the switch (primary when it would put the package back on offer), then Delete behind the More menu.
+// Edit, then the switch and Delete behind the More menu.
 function PackageActions({ item, busy, onEdit, onToggle, onRemove }) {
-  return <div className="flex items-center gap-2">
+  return <div className="pk-card__actions">
     <button type="button" disabled={busy} onClick={() => onEdit(item)} aria-label={`Edit ${item.name}`} className="dashboard-action dashboard-action--secondary dashboard-action--compact"><Edit3 size={15} aria-hidden="true" />Edit</button>
     <RowMenu label={`More actions for ${item.name}`} disabled={busy} items={[
-      { key: "status", label: item.isActive ? "Deactivate" : "Activate", icon: Power, onSelect: () => onToggle(item) },
+      { key: "status", label: item.isActive ? "Stop offering" : "Offer to clients", icon: Power, onSelect: () => onToggle(item) },
       { key: "delete", label: "Delete package", icon: Trash2, tone: "danger", onSelect: () => onRemove(item) },
     ]} />
   </div>;
+}
+
+const SHOWN_SERVICES = 4;
+/**
+ * One package as the client will meet it: name, what it costs, what is inside, then who can see it
+ * and whether it is on offer. A package that is switched off stays readable, only quieter.
+ */
+function PackageCard({ item, services, busy, onEdit, onToggle, onRemove }) {
+  const entries = (item.services || []).map((entry) => ({
+    key: String(entry.service?._id || entry.service),
+    name: entry.service?.name || services.find((service) => String(service._id) === String(entry.service))?.name || "Unavailable service",
+    quantity: Number(entry.quantity) || 1,
+  }));
+  const extra = entries.length - SHOWN_SERVICES;
+  // A calculated package has no price of its own: its estimate is the services as configured when saved.
+  const calculated = item.pricingMode === "calculated";
+  const estimate = calculated ? (item.services || []).reduce((sum, entry) => sum + (Number(entry.serviceSnapshot?.configuredPrice) || 0), 0) : Number(item.price);
+  const compare = Number(item.comparisonPrice) > Number(item.price) ? Number(item.comparisonPrice) : null;
+  return <article className={item.isActive ? "pk-card" : "pk-card pk-card--off"} aria-labelledby={`pk-${item._id}`}>
+    <div className="pk-card__top">
+      <span className="pk-state" data-on={item.isActive || undefined}><span className="pk-state__dot" aria-hidden="true" />{item.isActive ? "On offer" : "Not offered"}</span>
+      <span className="pk-card__who">{eligibility(item)}</span>
+    </div>
+    <h2 id={`pk-${item._id}`} className="pk-card__name">{item.name}</h2>
+    {item.description && <p className="pk-card__desc">{item.description}</p>}
+    <p className="pk-card__price">
+      {calculated && !estimate ? <span className="pk-card__amount pk-card__amount--text">Set by the services</span>
+        : <span className="pk-card__amount">{calculated && <span className="pk-card__about">About </span>}{currency(estimate)}</span>}
+      {compare && <s className="pk-card__compare"><span className="sr-only">Was </span>{currency(compare)}</s>}
+    </p>
+    <p className="pk-card__terms">{calculated ? "Adds up from the services as set up; client choices can change it" : "Fixed price"}, before GST</p>
+    <div className="pk-card__includes">
+      <h3 className="pk-card__label">Includes {serviceCount(item)}</h3>
+      <ul>{entries.slice(0, SHOWN_SERVICES).map((entry) => <li key={entry.key}>
+        <span className="pk-card__service">{entry.name}</span>{entry.quantity > 1 && <span className="pk-card__qty">×{entry.quantity}</span>}
+      </li>)}</ul>
+      {extra > 0 && <p className="pk-card__more">and {extra} more</p>}
+    </div>
+    <PackageActions item={item} busy={busy} onEdit={onEdit} onToggle={onToggle} onRemove={onRemove} />
+  </article>;
 }
 
 export default function AdminPackages() {
@@ -256,26 +290,12 @@ export default function AdminPackages() {
     </form>
     </SidePanel>
     {loading ? <ListLoading label="Loading packages" /> : <section aria-label="Existing packages">
-      {listed.length > 0 && <div className="hidden overflow-hidden rounded-xl border border-border bg-white lg:block"><div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] border-collapse">
-          <thead><tr className="border-b border-border bg-surface-muted">{["Package", "Included services", "Estimated value", "Eligibility", "Status", "Actions"].map((head, index) => <th key={head} scope="col" className={`${index === 0 || index === 5 ? "px-6" : "px-4"} py-3.5 text-left text-sm font-semibold text-text-primary`}>{head}</th>)}</tr></thead>
-          <tbody className="divide-y divide-zinc-100">{paged.pageItems.map((item) => <tr key={item._id} className="transition hover:bg-surface-soft/70">
-            <td className="px-6 py-5"><p className="text-[0.9375rem] font-semibold text-text-primary">{item.name}</p>{item.description && <p className="mt-0.5 line-clamp-1 max-w-[18rem] text-[0.8125rem] text-text-secondary">{item.description}</p>}</td>
-            <td className="px-4 py-5"><p className="text-[0.9375rem] font-semibold text-text-primary">{serviceCount(item)}</p><p className="mt-0.5 max-w-[16rem] truncate text-[0.8125rem] text-text-secondary">{serviceNames(item, services)}</p></td>
-            <td className="px-4 py-5"><p className="text-[0.9375rem] font-semibold tabular-nums text-text-primary">{currency(item.price)}</p><p className="mt-0.5 text-[0.8125rem] text-text-secondary">{item.pricingMode === "calculated" ? "Adds up from services" : "Fixed price"}</p></td>
-            <td className="px-4 py-5 text-[0.9375rem] text-text-primary">{eligibility(item)}</td>
-            <td className="px-4 py-5"><PackageStatus active={item.isActive} /></td>
-            <td className="px-6 py-5"><PackageActions item={item} busy={saving || loading} onEdit={edit} onToggle={toggleActive} onRemove={removePackage} /></td>
-          </tr>)}</tbody>
-        </table>
-      </div></div>}
-      {listed.length > 0 && <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">{paged.pageItems.map((item) => <article key={item._id} className="rounded-xl border border-border bg-white p-5">
-        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="truncate text-base font-semibold text-text-primary">{item.name}</h2><p className="mt-0.5 truncate text-[0.8125rem] text-text-secondary">{serviceCount(item)} · {serviceNames(item, services)}</p></div><PackageStatus active={item.isActive} /></div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-xs text-text-muted">Estimated value</dt><dd className="mt-0.5 font-semibold tabular-nums text-text-primary">{currency(item.price)}</dd></div><div><dt className="text-xs text-text-muted">Eligibility</dt><dd className="mt-0.5 text-text-primary">{eligibility(item)}</dd></div></dl>
-        <div className="mt-5"><PackageActions item={item} busy={saving || loading} onEdit={edit} onToggle={toggleActive} onRemove={removePackage} /></div>
-      </article>)}</div>}
-      {!errors.packages && !shownPackages.length && <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-text-muted">No packages yet. Use New package to bundle services for clients.</p>}
-      {shownPackages.length > 0 && !listed.length && <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-text-muted">No packages match these filters. <button type="button" onClick={clear} className="font-medium text-text-primary underline underline-offset-4">Clear filters</button></div>}
+      {listed.length > 0 && <div className="pk-grid">{paged.pageItems.map((item) => <PackageCard key={item._id} item={item} services={services}
+        busy={saving || loading} onEdit={edit} onToggle={toggleActive} onRemove={removePackage} />)}</div>}
+      {!errors.packages && !shownPackages.length && <EmptyState title="No packages yet" description="Bundle services at one price. Clients who can order every service inside will see it when they start an order."
+        action={!errors.services && <button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => openPanel(blank())}><Plus size={16} aria-hidden="true" />New package</button>} />}
+      {shownPackages.length > 0 && !listed.length && <EmptyState title="No matching packages" description="No package fits this search or view."
+        action={<button type="button" onClick={clear} className="dashboard-action dashboard-action--secondary">Clear filters</button>} />}
     </section>}
     {!loading && <Pagination paged={paged} label="packages" className="mt-4" />}
   </div>

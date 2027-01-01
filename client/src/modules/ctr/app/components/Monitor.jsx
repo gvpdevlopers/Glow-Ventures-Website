@@ -4,22 +4,12 @@ import { useEffect, useRef } from "react";
 import { CalendarDays, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
 import DateField from "../../../../components/dash/DateField";
 import StatusSelect from "./StatusSelect";
-import { PageHead, RefreshButton } from "./ui";
+import { RefreshButton } from "./ui";
 import { dayLabel, formatDateTime } from "../utils/format";
 import { SkeletonLine } from "../../../../components/dash/Skeleton";
 
 const OPERATIONS = { baseline: "Baseline capture", archive: "Account management", claim_undo: "Claim undo" };
 const SOURCES = { scheduled: "Scheduled run", manual: "Manual run", recovery: "Recovery run" };
-
-export function MonitorHeader({ title, description, loading, onRefresh, onVerify, block }) {
-  return <PageHead title={title} description={description}>
-    <RefreshButton onClick={onRefresh} busy={loading} />
-    <button type="button" className="ctr-btn ctr-btn-primary" onClick={onVerify} disabled={Boolean(block)} title={block || undefined} aria-describedby={block ? "ctr-verify-block" : undefined}>
-      <ShieldCheck size={15} aria-hidden="true" /> Verify now
-    </button>
-    {block && <span id="ctr-verify-block" className="sr-only">{block}</span>}
-  </PageHead>;
-}
 
 /** Refresh and "Verify now" for the head row of an analytics screen. */
 export function VerifyActions({ loading, onRefresh, onVerify, block }) {

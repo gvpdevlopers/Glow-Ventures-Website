@@ -1,6 +1,6 @@
 // Small shared pieces for the CTR screens, so every page has the same header,
 // tiles and notices. Styles: ../ui.css. Dates and other helpers: ../utils/format.js.
-import { AlertCircle, CheckCircle2, Download, RefreshCw } from "lucide-react";
+import { AlertCircle, CheckCircle2, RefreshCw } from "lucide-react";
 import { PLATFORM_NAMES } from "../utils/format";
 import useUpdated from "../../../../hooks/useUpdated";
 import ModuleState from "../../../../components/dash/ModuleState";
@@ -24,12 +24,6 @@ export function RefreshButton({ onClick, busy = false }) {
   const { label, refresh } = useUpdated({ onRefresh: onClick, busy });
   return <button type="button" className="ctr-updated" onClick={refresh} disabled={busy} aria-busy={busy || undefined} title="Refresh now">
     <RefreshCw size={13} aria-hidden="true" className={busy ? "ctr-spin" : undefined} /><span aria-live="polite">{label}</span>
-  </button>;
-}
-
-export function ExportButton({ onClick, busy = false, label = "Export CSV" }) {
-  return <button type="button" className="ctr-btn" onClick={onClick} disabled={busy}>
-    <Download size={15} aria-hidden="true" /> {busy ? "Preparing…" : label}
   </button>;
 }
 

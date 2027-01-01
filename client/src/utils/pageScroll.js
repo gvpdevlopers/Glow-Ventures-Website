@@ -7,12 +7,6 @@ function contentArea() {
   return node && /(auto|scroll)/.test(getComputedStyle(node).overflowY) ? node : null;
 }
 
-/** How far the page is scrolled down, in pixels. */
-export function pageScrollTop() {
-  const node = contentArea();
-  return node ? node.scrollTop : window.scrollY;
-}
-
 /** True when the page is scrolled to (within `slack` pixels of) the bottom. */
 export function pageAtBottom(slack = 4) {
   const node = contentArea();

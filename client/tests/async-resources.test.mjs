@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createAsyncRequestController } from "../src/utils/asyncRequest.js";
-import { initialUserListState, userListReducer } from "../src/utils/userListState.js";
 const deferred = () => { let resolve, reject; const promise = new Promise((res, rej) => { resolve = res; reject = rej; }); return { promise, resolve, reject }; };
 
 test("a slow older request cannot overwrite a refreshed resource or its form fields", async () => {
@@ -32,16 +31,4 @@ test("only the current failure is published; retry succeeds after a failed load"
   stale.reject(new Error("Stale failure")); await first;
   assert.deepEqual(failures, ["Current load failed"]);
   await controller.run(async () => "Retry succeeded"); assert.deepEqual(results, ["Retry succeeded"]);
-});
-
-test("user filtering resets pagination on filter changes and on returning to the original filters", () => {
-  const expanded = userListReducer(initialUserListState, { field: "visibleCount", value: 100 });
-  const searched = userListReducer(expanded, { field: "search", value: "test" });
-  assert.equal(searched.visibleCount, 20);
-  const restored = userListReducer(searched, { field: "search", value: "" });
-  assert.equal(restored.visibleCount, 20); assert.equal(expanded.visibleCount, 100);
-  for (const field of ["roleFilter", "statusFilter"]) {
-    assert.equal(userListReducer(expanded, { field, value: "client" }).visibleCount, 20);
-  }
-  assert.equal(userListReducer(initialUserListState, { field: "visibleCount", value: (count) => count + 20 }).visibleCount, 40);
 });

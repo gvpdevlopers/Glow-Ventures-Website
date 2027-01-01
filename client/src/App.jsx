@@ -103,9 +103,6 @@ const App = () => {
 
         <Route element={<PublicLayout />}>
           <Route path="/" element={<MainHome />} />
-          <Route path="/home-2" element={<Navigate to="/" replace />} />
-          <Route path="/home-3" element={<Navigate to="/" replace />} />
-          <Route path="/home-4" element={<Navigate to="/" replace />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services />} />
           <Route path="/services/:serviceSlug" element={<ServiceDetail />} />

@@ -229,4 +229,3 @@ export const caseStudies = [
 
 export const getCaseStudy = slug => caseStudies.find(item => item.slug === slug);
 export const featuredCaseStudies = caseStudies.slice(0, 3);
-export const caseStudiesForService = service => caseStudies.filter(study => study.services.includes(service));
