@@ -86,11 +86,14 @@ export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfile
       const open = { archivedAt: null, status: { $nin: TERMINAL } };
       // Requests this person closed today: finished now, with a step of theirs since the office day began.
       const dayStart = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())}T00:00:00+05:30`).toISOString();
-      const [openCount, mine, clearedToday, openList] = await Promise.all([
+      const [openCount, mine, clearedToday, openList, mineFirst] = await Promise.all([
         SupportRequest.countDocuments(open),
         SupportRequest.countDocuments({ ...open, 'assignedTo.id': String(req.user._id) }),
         SupportRequest.countDocuments({ status: { $in: TERMINAL }, history: { $elemMatch: { actorId: String(req.user._id), kind: 'closed', at: { $gte: dayStart } } } }),
         SupportRequest.find(open).select('status firstRaisedAt nextCheckAt assignedTo').lean(),
+        // The first few on this person's name, longest waiting first, so Home can name them.
+        SupportRequest.find({ ...open, 'assignedTo.id': String(req.user._id) }).sort({ firstRaisedAt: 1, createdAt: 1 }).limit(3)
+          .select('orderId type status order.user service.name firstRaisedAt createdAt').lean(),
       ]);
       // "Need action" and "overdue checks" as the request list works them out (client lib/time.ts urgency),
       // so the count on Home matches the tab its link opens.
@@ -102,7 +105,9 @@ export function createRelayRouter({ listPeople, levelOf, profiles = mongoProfile
         || (checking(r) && new Date(r.nextCheckAt).getTime() - now <= 2 * HOUR)
         || ['pending', 'pending_again'].includes(r.status)).length;
       const unassigned = openList.filter((r) => !r.assignedTo?.id).length;
-      res.set('Cache-Control', 'no-store').json({ open: openCount, mine, clearedToday, needAction, overdueChecks, unassigned,
+      const mineList = mineFirst.map((r) => ({ id: String(r._id), orderId: r.orderId, type: TYPE_NAME[r.type] || r.type,
+        customer: r.order?.user || null, service: r.service?.name || null, since: r.firstRaisedAt || r.createdAt }));
+      res.set('Cache-Control', 'no-store').json({ open: openCount, mine, mineList, clearedToday, needAction, overdueChecks, unassigned,
         // Admins and seniors hand requests out, so Home shows them the team's queue too.
         canManage: ['admin', 'senior'].includes(req.user.role) });
     } catch (error) { next(error); }

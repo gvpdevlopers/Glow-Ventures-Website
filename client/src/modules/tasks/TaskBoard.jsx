@@ -12,7 +12,7 @@ import { BOARD_COLUMNS, PRIORITY, STATUS, addDays, moveTask, officeToday, useTas
 import { Avatar, DueLabel, PriorityMark } from "./ui";
 import useEdgeFade from "../../hooks/useEdgeFade";
 import ModuleState from "../../components/dash/ModuleState";
-import { ListSearch } from "../../components/dash/list";
+import { ListSearch, PhoneFilters } from "../../components/dash/list";
 
 const byUrgency = (a, b) => (b.overdue - a.overdue) || (PRIORITY[a.priority].rank - PRIORITY[b.priority].rank)
   || String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")) || b.number - a.number;
@@ -117,6 +117,8 @@ export default function TaskBoard() {
 
     <div className="tk-toolbar">
       <Segmented label="Whose tasks" value={scope} options={scopes} onChange={(value) => setParam("scope", value === (isLead ? "team" : "mine") ? "" : value)} />
+      {/* Phones: whose tasks and search stay in view; the rest fold behind one Filters button. */}
+      <PhoneFilters count={(show ? 1 : 0) + (person ? 1 : 0) + (view === "list" && groupBy !== "status" ? 1 : 0)}>
       <Segmented label="View" value={view} options={[{ value: "board", label: "Board" }, { value: "list", label: "List" }]} onChange={chooseView} />
       {view === "list" && <Segmented label="Group by" value={groupBy} options={[{ value: "status", label: "Status" }, { value: "person", label: "Person" }, { value: "due", label: "Due" }]} onChange={setGroupBy} />}
       {isLead && scope === "team" && <div className="tk-toolbar__select">
@@ -127,6 +129,7 @@ export default function TaskBoard() {
         <CustomSelect aria-label="Show" value={show} onChange={(value) => setParam("show", value)} compact
           options={[{ value: "", label: "All tasks" }, ...SHOWS]} />
       </div>
+      </PhoneFilters>
       <ListSearch className="tk-search" value={query} onChange={setQuery} placeholder="Search tasks, people, labels" label="Search tasks" />
     </div>
 

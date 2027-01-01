@@ -57,7 +57,8 @@ const AdminOrders = () => {
   // Filters live in the address bar, so a filtered list can be bookmarked or sent to a teammate,
   // and links such as /admin/orders?status=on_hold (from the overview) open already filtered.
   const [params, setParams] = useSearchParams();
-  const [filters, setFilters] = useState(() => filtersFromParams(params));
+  // Staff work to deadlines, so their list opens soonest-due first unless the address picks a sort.
+  const [filters, setFilters] = useState(() => ({ ...filtersFromParams(params), ...(staffMode && !params.get("sort") ? { sort: "due" } : {}) }));
   const setFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value }));
   useEffect(() => {
     const next = filtersToParams(filters).toString();
@@ -179,6 +180,50 @@ const AdminOrders = () => {
   const bulkLabel = STATUS_OPTIONS.find((option) => option.value === bulkStatus)?.label || "";
   const bulkTargets = selectedOrders.filter((order) => order.orderStatus !== bulkStatus);
   const completedTargets = bulkTargets.filter((order) => order.orderStatus === "completed").length;
+
+  /* Assigning: only admins can, so staff never load the team list. "none" takes orders off everyone. */
+  const loadTeam = useCallback(async () => (staffMode ? [] : (await adminOrderService.getAssignableStaff()).staff || []), [staffMode]);
+  const team = useAsyncResource(loadTeam, { initialData: [], errorMessage: "Unable to load the team." });
+  const teamOptions = useMemo(() => [...(team.data || []).map((person) => ({ value: String(person._id), label: person.name || `@${person.username}` })),
+    { value: "none", label: "Nobody (unassign)" }], [team.data]);
+  const [bulkAssignee, setBulkAssignee] = useState("");
+  const bulkAssigneeLabel = teamOptions.find((option) => option.value === bulkAssignee)?.label || "";
+  const assigneeIdOf = (order) => (order?.assignedTo ? String(order.assignedTo._id || order.assignedTo) : "");
+  const assignTargets = selectedOrders.filter((order) => assigneeIdOf(order) !== (bulkAssignee === "none" ? "" : bulkAssignee));
+  const runBulkAssign = async () => {
+    if (!bulkAssignee || bulkBusy) return;
+    setBulkBusy(true);
+    const failed = [];
+    let done = 0;
+    for (const order of assignTargets) {
+      setBulkProgress(`Assigning ${done + 1} of ${assignTargets.length}…`);
+      try {
+        // The same request as the order page, one order at a time, so each keeps its activity entry
+        // and a change made meanwhile by someone else is reported instead of overwritten.
+        await adminOrderService.updateAssignment(order._id, { assignedTo: bulkAssignee === "none" ? null : bulkAssignee });
+        done += 1;
+      } catch (assignError) {
+        failed.push(`${order.orderNumber || order._id}: ${assignError.response?.data?.message || "could not be assigned"}`);
+      }
+    }
+    setBulkBusy(false);
+    setBulkProgress("");
+    setBulkAssignee("");
+    if (done) toast.success(bulkAssignee === "none" ? `${done} ${done === 1 ? "order" : "orders"} unassigned.` : `${done} ${done === 1 ? "order" : "orders"} assigned to ${bulkAssigneeLabel}.`);
+    if (failed.length) toast.error(`${failed.length} not assigned. ${failed.slice(0, 3).join(" · ")}${failed.length > 3 ? " …" : ""}`);
+    clearSelection();
+    loadOrders(true);
+  };
+  /* The preview's Assigned to: saved at once, the list refreshed after. */
+  const assignOne = async (order, value) => {
+    try {
+      await adminOrderService.updateAssignment(order._id, { assignedTo: value === "none" ? null : value });
+      toast.success(value === "none" ? `${order.orderNumber || "Order"} unassigned.` : `${order.orderNumber || "Order"} assigned to ${teamOptions.find((option) => option.value === value)?.label || "them"}.`);
+    } catch (assignError) {
+      toast.error(assignError.response?.data?.message || "Unable to save the assignment.");
+    }
+    loadOrders(true);
+  };
 
   const runBulkStatus = async () => {
     if (!bulkStatus || bulkBusy) return;
@@ -520,6 +565,10 @@ const AdminOrders = () => {
             <CustomSelect compact aria-label="Change status of the selected orders" value={bulkStatus} onChange={setBulkStatus}
               placeholder="Change status to…" disabled={!selectedOrders.length} options={STATUS_OPTIONS} />
           </div>
+          {!staffMode && <div className="w-[200px]">
+            <CustomSelect compact aria-label="Assign the selected orders" value={bulkAssignee} onChange={setBulkAssignee}
+              placeholder={team.loading ? "Loading team…" : "Assign to…"} disabled={!selectedOrders.length || team.loading || Boolean(team.error)} options={teamOptions} />
+          </div>}
           <button type="button" className="dashboard-action dashboard-action--secondary" tabIndex={selectedOrders.length ? undefined : -1}
             onClick={() => exportOrders(selectedOrders, "selected-orders")}>
             <Download size={15} aria-hidden="true" />Export
@@ -531,7 +580,19 @@ const AdminOrders = () => {
       </div>
 
       <OrderPreview order={previewOrder} orderPath={orderPath} position={previewIndex + 1} total={filteredOrders.length}
-        onStep={stepPreview} onClose={closePreview} onStatus={changeStatus} />
+        onStep={stepPreview} onClose={closePreview} onStatus={changeStatus}
+        team={staffMode || team.error ? null : teamOptions} onAssign={staffMode ? null : assignOne} />
+
+      <ConfirmDialog open={Boolean(bulkAssignee)}
+        title={bulkAssignee === "none" ? `Unassign ${assignTargets.length} ${assignTargets.length === 1 ? "order" : "orders"}?` : `Assign ${assignTargets.length} ${assignTargets.length === 1 ? "order" : "orders"} to ${bulkAssigneeLabel}?`}
+        description={bulkBusy ? bulkProgress : [
+          assignTargets.length < selectedOrders.length ? `${selectedOrders.length - assignTargets.length} already ${bulkAssignee === "none" ? "unassigned" : `with ${bulkAssigneeLabel}`}, so they are skipped.` : "",
+          bulkAssignee === "none" ? "" : "They see these orders under Assigned to you.",
+        ].filter(Boolean).join(" ")}
+        confirmLabel={bulkAssignee === "none" ? "Unassign" : "Assign"}
+        loading={bulkBusy}
+        onCancel={() => { if (!bulkBusy) setBulkAssignee(""); }}
+        onConfirm={assignTargets.length ? runBulkAssign : () => setBulkAssignee("")} />
 
       <ConfirmDialog open={Boolean(bulkStatus)} title={`Move ${bulkTargets.length} ${bulkTargets.length === 1 ? "order" : "orders"} to ${bulkLabel}?`}
         description={bulkBusy ? bulkProgress : [

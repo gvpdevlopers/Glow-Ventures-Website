@@ -33,3 +33,29 @@ export const resourceKind = (value) => {
   if (/(^|\.)(dropbox\.com)$/.test(host)) return { kind: "link", type: "Dropbox", host };
   return { kind: "link", type: "Link", host };
 };
+
+const NAME_KEY = /(brand|business|company|project|website|site|shop|store|channel|page)[ _-]?(name|title)?$/i;
+const valuesOf = (data) => (data && typeof data === "object" ? Object.entries(data) : []);
+const hostOf = (value) => {
+  try {
+    const url = new URL(value.trim());
+    return /^https?:$/.test(url.protocol) ? url.hostname.replace(/^www\./, "") : "";
+  } catch { return ""; }
+};
+
+/**
+ * What tells this order apart from others for the same service, taken only from what the client wrote in the brief:
+ * a business or project name field, otherwise the first website they gave. Empty when the brief has neither.
+ */
+export const orderSubject = (order) => {
+  const forms = [order?.formData, ...(order?.items || []).map((item) => item?.formData)];
+  const entries = forms.flatMap((data) => valuesOf(data).flatMap(([key, value]) =>
+    Array.isArray(value) ? valuesOf(value[0]).map(([k, v]) => [k, v]) : [[key, value]]));
+  const named = entries.find(([key, value]) => NAME_KEY.test(key) && typeof value === "string" && value.trim() && !hostOf(value) && value.trim().length <= 60);
+  if (named) return named[1].trim();
+  for (const [, value] of entries) {
+    const host = typeof value === "string" ? hostOf(value) : "";
+    if (host && !/(^|\.)(drive\.google|docs\.google|dropbox|wetransfer)\./.test(host)) return host;
+  }
+  return "";
+};

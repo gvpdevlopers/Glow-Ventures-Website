@@ -5,7 +5,7 @@ import ClientPaymentPinSection from "../components/ClientPaymentPinSection";
 import { useAuth } from "../context/authSessionContext";
 import StatusBadge from "../components/OrderStatusBadge";
 import ClientOrderStatus from "../components/ClientOrderStatus";
-import { hasProjectDetails } from "../utils/orderResources";
+import { hasProjectDetails, orderSubject } from "../utils/orderResources";
 import { useCallback, useId } from "react";
 
 import useAsyncResource from "../hooks/useAsyncResource";
@@ -150,7 +150,7 @@ const OrderDetailsContent = ({ id }) => {
           <div className="od-hero__intro">
             <h1 className="od-hero__number"><span data-record-target>{order.orderNumber}</span></h1>
             <p className="od-hero__title">{title}</p>
-            <p className="od-hero__meta">Placed {formatDateTime(order.createdAt)}</p>
+            <p className="od-hero__meta">{orderSubject(order) && <>{orderSubject(order)} · </>}Placed {formatDateTime(order.createdAt)}</p>
             <div className="dash-badges od-hero__badges">
               {isClient ? <ClientOrderStatus status={order.orderStatus} payment={order.paymentStatus} />
                 : <><StatusBadge status={order.orderStatus} /><PaymentStatusBadge labelled status={order.paymentStatus} /></>}

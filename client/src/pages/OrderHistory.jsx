@@ -8,7 +8,7 @@ import { canEnterPaymentPin, canUseOrderPaymentPin } from "../utils/paymentPin";
 import { toast } from "sonner";
 import ClientOrderStatus from "../components/ClientOrderStatus";
 import OrderResourceAction from "../components/OrderResourceAction";
-import { validResourceUrl } from "../utils/orderResources";
+import { orderSubject, validResourceUrl } from "../utils/orderResources";
 import { waitingReview } from "../utils/orderReview";
 import { useCallback, useMemo, useState } from "react";
 import { ChevronRight, Plus, X } from "lucide-react";
@@ -33,7 +33,7 @@ const STATUS_TABS = [
 
 /** Text a client might search by: order number, service names, category and amount. */
 const searchTextOf = (order) => [
-  order.orderNumber, titleOf(order), getServiceName(order), order.service?.category, order.amount, `${Number(order.amount || 0).toLocaleString("en-IN")}`,
+  order.orderNumber, titleOf(order), orderSubject(order), getServiceName(order), order.service?.category, order.amount, `${Number(order.amount || 0).toLocaleString("en-IN")}`,
   ...(order.items || []).map((item) => item.service?.name || item.serviceSnapshot?.name || item.serviceName),
 ].filter(Boolean).join(" ").toLowerCase();
 
@@ -172,7 +172,7 @@ const OrderRow = ({ order, onEnterPin }) => {
     <li className="ol-row grid">
       <div className="ol-row__main">
         <RecordLink to={to} title={order.orderNumber} className="ol-row__link"><span data-record-title>{titleOf(order)}</span></RecordLink>
-        <p className="ol-row__meta"><span className="ol-row__num">{order.orderNumber || "—"}</span> · {formatDate(order.createdAt)}</p>
+        <p className="ol-row__meta">{orderSubject(order) && <>{orderSubject(order)} · </>}<span className="ol-row__num">{order.orderNumber || "—"}</span> · {formatDate(order.createdAt)}</p>
       </div>
       <div className="ol-row__state">
         <ClientOrderStatus status={status} payment={order.paymentStatus} paymentDone={paid} />

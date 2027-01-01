@@ -39,6 +39,7 @@ export const RANGE_OPTIONS = [
 export const SORT_OPTIONS = [
   { value: "newest", label: "Newest first" },
   { value: "oldest", label: "Oldest first" },
+  { value: "due", label: "Due date, soonest first" },
   { value: "amount_desc", label: "Amount: high to low" },
   { value: "amount_asc", label: "Amount: low to high" },
   { value: "client", label: "Client: A to Z" },
@@ -164,6 +165,13 @@ const matchesSearch = (order, search) => {
 const comparators = {
   newest: (a, b) => new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0),
   oldest: (a, b) => new Date(a?.createdAt || 0) - new Date(b?.createdAt || 0),
+  // Orders with a due day first, soonest (so overdue) at the top; the rest after, newest first.
+  due: (a, b) => {
+    const da = dueDayOf(a), db = dueDayOf(b);
+    if (da && db) return da.localeCompare(db);
+    if (da || db) return da ? -1 : 1;
+    return new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0);
+  },
   amount_desc: (a, b) => amountOf(b) - amountOf(a),
   amount_asc: (a, b) => amountOf(a) - amountOf(b),
   client: (a, b) => clientNameOf(a).localeCompare(clientNameOf(b), "en", { sensitivity: "base" }),

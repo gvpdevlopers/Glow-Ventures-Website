@@ -85,7 +85,9 @@ const getModuleOverview = async (req, res) => {
       };
     }));
 
-    return res.json({ success: true, modules, backupFinishedAt: backup?.finishedAt || null, backupState: backup?.state || "missing" });
+    return res.json({ success: true, modules, backupFinishedAt: backup?.finishedAt || null, backupState: backup?.state || "missing",
+      // The off-site copy (Backblaze B2): null when the job has no off-site settings. The bucket name only, never a key.
+      backupOffsite: backup?.offsite && typeof backup.offsite === "object" ? { ok: backup.offsite.ok === true, bucket: typeof backup.offsite.bucket === "string" ? backup.offsite.bucket : null } : null });
   } catch (error) {
     console.error("Module overview error:", error);
     return res.status(500).json({ success: false, message: "Unable to load modules." });
@@ -347,17 +349,21 @@ const getContentBreakdown = async (req, res) => {
 const getContentNotifications = async (req, res) => {
   try {
     const since = new Date(Date.now() - 14 * DAY_MS);
+    // Admins hand the work out, so they hear about every order. Staff hear about the orders on
+    // their own name: messages and reviews there, not every new order or every client's message.
+    const isAdmin = req.user.role === "admin";
+    const mine = isAdmin ? null : (await Order.find({ assignedTo: req.user._id, archivedAt: null }).select("_id").lean()).map((order) => order._id);
     const [orders, messages, reviewed] = await Promise.all([
-      Order.find({ archivedAt: null, createdAt: { $gte: since } })
+      isAdmin ? Order.find({ archivedAt: null, createdAt: { $gte: since } })
         .sort({ createdAt: -1 }).limit(15)
         .select("_id orderNumber amount paymentMethod createdAt client")
         .populate("client", "name username")
-        .lean(),
+        .lean() : [],
       // Client messages and deliverable reviews: things the team needs to answer.
-      OrderMessage.find({ fromTeam: false, createdAt: { $gte: since } })
+      OrderMessage.find({ fromTeam: false, createdAt: { $gte: since }, ...(mine ? { order: { $in: mine } } : {}) })
         .sort({ createdAt: -1 }).limit(15)
         .select("order author body links createdAt").populate("author", "name username").lean(),
-      Order.find({ archivedAt: null, updatedAt: { $gte: since }, "fulfillmentHistory.review": { $exists: true } })
+      Order.find({ archivedAt: null, updatedAt: { $gte: since }, "fulfillmentHistory.review": { $exists: true }, ...(mine ? { _id: { $in: mine } } : {}) })
         .sort({ updatedAt: -1 }).limit(15)
         .select("_id orderNumber client +fulfillmentHistory").populate("client", "name username").lean(),
     ]);

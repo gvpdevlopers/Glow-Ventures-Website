@@ -118,7 +118,7 @@ export default function TaskEditor({ open, task = null, defaults = {}, onClose, 
         </div>
         {form.status === "blocked" && <label className="tk-field tk-field--wide">
           <span>What is blocking it?</span>
-          <input value={form.blockedReason} maxLength={500} onChange={(event) => set("blockedReason", event.target.value)} placeholder="Waiting for the client's logo files" />
+          <input required data-error-missing="Say what is blocking this task, so someone can help." value={form.blockedReason} maxLength={500} onChange={(event) => set("blockedReason", event.target.value)} placeholder="Waiting for the client's logo files" />
         </label>}
       </div>}
 

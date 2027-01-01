@@ -251,6 +251,8 @@ test("Team Tasks API: tasks, reports, team view, reminders and month end", { ski
   const own = await call(ravi, "POST", "/tasks", { title: "Tidy my notes" });
   assert.equal(own.status, 201);
   assert.deepEqual(own.body.task.assignees.map((entry) => entry.id), [ravi._id], "a task with nobody chosen is the maker's own");
+  // A task can't start out blocked without saying what it is waiting on; nothing is created.
+  assert.equal((await call(ravi, "POST", "/tasks", { title: "Waiting on logos", status: "blocked" })).status, 400);
 
   // Visibility: Ravi sees his, Sana sees none of them, leads see the team.
   assert.equal((await call(ravi, "GET", "/tasks")).body.tasks.length, 2);

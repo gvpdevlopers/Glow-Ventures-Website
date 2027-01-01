@@ -131,6 +131,11 @@ function waitingRecords(key, figures) {
     id: `task:${task.id}`, kind: tasks.canUpdate ? "done" : null, target: task, to: `/m/tasks/t/${task.id}`,
     title: task.title, detail: [task.label, `Was due ${dayShort(task.dueDate)}`].filter(Boolean).join(" · "),
   }));
+  if (key === "relay") return (figures.relay?.mineList || []).map((request) => ({
+    id: `relay:${request.id}`, kind: null, target: request, to: "/m/support?queue=open&assignee=mine",
+    title: [request.type, request.customer].filter(Boolean).join(" · ") || `Order ${request.orderId}`,
+    detail: [`Order ${request.orderId}`, request.service, request.since && `Raised ${ago(request.since).replace(/^Just now$/, "just now")}`].filter(Boolean).join(" · "),
+  }));
   if (key === "hr") return (hr?.waiting || []).map((response) => ({
     id: `hr:${response.id}`, kind: "review", target: response, to: `/m/hr/billing/${response.id}`,
     title: [response.reference, response.title].filter(Boolean).join(" · "), detail: `Sent ${ago(response.at).replace(/^Just now$/, "just now")}`,

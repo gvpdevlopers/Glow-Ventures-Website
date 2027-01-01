@@ -35,7 +35,7 @@ function Storage({ module }) {
 }
 
 // One line for the whole page: the nightly job backs every database up at the same time.
-function BackupLine({ finishedAt, state, modules }) {
+function BackupLine({ finishedAt, state, modules, offsite }) {
   const failed = modules.filter((module) => module.lastBackup && !module.lastBackup.ok);
   // No status file: the nightly job has never written one here (not set up, or not run yet). A file
   // that can't be read is a different problem. Neither is shown as a backup that worked.
@@ -46,6 +46,10 @@ function BackupLine({ finishedAt, state, modules }) {
     Last backup <span className={stale ? "font-medium text-amber-700" : "text-text-primary"}>{formatWhen(finishedAt)}</span>
     {stale && " · older than two days"}
     {failed.length > 0 && <span className="font-medium text-red-700"> · failed for {failed.map((module) => module.name).join(", ")}</span>}
+    {/* The copy kept away from this server, so a lost server doesn't take the backups with it. */}
+    {offsite?.ok && <> · copied off-site to Backblaze B2</>}
+    {offsite && !offsite.ok && <span className="font-medium text-red-700"> · the off-site copy failed</span>}
+    {!offsite && <span className="text-amber-700"> · kept on this server only</span>}
   </p>;
 }
 
@@ -70,7 +74,7 @@ export default function AdminModules() {
     {active.length > 0 && <section aria-labelledby="live-modules">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 id="live-modules" className="text-sm font-semibold text-text-primary">Live</h2>
-        <BackupLine finishedAt={data?.backupFinishedAt} state={data?.backupState} modules={active} />
+        <BackupLine finishedAt={data?.backupFinishedAt} state={data?.backupState} modules={active} offsite={data?.backupOffsite} />
       </div>
       <Panel className="mt-3">
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Live modules">

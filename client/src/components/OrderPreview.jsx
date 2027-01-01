@@ -29,7 +29,7 @@ const typingIn = (element) => element instanceof HTMLElement
  * which can be changed here. J and K move to the next and previous order; Enter on
  * "Open order" (focused when the panel opens) goes to the full page.
  */
-export default function OrderPreview({ order, orderPath, position, total, onStep, onClose, onStatus }) {
+export default function OrderPreview({ order, orderPath, position, total, onStep, onClose, onStatus, team = null, onAssign = null }) {
   const step = useRef(onStep);
   useEffect(() => { step.current = onStep; });
   const open = Boolean(order);
@@ -80,7 +80,13 @@ export default function OrderPreview({ order, orderPath, position, total, onStep
             {items.map((item, index) => <li key={item._id || index}>{item.serviceSnapshot?.name || item.service?.name || "Service"}</li>)}
           </ul>}</dd></div>
         <div><dt>Amount</dt><dd className="tabular-nums">₹{amountOf(order).toLocaleString("en-IN")}<span className="order-preview__sub">{paymentMethodName(order.paymentMethod)}</span></dd></div>
-        <div><dt>Assigned to</dt><dd>{assignee || <span className="order-preview__muted">Nobody yet</span>}</dd></div>
+        <div><dt>Assigned to</dt><dd>{onAssign && team
+          // Admins assign here without opening the order; staff see the name only.
+          ? <CustomSelect compact aria-label={`Assign ${order.orderNumber || "this order"}`} value={order.assignedTo ? String(order.assignedTo._id || order.assignedTo) : ""}
+            placeholder="Nobody yet" onChange={(value) => onAssign(order, value)}
+            options={team.some((option) => option.value === String(order.assignedTo?._id || order.assignedTo || "")) || !order.assignedTo ? team
+              : [{ value: String(order.assignedTo._id || order.assignedTo), label: `${assignee} (no Content access)` }, ...team]} />
+          : assignee || <span className="order-preview__muted">Nobody yet</span>}</dd></div>
         <div><dt>Due</dt><dd>{day
           ? <span className={isOverdue(order) ? "order-preview__late" : undefined}>{isOverdue(order) ? "Overdue · " : ""}{dueFormat.format(new Date(`${day}T12:00:00Z`))}</span>
           : <span className="order-preview__muted">No due date</span>}</dd></div>

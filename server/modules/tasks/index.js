@@ -184,6 +184,8 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
   router.post("/tasks", wrap(async (req, res) => {
     const { items } = await store.collections();
     const input = R.cleanTask(req.body);
+    // The same rule as moving a task to Blocked: a blocked task says what it is waiting on.
+    if (input.status === "blocked" && !input.blockedReason) throw new R.TaskError(400, "Say what is blocking this task, so someone can help.");
     const self = me(req);
     if (!input.assigneeIds.length) input.assigneeIds = [self.id];
     R.assertCanAssign(input.assigneeIds, req.user, level(req));

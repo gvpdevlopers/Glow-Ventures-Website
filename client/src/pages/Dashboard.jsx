@@ -21,6 +21,10 @@ import { getPriceHint } from "./new-order/pricing";
 import { getServiceCategory } from "./new-order/orderPayload";
 import { canUseOrderPaymentPin } from "../utils/paymentPin";
 import { waitingReview } from "../utils/orderReview";
+import { orderSubject } from "../utils/orderResources";
+
+/** The order number, led by the website or project from the brief when the client gave one. */
+const refOf = (order) => [orderSubject(order), order.orderNumber].filter(Boolean).join(" · ");
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -108,7 +112,7 @@ const Dashboard = () => {
           {deliveries.map((item) => <div key={idOf(item.order)} className="flex flex-col gap-2.5 px-4 py-3.5 sm:px-5">
             <Link to={`/dashboard/orders/${idOf(item.order)}`} className="group min-w-0">
               <span className="block truncate text-sm font-medium text-text-primary group-hover:underline group-hover:underline-offset-4">{nameOf(item.order)}</span>
-              <span className="mt-0.5 block text-sm text-text-muted">{item.order.orderNumber} · Delivered {shortDate(item.at)}</span>
+              <span className="mt-0.5 block text-sm text-text-muted">{refOf(item.order)} · Delivered {shortDate(item.at)}</span>
             </Link>
             <a href={item.order.deliveryLink} target="_blank" rel="noopener noreferrer"
               className="dashboard-action dashboard-action--secondary dashboard-action--compact self-start">Open delivery<ExternalLink size={14} aria-hidden="true" /></a>
@@ -217,17 +221,17 @@ function needsYou(orders, user) {
     if (canUseOrderPaymentPin(order, user)) {
       items.push({ key: `pin:${idOf(order)}`, rank: 0, order, kind: "pin", icon: KeyRound,
         title: `Enter the payment PIN for ${nameOf(order)}`,
-        detail: `${order.orderNumber} · Our team gives you this PIN when they collect ${rupees(order.amount)}.` });
+        detail: `${refOf(order)} · Our team gives you this PIN when they collect ${rupees(order.amount)}.` });
     } else if (order.paymentMethod === "online" && !isPaid(order)) {
       items.push({ key: `pay:${idOf(order)}`, rank: 1, order, kind: "pay", icon: CreditCard,
         title: `Pay ${rupees(order.amount)} for ${nameOf(order)}`,
-        detail: `${order.orderNumber} · Placed ${shortDate(order.createdAt)}` });
+        detail: `${refOf(order)} · Placed ${shortDate(order.createdAt)}` });
     }
     const review = waitingReview(order);
     if (review) {
       items.push({ key: `review:${idOf(order)}`, rank: 2, order, kind: "review", icon: ClipboardCheck,
         title: `Review ${review === 1 ? "a delivery" : `${review} deliveries`} for ${nameOf(order)}`,
-        detail: `${order.orderNumber} · Approve it or ask for changes` });
+        detail: `${refOf(order)} · Approve it or ask for changes` });
     }
   }
   return items.sort((a, b) => a.rank - b.rank);
@@ -349,7 +353,7 @@ const ActiveOrder = ({ order, onEnterPin }) => {
       className="group flex flex-col gap-3 px-4 py-3 hover:bg-surface-soft sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div className="min-w-0">
         <p data-record-title className="truncate text-sm font-medium text-text-primary">{nameOf(order)}</p>
-        <p className="mt-0.5 text-sm text-text-muted">{order.orderNumber} · {nextStepOf(order)}</p>
+        <p className="mt-0.5 text-sm text-text-muted">{refOf(order)} · {nextStepOf(order)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <ClientOrderStatus status={status} payment={paymentStatus} paymentDone={isPaid(order)} />

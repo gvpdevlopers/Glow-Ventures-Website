@@ -38,6 +38,23 @@ const relative = (at) => {
   const days = Math.round(hours / 24);
   return days === 1 ? "Yesterday" : `${days} days ago`;
 };
+/**
+ * Several messages on one record become one line: the newest, with the count in its title
+ * ("Asha sent 3 messages"). The newest message's id is kept, so a new one still shows as new.
+ */
+const collapseMessages = (list) => {
+  const seenAt = new Map();
+  const out = [];
+  for (const item of list) {
+    if (item.kind !== "message" || !item.to) { out.push(item); continue; }
+    const first = seenAt.get(item.to);
+    if (!first) { seenAt.set(item.to, { item, count: 1 }); out.push(item); continue; }
+    first.count += 1;
+    const title = first.item.title.replace(/ sent (a message|\d+ messages)$/, ` sent ${first.count} messages`);
+    Object.assign(first.item, { title });
+  }
+  return out;
+};
 const isToday = (at) => new Date(at).toDateString() === new Date().toDateString();
 
 /**
@@ -62,9 +79,9 @@ export default function NotificationBell({ user }) {
   const load = useCallback(async () => {
     if (!sources.length) return;
     const results = await Promise.allSettled(sources.map((source) => source.load()));
-    const next = results.flatMap((result) => (result.status === "fulfilled" ? result.value.items || [] : []))
+    const next = collapseMessages(results.flatMap((result) => (result.status === "fulfilled" ? result.value.items || [] : []))
       .filter((item) => item?.id && item.at)
-      .sort((a, b) => new Date(b.at) - new Date(a.at))
+      .sort((a, b) => new Date(b.at) - new Date(a.at)))
       .slice(0, 25);
     // Toast only what arrived since the last check, never the first load.
     if (known.current) {
