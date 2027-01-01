@@ -6,7 +6,8 @@ test("a client places a cash order and the team sees it", async ({ page, browser
   await login(page, "client");
   await page.goto(url("/dashboard/new-order"));
   // New order runs in three stages (owner decision D6): choose, brief, review and pay.
-  await page.getByText("Pick services").click();
+  // The test accounts have no packages, so New order opens on the services without the package choice.
+  await expect(page.getByText("How would you like to order?")).toHaveCount(0);
   await page.getByText("Keyword Research", { exact: true }).first().click();
   await page.getByRole("button", { name: "Continue to brief and options" }).first().click();
 

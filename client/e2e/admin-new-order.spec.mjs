@@ -10,7 +10,8 @@ test("an admin places a cash order for a client, and it lands on the client's ac
   await page.getByRole("list", { name: "Clients" }).getByRole("button").first().click();
   await expect(page.getByRole("status").filter({ hasText: "Placing an order for" })).toContainText("E2E Client");
 
-  await page.getByText("Pick services").click();
+  // The test accounts have no packages, so New order opens on the services without the package choice.
+  await expect(page.getByText("How would you like to order?")).toHaveCount(0);
   await page.getByText("Keyword Research", { exact: true }).first().click();
   await page.getByRole("button", { name: "Continue to brief and options" }).first().click();
   await page.getByLabel(/Products, services and target audience/).fill("Placed by the team for the client.");

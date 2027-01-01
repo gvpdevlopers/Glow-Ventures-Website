@@ -9,6 +9,16 @@ export const LEVEL_OPTIONS = [
   { value: "manage", label: "Can manage" },
 ];
 
+// What a level allows where a module's meaning differs from the general one. Tasks follows
+// server/modules/tasks/rules.js: view is a team member, edit a lead, manage HR or the boss.
+export const LEVEL_HINTS = {
+  tasks: {
+    view: "Their own tasks and reports: update progress, add their own tasks.",
+    edit: "Lead: sees the whole team's tasks and reports, assigns work and reviews reports.",
+    manage: "Also sets report schedules, holidays and settings, and writes month-end reviews.",
+  },
+};
+
 export const levelLabel = (level) => LEVEL_OPTIONS.find((option) => option.value === level)?.label || level;
 
 export const hubModules = (user) => (Array.isArray(user?.hub?.modules) ? user.hub.modules : null);

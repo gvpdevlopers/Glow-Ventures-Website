@@ -67,6 +67,20 @@ export const getPricingGroups = (service) => {
 };
 
 /**
+ * Grid posts are sold per post or per line of posts. Each price keeps its own unit and post
+ * count, cheapest first: "₹2,000 per post · ₹6,000 per line (3 posts)". Null without a price.
+ */
+export const gridModesLabel = (modes, format) => {
+  const priced = (Array.isArray(modes) ? modes : []).filter((mode) => Number(mode?.unitPrice) > 0)
+    .sort((a, b) => Number(a.unitPrice) - Number(b.unitPrice));
+  if (!priced.length) return null;
+  return priced.map((mode) => {
+    const count = Number(mode.itemsPerUnit) || 1;
+    return `${format(mode.unitPrice)} per ${mode.unit || mode.label || "unit"}${count > 1 ? ` (${count} posts)` : ""}`;
+  }).join(" · ");
+};
+
+/**
  * What a service costs before it is set up, for its card in the list: a fixed price,
  * a price per unit, or "From" the cheapest option. Null when it depends on several
  * choices together, or when no price is set.
@@ -74,10 +88,7 @@ export const getPricingGroups = (service) => {
 export const getPriceHint = (service) => {
   if (!service) return null;
   const unitOf = (unit) => (unit ? ` per ${unit}` : "");
-  if (isGridPostsService(service)) {
-    const prices = (service.pricingModes || []).map((mode) => Number(mode.unitPrice)).filter((price) => price > 0);
-    return prices.length ? `From ${formatCurrency(Math.min(...prices))}${unitOf(service.unit)}` : null;
-  }
+  if (isGridPostsService(service)) return gridModesLabel(service.pricingModes, formatCurrency);
   const groups = getPricingGroups(service);
   if (groups.length > 1 || isRepeatableOnlyService(service)) return service.pricingType === "custom" ? "Price confirmed later" : null;
   const options = getPricingOptions(service).filter((option) => Number(option.price) > 0);

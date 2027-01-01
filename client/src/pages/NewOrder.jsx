@@ -9,7 +9,7 @@ import serviceService from "../services/serviceService";
 import packageService from "../services/packageService";
 import paymentService from "../services/paymentService";
 import OrderActionSection from "../components/OrderActionSection";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 import { withUndo } from "../utils/undo";
 import { useSearchParams } from "react-router-dom";
@@ -126,7 +126,10 @@ const NewOrder = ({ forClient = null } = {}) => {
   const [orderEntryMode, setOrderEntryMode] = useState("");
   const [availablePackages, setAvailablePackages] = useState([]);
   const [selectedPackageId, setSelectedPackageId] = useState("");
-  const [loadingPackages, setLoadingPackages] = useState(false);
+  // The client's eligible packages, checked as the page opens so the first screen only offers
+  // packages when there are some: "loading" | "ready" | "error".
+  const [packagesState, setPackagesState] = useState("loading");
+  const [packagesError, setPackagesError] = useState("");
 
   const [error, setError] = useState("");
   const [validationServiceId, setValidationServiceId] = useState("");
@@ -145,16 +148,16 @@ const NewOrder = ({ forClient = null } = {}) => {
   const [openServiceIds, setOpenServiceIds] = useState({});
   const draftOperationRef = useRef(false);
 
-  useEffect(() => {
-    if (orderEntryMode !== "packages") return;
-    let active = true;
-    setLoadingPackages(true); // eslint-disable-line react-hooks/set-state-in-effect
+  const packagesRequest = useRef(0);
+  const loadPackages = useCallback(() => {
+    const request = ++packagesRequest.current;
+    setPackagesState("loading"); setPackagesError("");
     packageService.list()
-      .then((data) => { if (active) setAvailablePackages(data.packages || []); })
-      .catch((failure) => { if (active) setError(failure.response?.data?.message || "Unable to load packages."); })
-      .finally(() => { if (active) setLoadingPackages(false); });
-    return () => { active = false; };
-  }, [orderEntryMode]);
+      .then((data) => { if (request === packagesRequest.current) { setAvailablePackages(data.packages || []); setPackagesState("ready"); } })
+      .catch((failure) => { if (request === packagesRequest.current) { setPackagesError(failure.response?.data?.message || "Packages couldn't be checked."); setPackagesState("error"); } });
+  }, []);
+  useEffect(() => { loadPackages(); return () => { packagesRequest.current += 1; }; }, [loadPackages]); // eslint-disable-line react-hooks/set-state-in-effect -- the first call only repeats the initial "loading"
+  const noPackages = packagesState === "ready" && availablePackages.length === 0;
 
   const handleChoosePackage = async (item) => {
     try {
@@ -2219,7 +2222,10 @@ const NewOrder = ({ forClient = null } = {}) => {
   |--------------------------------------------------------------------------
   */
 
-  if (loadingServices) {
+  // Until the package check settles, a fresh order shows a placeholder rather than a first screen
+  // that may change under the client's hand (the choice, or straight to services when there are none).
+  const choosingStart = !orderEntryMode && !orderItems.length && !editingDraftId && !repeatOrderIssues.length && !savedDrafts.length;
+  if (loadingServices || (choosingStart && packagesState === "loading")) {
     return (
       <div className="mx-auto w-full max-w-[1180px] px-5">
         <SkeletonPage label="Loading services" stats={3} rows={4} />
@@ -2282,12 +2288,13 @@ const NewOrder = ({ forClient = null } = {}) => {
     );
   }
 
-  if (!orderEntryMode && !orderItems.length && !editingDraftId && !repeatOrderIssues.length && !savedDrafts.length && !loadingDrafts && !loadingPreviousOrders) {
-    return <PackageEntryChoice onCustom={() => setOrderEntryMode("custom")} onPackages={() => setOrderEntryMode("packages")} />;
+  // With no packages for this account there is nothing to choose between: go straight to services.
+  if (!orderEntryMode && !noPackages && !orderItems.length && !editingDraftId && !repeatOrderIssues.length && !savedDrafts.length && !loadingDrafts && !loadingPreviousOrders) {
+    return <PackageEntryChoice packagesState={packagesState} packageCount={availablePackages.length} onRetry={loadPackages} onCustom={() => setOrderEntryMode("custom")} onPackages={() => setOrderEntryMode("packages")} />;
   }
 
   if (orderEntryMode === "packages" && !orderItems.length) {
-    return <PackageCatalogue packages={availablePackages} loading={loadingPackages} error={error} onBack={() => { setError(""); setOrderEntryMode(""); }} onChoose={handleChoosePackage} onCustom={() => setOrderEntryMode("custom")} />;
+    return <PackageCatalogue packages={availablePackages} loading={packagesState === "loading"} error={packagesState === "error" ? packagesError : ""} onRetry={loadPackages} onBack={() => { setError(""); setOrderEntryMode(""); }} onChoose={handleChoosePackage} onCustom={() => setOrderEntryMode("custom")} />;
   }
 
   /* Same checks as before for the summary's Place order button, shared with the phone bar. */
@@ -2861,7 +2868,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                           {gridPricingModes.length > 0 && (
                             <div className="mb-7">
                               <div>
-                                <p className="text-xs font-medium text-zinc-400">
+                                <p className="text-sm font-medium text-zinc-900">
                                   Pricing mode
                                 </p>
                                 <p className="mt-1 text-xs leading-5 text-zinc-500">
@@ -2903,7 +2910,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                                       aria-pressed={isSelected}
                                       className={`rounded-xl border p-4 text-left transition ${
                                         isSelected
-                                          ? "border-zinc-900 bg-zinc-900 text-white"
+                                          ? "border-slate-700 bg-white text-zinc-900 ring-1 ring-slate-700"
                                           : "border-zinc-200 bg-white text-zinc-900 hover:border-zinc-400"
                                       }`}
                                     >
@@ -2912,9 +2919,7 @@ const NewOrder = ({ forClient = null } = {}) => {
                                       </span>
                                       <span
                                         className={`mt-1 block text-xs ${
-                                          isSelected
-                                            ? "text-white/65"
-                                            : "text-zinc-500"
+                                          "text-zinc-600"
                                         }`}
                                       >
                                         {isLine

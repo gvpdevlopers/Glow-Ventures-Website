@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, EyeOff } from "lucide-react";
 import { formatRupees } from "../utils/money";
+import { gridModesLabel } from "../pages/new-order/pricing";
 
 /*
  * A close stand-in for how a client meets this service on New order: the price line,
@@ -17,7 +18,15 @@ const byOrder = (items = []) => items
 
 const unitOf = (value) => String(value || "").trim() || "unit";
 
+// Grid posts: the same two modes the server prices (server/utils/gridPostPricing.js), from the line price.
+const GRID_POSTS_PER_LINE = 3;
+const gridModes = (service) => {
+  const line = Number(service.basePrice) || 0;
+  return [{ unitPrice: line / GRID_POSTS_PER_LINE, unit: "post", itemsPerUnit: 1 }, { unitPrice: line, unit: "line", itemsPerUnit: GRID_POSTS_PER_LINE }];
+};
+
 const priceLine = (service, options) => {
+  if (String(service.slug || "").toLowerCase() === "social-media-grid-posts") return gridModesLabel(service.pricingModes?.length ? service.pricingModes : gridModes(service), formatRupees) || "Price not set";
   if (service.pricingType === "custom" && options.length === 0) return "Price confirmed later";
   if (options.length > 0) {
     const lowest = Math.min(...options.map((option) => Number(option.price) || 0));
