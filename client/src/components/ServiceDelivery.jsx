@@ -4,6 +4,7 @@ import { validResourceUrl } from "../utils/orderResources";
 import CustomSelect from "./CustomSelect";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderResourceAction from "./OrderResourceAction";
+import DeliverableLinks from "./DeliverableLinks";
 
 const inputClass = "min-h-11 w-full min-w-0 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200 disabled:opacity-60";
 const statusOptions = [{ value: "pending", label: "Pending" }, { value: "in_progress", label: "In progress" }, { value: "completed", label: "Completed" }];
@@ -145,10 +146,7 @@ function DeliverableRow({ itemId, deliverable, onSave, onReview, inactive }) {
       </div>
     </form> : <>
       {deliverable.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-zinc-600">{deliverable.notes}</p>}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {(deliverable.links || []).map((link, index) => <OrderResourceAction key={`${link.url}-${index}`} url={link.url}
-          label={link.label || `Open delivery ${index + 1}`} ariaLabel={`Open ${link.label || `delivery ${index + 1}`} for ${deliverable.name}`} />)}
-      </div>
+      <DeliverableLinks links={deliverable.links} name={deliverable.name} />
       {!deliverable.links?.length && <p className="mt-2 text-xs text-zinc-500">No delivery links yet.</p>}
       <DeliverableReview itemId={itemId} deliverable={deliverable} onSave={onSave} onReview={onReview} inactive={inactive} />
     </>}

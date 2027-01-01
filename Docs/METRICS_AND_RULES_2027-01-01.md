@@ -82,13 +82,13 @@ not Can edit, if leads are meant to be the only ones seeing the whole team.
 - Automated axe checks pass for owner, staff and client pages in light and dark. This is not a full WCAG audit.
 
 ### Not done / limits
-- Staff My Day and Tasks layout: the test staff account has no Tasks grant, so it was not reworked.
-- Deliverable previews: need authorized sample files.
 - Support inbox and notifications: reviewed, no demonstrated defect, left unchanged.
 
-### Owner decisions still open
-1. Confirm GST treatment per payment method (table above).
-2. Confirm Tasks Can edit = lead (team-wide) and that ordinary staff hold Can view.
-3. Decide whether a receipt-date cash report is needed beside the order-date figures.
-4. Supply approved sample deliverables for preview work.
-5. Confirm production backup and integration set-up (Modules shows no backup recorded on dev; CTR verification needs its Apify token on the server).
+### Owner decisions (answered 1 January 2027)
+1. GST per payment method: confirmed as in the table above.
+2. Tasks: Can edit = lead (team-wide) confirmed; ordinary staff hold Can view.
+3. Receipt-date cash report: not built. Cash Book already records cash by the day it was received;
+   the hub's order figures stay by order date and say so. Revisit if the accountant needs it.
+4. Deliverable previews: built for direct HTTPS image and video links; other links show type and site.
+   Tested with test links only.
+5. Backup and integrations: still open (backup choice, and the CTR Apify token on the server).

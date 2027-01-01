@@ -106,7 +106,9 @@ export default function MyDay() {
       <p><strong>{data.nudges[0].by}</strong> asked for your report{data.nudges[0].text ? `: “${data.nudges[0].text}”` : "."} <span className="tk-muted">{formatTime(data.nudges[0].at)}</span></p>
     </div>}
 
-    <section className="tk-panel" aria-labelledby="tk-reports-title">
+    {/* With no report to write today, the note steps below the tasks so the work comes first. */}
+    <div className="tk-day">
+    <section className={`tk-panel${data && !data.slots.length ? " tk-day__later" : ""}`} aria-labelledby="tk-reports-title">
       <div className="tk-panel__head">
         <h2 id="tk-reports-title">Reports</h2>
         {owed > 0 && <p className="tk-muted">{sentCount} of {owed} sent</p>}
@@ -158,6 +160,7 @@ export default function MyDay() {
         <ul className="tk-rows">{finished.map((task) => <TaskRow key={task._id} task={task} today={today} onChange={replaceTask} />)}</ul>
       </details>}
     </section>
+    </div>
 
     {writing && <ReportComposer open date={date} slot={writing} tasks={tasks} suggestion={writing.kind === "start" && writing === data?.slots[0] ? plan : ""}
       onClose={closeComposer} onSent={() => { closeComposer(); day.reload(true); }} />}

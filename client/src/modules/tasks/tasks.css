@@ -55,6 +55,8 @@
 
 /* ---------- panels and groups ---------- */
 .tk-panel { margin-top: 1rem; padding: 1.25rem; border: 1px solid var(--color-border); border-radius: var(--tk-radius); background: var(--color-surface); }
+.tk-day { display: flex; flex-direction: column; }
+.tk-day__later { order: 1; }
 .tk-panel--flush { padding: 0.75rem 1.25rem 0.5rem; }
 .tk-panel__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
 .tk-panel__head h2, .tk-panel__title { margin: 0; font-size: var(--ui-panel-title-size); line-height: var(--ui-panel-title-line); font-weight: var(--ui-heading-weight); color: var(--color-text-primary); }
@@ -321,6 +323,15 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
   /* The title gets the full width; the people and the actions sit on the line under it. */
   .tk-row__main { flex-basis: 100%; }
   .tk-row > .tk-quick { margin-left: auto; }
+  /* Phones: the title takes the full line; the status and due day share the next line with the
+     actions, so a row is two lines rather than three. */
+  .tk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 0.5rem; row-gap: 0.375rem; }
+  .tk-row > .tk-row__main { display: contents; }
+  .tk-row .tk-row__title { grid-column: 1 / -1; }
+  .tk-row .tk-row__meta { grid-column: 1; min-width: 0; }
+  .tk-row > .tk-people { grid-column: 1; }
+  .tk-row > .tk-quick { grid-column: 2; margin-left: 0; }
+  .tk-row > .row-menu__trigger, .tk-row > :last-child:not(.tk-quick):not(.tk-row__main) { grid-column: 3; }
   .tk-links-edit li { grid-template-columns: 1fr auto; }
   .tk-links-edit li input:nth-child(2) { grid-column: 1; }
   .tk-slotedit li { grid-template-columns: 1fr 7rem auto; }
