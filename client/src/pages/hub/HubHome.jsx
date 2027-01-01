@@ -461,7 +461,8 @@ function MoneyIn({ overviewPath }) {
 function glanceRows(figures) {
   const { relay, tasks, ranking, cashbook } = figures;
   const rows = [];
-  if (relay) rows.push({ key: "relay", label: "Open support requests", value: (relay.open || 0).toLocaleString("en-IN"), note: relay.needAction ? `${relay.needAction} need action` : "None need action", to: "/m/support?queue=open" });
+  // A lead sees support needing action in the queue already, so the count is not repeated here.
+  if (relay && !relay.canManage) rows.push({ key: "relay", label: "Open support requests", value: (relay.open || 0).toLocaleString("en-IN"), note: relay.needAction ? `${relay.needAction} need action` : "None need action", to: "/m/support?queue=open" });
   // Blocked tasks are in the queue for leads; others see their own open work here.
   if (tasks && tasks.blocked == null) rows.push({ key: "tasks", label: "Your open tasks", value: (tasks.open || 0).toLocaleString("en-IN"), note: tasks.dueToday ? `${tasks.dueToday} due today` : "None due today", to: "/m/tasks/board?scope=mine&view=list" });
   // A position is one keyword on one platform and market; the top 10 counts positions, so it is

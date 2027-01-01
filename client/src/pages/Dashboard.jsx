@@ -4,12 +4,11 @@ import useAsyncResource from "../hooks/useAsyncResource";
 import useCollectionPaymentRefresh from "../hooks/useCollectionPaymentRefresh";
 import ClientOrderStatus from "../components/ClientOrderStatus";
 import PaymentPinDialog from "../components/PaymentPinDialog";
-import { useCallback, useMemo } from "react";
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound, Package, Phone, Plus } from "lucide-react";
+import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound, Phone, Plus } from "lucide-react";
 import ModuleState from "../components/dash/ModuleState";
-import { EmptyState, Panel, RecordLink, SectionHeader, SkeletonRows, SkeletonLine } from "../components/dash";
+import { Panel, RecordLink, SectionHeader, SkeletonRows, SkeletonLine } from "../components/dash";
 import "./client-home.css";
 import { SUPPORT_PHONE, supportTel } from "../utils/support";
 import { formatCompactRupees } from "../utils/money";
@@ -17,6 +16,9 @@ import { formatCompactRupees } from "../utils/money";
 import { useAuth } from "../context/authSessionContext";
 import { Link } from "react-router-dom";
 import orderService from "../services/orderService";
+import serviceService from "../services/serviceService";
+import { getPriceHint } from "./new-order/pricing";
+import { getServiceCategory } from "./new-order/orderPayload";
 import { canUseOrderPaymentPin } from "../utils/paymentPin";
 import { waitingReview } from "../utils/orderReview";
 
@@ -73,18 +75,20 @@ const Dashboard = () => {
 
       <div className="ch-grid">
       <div className="ch-main">
-      {(loading || orders.length > 0) && <NeedsYou loading={loading} items={needs} onEnterPin={setPinOrder} />}
+      {/* Only when something waits on them: with nothing to do, the greeting already says so. */}
+      {(loading || needs.length > 0) && <NeedsYou loading={loading} items={needs} onEnterPin={setPinOrder} />}
 
+      {/* A first visit: what can be ordered; the greeting's New order is the one action. */}
+      {!loading && !failed && orders.length === 0 ? <FirstOrder /> : <>
       <SectionHeader title="Active orders" to="/dashboard/orders" linkLabel="All orders" />
       {loading ? <SkeletonRows rows={3} label="Loading your orders" />
         : failed ? <ModuleState compact what="your orders" detail={error} onRetry={() => loadOrders()} />
-        : orders.length === 0 ? <EmptyState icon={Package} title="No orders yet"
-          action={<Link to="/dashboard/new-order" className="dashboard-action dashboard-action--secondary"><Plus size={16} aria-hidden="true" />Place your first order</Link>} />
         : activeOrders.length === 0 ? <Panel className="px-4 py-4 text-sm text-text-body sm:px-5">Nothing is in the works right now. <Link to="/dashboard/new-order" className="font-medium text-text-primary underline underline-offset-4">Place a new order</Link></Panel>
         : <Panel className="divide-y divide-zinc-100">
           {activeOrders.map((order) => <ActiveOrder key={idOf(order)} order={order}
             onEnterPin={canUseOrderPaymentPin(order, user) ? setPinOrder : undefined} />)}
         </Panel>}
+      </>}
 
       </div>
 
@@ -150,7 +154,7 @@ function Hero({ firstName, loading, failed, orders, needs, stats }) {
     { key: "due", label: "To pay", value: formatCompactRupees(stats.toPay), exact: rupees(stats.toPay),
       note: !stats.unpaid ? "Nothing due" : exactIf(stats.toPay) ? `${exactIf(stats.toPay)} on ${plural(stats.unpaid, "order")}` : `On ${plural(stats.unpaid, "order")}`, to: stats.unpaid ? "/dashboard/orders" : undefined },
   ];
-  return <header className="ch-hero">
+  return <header className={loading || orders.length > 0 ? "ch-hero" : "ch-hero ch-hero--plain"}>
     <div className="ch-hero__top">
       <div className="ch-hero__intro">
         <p className="ch-hero__date">{today()}</p>
@@ -250,6 +254,49 @@ function shownNeeds(items) {
     if (all.length > cap) rows.push({ key: `more:${kind}`, more: KIND_MORE[kind](all.length - cap) });
   }
   return rows;
+}
+
+/** The services a new client can order, grouped by category, from the live catalogue. */
+function FirstOrder() {
+  const [services, setServices] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    serviceService.getServices()
+      .then((data) => { if (active) setServices((Array.isArray(data?.services) ? data.services : []).filter((service) => service?.isActive !== false)); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, []);
+  const groups = useMemo(() => {
+    const map = new Map();
+    for (const service of services || []) {
+      const category = getServiceCategory(service);
+      if (!map.has(category)) map.set(category, []);
+      map.get(category).push(service);
+    }
+    return [...map];
+  }, [services]);
+  // Nothing to list: the greeting's New order still leads the way.
+  if (failed || (services && !services.length)) return null;
+  return <section aria-labelledby="ch-first-title">
+    <h2 id="ch-first-title" className="ch-catalog__title">What you can order</h2>
+    {!services ? <SkeletonRows rows={3} label="Loading services" /> : <Panel className="ch-catalog">
+      {groups.map(([category, items]) => <div key={category} className="ch-catalog__group">
+        {groups.length > 1 && <h3 className="ch-catalog__category">{category}</h3>}
+        <ul className="ch-catalog__list">{items.map((service) => {
+          const hint = getPriceHint(service);
+          return <li key={service._id || service.name} className="ch-catalog__item">
+            <span className="ch-catalog__name">{service.name}</span>
+            {hint && <span className="ch-catalog__price">{hint}</span>}
+          </li>;
+        })}</ul>
+      </div>)}
+      <div className="ch-catalog__foot">
+        <p>Pick one or several, add a brief, and see the price before you pay.</p>
+        <Link to="/dashboard/new-order" className="dashboard-action dashboard-action--secondary">Start an order</Link>
+      </div>
+    </Panel>}
+  </section>;
 }
 
 function NeedsYou({ loading, items, onEnterPin }) {
