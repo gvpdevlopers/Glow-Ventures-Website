@@ -155,6 +155,8 @@ test("ETF adds mailboxes grouped by domain, and explains that Google isn't conne
   const watch = watchErrors(page);
   await login(page, "owner");
   await page.goto(url("/m/etf"));
+  await expect(page.getByText("Mail isn't connected yet")).toBeVisible();
+  await page.getByRole("link", { name: "Open Email accounts" }).click();
   await expect(page).toHaveURL(/\/m\/etf\/accounts$/);
   await expect(page.getByRole("heading", { name: "Connect Google" })).toBeVisible();
 

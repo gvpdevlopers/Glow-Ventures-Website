@@ -14,6 +14,8 @@ const { moduleLevel } = require("../utils/moduleAccess");
 const { createEtfRouter, parseAddresses } = require("../modules/etf");
 const { createMongoStore } = require("../modules/etf/store");
 const { explainGoogleError, loadServiceAccount } = require("../modules/etf/google");
+const { createSync } = require("../modules/etf/sync");
+const M = require("../modules/etf/mail");
 
 const executable = [process.env.SERVICE_ACCESS_TEST_MONGOD, "C:/Program Files/MongoDB/Server/8.0/bin/mongod.exe", "/usr/bin/mongod"].filter(Boolean).find(existsSync);
 const person = (id, name, level) => ({ _id: id, name, role: "employee", isActive: true, modules: level ? [{ key: "etf", level }] : [] });
@@ -162,4 +164,129 @@ test("ETF API: add, test and remove mailboxes against a fake Gmail", { skip: exe
   assert.equal(removed.body.removed, "ghost@alpha.com");
   assert.equal((await call(viewer, "GET", "/mailboxes")).body.mailboxes.length, 2);
   assert.deepEqual(logged.map((entry) => entry.action), ["etf.mailboxes_added", "etf.mailboxes_tested", "etf.mailbox_removed"]);
+});
+
+test("mail helpers: addresses, client threads, bodies and outgoing mail", () => {
+  assert.deepEqual(M.parseAddress('"Rao, Asha" <Asha@Client.com>'), { name: "Rao, Asha", email: "asha@client.com" });
+  assert.deepEqual(M.parseAddressList('"Rao, Asha" <asha@client.com>, b@x.in').map((a) => a.email), ["asha@client.com", "b@x.in"]);
+  const ours = new Set(["alpha.com"]);
+  const msg = (from, labels, at, extra = {}) => ({ id: `${at}`, labelIds: labels, internalDate: String(at), snippet: "Hi &amp; hello",
+    payload: { headers: [{ name: "From", value: from }, { name: "Subject", value: "Quote" }] }, ...extra });
+  const client = M.summarizeThread({ id: "t", messages: [msg("sales@alpha.com", ["SENT"], 1), msg("Asha <asha@client.com>", ["INBOX", "UNREAD"], 2)] }, ours);
+  assert.equal(client.fromClient, true);
+  assert.equal(client.snippet, "Hi & hello");
+  assert.equal(client.client.email, "asha@client.com");
+  assert.equal(M.summarizeThread({ id: "t", messages: [msg("asha@client.com", ["INBOX"], 1), msg("sales@alpha.com", ["SENT"], 2)] }, ours).fromClient, false);
+  assert.equal(M.summarizeThread({ id: "t", messages: [msg("no-reply@shop.com", ["INBOX"], 1)] }, ours).fromClient, false);
+  assert.equal(M.summarizeThread({ id: "t", messages: [msg("deals@shop.com", ["INBOX", "CATEGORY_PROMOTIONS"], 1)] }, ours).fromClient, false);
+  assert.equal(M.summarizeThread({ id: "t", messages: [msg("x@y.com", ["SPAM"], 1)] }, ours), null);
+
+  const html = { payload: { mimeType: "text/html", body: { data: Buffer.from("<p>Hello<br>there</p><script>alert(1)</script>").toString("base64url") } } };
+  assert.equal(M.messageBody(html).text, "Hello\nthere");
+
+  const raw = Buffer.from(M.buildRaw({ from: { email: "sales@alpha.com" }, to: [{ name: "", email: "a@b.com" }], subject: "Hi\r\nBcc: evil@x.com", text: "नमस्ते" }), "base64url").toString("utf8");
+  assert.match(raw, /^Subject: Hi Bcc: evil@x.com$/m, "new lines in a header can't add a header");
+  assert.doesNotMatch(raw, /^Bcc:/m);
+  assert.equal(Buffer.from(raw.split("\r\n\r\n")[1], "base64").toString("utf8"), "नमस्ते");
+});
+
+test("ETF sync and replies: client threads, done, reply in thread, new email", { skip: executable ? false : "Local mongod unavailable", timeout: 180000 }, async (t) => {
+  const connection = await startMongo(t);
+  const store = createMongoStore(() => connection);
+  const at = (minutes) => String(Date.parse("2027-01-02T05:00:00Z") + minutes * 60000);
+  const message = (id, from, labels, minutes, extra = {}) => ({ id, labelIds: labels, internalDate: at(minutes), snippet: `snippet ${id}`,
+    payload: { mimeType: "text/plain", body: { data: Buffer.from(`Body of ${id}`).toString("base64url") },
+      headers: [{ name: "From", value: from }, { name: "To", value: "sales@alpha.com" }, { name: "Subject", value: `Subject ${id}` }, { name: "Message-ID", value: `<${id}@mail>` }] }, ...extra });
+  const mail = {
+    "sales@alpha.com": {
+      t1: [message("m1", "Asha <asha@client.com>", ["INBOX", "UNREAD"], 1)],
+      t2: [message("m2", "asha@client.com", ["INBOX"], 2), message("m3", "sales@alpha.com", ["SENT"], 3)],
+      t3: [message("m4", "deals@shop.com", ["INBOX", "CATEGORY_PROMOTIONS"], 4)],
+    },
+  };
+  const sent = [];
+  let historyId = 10; const history = [];
+  const gmail = {
+    async profile(email) { return { emailAddress: email, messagesTotal: 3, historyId: String(historyId) }; },
+    async listThreads(email) { return { threads: Object.keys(mail[email] || {}).map((id) => ({ id })) }; },
+    async getThread(email, id) { const messages = mail[email]?.[id]; if (!messages) throw { response: { status: 404 } }; return { id, messages }; },
+    async listHistory(email, { startHistoryId }) {
+      return { history: history.filter((entry) => Number(entry.id) > Number(startHistoryId)), historyId: String(historyId) };
+    },
+    async send(email, { raw, threadId }) {
+      sent.push({ email, threadId, text: Buffer.from(raw, "base64url").toString("utf8") });
+      const id = threadId || "t9";
+      mail[email][id] = [...(mail[email][id] || []), message(`s${sent.length}`, email, ["SENT"], 10 + sent.length)];
+      return { id: `s${sent.length}`, threadId: id };
+    },
+  };
+  const setup = { configured: true, gmail };
+  const sync = createSync({ store, google: () => setup, log: { warn() {} } });
+  const app = express();
+  const logged = [];
+  let user = null;
+  app.use("/api/m/etf", (req, res, next) => { req.user = user; next(); }, requireModule("etf", "view"), createEtfRouter({
+    store, google: () => setup, sync, levelOf: (who) => moduleLevel(who, "etf"),
+    logActivity: async (req, entry) => { logged.push(entry); },
+  }));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}/api/m/etf`;
+  const call = async (who, method, url, body) => {
+    user = who;
+    const response = await fetch(`${base}${url}`, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    return { status: response.status, body: await response.json() };
+  };
+
+  await call(manager, "POST", "/mailboxes", { addresses: "sales@alpha.com" });
+  assert.equal((await call(editor, "POST", "/sync")).status, 403);
+  const first = await call(manager, "POST", "/sync");
+  assert.deepEqual([first.body.synced, first.body.failed], [1, 0]);
+
+  let replies = await call(viewer, "GET", "/threads");
+  assert.deepEqual(replies.body.threads.map((thread) => thread.subject), ["Subject m1"], "only the client thread waiting on us");
+  assert.equal((await call(viewer, "GET", "/threads?view=all")).body.threads.length, 3);
+  assert.equal((await call(viewer, "GET", "/threads?q=asha&view=all")).body.threads.length, 2);
+  assert.equal((await call(viewer, "GET", "/status")).body.needsReply, 1);
+  const waiting = replies.body.threads[0];
+  assert.equal(waiting.client.name, "Asha");
+
+  const opened = await call(viewer, "GET", `/threads/${waiting.id}`);
+  assert.equal(opened.body.messages[0].text, "Body of m1");
+  assert.equal(opened.body.canReply, false);
+
+  assert.equal((await call(viewer, "POST", `/threads/${waiting.id}/reply`, { text: "Hi" })).status, 403);
+  assert.equal((await call(editor, "POST", `/threads/${waiting.id}/reply`, { text: "  " })).status, 400);
+  const reply = await call(editor, "POST", `/threads/${waiting.id}/reply`, { text: "Thanks Asha, on it." });
+  assert.equal(reply.status, 200);
+  assert.deepEqual(reply.body.to, ["asha@client.com"]);
+  assert.equal(sent[0].threadId, "t1");
+  assert.match(sent[0].text, /^In-Reply-To: <m1@mail>$/m);
+  assert.match(sent[0].text, /^Subject: Re: Subject m1$/m);
+  assert.equal((await call(viewer, "GET", "/threads")).body.threads.length, 0, "answered threads leave the list");
+
+  // A new client message in a thread we had answered brings it back.
+  mail["sales@alpha.com"].t2.push(message("m5", "asha@client.com", ["INBOX", "UNREAD"], 20));
+  history.push({ id: 11, messagesAdded: [{ message: { id: "m5", threadId: "t2" } }] });
+  historyId = 11;
+  await call(manager, "POST", "/sync");
+  replies = await call(viewer, "GET", "/threads");
+  assert.deepEqual(replies.body.threads.map((thread) => thread.subject), ["Subject m2"]);
+
+  const done = await call(editor, "POST", `/threads/${replies.body.threads[0].id}/done`, {});
+  assert.equal(done.body.thread.handledBy, "Esha Editor");
+  assert.equal((await call(viewer, "GET", "/threads")).body.threads.length, 0);
+  await call(editor, "POST", `/threads/${replies.body.threads[0].id}/done`, { done: false });
+  assert.equal((await call(viewer, "GET", "/threads")).body.threads.length, 1);
+
+  const boxId = (await call(viewer, "GET", "/status")).body.mailboxes[0].id;
+  const many = Array.from({ length: 11 }, (_, index) => `p${index}@x.com`).join(",");
+  assert.equal((await call(editor, "POST", "/send", { mailboxId: boxId, to: many, subject: "Hi", text: "x" })).status, 400);
+  assert.equal((await call(editor, "POST", "/send", { mailboxId: boxId, to: "new@client.com", subject: "", text: "x" })).status, 400);
+  const fresh = await call(editor, "POST", "/send", { mailboxId: boxId, to: "new@client.com", cc: "boss@alpha.com", subject: "Proposal", text: "Please find the proposal." });
+  assert.equal(fresh.status, 201);
+  assert.match(sent[1].text, /^To: new@client.com$/m);
+  assert.match(sent[1].text, /^Cc: boss@alpha.com$/m);
+  assert.deepEqual(logged.filter((entry) => ["etf.replied", "etf.sent"].includes(entry.action)).map((entry) => entry.action), ["etf.replied", "etf.sent"]);
 });

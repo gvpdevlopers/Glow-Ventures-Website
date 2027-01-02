@@ -12,6 +12,13 @@ const etfService = {
   testMailbox: (id) => data(api.post(`${base}/mailboxes/${enc(id)}/test`)),
   testAll: () => data(api.post(`${base}/mailboxes/test-all`, {}, { timeout: 180000 })),
   removeMailbox: (id) => data(api.delete(`${base}/mailboxes/${enc(id)}`)),
+  syncNow: () => data(api.post(`${base}/sync`, {}, { timeout: 180000 })),
+
+  listThreads: (params) => data(api.get(`${base}/threads`, { params })),
+  getThread: (id) => data(api.get(`${base}/threads/${enc(id)}`)),
+  setDone: (id, done) => data(api.post(`${base}/threads/${enc(id)}/done`, { done })),
+  reply: (id, text, replyAll) => data(api.post(`${base}/threads/${enc(id)}/reply`, { text, replyAll })),
+  send: (email) => data(api.post(`${base}/send`, email)),
 };
 
 export default etfService;

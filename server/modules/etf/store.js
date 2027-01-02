@@ -14,16 +14,23 @@ const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
 
 function createMongoStore(getConnection) {
   let ready = null;
+  const database = async () => {
+    const connection = getConnection();
+    if (!connection) throw notSetUp();
+    if (connection.readyState !== 1) await withTimeout(connection.asPromise(), CONNECT_TIMEOUT_MS);
+    const db = connection.db;
+    ready ||= Promise.all([
+      db.collection("etf_mailboxes").createIndex({ email: 1 }, { unique: true }),
+      db.collection("etf_threads").createIndex({ mailboxId: 1, threadId: 1 }, { unique: true }),
+      db.collection("etf_threads").createIndex({ needsReply: 1, lastMessageAt: -1 }),
+      db.collection("etf_threads").createIndex({ lastMessageAt: -1 }),
+    ]).catch((error) => { ready = null; throw error; });
+    await ready;
+    return db;
+  };
   return {
-    async mailboxes() {
-      const connection = getConnection();
-      if (!connection) throw notSetUp();
-      if (connection.readyState !== 1) await withTimeout(connection.asPromise(), CONNECT_TIMEOUT_MS);
-      const collection = connection.db.collection("etf_mailboxes");
-      ready ||= collection.createIndex({ email: 1 }, { unique: true }).catch((error) => { ready = null; throw error; });
-      await ready;
-      return collection;
-    },
+    mailboxes: async () => (await database()).collection("etf_mailboxes"),
+    threads: async () => (await database()).collection("etf_threads"),
   };
 }
 

@@ -210,8 +210,17 @@ app.use("/api/m/support", protect, requireModule("relay"), requireSetup("relay",
     return setup;
   };
   const store = createMongoStore(() => (ownsDatabase("etf") ? getModuleConnection("etf") : null));
+  const sync = require("./modules/etf/sync").createSync({ store, google });
   app.use("/api/m/etf", protect, requireModule("etf", "view"),
-    createEtfRouter({ store, google, logActivity, levelOf: (user) => moduleLevel(user, "etf") }));
+    createEtfRouter({ store, google, sync, logActivity, levelOf: (user) => moduleLevel(user, "etf") }));
+  // New mail is checked every ETF_SYNC_MINUTES (2 by default) while the key and database are set.
+  // ETF_SYNC=off stops it, for a second server sharing the same database.
+  const minutes = Math.max(1, Number(process.env.ETF_SYNC_MINUTES) || 2);
+  if (process.env.ETF_SYNC !== "off" && process.env.NODE_ENV !== "test" && ownsDatabase("etf")) {
+    const tick = () => { if (google().configured) sync.syncAll().catch((error) => console.error("ETF sync:", error.message)); };
+    setTimeout(tick, 20000).unref();
+    setInterval(tick, minutes * 60000).unref();
+  }
 }
 
 // Signature verification must receive the exact bytes sent by Razorpay.

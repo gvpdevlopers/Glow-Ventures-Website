@@ -29,7 +29,7 @@ export default function EmailAccounts() {
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState(null);
 
-  const mailboxes = page.data?.mailboxes || [];
+  const mailboxes = useMemo(() => page.data?.mailboxes || [], [page.data]);
   const status = page.data?.status;
   const groups = useMemo(() => {
     const byDomain = new Map();

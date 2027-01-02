@@ -61,7 +61,7 @@ function buildSections(user) {
     .map((page) => ({ to: page.path, label: page.title, end: page.end !== false, also: page.also?.map((extra) => ({ to: extra.path, label: extra.title })) }));
 
   const etf = etfPages.filter((page) => hasModule(user, "etf", page.level))
-    .map((page) => ({ to: page.path, label: page.title, end: true }));
+    .map((page) => ({ to: page.path, label: page.title, end: true, also: page.also?.map((extra) => ({ to: extra.path, label: extra.title })) }));
 
   const group = (label, icon, module, items) => (items.length ? [{ label, icon, module, items }] : []);
   const modules = [

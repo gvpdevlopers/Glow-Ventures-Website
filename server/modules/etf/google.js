@@ -52,7 +52,19 @@ function explainGoogleError(error) {
   return "Google didn't answer as expected. Test again, and if it keeps failing, check the setup steps.";
 }
 
-/** A Gmail client per mailbox, built on the service account key. */
+const query = (params = {}) => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    for (const item of [].concat(value)) if (item !== undefined && item !== null && item !== "") search.append(key, String(item));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+};
+
+/**
+ * A Gmail client per mailbox, built on the service account key. Every method takes the
+ * mailbox address first; the fake Gmail in the tests has the same shape.
+ */
 function createGmail(key) {
   const { google } = require("googleapis");
   const clients = new Map();
@@ -62,11 +74,23 @@ function createGmail(key) {
     }
     return clients.get(email);
   };
+  const call = async (email, path, { params, method = "GET", data } = {}) => (await authFor(email)
+    .request({ url: `${API}${path}${query(params)}`, method, data, timeout: 20000 })).data;
+  const METADATA = ["From", "To", "Cc", "Reply-To", "Subject", "Date", "Message-ID", "References"];
   return {
     async profile(email) {
-      const response = await authFor(email).request({ url: `${API}/profile`, timeout: 15000 });
-      return { emailAddress: response.data.emailAddress, messagesTotal: response.data.messagesTotal, historyId: response.data.historyId };
+      const data = await call(email, "/profile");
+      return { emailAddress: data.emailAddress, messagesTotal: data.messagesTotal, historyId: data.historyId };
     },
+    listThreads: (email, { q, maxResults = 100, pageToken } = {}) => call(email, "/threads", { params: { q, maxResults, pageToken } }),
+    /** format: "metadata" (headers only) or "full" (with bodies). */
+    getThread: (email, id, format = "metadata") => call(email, `/threads/${encodeURIComponent(id)}`,
+      { params: format === "metadata" ? { format, metadataHeaders: METADATA } : { format } }),
+    listHistory: (email, { startHistoryId, pageToken }) => call(email, "/history",
+      { params: { startHistoryId, pageToken, historyTypes: ["messageAdded", "labelAdded", "labelRemoved"], maxResults: 500 } }),
+    send: (email, { raw, threadId }) => call(email, "/messages/send", { method: "POST", data: threadId ? { raw, threadId } : { raw } }),
+    modifyThread: (email, id, { addLabelIds = [], removeLabelIds = [] }) => call(email, `/threads/${encodeURIComponent(id)}/modify`,
+      { method: "POST", data: { addLabelIds, removeLabelIds } }),
   };
 }
 
