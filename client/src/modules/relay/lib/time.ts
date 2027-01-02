@@ -55,7 +55,7 @@ export function urgency(req: SupportRequest, now = Date.now()): Urgency {
     if (now >= due) return "overdue";
     if (due - now <= DUE_SOON) return "due_soon";
   }
-  if (req.status === "pending" || req.status === "pending_again") {
+  if (req.status === "pending" || req.status === "pending_again" || req.status === "sent_to_admin") {
     return "waiting_senior";
   }
   return "on_track";

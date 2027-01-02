@@ -3,23 +3,27 @@ export const REQUEST_TYPES = [
   "speedup",
   "cancellation",
   "marked_completed_without_done",
+  "zero_start_count",
+  "other",
 ] as const;
 
 export type RequestType = (typeof REQUEST_TYPES)[number];
 
-export const CHANNELS = ["whatsapp", "website"] as const;
+export const CHANNELS = ["whatsapp", "website", "button"] as const;
 
 export type Channel = (typeof CHANNELS)[number];
 
 export const STATUSES = [
   "pending",
   "in_progress",
+  "sent_to_admin",
   "pending_again",
   "raised_again",
   "completed",
   "rejected",
   "made_partial",
   "refunded",
+  "cancelled",
   "processed_manually",
 ] as const;
 
@@ -32,15 +36,22 @@ export const TERMINAL_STATUSES: Status[] = [
   "rejected",
   "made_partial",
   "refunded",
+  "cancelled",
   "processed_manually",
 ];
 
 export const OPEN_STATUSES: Status[] = [
   "pending",
   "in_progress",
+  "sent_to_admin",
   "pending_again",
   "raised_again",
 ];
+
+/** The sheet's FLAG STATUS: after a fix the customer's flag still has to be answered and closed. */
+export const FLAGS = ["", "to_close", "informed", "closed"] as const;
+export type Flag = (typeof FLAGS)[number];
+export const FLAG_LABEL: Record<Flag, string> = { "": "No flag", to_close: "To close", informed: "Customer informed", closed: "Closed" };
 
 export interface SmmQualityOrderSnapshot {
   orderId: string;
@@ -92,6 +103,7 @@ export interface SupportRequest {
   channel: Channel;
   notes: string;
   status: Status;
+  flag?: Flag;
   createdAt: string;
   firstRaisedAt: string | null;
   lastRaisedAt: string | null;
@@ -116,34 +128,41 @@ export const TYPE_LABEL: Record<RequestType, string> = {
   refill: "Refill",
   speedup: "Speedup",
   cancellation: "Cancellation",
-  marked_completed_without_done: "Marked completed, not done",
+  marked_completed_without_done: "Completed, not done",
+  zero_start_count: "Zero start count",
+  other: "Other issue",
 };
 
 export const STATUS_LABEL: Record<Status, string> = {
   pending: "Pending",
   in_progress: "In progress",
+  sent_to_admin: "Sent to admin",
   pending_again: "Pending again",
   raised_again: "Raised again",
   completed: "Completed",
   rejected: "Rejected",
   made_partial: "Made partial",
   refunded: "Refunded",
+  cancelled: "Cancelled",
   processed_manually: "Processed manually",
 };
 
 export const STATUS_ACTION: Record<Status, string> = {
-  pending: "Set to Pending",
-  in_progress: "Marked in progress",
+  pending: "Set to pending",
+  in_progress: "Raised with the provider",
+  sent_to_admin: "Sent to admin",
   pending_again: "Marked pending again",
   raised_again: "Raised again",
   completed: "Marked completed",
   rejected: "Rejected",
   made_partial: "Made partial",
   refunded: "Refunded",
+  cancelled: "Cancelled",
   processed_manually: "Processed manually",
 };
 
 export const CHANNEL_LABEL: Record<Channel, string> = {
   whatsapp: "WhatsApp",
-  website: "Website ticket",
+  website: "Ticket",
+  button: "Refill button",
 };

@@ -13,6 +13,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const response = await fetch(toHub(path, base), { credentials: 'include', ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (response.status === 401) { try { hub?.onUnauthorized?.(); } catch { /* the hub handles sign-in */ } }
-  if (!response.ok) throw new Error(data?.error || data?.message || 'Request failed.');
+  // The error keeps the answer's details (duplicateId, status) for screens that need them.
+  if (!response.ok) throw Object.assign(new Error(data?.error || data?.message || 'Request failed.'), { status: response.status, data });
   return data as T;
 }

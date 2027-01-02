@@ -16,10 +16,9 @@ import { createServiceRouter } from './services.js';
 import { createActivityRouter } from './activity.js';
 import { createSmmQualityRouter } from './smmquality.js';
 import { createTeamRouter } from './team.js';
+import { TERMINAL, TYPE_NAME } from './vocab.js';
 
-const TERMINAL = ['completed', 'rejected', 'made_partial', 'refunded', 'processed_manually'];
 const NOTE_TITLE = { created: 'New request', assigned: 'Assigned to you', raised: 'Raised again', checked: 'Check due again' };
-const TYPE_NAME = { refill: 'Refill', speedup: 'Speed-up', cancellation: 'Cancellation', marked_completed_without_done: 'Marked complete but not done' };
 
 const databaseReady = (req, res, next) => mongoose.connection.readyState === 1
   ? next()

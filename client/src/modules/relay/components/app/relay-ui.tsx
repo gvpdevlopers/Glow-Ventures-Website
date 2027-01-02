@@ -57,3 +57,21 @@ export function Tabs<T extends string>({ items, value, onChange, label }: { item
 export function Panel({ children, className, ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLElement>) {
   return <section {...rest} className={cn("overflow-hidden rounded-xl border border-border bg-surface", className)}>{children}</section>;
 }
+
+/** One choice from a few, as a row of buttons: quicker than a menu for the 3 to 6 options a
+    support log uses (issue, source, flag). Arrow keys move between them, as in a radio group. */
+export function Choice<T extends string>({ label, options, value, onChange, disabled, id }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void; disabled?: boolean; id?: string }) {
+  const move = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = options[(index + step + options.length) % options.length];
+    onChange(next.value);
+    const group = event.currentTarget.parentElement;
+    (group?.querySelectorAll("button")[options.indexOf(next)] as HTMLButtonElement | undefined)?.focus();
+  };
+  return <div role="radiogroup" aria-label={label} id={id} className="relay-choice">
+    {options.map((option, index) => <button key={option.value || "none"} type="button" role="radio" aria-checked={value === option.value} tabIndex={value === option.value || (!options.some((o) => o.value === value) && index === 0) ? 0 : -1}
+      disabled={disabled} onClick={() => onChange(option.value)} onKeyDown={(event) => move(event, index)}>{option.label}</button>)}
+  </div>;
+}

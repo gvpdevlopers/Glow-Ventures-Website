@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
 import { api } from './api';
-import { TERMINAL_STATUSES, type Role, type Status, type SupportRequest, type RequestType, type Channel, type SmmQualityOrderSnapshot } from './types';
+import { TERMINAL_STATUSES, type Flag, type Role, type Status, type SupportRequest, type RequestType, type Channel } from './types';
 type RequestRecord = SupportRequest & { version: number };
-type Input = { assigneeId?: string; serviceRef: string; orderId: string; type: RequestType; channel: Channel; notes: string; smmQualityOrder: SmmQualityOrderSnapshot };
+type Input = { assigneeId?: string; serviceRef?: string; orderId: string; type: RequestType; channel: Channel; notes: string; allowDuplicate?: boolean };
+export type Created = { id: string; lookupError: string | null };
 export type CheckOutcome = 'unchanged' | 'unresolved' | 'resolved';
-type State = { role: Role; requests: RequestRecord[]; undoStack: { id: string; version: number } | null; setRole: (r: Role) => void; load: () => Promise<void>; createRequest: (i: Input) => Promise<string>; setStatus: (id: string, status: Status, note?: string, amount?: number) => Promise<void>; addNote: (id: string, note: string) => Promise<void>; refreshOrder: (id: string) => Promise<void>; assign: (id: string, assigneeId: string) => Promise<void>; check: (id: string, note?: string, outcome?: CheckOutcome) => Promise<void>; undo: () => Promise<boolean>; resetDemo: () => void };
+type State = { role: Role; requests: RequestRecord[]; undoStack: { id: string; version: number } | null; setRole: (r: Role) => void; load: () => Promise<void>; createRequest: (i: Input) => Promise<Created>; setFlag: (id: string, flag: Flag) => Promise<void>; setStatus: (id: string, status: Status, note?: string, amount?: number) => Promise<void>; addNote: (id: string, note: string) => Promise<void>; refreshOrder: (id: string) => Promise<void>; assign: (id: string, assigneeId: string) => Promise<void>; check: (id: string, note?: string, outcome?: CheckOutcome) => Promise<void>; undo: () => Promise<boolean>; resetDemo: () => void };
 export const useDesk = create<State>((set, get) => {
   async function action(id: string, body: object) {
     const current = get().requests.find((r) => r.id === id);
@@ -17,7 +18,8 @@ export const useDesk = create<State>((set, get) => {
   }
   return { role: 'team', requests: [], undoStack: null, setRole: (role) => set({ role }),
     load: async () => { const requests: RequestRecord[] = []; let more = true; while (more) { const result = await api<{requests: RequestRecord[]; hasMore?: boolean}>(`/api/requests?limit=500&offset=${requests.length}`); requests.push(...result.requests); more = Boolean(result.hasMore) && result.requests.length > 0; } set({ requests }); },
-    createRequest: async (input) => { const result = await api<{request: RequestRecord}>('/api/requests', { method: 'POST', body: JSON.stringify(input) }); set({ requests: [result.request, ...get().requests], undoStack: {id: result.request.id, version: result.request.version} }); return result.request.id; },
+    createRequest: async (input) => { const result = await api<{request: RequestRecord; lookupError?: string | null}>('/api/requests', { method: 'POST', body: JSON.stringify(input) }); set({ requests: [result.request, ...get().requests], undoStack: {id: result.request.id, version: result.request.version} }); return { id: result.request.id, lookupError: result.lookupError ?? null }; },
+    setFlag: (id, flag) => action(id, { action: 'flag', flag }),
     setStatus: (id, status, note, amount) => action(id, { action: 'status', status, note, amount }),
     addNote: (id, note) => action(id, { action: 'note', note }),
     refreshOrder: (id) => action(id, { action: 'refresh' }),

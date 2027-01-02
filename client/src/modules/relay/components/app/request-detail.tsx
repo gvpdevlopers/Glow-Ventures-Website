@@ -1,856 +1,209 @@
-import { useEffect, useState } from "react";
-import { api } from "@relay/lib/api";
-import type { Employee } from "@relay/lib/types";
-import {
-  Copy,
-  ExternalLink,
-  RefreshCw,
-} from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Copy, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@relay/components/ui/badge";
+import { api } from "@relay/lib/api";
 import { Button } from "@relay/components/ui/button";
 import { Input } from "@relay/components/ui/input";
 import { Label } from "@relay/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@relay/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-} from "@relay/components/ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@relay/components/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@relay/components/ui/sheet";
 import { Textarea } from "@relay/components/ui/textarea";
+import { Choice, Pill, StatusPill } from "@relay/components/app/relay-ui";
 import { copyText } from "@relay/lib/copy";
-import {
-  statusTone,
-  urgencyCopy,
-} from "@relay/lib/labels";
+import { urgencyCopy } from "@relay/lib/labels";
 import { useDesk, type CheckOutcome } from "@relay/lib/store";
+import { formatClock, formatDuration, hoursSinceFirstRaise, urgency } from "@relay/lib/time";
 import {
-  formatClock,
-  formatDuration,
-  hoursSinceFirstRaise,
-  urgency,
-} from "@relay/lib/time";
-import {
-  CHANNEL_LABEL,
-  STATUSES,
-  STATUS_LABEL,
-  TERMINAL_STATUSES,
-  TYPE_LABEL,
-  type Status,
-  type SupportRequest,
+  CHANNEL_LABEL, FLAGS, FLAG_LABEL, STATUS_LABEL, TERMINAL_STATUSES, TYPE_LABEL,
+  type Employee, type Flag, type Status, type SupportRequest,
 } from "@relay/lib/types";
 
-function safeWebLink(value: unknown): string | null {
-  if (typeof value !== "string" || !value.trim()) return null;
-  try {
-    const raw = value.trim();
-    // "instagram.com/p/x" has no scheme; treat it as a web address.
-    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
-  } catch {
-    return null;
-  }
-}
+const count = (value: number | null | undefined) => (value == null ? "—" : value.toLocaleString("en-IN"));
+const CLOSE_AS: Status[] = ["completed", "made_partial", "refunded", "rejected", "cancelled", "processed_manually"];
 
-// Counts as people read them (1,000), and the panel's created date as a hub date, not a raw timestamp.
-const count = (value: number) => value.toLocaleString("en-IN");
-function readableDate(value: string, now: number) {
-  return Number.isNaN(new Date(value).getTime()) ? value : formatClock(value, now);
-}
+// What the request needs next, in the words of the old sheet's workflow: raise it with the provider
+// (or send it to admin), check it 24 hours later, then close it and answer the customer's flag.
+type Step = { hint: string; actions: { label: string; run: () => Promise<void>; primary?: boolean }[] };
 
-export function RequestDetail({
-  request,
-  now,
-  onClose,
-  readOnly = false,
-}: {
+export function RequestDetail({ request, now, onClose, readOnly = false }: {
   request: SupportRequest | null;
   now: number;
   onClose: () => void;
-  // View-only people read the request; the controls that change it are hidden.
+  /** View-only people read the request; the controls that change it are hidden. */
   readOnly?: boolean;
 }) {
-  const role = useDesk((s) => s.role);
   const setStatus = useDesk((s) => s.setStatus);
   const assign = useDesk((s) => s.assign);
   const check = useDesk((s) => s.check);
+  const setFlag = useDesk((s) => s.setFlag);
+  const addNote = useDesk((s) => s.addNote);
+  const refreshOrder = useDesk((s) => s.refreshOrder);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [employeeError, setEmployeeError] = useState("");
-  const [assignmentBusy, setAssignmentBusy] = useState(false);
-  const [refreshBusy, setRefreshBusy] = useState(false);
-  const [checkBusy, setCheckBusy] = useState(false);
-  const [checkOutcome, setCheckOutcome] = useState<CheckOutcome | "">("");
-  useEffect(() => { if (!request) return; let live = true; setEmployeeError(""); void api<{users: Employee[]}>("/api/requests/assignees").then(data => { if (live) setEmployees(data.users); }).catch(error => { if (live) setEmployeeError(error instanceof Error ? error.message : "Unable to load employees."); }); return () => { live = false; }; }, [request?.id]);
-  const refreshOrder = useDesk(
-    (s) => s.refreshOrder,
-  );
-
-  const [amount, setAmount] =
-    useState("");
-  const [checkNote, setCheckNote] =
-    useState("");
-  const [confirmRefund, setConfirmRefund] =
-    useState(false);
-  const [pick, setPick] =
-    useState<Status | "">("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [closeAs, setCloseAs] = useState<Status | "">("");
+  const [amount, setAmount] = useState("");
+  const [newNote, setNewNote] = useState("");
+  useEffect(() => {
+    if (!request) return;
+    let live = true;
+    void api<{ users: Employee[] }>("/api/requests/assignees").then((data) => { if (live) setEmployees(data.users); }).catch(() => {});
+    return () => { live = false; };
+  }, [request?.id]);
+  useEffect(() => { setNote(""); setCloseAs(""); setAmount(""); setNewNote(""); }, [request?.id]);
 
   if (!request) return null;
+  const r = request;
+  const u = urgency(r, now);
+  const closed = TERMINAL_STATUSES.includes(r.status);
+  const order = r.smmQualityOrder;
+  const elapsed = hoursSinceFirstRaise(r, now);
+  const money = amount.trim() !== "" && Number.isFinite(Number(amount)) && Number(amount) >= 0 ? Number(amount) : undefined;
 
-  const u = urgency(request, now);
-  const closed =
-    TERMINAL_STATUSES.includes(
-      request.status,
-    );
-
-  /*
-   * For live SMMQuality requests, smmQualityOrder
-   * is the authoritative order-status snapshot.
-   *
-   * Older/demo requests may not have this field,
-   * so we fall back to the legacy OrderSnapshot.
-   */
-  const liveOrder =
-    request.smmQualityOrder ?? null;
-
-  const charge =
-    liveOrder?.charge ??
-    request.order.charge;
-
-  const panelStatus =
-    liveOrder?.status ??
-    request.order.orderStatus;
-
-  const startCount =
-    liveOrder?.startCount ??
-    request.order.startCount;
-
-  const remains =
-    liveOrder?.remains ??
-    request.order.remains;
-
-  /*
-   * These fields are not returned by the
-   * documented SMMQuality status API.
-   *
-   * For older/demo requests we can still display
-   * their existing stored values.
-   */
-  const service = request.service?.name || request.order.service || "Not specified";
-
-  const user =
-    liveOrder
-      ? "Unavailable from status API"
-      : request.order.user;
-
-  // Order links come from an outside system: only open web addresses.
-  const link =
-    liveOrder
-      ? null
-      : safeWebLink(request.order.link);
-
-  const current =
-    liveOrder
-      ? null
-      : request.order.current;
-
-  const quantity =
-    liveOrder
-      ? null
-      : request.order.quantity;
-
-  const mode =
-    liveOrder
-      ? null
-      : request.order.mode;
-
-  const createdAt =
-    liveOrder
-      ? null
-      : request.order.createdAt;
-
-  const currency =
-    liveOrder?.currency ??
-    null;
-
-  const parsed = Number(amount);
-
-  const refundValue =
-    amount.trim() !== "" && Number.isFinite(parsed) &&
-    parsed >= 0
-      ? parsed
-      : undefined;
-
-  const elapsed =
-    hoursSinceFirstRaise(
-      request,
-      now,
-    );
-
-  async function mark(
-    status: Status,
-    money?: number,
-  ) {
-    try { await setStatus(
-      request!.id,
-      status,
-      checkNote,
-      money,
-    );
-
-    setCheckNote("");
-    setConfirmRefund(false);
-
-    toast.success(
-      STATUS_LABEL[status],
-    );
-
-    if (
-      TERMINAL_STATUSES.includes(status)
-    ) {
-      onClose();
-    }
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to update request."); }
+  async function run(work: () => Promise<void>, done: string, closes = false) {
+    setBusy(true);
+    try { await work(); setNote(""); setCloseAs(""); setAmount(""); toast.success(done); if (closes) onClose(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Unable to update the request."); }
+    finally { setBusy(false); }
   }
+  const to = (status: Status, label = STATUS_LABEL[status]) => () => run(() => setStatus(r.id, status, note.trim() || undefined), label);
+  const checked = (outcome: CheckOutcome, label: string) => () => run(() => check(r.id, note.trim() || undefined, outcome), label, outcome === "resolved");
+
+  const step: Step | null = closed
+    ? { hint: `Closed as ${STATUS_LABEL[r.status].toLowerCase()}. Reopen it if the customer comes back.`, actions: [{ label: "Reopen", run: to("pending_again", "Reopened") }] }
+    : r.status === "pending"
+      ? { hint: "Raise it with the provider, or send it to admin if it needs a decision.", actions: [{ label: "Raise with provider", run: to("in_progress"), primary: true }, { label: "Send to admin", run: to("sent_to_admin") }] }
+      : r.status === "sent_to_admin"
+        ? { hint: "Waiting on admin. Raise it once admin has decided.", actions: [{ label: "Raise with provider", run: to("in_progress"), primary: true }, { label: "Back to pending", run: to("pending") }] }
+        : r.status === "pending_again"
+          ? { hint: "The last check found it not fixed. Raise it again, or send it to admin.", actions: [{ label: "Raise again", run: to("raised_again"), primary: true }, { label: "Send to admin", run: to("sent_to_admin") }] }
+          : { hint: r.nextCheckAt ? `Check it ${new Date(r.nextCheckAt).getTime() > now ? `in ${formatDuration(new Date(r.nextCheckAt).getTime() - now)}` : `now (due ${formatDuration(now - new Date(r.nextCheckAt).getTime())} ago)`}: is the order fixed?` : "Check whether the order is fixed.",
+              actions: [{ label: "Fixed", run: checked("resolved", "Marked completed"), primary: true }, { label: "Not fixed yet", run: checked("unresolved", "Pending again") }, { label: "Checked, no change", run: checked("unchanged", "Check recorded") }] };
 
   return (
-    <Sheet
-      open={Boolean(request)}
-      onOpenChange={(v) => {
-        if (!v) {
-          setConfirmRefund(false);
-          setCheckNote("");
-          setCheckOutcome("");
-          setPick("");
-          onClose();
-        }
-      }}
-    >
+    <Sheet open onOpenChange={(value) => { if (!value) onClose(); }}>
       <SheetContent aria-describedby={undefined}>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <header className="sticky top-0 z-10 border-b border-border bg-surface px-5 py-5 pr-12">
-            <div className="flex items-center gap-2">
-              <p className="font-mono text-xs text-muted">
-                #{request.orderId}
-              </p>
-
-              <button
-                type="button"
-                className="rounded p-1 text-muted hover:bg-surface-2 hover:text-fg"
-                onClick={() =>
-                  void copyText(
-                    "Order ID",
-                    request.orderId,
-                  )
-                }
-                title="Copy order ID"
-                aria-label="Copy order ID"
-              >
-                <Copy className="size-3.5" />
-              </button>
+            <div className="flex items-center gap-1.5 text-sm tabular-nums text-muted">
+              Order #{r.orderId}
+              <button type="button" className="rounded p-1.5 hover:bg-surface-2 hover:text-fg" onClick={() => void copyText("Order ID", r.orderId)} aria-label="Copy order ID"><Copy className="size-3.5" aria-hidden="true" /></button>
             </div>
-
-            <SheetTitle className="mt-1 text-[1.0625rem] font-semibold text-fg text-balance">
-              {TYPE_LABEL[request.type]}<span className="sr-only"> request, order #{request.orderId}</span>
+            <SheetTitle className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-fg">
+              {TYPE_LABEL[r.type]}<span className="sr-only">, order #{r.orderId}</span>
             </SheetTitle>
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Badge
-                tone={statusTone(
-                  request.status,
-                )}
-              >
-                {STATUS_LABEL[
-                  request.status
-                ]}
-              </Badge>
-
-              <Badge
-                tone={
-                  u === "refund" ||
-                  u === "overdue"
-                    ? "danger"
-                    : "neutral"
-                }
-              >
-                {urgencyCopy(u)}
-              </Badge>
-
-              <Badge>
-                {CHANNEL_LABEL[
-                  request.channel
-                ]}
-              </Badge>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <StatusPill status={r.status} />
+              {u !== "closed" && u !== "on_track" && <Pill tone={u === "refund" || u === "overdue" ? "danger" : "neutral"}>{urgencyCopy(u)}</Pill>}
+              {r.flag && <Pill tone={r.flag === "closed" ? "ok" : "warn"}>Flag: {FLAG_LABEL[r.flag]}</Pill>}
             </div>
+            <p className="mt-3 text-sm text-muted">Logged by <span className="text-fg">{r.createdBy?.name || "Unknown"}</span> · {formatClock(r.createdAt, now)} · {CHANNEL_LABEL[r.channel]}</p>
           </header>
 
-          <div className="space-y-6 px-5 py-5">
-            {u === "refund" ? (
-              <div className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-                3 days since first raise
-                {request.firstRaisedAt
-                  ? ` (${formatClock(
-                      request.firstRaisedAt,
-                      now,
-                    )}).`
-                  : "."}{" "}
-                Review whether a refund is appropriate.
-              </div>
-            ) : null}
+          <div className="space-y-7 px-5 py-6">
+            {u === "refund" && <p role="status" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+              3 days since it was first raised{r.firstRaisedAt ? ` (${formatClock(r.firstRaisedAt, now)})` : ""}. Consider a refund.
+            </p>}
 
-            <section className="space-y-2">
-              <Label htmlFor="request-assignee">Assigned employee</Label>
-              {readOnly ? <p id="request-assignee" className="text-sm text-fg">{request.assignedTo?.name || "Unassigned"}</p> : <>
-              <Select value={request.assignedTo?.id ?? ""} disabled={assignmentBusy || Boolean(employeeError)} onValueChange={async (id) => { setAssignmentBusy(true); try { await assign(request.id, id); toast.success("Assignment updated."); } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to reassign request."); } finally { setAssignmentBusy(false); } }}>
-                <SelectTrigger id="request-assignee"><SelectValue placeholder="Unassigned" /></SelectTrigger><SelectContent>
-                  {request.assignedTo && !employees.some(employee => employee.id === request.assignedTo?.id) && <SelectItem value={request.assignedTo.id}>{request.assignedTo.name} (unavailable)</SelectItem>}
-                  {employees.map(employee => <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              </>}
-              {employeeError && <p role="alert" className="text-sm text-danger">{employeeError}</p>}
-              <p className="text-xs text-muted">Created by {request.createdBy?.name || "Unknown"}</p>
-            </section>
-            <section>
-              <h3 className="text-xs font-medium text-muted">
-                Order
-              </h3>
-
-              <p className="mt-2 text-sm font-medium text-fg">
-                {service}
-              </p>
-
-              {request.service && <p className="mt-1 text-xs text-muted">Service ID: {request.service.serviceId}</p>}
-              <p className="mt-1 text-sm text-muted">
-                {user}
-              </p>
-
+            {!readOnly && step && <section aria-labelledby="next-step" className="rounded-xl border border-border bg-surface-2/40 p-4">
+              <h3 id="next-step" className="text-base font-semibold text-fg">Next step</h3>
+              <p className="mt-1 text-sm text-muted">{step.hint}</p>
+              <Textarea aria-label="Note for this step (optional)" placeholder="Note for this step (optional)" className="mt-3 min-h-16" value={note} onChange={(event) => setNote(event.target.value)} disabled={busy} />
               <div className="mt-3 flex flex-wrap gap-2">
-                {link ? (
-                  <>
-                    <a
-                      href={link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex h-11 items-center gap-2 rounded-md border border-border px-3 text-sm text-fg hover:bg-surface-2"
-                    >
-                      Open link
-                      <ExternalLink className="size-3.5" />
-                    </a>
-
-                    <Button
-                      variant="secondary"
-                      onClick={() =>
-                        void copyText(
-                          "Link",
-                          link,
-                        )
-                      }
-                    >
-                      <Copy />
-                      Copy link
-                    </Button>
-                  </>
-                ) : (
-                  <div className="inline-flex h-11 items-center rounded-md border border-border px-3 text-sm text-muted">
-                    Link unavailable from
-                    SMMQuality status API
-                  </div>
-                )}
-
-                {!readOnly && <Button
-                  variant="ghost"
-                  disabled={refreshBusy}
-                  onClick={() => { setRefreshBusy(true); void refreshOrder(request.id).then(() => toast.success("Snapshot refreshed")).catch((error) => toast.error(error.message)).finally(() => setRefreshBusy(false)); }}
-                >
-                  <RefreshCw />
-                  Refresh
-                </Button>}
+                {step.actions.map((action) => <Button key={action.label} type="button" variant={action.primary ? "default" : "secondary"} disabled={busy} onClick={() => void action.run()}>{action.label}</Button>)}
               </div>
+              {!closed && <div className="mt-4 border-t border-border pt-4">
+                <Label>Close as</Label>
+                <div className="mt-2"><Choice label="Close as" value={closeAs} onChange={(value) => setCloseAs(value)} disabled={busy}
+                  options={CLOSE_AS.map((value) => ({ value, label: STATUS_LABEL[value] }))} /></div>
+                {closeAs && <div className="mt-3 flex flex-wrap items-end gap-2">
+                  {(closeAs === "made_partial" || closeAs === "refunded") && <div className="min-w-0 flex-1 space-y-1">
+                    <Label htmlFor="refund-amount">Amount refunded <span className="font-normal text-muted">(optional, $)</span></Label>
+                    <Input id="refund-amount" type="number" min={0} step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+                  </div>}
+                  <Button type="button" variant={closeAs === "refunded" ? "danger" : "default"} disabled={busy}
+                    onClick={() => void run(() => setStatus(r.id, closeAs, note.trim() || undefined, closeAs === "made_partial" || closeAs === "refunded" ? money : undefined), STATUS_LABEL[closeAs], true)}>
+                    Close as {STATUS_LABEL[closeAs].toLowerCase()}
+                  </Button>
+                </div>}
+              </div>}
+            </section>}
 
-              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <Item
-                  label="Charge"
-                  value={
-                    currency
-                      ? `${currency} ${charge.toFixed(
-                          4,
-                        )}`
-                      : `$${charge.toFixed(2)}`
-                  }
-                />
-
-                <Item
-                  label="Panel status"
-                  value={
-                    panelStatus || "—"
-                  }
-                />
-
-                <Item
-                  label="Start"
-                  value={
-                    startCount != null
-                      ? count(startCount)
-                      : "—"
-                  }
-                />
-
-                <Item
-                  label="Current"
-                  value={
-                    current != null
-                      ? count(current)
-                      : "Unavailable"
-                  }
-                />
-
-                <Item
-                  label="Quantity"
-                  value={
-                    quantity != null
-                      ? count(quantity)
-                      : "Unavailable"
-                  }
-                />
-
-                <Item
-                  label="Remains"
-                  value={
-                    remains != null
-                      ? count(remains)
-                      : "—"
-                  }
-                />
-
-                <Item
-                  label="Mode"
-                  value={
-                    mode ?? "Unavailable"
-                  }
-                />
-
-                <Item
-                  label="Created"
-                  value={
-                    createdAt ? readableDate(createdAt, now) : "Unavailable"
-                  }
-                />
-
-                {liveOrder ? (
-                  <Item
-                    label="Currency"
-                    value={
-                      liveOrder.currency ||
-                      "—"
-                    }
-                  />
-                ) : null}
-
-                {request.refundAmount != null ? (
-                  <Item
-                    label="Refund logged"
-                    value={`${currency ?? "Currency unknown"} ${request.refundAmount.toFixed(
-                      2,
-                    )}`}
-                  />
-                ) : null}
-              </dl>
-
-              {liveOrder ? (
-                <p className="mt-3 text-xs text-muted">
-                  Live values above come from the
-                  SMMQuality order status API.
-                  Service, link, quantity, current,
-                  mode, user, and created date are
-                  not provided by that API.
-                </p>
-              ) : null}
+            <section aria-labelledby="flag-label">
+              <h3 id="flag-label" className="text-sm font-semibold text-fg">Customer flag</h3>
+              <p className="mt-0.5 text-sm text-muted">Whether the customer's ticket or message has been answered and closed.</p>
+              <div className="mt-2">{readOnly ? <p className="text-[15px]">{FLAG_LABEL[r.flag ?? ""]}</p> : <Choice label="Customer flag" value={(r.flag ?? "") as Flag} disabled={busy}
+                onChange={(value) => void run(() => setFlag(r.id, value), FLAG_LABEL[value])} options={FLAGS.map((value) => ({ value, label: FLAG_LABEL[value] }))} />}</div>
             </section>
 
-            <section>
-              <h3 className="text-xs font-medium text-muted">
-                Notes
-              </h3>
-
-              {request.notes ? (
-                <p className="mt-2 whitespace-pre-wrap text-sm text-pretty text-fg">
-                  {request.notes}
-                </p>
-              ) : (
-                <p className="mt-2 text-sm text-muted">
-                  No notes yet.
-                </p>
-              )}
-            </section>
-
-            <section>
-              <h3 className="text-xs font-medium text-muted">
-                Due
-              </h3>
-
-              <dl className="mt-3 grid grid-cols-1 gap-3 text-sm">
-                <Item
-                  label="Due"
-                  value={
-                    u === "closed"
-                      ? STATUS_LABEL[
-                          request.status
-                        ]
-                      : request.nextCheckAt
-                        ? `${formatClock(
-                            request.nextCheckAt,
-                            now,
-                          )} · ${
-                            new Date(
-                              request.nextCheckAt,
-                            ).getTime() > now
-                              ? `in ${formatDuration(
-                                  new Date(
-                                    request.nextCheckAt,
-                                  ).getTime() -
-                                    now,
-                                )}`
-                              : `overdue ${formatDuration(
-                                  now -
-                                    new Date(
-                                      request.nextCheckAt,
-                                    ).getTime(),
-                                )}`
-                          }`
-                        : "Awaiting raise"
-                  }
-                />
-
-                <Item
-                  label="Logged"
-                  value={formatClock(
-                    request.createdAt,
-                    now,
-                  )}
-                />
-
-                <Item
-                  label="First raised"
-                  value={
-                    request.firstRaisedAt
-                      ? `${formatClock(
-                          request.firstRaisedAt,
-                          now,
-                        )} · ${formatDuration(
-                          elapsed * 3600000,
-                        )} elapsed`
-                      : "Not raised yet"
-                  }
-                />
-
-                <Item
-                  label="Next 24h check"
-                  value={
-                    request.nextCheckAt
-                      ? `${formatClock(
-                          request.nextCheckAt,
-                          now,
-                        )} · ${
-                          new Date(
-                            request.nextCheckAt,
-                          ).getTime() > now
-                            ? `in ${formatDuration(
-                                new Date(
-                                  request.nextCheckAt,
-                                ).getTime() -
-                                  now,
-                              )}`
-                            : `overdue ${formatDuration(
-                                now -
-                                  new Date(
-                                    request.nextCheckAt,
-                                  ).getTime(),
-                              )}`
-                        }`
-                      : "—"
-                  }
-                />
-
-                <Item
-                  label="Refund window"
-                  value={
-                    request.firstRaisedAt
-                      ? elapsed >= 72
-                        ? "Reached (72h)"
-                        : `${formatDuration(
-                            (72 - elapsed) *
-                              3600000,
-                          )} remaining`
-                      : "Starts after first raise"
-                  }
-                />
+            <section aria-labelledby="details-label">
+              <h3 id="details-label" className="text-sm font-semibold text-fg">Details</h3>
+              <dl className="mt-3 grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-[15px]">
+                <dt className="text-muted">Assigned to</dt>
+                <dd className="min-w-0">{readOnly ? (r.assignedTo?.name || "Nobody") : <Select value={r.assignedTo?.id ?? ""} disabled={busy || employees.length === 0} onValueChange={(id) => void run(() => assign(r.id, id), "Assignment updated")}>
+                  <SelectTrigger aria-label="Assigned to" className="h-10"><SelectValue placeholder="Nobody" /></SelectTrigger>
+                  <SelectContent>
+                    {r.assignedTo && !employees.some((e) => e.id === r.assignedTo?.id) && <SelectItem value={r.assignedTo.id}>{r.assignedTo.name} (unavailable)</SelectItem>}
+                    {employees.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>}</dd>
+                <Row label="Service">{r.service ? `${r.service.serviceId} · ${r.service.name}` : r.order?.service || <span className="text-muted">Not recorded</span>}</Row>
+                <Row label="First raised">{r.firstRaisedAt ? `${formatClock(r.firstRaisedAt, now)} · ${formatDuration(elapsed * 3600000)} ago` : <span className="text-muted">Not raised yet</span>}</Row>
+                {!closed && <Row label="Next check">{r.nextCheckAt ? formatClock(r.nextCheckAt, now) : <span className="text-muted">None booked</span>}</Row>}
+                {r.refundAmount != null && <Row label="Refunded">${r.refundAmount.toFixed(2)}</Row>}
               </dl>
             </section>
 
-            <section aria-labelledby="request-history">
+            <section aria-labelledby="panel-label">
               <div className="flex items-center justify-between gap-3">
-                <h3 id="request-history" className="text-xs font-medium text-muted">Request timeline</h3>
-                <span className="text-xs text-muted">{request.history.length} events</span>
+                <h3 id="panel-label" className="text-sm font-semibold text-fg">On the panel</h3>
+                {!readOnly && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => refreshOrder(r.id), "Order details refreshed")}><RefreshCw aria-hidden="true" />Refresh</Button>}
               </div>
-              {request.history.length ? <ol className="mt-4 border-l border-border pl-5">
-                {[...request.history].reverse().map((h, i) => (
-                  <li key={`${h.at}-${i}`} className="relative pb-5 last:pb-0">
-                    <span aria-hidden="true" className="absolute -left-[25px] top-1.5 size-2 rounded-full bg-accent ring-4 ring-bg" />
-                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                      <p className="text-sm font-medium text-fg">{h.action}</p>
-                      <time className="text-xs text-muted" dateTime={h.at}>{formatClock(h.at, now)}</time>
-                    </div>
-                    <p className="mt-1 text-xs text-muted">{h.actorName || (h.by === "senior" ? "Senior" : "Team")}</p>
-                    {h.note && <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-3 text-sm text-fg">{h.note}</p>}
-                  </li>
-                ))}
-              </ol> : <p className="mt-3 text-sm text-muted">No activity recorded yet.</p>}
+              {order ? <dl className="mt-3 grid grid-cols-2 gap-3 text-[15px] sm:grid-cols-4">
+                <Fact label="Status">{order.status || "—"}</Fact>
+                <Fact label="Start count">{count(order.startCount)}</Fact>
+                <Fact label="Remaining">{count(order.remains)}</Fact>
+                <Fact label="Charge">{order.charge == null ? "—" : `${order.currency ?? "$"} ${order.charge}`}</Fact>
+              </dl> : <p className="mt-2 text-sm text-muted">Not loaded from the panel yet.{readOnly ? "" : " Refresh to try again."}</p>}
+            </section>
+
+            <section aria-labelledby="notes-label">
+              <h3 id="notes-label" className="text-sm font-semibold text-fg">Notes</h3>
+              {r.notes ? <p className="mt-2 whitespace-pre-wrap break-words text-[15px] text-fg">{r.notes}</p> : <p className="mt-2 text-sm text-muted">No notes yet.</p>}
+              {!readOnly && <form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); if (newNote.trim()) void run(() => addNote(r.id, newNote.trim()).then(() => setNewNote("")), "Note added"); }}>
+                <Input aria-label="Add a note" placeholder="Add a note" value={newNote} onChange={(event) => setNewNote(event.target.value)} disabled={busy} />
+                <Button type="submit" variant="secondary" disabled={busy || !newNote.trim()}>Add</Button>
+              </form>}
+            </section>
+
+            <section aria-labelledby="history-label">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 id="history-label" className="text-sm font-semibold text-fg">History</h3>
+                <span className="text-sm text-muted">{r.history.length} {r.history.length === 1 ? "entry" : "entries"}</span>
+              </div>
+              {r.history.length ? <ol className="mt-4 space-y-4 border-l border-border pl-5">
+                {[...r.history].reverse().map((h, i) => <li key={`${h.at}-${i}`} className="relative">
+                  <span aria-hidden="true" className={`absolute -left-[25px] top-1.5 size-2 rounded-full ring-4 ring-surface ${i === 0 ? "bg-accent" : "bg-subtle/60"}`} />
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <p className="text-[15px] font-medium text-fg">{h.action}</p>
+                    <time className="text-sm tabular-nums text-muted" dateTime={h.at}>{formatClock(h.at, now)}</time>
+                  </div>
+                  <p className="text-sm text-muted">{h.actorName || (h.by === "senior" ? "Senior" : "Team")}</p>
+                  {h.note && <p className="mt-1.5 whitespace-pre-wrap break-words rounded-lg bg-surface-2 px-3 py-2 text-sm text-fg">{h.note}</p>}
+                </li>)}
+              </ol> : <p className="mt-2 text-sm text-muted">Nothing recorded yet.</p>}
             </section>
           </div>
-
-          {!readOnly && <footer className="space-y-3 border-t border-border bg-surface-2/40 p-4 pb-6">
-            <p className="text-xs text-subtle">
-              Acting as{" "}
-              {role === "senior"
-                ? "Senior"
-                : "Team"}
-              . Track the order: completed,
-              rejected, made partial, refunded,
-              or processed manually.
-            </p>
-
-            <Textarea
-              placeholder="Optional note for this status change"
-              value={checkNote}
-              onChange={(e) =>
-                setCheckNote(
-                  e.target.value,
-                )
-              }
-              className="min-h-16"
-            />
-
-            {!closed && <div className="space-y-2 rounded-lg border border-border bg-bg/40 p-3">
-              <Label htmlFor="check-outcome">Check outcome</Label>
-              <Select value={checkOutcome} onValueChange={(value) => setCheckOutcome(value as CheckOutcome)}>
-                <SelectTrigger id="check-outcome"><SelectValue placeholder="Select an outcome" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unchanged">Checked - no status change</SelectItem>
-                  <SelectItem value="unresolved" disabled={!request.firstRaisedAt}>Unresolved - pending again</SelectItem>
-                  <SelectItem value="resolved">Resolved - completed</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted">{!request.firstRaisedAt ? "Raise the request before recording an unresolved follow-up." : checkOutcome === "unresolved" ? "The next check is scheduled when the issue is raised again." : "Use the optional note above to record your findings."}</p>
-              <Button variant="outline" className="w-full" disabled={checkBusy || !checkOutcome} onClick={async () => { if (!checkOutcome) return; setCheckBusy(true); try { await check(request.id, checkNote, checkOutcome); setCheckNote(""); setCheckOutcome(""); toast.success(checkOutcome === "unresolved" ? "Check recorded. Request is pending again." : checkOutcome === "resolved" ? "Check recorded. Request completed." : "Check recorded."); if (checkOutcome === "resolved") onClose(); } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to record check."); } finally { setCheckBusy(false); } }}>{checkBusy ? "Recording..." : "Record check"}</Button>
-            </div>}
-            {!closed ? (
-              <div className="grid grid-cols-2 gap-2">
-                {request.status ===
-                  "pending" ||
-                request.status ===
-                  "pending_again" ? (
-                  <Button
-                    onClick={() =>
-                      mark(
-                        request.status ===
-                          "pending_again"
-                          ? "raised_again"
-                          : "in_progress",
-                      )
-                    }
-                  >
-                    {request.status ===
-                    "pending_again"
-                      ? "Raise again"
-                      : "In progress"}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      mark(
-                        "pending_again",
-                      )
-                    }
-                  >
-                    Pending again
-                  </Button>
-                )}
-
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    mark("completed")
-                  }
-                >
-                  Completed
-                </Button>
-              </div>
-            ) : null}
-
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  mark(
-                    "processed_manually",
-                  )
-                }
-              >
-                Processed manually
-              </Button>
-
-              <Button
-                variant="outline"
-                onClick={() =>
-                  mark("rejected")
-                }
-              >
-                Rejected
-              </Button>
-            </div>
-
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="min-w-0 basis-full space-y-1 sm:basis-auto sm:flex-1">
-                <Label htmlFor="amt">
-                  Refund amount
-                </Label>
-
-                <Input
-                  id="amt"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  placeholder="Unknown unless entered"
-                  value={amount}
-                  onChange={(e) => {
-                    setAmount(
-                      e.target.value,
-                    );
-                    setConfirmRefund(
-                      false,
-                    );
-                  }}
-                />
-              </div>
-
-              <Button
-                className="flex-1 sm:flex-none"
-                variant="outline"
-                onClick={() =>
-                  mark(
-                    "made_partial",
-                    refundValue,
-                  )
-                }
-              >
-                Made partial
-              </Button>
-
-              <Button
-                className="flex-1 sm:flex-none"
-                variant="danger"
-                onClick={() => {
-                  if (!confirmRefund) {
-                    setConfirmRefund(
-                      true,
-                    );
-                    return;
-                  }
-
-                  mark(
-                    "refunded",
-                    refundValue,
-                  );
-                }}
-              >
-                {confirmRefund
-                  ? "Confirm refund"
-                  : "Refunded"}
-              </Button>
-            </div>
-
-            <div className="flex gap-2">
-              <Select
-                value={
-                  pick || request.status
-                }
-                onValueChange={(v) =>
-                  setPick(
-                    v as Status,
-                  )
-                }
-              >
-                <SelectTrigger aria-label="New status">
-                  <SelectValue />
-                </SelectTrigger>
-
-                <SelectContent>
-                  {STATUSES.map((s) => (
-                    <SelectItem
-                      key={s}
-                      value={s}
-                    >
-                      {STATUS_LABEL[s]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Button
-                variant="secondary"
-                disabled={
-                  !pick ||
-                  pick === request.status
-                }
-                onClick={() => {
-                  const money =
-                    pick === "refunded" ||
-                    pick ===
-                      "made_partial"
-                      ? refundValue
-                      : undefined;
-
-                  mark(
-                    pick as Status,
-                    money,
-                  );
-
-                  setPick("");
-                }}
-              >
-                Set status
-              </Button>
-            </div>
-          </footer>}
         </div>
       </SheetContent>
     </Sheet>
   );
 }
 
-function Item({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div>
-      <dt className="text-xs text-subtle">
-        {label}
-      </dt>
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return <><dt className="text-muted">{label}</dt><dd className="min-w-0 break-words">{children}</dd></>;
+}
 
-      <dd className="mt-0.5 break-words text-sm tabular-nums text-fg">
-        {value}
-      </dd>
-    </div>
-  );
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return <div><dt className="text-sm text-muted">{label}</dt><dd className="mt-0.5 tabular-nums text-fg">{children}</dd></div>;
 }

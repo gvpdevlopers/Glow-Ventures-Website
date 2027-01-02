@@ -40,7 +40,7 @@ export function TeamActivity() {
   const events = useMemo(() => (data?.recent ?? []).filter(event => member === 'all' || event.actorId === member), [data, member]);
   const days = useMemo(() => { const groups: { label: string; items: Event[] }[] = []; for (const event of events) { const label = dayLabel(event.at); const last = groups[groups.length - 1]; if (last && last.label === label) last.items.push(event); else groups.push({ label, items: [event] }); } return groups; }, [events]);
   const byKind = useMemo(() => KINDS.map(([kind, label]) => ({ kind, label, count: events.filter(event => kindOf(event) === kind).length })).filter(row => row.count > 0), [events]);
-  const byMember = useMemo(() => { const counts = new Map<string, { name: string; count: number }>(); for (const event of events) { const row = counts.get(event.actorId) ?? { name: nameOf(event), count: 0 }; row.count++; counts.set(event.actorId, row); } return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)); }, [events, nameOf]);
+  const byMember = useMemo(() => { const counts = new Map<string, { id: string; name: string; count: number; added: number }>(); for (const event of events) { const row = counts.get(event.actorId) ?? { id: event.actorId, name: nameOf(event), count: 0, added: 0 }; row.count++; if (event.kind === 'created') row.added++; counts.set(event.actorId, row); } return [...counts.values()].sort((a, b) => b.added - a.added || b.count - a.count || a.name.localeCompare(b.name)); }, [events, nameOf]);
   const top = Math.max(1, ...byKind.map(row => row.count));
   const workload = useMemo(() => (data?.people ?? []).filter(p => p.assigned || p.open), [data]);
 
@@ -87,7 +87,7 @@ export function TeamActivity() {
         </div>
         <div className="border-t border-border pt-6">
           <h3 className="text-lg font-semibold">Member breakdown</h3>
-          {byMember.length ? <table className="relay-table mt-2 text-[15px]"><thead><tr><th className="!px-0">Member</th><th className="!px-0 text-right">Actions</th></tr></thead><tbody>{byMember.map(row => <tr key={row.name}><td className="!px-0"><span className="inline-flex items-center gap-3"><Avatar name={row.name} size="sm" />{row.name}</span></td><td className="!px-0 text-right tabular-nums">{row.count}</td></tr>)}</tbody></table> : <p className="mt-2 text-sm text-muted">Nothing yet.</p>}
+          {byMember.length ? <table className="relay-table mt-2 text-[15px]"><thead><tr><th className="!px-0">Member</th><th className="!px-0 text-right">Requests added</th><th className="!pr-0 text-right">All actions</th></tr></thead><tbody>{byMember.map(row => <tr key={row.id}><td className="!px-0"><button type="button" className="inline-flex items-center gap-3 text-left hover:underline" onClick={() => setMember(row.id)}><Avatar name={row.name} size="sm" />{row.name}</button></td><td className="!px-0 text-right tabular-nums">{row.added}</td><td className="!pr-0 text-right tabular-nums">{row.count}</td></tr>)}</tbody></table> : <p className="mt-2 text-sm text-muted">Nothing yet.</p>}
         </div></>}
         <div className={events.length > 0 ? 'border-t border-border pt-6' : ''}>
           <h3 className="text-lg font-semibold">Workload now</h3>

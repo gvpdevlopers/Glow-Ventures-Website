@@ -160,3 +160,12 @@ html.light { --app-tint-info: #e6ebf1; --app-select: #f6f6f5; --app-avatar: #e9e
 .relay-table tbody tr[data-row]:hover { background: var(--app-surface-2); }
 .relay-table tbody tr[aria-selected="true"] { background: var(--app-select); }
 .relay-table tbody tr[aria-selected="true"]:hover { background: var(--app-surface-2); }
+
+/* One-of-a-few choices (issue, source, flag): a wrap of buttons, the chosen one filled. */
+.relay-choice { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.relay-choice button { height: 2.5rem; padding: 0 0.875rem; border: 1px solid var(--app-border); border-radius: 0.625rem; background: var(--app-surface); color: var(--app-fg); font-size: 0.9375rem; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+.relay-choice button:hover:not(:disabled):not([aria-checked="true"]) { background: var(--app-surface-2); }
+.relay-choice button[aria-checked="true"] { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-fg); font-weight: 600; }
+.relay-choice button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.relay-choice button:disabled { opacity: 0.5; }
+@media (pointer: coarse) { .relay-choice button { height: 2.75rem; } }

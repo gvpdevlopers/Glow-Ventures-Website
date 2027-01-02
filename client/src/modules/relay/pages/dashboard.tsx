@@ -102,6 +102,8 @@ function Home({ user }: { user: AppUser }) {
   const [filter, setFilter] = useState(orderParam ? "all" : [...TABS.map((t) => t.id as string), "overdue", "open"].includes(queueParam) ? queueParam : "action");
   const [typeFilter, setTypeFilter] = useState<RequestType | "all">("all");
   const [assignee, setAssignee] = useState(["none", "mine"].includes(assigneeParam) ? assigneeParam : "all");
+  // Who logged it: seniors check the team's entries, as they did in the sheet.
+  const [addedBy, setAddedBy] = useState("all");
   const [serviceFilter, setServiceFilter] = useState<string | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [servicesError, setServicesError] = useState(false);
@@ -120,6 +122,11 @@ function Home({ user }: { user: AppUser }) {
     for (const r of requests) if (r.assignedTo?.id && r.assignedTo.id !== user.id) names.set(r.assignedTo.id, r.assignedTo.name);
     return [...names].sort((a, b) => a[1].localeCompare(b[1]));
   }, [requests, user.id]);
+  const creatorOptions = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const r of requests) if (r.createdBy?.id) names.set(r.createdBy.id, r.createdBy.name);
+    return [...names].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [requests]);
   const [q, setQ] = useState(orderParam);
   const [openNew, setOpenNewState] = useState(false);
   // Remember what opened the new-request dialog so focus can go back there when it closes.
@@ -140,14 +147,15 @@ function Home({ user }: { user: AppUser }) {
     const query = q.trim().toLowerCase();
     return requests
       .filter((r) => assignee === "all" ? true : assignee === "mine" ? r.assignedTo?.id === user.id : assignee === "none" ? !r.assignedTo : r.assignedTo?.id === assignee)
+      .filter((r) => addedBy === "all" ? true : addedBy === "me" ? r.createdBy?.id === user.id : r.createdBy?.id === addedBy)
       .filter((r) => (typeFilter === "all" ? true : r.type === typeFilter))
       .filter((r) => !serviceFilter || (serviceFilter.startsWith("ref:") ? r.service?.ref === serviceFilter.slice(4) : r.order.service === serviceFilter.slice(5)))
-      .filter((r) => !query || r.orderId.includes(query) || r.order.user.toLowerCase().includes(query) || serviceOf(r).toLowerCase().includes(query) || (r.service?.serviceId.toLowerCase().includes(query) ?? false) || r.order.link.toLowerCase().includes(query) || r.notes.toLowerCase().includes(query));
-  }, [requests, assignee, typeFilter, serviceFilter, q, user.id]);
+      .filter((r) => !query || r.orderId.includes(query) || (r.order?.user ?? "").toLowerCase().includes(query) || (r.createdBy?.name ?? "").toLowerCase().includes(query) || serviceOf(r).toLowerCase().includes(query) || (r.service?.serviceId.toLowerCase().includes(query) ?? false) || (r.order?.link ?? "").toLowerCase().includes(query) || r.notes.toLowerCase().includes(query));
+  }, [requests, assignee, addedBy, typeFilter, serviceFilter, q, user.id]);
   const health = useMemo(() => serviceHealth(requests, now), [requests, now]);
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.id, scopedRequests.filter((r) => matchesFilter(r, t.id, now)).length])) as Record<string, number>, [scopedRequests, now]);
   const list = useMemo(() => scopedRequests.filter((r) => matchesFilter(r, filter, now)).sort((a, b) => rank(a, now) - rank(b, now)), [scopedRequests, filter, now]);
-  const paged = usePaged(list, { size: 25, resetKey: [assignee, filter, typeFilter, serviceFilter, q].join("|") });
+  const paged = usePaged(list, { size: 25, resetKey: [assignee, addedBy, filter, typeFilter, serviceFilter, q].join("|") });
 
   const active = requests.find((r) => r.id === activeId) ?? null;
   // The panel shows the chosen request while it is on this page of the list, else the first one.
@@ -171,7 +179,7 @@ function Home({ user }: { user: AppUser }) {
   // Empty queues stay out of the way; All, Need action and the open queue always show.
   const tabs: { id: string; label: string; count?: number }[] = TABS.filter((t) => t.id === "all" || t.id === "action" || t.id === filter || counts[t.id] > 0).map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }));
   const showService = serviceOptions.length > 1 || !!serviceFilter;
-  const activeFilters = (assignee !== "all" ? 1 : 0) + (typeFilter !== "all" ? 1 : 0) + (serviceFilter ? 1 : 0);
+  const activeFilters = (addedBy !== "all" ? 1 : 0) + (assignee !== "all" ? 1 : 0) + (typeFilter !== "all" ? 1 : 0) + (serviceFilter ? 1 : 0);
   const narrowed = activeFilters > 0 || q.trim() !== "";
   const empty = narrowed
     ? { title: "No requests match this search or these filters.", hint: "Clear the search or a filter to see more." }
@@ -184,7 +192,7 @@ function Home({ user }: { user: AppUser }) {
       <main className="relay-page space-y-6">
         <PageHead title="Requests" actions={<>
           <Button variant="secondary" className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => { downloadCsv(`relay-desk-${filter}.csv`, requestsToCsv(list)); toast.success(`Exported ${list.length} row${list.length === 1 ? "" : "s"}`); }}><Download />Export CSV</Button>
-          {user.role !== "viewer" && <Button className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => setOpenNew(true)}><Plus />New request</Button>}
+          {user.role !== "viewer" && <Button className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => setOpenNew(true)}><Plus />Log request</Button>}
         </>} />
         {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger"><span>{loaded ? "Could not refresh requests. Showing the last available data." : "Could not load requests."} {loadError}</span><Button variant="outline" size="sm" onClick={() => void load()} disabled={retrying}>{retrying ? "Retrying..." : "Try again"}</Button></div>}
         {!loaded && !loadError && <SkeletonTable rows={6} columns={5} label="Loading requests" />}
@@ -199,7 +207,7 @@ function Home({ user }: { user: AppUser }) {
 
         <Panel id="request-list" className="scroll-mt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(320px,370px)]">
           <div className="min-w-0">
-            <div className={`grid gap-3 p-4 sm:grid-cols-2 ${showService ? "lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]" : "lg:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))]"}`}>
+            <div className={`grid gap-3 p-4 sm:grid-cols-2 ${showService ? "lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]" : "lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]"}`}>
               <div className="flex min-w-0 gap-2 sm:col-span-2 lg:col-span-1">
                 <div className="relative min-w-0 flex-1">
                   <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
@@ -212,6 +220,10 @@ function Home({ user }: { user: AppUser }) {
                 <SelectTrigger aria-label="Filter by service" className={pickers}><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">All services</SelectItem>{serviceOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
               </Select>}
+              <Select value={addedBy} onValueChange={setAddedBy}>
+                <SelectTrigger aria-label="Filter by who added it" className={pickers}><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">Added by anyone</SelectItem><SelectItem value="me">Added by me</SelectItem>{creatorOptions.filter(([id]) => id !== user.id).map(([id, name]) => <SelectItem key={id} value={id}>Added by {name}</SelectItem>)}</SelectContent>
+              </Select>
               <Select value={assignee} onValueChange={setAssignee}>
                 <SelectTrigger aria-label="Filter by assignee" className={pickers}><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">All assignees</SelectItem><SelectItem value="mine">Assigned to me</SelectItem><SelectItem value="none">Unassigned</SelectItem>{assigneeOptions.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>

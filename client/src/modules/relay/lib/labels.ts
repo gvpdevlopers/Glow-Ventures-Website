@@ -8,6 +8,7 @@ export function statusTone(status: Status) {
     case "refunded":
     case "made_partial":
     case "rejected":
+    case "cancelled":
       return "warn" as const;
     case "pending_again":
     case "raised_again":

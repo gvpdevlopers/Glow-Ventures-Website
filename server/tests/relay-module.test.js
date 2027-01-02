@@ -102,11 +102,27 @@ test("full flow on a throwaway database", { skip: !TEST_URI && "set RELAY_TEST_M
   const roster = (await apps.admin.call("/team")).body.people;
   assert.deepEqual(roster.map((p) => `${p.name}:${p.role}`), ["Riya Admin:admin", "Sam Senior:senior", "Tara Team:team", "Vic Viewer:viewer"]);
 
-  // Requests need SMMQuality for the order lookup; without a key the API says so.
+  // The SMMQuality lookup helps but never blocks logging; the service is optional.
   delete process.env.SMMQUALITY_API_KEY;
-  const blocked = await apps.team.call("/requests", "POST", { orderId: "1001", type: "refill", channel: "whatsapp", serviceRef: created.body.service.id });
-  assert.equal(blocked.status, 502);
-  assert.match(blocked.body.error, /not configured/);
+  const logged = await apps.team.call("/requests", "POST", { orderId: "2002", type: "zero_start_count", channel: "button" });
+  assert.equal(logged.status, 201);
+  assert.match(logged.body.lookupError, /not configured/);
+  assert.equal(logged.body.request.createdBy.id, ids.team);
+  assert.equal(logged.body.request.flag, "");
+  // An open request for the same order and issue is not doubled unless asked.
+  const again = await apps.team.call("/requests", "POST", { orderId: "2002", type: "zero_start_count", channel: "whatsapp" });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.duplicateId, logged.body.request.id);
+  assert.equal((await apps.team.call("/requests", "POST", { orderId: "2002", type: "zero_start_count", channel: "whatsapp", allowDuplicate: true })).status, 201);
+  assert.equal((await apps.team.call("/requests", "POST", { orderId: "2003", type: "other", channel: "whatsapp" })).status, 400);
+  // Sent to admin waits without a 24h check; the customer flag is its own step.
+  const sent = await apps.team.call(`/requests/${logged.body.request.id}/actions`, "POST", { action: "status", status: "sent_to_admin", version: logged.body.request.version });
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.request.nextCheckAt, null);
+  const flagged = await apps.team.call(`/requests/${logged.body.request.id}/actions`, "POST", { action: "flag", flag: "informed", version: sent.body.request.version });
+  assert.equal(flagged.body.request.flag, "informed");
+  assert.equal(flagged.body.request.history.at(-1).action, "Customer informed");
+  assert.equal((await apps.team.call(`/requests/${logged.body.request.id}/actions`, "POST", { action: "flag", flag: "bogus", version: flagged.body.request.version })).status, 400);
   assert.equal((await apps.team.call("/requests", "POST", { orderId: "1001", type: "refill", channel: "whatsapp", serviceRef: created.body.service.id, assigneeId: ids.viewer })).status, 400);
 
   // Insert a request as the old app would have, then work it.
@@ -132,7 +148,8 @@ test("full flow on a throwaway database", { skip: !TEST_URI && "set RELAY_TEST_M
   assert.equal((await apps.senior.call("/admin/activity")).status, 403);
   const activity = (await apps.admin.call("/admin/activity")).body;
   const tara = activity.people.find((p) => p.id === ids.team);
-  assert.equal(tara.open, 1);
+  assert.equal(tara.open, 3); // the request worked above plus the two she logged
+  assert.equal(tara.added, 2);
   assert.ok(tara.actions >= 1);
   // A date window: today's actions, newest first; a window far in the future of nothing.
   const today = (await apps.admin.call("/admin/activity?days=1")).body;

@@ -1,45 +1,26 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "@relay/lib/api";
 import { ServicePicker } from "@relay/components/app/service-picker";
+import { Choice } from "@relay/components/app/relay-ui";
 import type { Service } from "@relay/lib/services";
 import { useCurrentUserState } from "@relay/lib/auth/use-current-user";
-import type { Employee } from "@relay/lib/types";
-import { LoaderCircle } from "lucide-react";
-import { Link } from "react-router-dom";
 import { Button } from "@relay/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@relay/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@relay/components/ui/dialog";
 import { Input } from "@relay/components/ui/input";
 import { Label } from "@relay/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@relay/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@relay/components/ui/select";
 import { Textarea } from "@relay/components/ui/textarea";
-import { openDuplicates, useDesk } from "@relay/lib/store";
+import { useDesk } from "@relay/lib/store";
 import {
-  CHANNELS,
-  CHANNEL_LABEL,
-  REQUEST_TYPES,
-  TYPE_LABEL,
-  type Channel,
-  type RequestType,
-  type SmmQualityOrderSnapshot,
+  CHANNELS, CHANNEL_LABEL, REQUEST_TYPES, STATUS_LABEL, TERMINAL_STATUSES, TYPE_LABEL,
+  type Channel, type Employee, type RequestType, type SmmQualityOrderSnapshot,
 } from "@relay/lib/types";
 
-export function NewRequestDialog({
-  open,
-  onOpenChange,
-  onCreated,
-  returnFocusTo,
-}: {
+// Logging a request should be as quick as a row in the old sheet: order ID, issue, source, done.
+// The panel lookup, service and assignee help but never block saving.
+export function NewRequestDialog({ open, onOpenChange, onCreated, returnFocusTo }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onCreated: (id: string) => void;
@@ -47,409 +28,148 @@ export function NewRequestDialog({
   returnFocusTo?: () => HTMLElement | null;
 }) {
   const { user } = useCurrentUserState();
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [assigneeId, setAssigneeId] = useState("");
-  const [employeeError, setEmployeeError] = useState("");
-  useEffect(() => { if (!open || !user) return; let current = true; setEmployeeError(""); setAssigneeId(user.id); void api<{users: Employee[]}>("/api/requests/assignees").then(result => { if (current) setEmployees(result.users); }).catch(err => { if (current) setEmployeeError(err instanceof Error ? err.message : "Unable to load employees."); }); return () => { current = false; }; }, [open, user?.id]);
   const createRequest = useDesk((s) => s.createRequest);
   const requests = useDesk((s) => s.requests);
+  const orderInput = useRef<HTMLInputElement>(null);
 
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [services, setServices] = useState<Service[]>([]);
-  const [serviceRef, setServiceRef] = useState("");
-  const [servicesLoading, setServicesLoading] = useState(false);
-  const [serviceError, setServiceError] = useState("");
   useEffect(() => {
     if (!open) return;
-    let current = true;
-    setServicesLoading(true); setServiceError("");
-    void api<{services: Service[]}>("/api/services").then((result) => { if (current) setServices(result.services); }).catch((err) => { if (current) setServiceError(err instanceof Error ? err.message : "Unable to load services."); }).finally(() => { if (current) setServicesLoading(false); });
-    return () => { current = false; };
+    let live = true;
+    void api<{ users: Employee[] }>("/api/requests/assignees").then((r) => { if (live) setEmployees(r.users); }).catch(() => {});
+    void api<{ services: Service[] }>("/api/services").then((r) => { if (live) setServices(r.services); }).catch(() => {});
+    return () => { live = false; };
   }, [open]);
+
   const [orderId, setOrderId] = useState("");
-  const [type, setType] =
-    useState<RequestType>("refill");
-  const [channel, setChannel] =
-    useState<Channel>("whatsapp");
+  const [type, setType] = useState<RequestType>("refill");
+  const [channel, setChannel] = useState<Channel>("whatsapp");
   const [notes, setNotes] = useState("");
-
-  const [order, setOrder] =
-    useState<SmmQualityOrderSnapshot | null>(
-      null,
-    );
-
-  const [loading, setLoading] =
-    useState(false);
+  const [serviceRef, setServiceRef] = useState("");
+  const [assigneeId, setAssigneeId] = useState("");
+  const [order, setOrder] = useState<SmmQualityOrderSnapshot | null>(null);
+  const [lookup, setLookup] = useState<"idle" | "loading" | "failed">("idle");
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [confirmDuplicate, setConfirmDuplicate] = useState(false);
 
-  const dupes = useMemo(
-    () => openDuplicates(requests, orderId),
-    [requests, orderId],
-  );
+  const id = orderId.trim();
+  const validId = /^\d{1,12}$/.test(id);
+  // Earlier requests for this order: an open one for the same issue is usually a repeat.
+  const earlier = useMemo(() => (id ? requests.filter((r) => r.orderId === id) : []), [requests, id]);
+  const openSame = earlier.find((r) => r.type === type && !TERMINAL_STATUSES.includes(r.status));
 
-  function reset() {
-    setOrderId("");
-    setServiceRef("");
-    setAssigneeId("");
-    setType("refill");
-    setChannel("whatsapp");
-    setNotes("");
-    setOrder(null);
-    setError("");
-    setLoading(false);
+  function reset(keepSource = false) {
+    setOrderId(""); setType("refill"); if (!keepSource) setChannel("whatsapp"); setNotes(""); setServiceRef("");
+    setAssigneeId(user?.id ?? ""); setOrder(null); setLookup("idle"); setError(""); setConfirmDuplicate(false); setSaving(false);
+  }
+  useEffect(() => { if (open) setAssigneeId((current) => current || user?.id || ""); }, [open, user?.id]);
+
+  async function lookUp() {
+    if (!validId) return;
+    setLookup("loading"); setOrder(null);
+    try {
+      const data = await api<{ success: boolean; order: SmmQualityOrderSnapshot }>("/api/smmquality/order", { method: "POST", body: JSON.stringify({ orderId: id }) });
+      setOrder(data.order); setLookup("idle");
+    } catch { setLookup("failed"); }
   }
 
-  async function fetchOrder() {
-    const id = orderId.trim();
-
-    if (!id) {
-      setError("Enter an order ID.");
-      return;
-    }
-
-    setError("");
-    setOrder(null);
-    setLoading(true);
-
+  async function submit(addAnother: boolean) {
+    if (!validId) { setError("Enter the order ID, numbers only."); orderInput.current?.focus(); return; }
+    if (type === "other" && !notes.trim()) { setError("Describe the issue in the note."); return; }
+    if (openSame && !confirmDuplicate) { setError(""); setConfirmDuplicate(true); return; }
+    setSaving(true); setError("");
     try {
-      const response = await fetch(
-        "/api/smmquality/order",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            orderId: id,
-          }),
-        },
-      );
-
-      const data = await response.json();
-
-      if (!data.success) {
-        setError(
-          data.error ??
-            "Unable to fetch order.",
-        );
-        return;
-      }
-
-      const apiOrder = data.order;
-
-      setOrder({
-        orderId: apiOrder.orderId,
-        charge: apiOrder.charge,
-        startCount: apiOrder.startCount,
-        status: apiOrder.status,
-        remains: apiOrder.remains,
-        currency: apiOrder.currency,
-      });
-    } catch (error) {
-      console.error(
-        "Fetch order failed:",
-        error,
-      );
-
-      setError(
-        "Unable to connect to the order service.",
-      );
-    } finally {
-      setLoading(false);
+      const created = await createRequest({ orderId: id, type, channel, notes, serviceRef: serviceRef || undefined, assigneeId: assigneeId || undefined, allowDuplicate: confirmDuplicate });
+      toast.success(`Logged #${id}`, { description: created.lookupError ? "Order details could not be loaded from the panel. Refresh them from the request later." : undefined });
+      if (addAnother) { reset(true); orderInput.current?.focus(); }
+      else { reset(); onOpenChange(false); onCreated(created.id); }
+    } catch (err) {
+      const duplicateId = (err as { data?: { duplicateId?: string } }).data?.duplicateId;
+      if (duplicateId) setConfirmDuplicate(true);
+      else setError(err instanceof Error ? err.message : "Unable to log the request.");
+      setSaving(false);
     }
-  }
-
-  async function submit() {
-    if (!assigneeId || employeeError) { setError("Select an active employee."); return; }
-    if (!serviceRef) { setError("Select a service first."); return; }
-    if (!order) {
-      setError(
-        "Fetch order details first.",
-      );
-      return;
-    }
-
-    setLoading(true);
-    try {
-    const id = await createRequest({
-      serviceRef,
-      assigneeId,
-      orderId: order.orderId,
-      type,
-      channel,
-      notes,
-      smmQualityOrder: order,
-    });
-
-    reset();
-    onOpenChange(false);
-    onCreated(id);
-    } catch (err) { setError(err instanceof Error ? err.message : "Unable to create request."); } finally { setLoading(false); }
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(value) => {
-        if (!value) {
-          reset();
-        }
+    <Dialog open={open} onOpenChange={(value) => { if (!value) reset(); onOpenChange(value); }}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto"
+        onOpenAutoFocus={(event) => { event.preventDefault(); orderInput.current?.focus(); }}
+        onCloseAutoFocus={(event) => { const target = returnFocusTo?.(); if (target?.isConnected) { event.preventDefault(); target.focus(); } }}>
+        <DialogTitle>Log a support request</DialogTitle>
+        <DialogDescription className="sr-only">Order ID, the issue and where it came from. Everything else is optional.</DialogDescription>
 
-        onOpenChange(value);
-      }}
-    >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
-        onCloseAutoFocus={(event) => {
-          const target = returnFocusTo?.();
-          if (target?.isConnected) { event.preventDefault(); target.focus(); }
-        }}>
-        <DialogTitle>
-          New support request
-        </DialogTitle>
-
-        <DialogDescription>
-          Fetch the live order status from
-          SMMQuality, then log the customer
-          request.
-        </DialogDescription>
-
-        <div className="mt-6 space-y-5">
+        <form className="mt-5 space-y-5" onSubmit={(event) => { event.preventDefault(); void submit(false); }}>
           <div className="space-y-2">
-            <Label htmlFor="order-id">
-              Order ID
-            </Label>
-
-            <div className="flex gap-2">
-              <Input
-                id="order-id"
-                value={orderId}
-                onChange={(event) => {
-                  setOrderId(
-                    event.target.value,
-                  );
-                  setError("");
-                  setOrder(null);
-                }}
-                placeholder="e.g. 1305307"
-                disabled={loading}
-              />
-
-              <Button
-                type="button"
-                onClick={fetchOrder}
-                disabled={
-                  loading ||
-                  !orderId.trim()
-                }
-              >
-                {loading ? (
-                  <>
-                    <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                    Fetching...
-                  </>
-                ) : (
-                  "Fetch order"
-                )}
-              </Button>
-            </div>
-          </div>
-
-          {dupes.length > 0 && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-              <div className="font-medium">
-                Existing open request
-              </div>
-
-              <div className="mt-1 text-muted-foreground">
-                This order already has an open
-                support request. Check the
-                existing request before creating
-                another one.
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-              {error}
-            </div>
-          )}
-
-          {order && (
-            <div className="rounded-xl border bg-muted/30 p-4">
-              <div className="mb-3 text-sm font-semibold">
-                Live SMMQuality Order
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                <div>
-                  <div className="text-xs text-muted-foreground">
-                    Status
-                  </div>
-
-                  <div className="mt-1 font-medium">
-                    {order.status ?? "—"}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs text-muted-foreground">
-                    Start
-                  </div>
-
-                  <div className="mt-1 font-medium">
-                    {order.startCount ?? "—"}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs text-muted-foreground">
-                    Remains
-                  </div>
-
-                  <div className="mt-1 font-medium">
-                    {order.remains ?? "—"}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs text-muted-foreground">
-                    Charge
-                  </div>
-
-                  <div className="mt-1 font-medium">
-                    {order.charge ?? "—"}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs text-muted-foreground">
-                    Currency
-                  </div>
-
-                  <div className="mt-1 font-medium">
-                    {order.currency ?? "—"}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <Label htmlFor="service-search">Service</Label>
-            <ServicePicker services={services} value={serviceRef} onChange={id => { setServiceRef(id); setError(""); }} disabled={servicesLoading || Boolean(serviceError)} />
-            {serviceError ? <p role="alert" className="text-sm text-danger">{serviceError}</p> : !servicesLoading && services.length === 0 ? <p className="text-sm text-muted">{user?.role === "admin" ? <>No active services yet. <Link to="/services" className="text-fg underline underline-offset-4" onClick={() => onOpenChange(false)}>Add one in Services</Link>.</> : "No active services yet. Ask an admin to add one."}</p> : null}
-          </div>
-          <div className="space-y-2"><Label htmlFor="assigned-employee">Assigned employee</Label><Select value={assigneeId} onValueChange={setAssigneeId} disabled={Boolean(employeeError)}><SelectTrigger id="assigned-employee"><SelectValue placeholder="Select an employee" /></SelectTrigger><SelectContent>{employees.map(employee => <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>)}</SelectContent></Select>{employeeError && <p role="alert" className="text-sm text-danger">{employeeError}</p>}</div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="request-type">Request type</Label>
-
-              <Select
-                value={type}
-                onValueChange={(value) =>
-                  setType(
-                    value as RequestType,
-                  )
-                }
-              >
-                <SelectTrigger id="request-type">
-                  <SelectValue />
-                </SelectTrigger>
-
-                <SelectContent>
-                  {REQUEST_TYPES.map(
-                    (requestType) => (
-                      <SelectItem
-                        key={requestType}
-                        value={requestType}
-                      >
-                        {
-                          TYPE_LABEL[
-                            requestType
-                          ]
-                        }
-                      </SelectItem>
-                    ),
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="request-channel">Channel</Label>
-
-              <Select
-                value={channel}
-                onValueChange={(value) =>
-                  setChannel(
-                    value as Channel,
-                  )
-                }
-              >
-                <SelectTrigger id="request-channel">
-                  <SelectValue />
-                </SelectTrigger>
-
-                <SelectContent>
-                  {CHANNELS.map(
-                    (channelOption) => (
-                      <SelectItem
-                        key={channelOption}
-                        value={channelOption}
-                      >
-                        {
-                          CHANNEL_LABEL[
-                            channelOption
-                          ]
-                        }
-                      </SelectItem>
-                    ),
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
+            <Label htmlFor="order-id">Order ID</Label>
+            <Input id="order-id" ref={orderInput} inputMode="numeric" autoComplete="off" placeholder="e.g. 399509" value={orderId} disabled={saving}
+              aria-invalid={Boolean(error) && !validId} aria-describedby="order-help"
+              onChange={(event) => { setOrderId(event.target.value.replace(/[^\d]/g, "")); setOrder(null); setLookup("idle"); setError(""); setConfirmDuplicate(false); }}
+              onBlur={() => void lookUp()} />
+            <p id="order-help" className="min-h-5 text-sm text-muted" aria-live="polite">
+              {lookup === "loading" ? "Checking the panel..."
+                : order ? <>Panel: <span className="text-fg">{order.status ?? "Unknown status"}</span>{order.startCount != null ? ` · start ${order.startCount.toLocaleString("en-IN")}` : ""}{order.remains != null ? ` · ${order.remains.toLocaleString("en-IN")} remaining` : ""}</>
+                : lookup === "failed" ? "Order details are not available from the panel right now. You can still log it."
+                : earlier.length ? `${earlier.length} earlier request${earlier.length === 1 ? "" : "s"} for this order.` : ""}
+            </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="request-notes">
-              Notes
-            </Label>
-
-            <Textarea
-              id="request-notes"
-              value={notes}
-              onChange={(event) =>
-                setNotes(
-                  event.target.value,
-                )
-              }
-              placeholder="Describe the customer's issue..."
-              rows={4}
-            />
+            <Label id="issue-label">Issue</Label>
+            <Choice label="Issue" value={type} onChange={(value) => { setType(value); setConfirmDuplicate(false); }} disabled={saving}
+              options={REQUEST_TYPES.map((value) => ({ value, label: TYPE_LABEL[value] }))} />
           </div>
 
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                reset();
-                onOpenChange(false);
-              }}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              type="button"
-              onClick={submit}
-              disabled={!order || !serviceRef || !assigneeId || Boolean(employeeError) || !employees.some(employee => employee.id === assigneeId) || loading || servicesLoading}
-            >
-              Log request
-            </Button>
+          <div className="space-y-2">
+            <Label>Came from</Label>
+            <Choice label="Came from" value={channel} onChange={setChannel} disabled={saving}
+              options={CHANNELS.map((value) => ({ value, label: CHANNEL_LABEL[value] }))} />
           </div>
-        </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="request-notes">Note{type === "other" ? "" : <span className="font-normal text-muted"> (optional)</span>}</Label>
+            <Textarea id="request-notes" rows={3} value={notes} disabled={saving} onChange={(event) => { setNotes(event.target.value); setError(""); }}
+              placeholder={type === "other" ? "What is wrong with the order?" : "Anything the next person should know"} />
+          </div>
+
+          <details className="group rounded-lg border border-border">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm font-medium text-fg">
+              More details<span className="text-muted">{[serviceRef && "service", assigneeId && assigneeId !== user?.id && "assignee"].filter(Boolean).join(", ") || "service, assignee"}</span>
+            </summary>
+            <div className="space-y-4 border-t border-border p-3">
+              <div className="space-y-2">
+                <Label htmlFor="service-search">Service <span className="font-normal text-muted">(optional)</span></Label>
+                <ServicePicker services={services} value={serviceRef} onChange={setServiceRef} disabled={saving} />
+                {services.length === 0 && user?.role === "admin" && <p className="text-sm text-muted">No services yet. <Link to="/services" className="text-fg underline underline-offset-4" onClick={() => onOpenChange(false)}>Add them in Services</Link>.</p>}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="assigned-employee">Assign to</Label>
+                <Select value={assigneeId} onValueChange={setAssigneeId} disabled={saving || employees.length === 0}>
+                  <SelectTrigger id="assigned-employee"><SelectValue placeholder="Me" /></SelectTrigger>
+                  <SelectContent>{employees.map((employee) => <SelectItem key={employee.id} value={employee.id}>{employee.id === user?.id ? `${employee.name} (me)` : employee.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+          </details>
+
+          {confirmDuplicate && openSame && <div role="alert" className="rounded-lg border border-warn/30 bg-warn/10 p-3 text-sm">
+            <p className="font-medium text-fg">#{id} already has an open {TYPE_LABEL[type].toLowerCase()} request</p>
+            <p className="mt-1 text-muted">{STATUS_LABEL[openSame.status]}{openSame.assignedTo ? `, with ${openSame.assignedTo.name}` : ""}. Open it instead, or log this one as a repeat.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="secondary" onClick={() => { reset(); onOpenChange(false); onCreated(openSame.id); }}>Open the existing request</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => void submit(false)} disabled={saving}>Log as a repeat</Button>
+            </div>
+          </div>}
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+
+          <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+            <Button type="button" variant="ghost" onClick={() => { reset(); onOpenChange(false); }}>Cancel</Button>
+            <Button type="button" variant="secondary" disabled={saving || !validId} onClick={() => void submit(true)}>Log and add another</Button>
+            <Button type="submit" disabled={saving || !validId}>{saving ? "Logging..." : "Log request"}</Button>
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   );
