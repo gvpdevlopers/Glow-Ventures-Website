@@ -27,6 +27,7 @@ const CLOSED = ["cancelled", "rejected"];
 const STATUS_TABS = [
   { value: "all", label: "All", test: () => true },
   { value: "open", label: "Open", test: (order) => !DONE.includes(order.orderStatus) && !CLOSED.includes(order.orderStatus) },
+  { value: "topay", label: "To pay", test: (order) => !CLOSED.includes(order.orderStatus) && !isPaymentCompleted(order) },
   { value: "done", label: "Completed", test: (order) => DONE.includes(order.orderStatus) },
   { value: "closed", label: "Cancelled", test: (order) => CLOSED.includes(order.orderStatus) },
 ];

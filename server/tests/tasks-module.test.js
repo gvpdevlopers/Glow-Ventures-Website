@@ -273,8 +273,13 @@ test("Team Tasks API: tasks, reports, team view, reminders and month end", { ski
   assert.equal(checked.body.task.checklistDone, 1);
   assert.equal(checked.body.task.checklist[0].doneBy.name, "Ravi");
   assert.equal((await call(lead, "POST", `/tasks/${task._id}/comments`, { text: "Use the new header image." })).status, 201);
+  // @mentions reach people who can open the task (HR manages Tasks); Sana can't see it, so she isn't mentioned.
+  const asked = await call(ravi, "POST", `/tasks/${task._id}/comments`, { text: "@Anita HR can you approve the images? cc @Sana" });
+  assert.deepEqual(asked.body.entry.mentions.map((entry) => entry.name), ["Anita HR"]);
+  assert.ok((await call(hr, "GET", "/notifications")).body.items.some((item) => item.title === "Ravi mentioned you on T-1"));
+  assert.ok(!(await call(sana, "GET", "/notifications")).body.items.some((item) => /T-1/.test(item.title)));
   const detail = await call(ravi, "GET", `/tasks/${task._id}`);
-  assert.deepEqual(detail.body.task.updates.map((entry) => entry.kind), ["created", "status", "checklist", "comment"]);
+  assert.deepEqual(detail.body.task.updates.map((entry) => entry.kind), ["created", "status", "checklist", "comment", "comment"]);
 
   // A daily repeating task makes its next copy when it is done.
   const daily = await call(lead, "POST", "/tasks", { title: "Check the inbox", assigneeIds: [sana._id], dueDate: "2026-12-26", repeat: "daily" });

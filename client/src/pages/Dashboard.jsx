@@ -6,11 +6,11 @@ import ClientOrderStatus from "../components/ClientOrderStatus";
 import PaymentPinDialog from "../components/PaymentPinDialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound, Phone, Plus } from "lucide-react";
+import { Check, ChevronRight, ClipboardCheck, CreditCard, ExternalLink, KeyRound, MessageCircle, Phone, Plus } from "lucide-react";
 import ModuleState from "../components/dash/ModuleState";
 import { Panel, RecordLink, SectionHeader, SkeletonRows, SkeletonLine } from "../components/dash";
 import "./client-home.css";
-import { SUPPORT_PHONE, supportTel } from "../utils/support";
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP, supportTel } from "../utils/support";
 import { formatCompactRupees } from "../utils/money";
 
 import { useAuth } from "../context/authSessionContext";
@@ -102,8 +102,11 @@ const Dashboard = () => {
 
       <section className="ch-help" aria-labelledby="ch-help-title">
         <h2 id="ch-help-title" className="ch-help__title">Need help with an order?</h2>
-        <p className="ch-help__text">For payments, deliveries or anything else about an order, call our team.</p>
-        <a href={supportTel} className="dashboard-action dashboard-action--secondary ch-help__call"><Phone size={15} aria-hidden="true" />{SUPPORT_PHONE}</a>
+        <p className="ch-help__text">For payments, deliveries or anything else about an order, call or message our team.</p>
+        <div className="ch-help__actions">
+          <a href={supportTel} className="dashboard-action dashboard-action--secondary ch-help__call"><Phone size={15} aria-hidden="true" />{SUPPORT_PHONE}</a>
+          <a href={SUPPORT_WHATSAPP} target="_blank" rel="noopener noreferrer" className="dashboard-action dashboard-action--secondary ch-help__call"><MessageCircle size={15} aria-hidden="true" />WhatsApp</a>
+        </div>
       </section>
 
       {!loading && deliveries.length > 0 && <section aria-label="Recent deliveries" className="ch-side__block">
@@ -255,7 +258,7 @@ function shownNeeds(items) {
     const all = items.filter((item) => item.kind === kind);
     const cap = kind === "pin" ? all.length : SHOWN_PER_KIND;
     rows.push(...all.slice(0, cap));
-    if (all.length > cap) rows.push({ key: `more:${kind}`, more: KIND_MORE[kind](all.length - cap) });
+    if (all.length > cap) rows.push({ key: `more:${kind}`, more: KIND_MORE[kind](all.length - cap), to: kind === "pay" ? "/dashboard/orders?tab=topay" : "/dashboard/orders?tab=open" });
   }
   return rows;
 }
@@ -313,7 +316,7 @@ function NeedsYou({ loading, items, onEnterPin }) {
       </Panel>
       : <Panel className="divide-y divide-zinc-100">
         {shownNeeds(items).map((item) => {
-          if (item.more) return <Link key={item.key} to="/dashboard/orders" className="block px-4 py-2.5 pl-15 text-sm font-medium text-text-body hover:bg-surface-soft hover:text-text-primary sm:pl-16">{item.more}</Link>;
+          if (item.more) return <Link key={item.key} to={item.to} className="flex items-center gap-1 px-4 py-2.5 pl-15 text-sm font-medium text-text-body hover:bg-surface-soft hover:text-text-primary sm:pl-16">{item.more}<ChevronRight size={15} aria-hidden="true" /></Link>;
           const Icon = item.icon;
           const to = `/dashboard/orders/${idOf(item.order)}`;
           return <div key={item.key} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">

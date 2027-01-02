@@ -17,12 +17,6 @@ import { SkeletonLine, SkeletonTableRows } from "../../../../../components/dash/
 // Who may do what (the server checks the same): everyone with edit access adds,
 // edits, marks and changes status; a mark is undone by whoever made it or a
 // manager; deleting and exporting (the file holds every password) are for managers.
-const DESCRIPTIONS = {
-  instagram: "The team's shared Instagram accounts. Mark an account when you have done today's CTR work on it.",
-  reddit: "The team's shared Reddit accounts, two users each. Mark an account when you have done today's CTR work on it.",
-  quora: "The team's shared Quora accounts, with up to two profiles per User ID. Mark each profile when its CTR work is done.",
-};
-
 const DETAILS = {
   instagram: { name: "Instagram", fields: [["userId", "User ID"], ["name", "Name"], ["username", "Username"], ["password", "Password"], ["link", "Profile link"]] },
   reddit: { name: "Reddit", fields: [["userId", "User ID"], ["name1", "Name 1"], ["email1", "Email 1"], ["password1", "Password 1"], ["name2", "Name 2"], ["email2", "Email 2"], ["password2", "Password 2"]] },
@@ -308,7 +302,6 @@ export default function EmployeeAccountManager({ platform }) {
     <h1 className="sr-only">{config.name} accounts</h1>
     <SubTabs group="accounts" label="Account pages" />
     <div className="v2-head">
-      <p className="v2-head__line">{DESCRIPTIONS[platform]}</p>
       <div className="v2-head__actions">
         <RefreshButton onClick={() => { fetchAccounts(); fetchClaims(); }} busy={loading || loadingClaims} />
         {platform === "quora" && <Link className="v2-link" to={`${area}/quora-archive`}>View archive</Link>}

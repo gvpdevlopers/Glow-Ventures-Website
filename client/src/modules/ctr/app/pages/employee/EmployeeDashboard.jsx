@@ -58,7 +58,7 @@ export default function EmployeeDashboard() {
   return <div className="v2-page ctr-page">
     <h1 className="sr-only">Overview</h1>
     <div className="v2-head">
-      <p className="v2-head__line">The shared accounts, and how much of today's CTR work the team has marked. {dayLabel(todayIST())}.</p>
+      <p className="v2-head__line">{dayLabel(todayIST())}</p>
       <div className="v2-head__actions"><RefreshButton onClick={load} busy={loading} /></div>
     </div>
     {error && <Notice onRetry={load}>{error}</Notice>}

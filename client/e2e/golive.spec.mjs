@@ -46,6 +46,8 @@ test("the new employee signs in and sees only their two modules", async ({ brows
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
   await expect(page.locator(".hub-shell")).toBeVisible();
 
+  // The module list sits in the switcher next to the logo.
+  await page.getByRole("button", { name: /switch module/ }).click();
   const nav = page.getByRole("navigation", { name: "Modules" });
   await expect(nav.getByRole("link", { name: "CTR Monitor" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Tasks" })).toBeVisible();
@@ -120,7 +122,8 @@ test("HR adds a candidate and moves them to Interview", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "Candidates by stage" }).getByText("Screening")).toBeVisible();
 
   await page.getByRole("region", { name: "Candidates" }).getByText("Asha Mehta").first().click();
-  await page.getByLabel("Move Asha Mehta to stage").selectOption("interview");
+  await page.getByLabel("Move Asha Mehta to stage").click();
+  await page.getByRole("option", { name: "Interview" }).click();
   const strip = page.getByRole("navigation", { name: "Candidates by stage" });
   await expect(strip.locator("a, button").filter({ hasText: "Interview" })).toContainText("1");
   await page.reload();

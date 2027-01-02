@@ -11,7 +11,7 @@ import { PLATFORM_NAMES } from "../utils/format";
 import { RANGES, answered, countChange, doneRate, exportSummary, kpiHints, rateChange, shortDay, useCtrSummary } from "../utils/analytics";
 import { SkeletonChart, SkeletonText } from "../../../../components/dash/Skeleton";
 
-export default function PlatformAnalytics({ platform, description, actions, unit = "checks" }) {
+export default function PlatformAnalytics({ platform, actions, unit = "checks" }) {
   const [days, setDays] = useState("30");
   const { data, loading, error, reload } = useCtrSummary(days);
   const name = PLATFORM_NAMES[platform];
@@ -25,7 +25,6 @@ export default function PlatformAnalytics({ platform, description, actions, unit
   return <>
     <SubTabs group="analytics" label="Analytics pages" />
     <div className="v2-head">
-      <p className="v2-head__line">{description}</p>
       <div className="v2-head__actions">
         {actions}
         <StatusSelect aria-label="Period" value={days} onChange={(event) => setDays(event.target.value)}>{RANGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</StatusSelect>

@@ -53,7 +53,6 @@ export default function QuoraArchive() {
   return <div className="v2-page account-sheet-page">
     <h1 className="sr-only">Archive</h1>
     <div className="v2-head">
-      <p className="v2-head__line">Every current and archived Quora account in one place. Archiving or restoring a User ID moves both of its profiles. Archived accounts are kept for reference and left out of verification.</p>
       <div className="v2-head__actions"><RefreshButton onClick={fetchAccounts} busy={loading} /></div>
     </div>
     {error && <Notice onRetry={fetchAccounts}>{error}</Notice>}

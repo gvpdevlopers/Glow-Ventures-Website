@@ -119,8 +119,8 @@ test("deliverable rows expose links and progress to clients, editing only to act
 });
 
 test("supported order statuses share compact tinted labels", () => {
-  // Words on a tint, no icon. Amber waits, blue is in progress (owner rule, 30 Dec 2026), green done, grey stopped, red failed.
-  for (const [status, label, tone] of [["pending", "Pending", "warning"], ["processing", "Processing", "info"], ["in_progress", "In progress", "info"], ["completed", "Completed", "success"], ["cancelled", "Cancelled", "text-secondary"], ["failed", "Failed", "danger"]]) {
+  // Words on a tint, no icon. Amber waits, processing reads Confirmed (grey), blue is in progress (owner rule, 30 Dec 2026), green done, grey stopped, red failed.
+  for (const [status, label, tone] of [["pending", "Pending", "warning"], ["processing", "Confirmed", "text-secondary"], ["in_progress", "In progress", "info"], ["completed", "Completed", "success"], ["cancelled", "Cancelled", "text-secondary"], ["failed", "Failed", "danger"]]) {
     const html = render(Badge, { status }); assert.doesNotMatch(html, /<svg/); assert.ok(html.includes(label)); assert.ok(html.includes(`text-${tone}`));
   }
 });

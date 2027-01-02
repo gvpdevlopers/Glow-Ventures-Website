@@ -19,13 +19,11 @@ import { SkeletonLine, SkeletonTableRows, SkeletonText } from "../../../../compo
 const KINDS = {
   keywords: {
     api: "/keywords", text: "keyword", many: "keywords", title: "Keywords", one: "keyword", other: "keywords",
-    description: { manage: "Search terms the team uses for CTR work. Add them per platform, one per line; repeats are skipped.", team: "Search terms for today's CTR work. Copy one, then search for it on the platform." },
     placeholder: "shopify store tips\nsmall business marketing",
     exportPath: "/keywords/export/csv", file: "ctr_keywords.csv",
   },
   tasks: {
     api: "/platform-tasks", text: "keywordOrTask", many: "tasks", title: "Daily tasks", one: "task", other: "tasks",
-    description: { manage: "The work the team does on each platform every day. Add tasks per platform, one per line; repeats are skipped.", team: "Today's work on each platform. Copy a task if you need its text." },
     placeholder: "Follow five relevant accounts\nLeave two useful comments",
     exportPath: "/platform-tasks/export/csv", file: "ctr_daily_tasks.csv",
   },
@@ -204,7 +202,6 @@ export default function ListPage({ kind: kindName }) {
     {deleting && <ConfirmDialog title={`Delete this ${kind.one}?`} description={`"${deleting[kind.text]}" will be removed from the ${PLATFORM_NAMES[deleting.platform] || ""} list for the whole team.`} onClose={() => setDeleting(null)} onConfirm={remove} />}
     <h1 className="sr-only">{kind.title}</h1>
     <div className="v2-head">
-      <p className="v2-head__line">{isAdmin ? kind.description.manage : kind.description.team}</p>
       <div className="v2-head__actions">
         <RefreshButton onClick={() => { load(); progress.reload(); }} busy={loading || progress.loading} />
         {isAdmin && <button type="button" className="v2-btn" onClick={exportList} disabled={exporting}><Download size={16} aria-hidden="true" /> {exporting ? "Preparing…" : "Export CSV"}</button>}

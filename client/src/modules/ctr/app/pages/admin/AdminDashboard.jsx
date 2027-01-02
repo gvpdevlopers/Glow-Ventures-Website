@@ -92,7 +92,6 @@ export default function AdminDashboard() {
   return <div className="v2-page">
     <h1 className="sr-only">Overview</h1>
     <div className="v2-head">
-      <p className="v2-head__line">CTR checks across platforms, and what needs a look today.</p>
       <div className="v2-head__actions">
         <RefreshButton onClick={refresh} busy={loading || summary.loading} />
         <StatusSelect aria-label="Period" value={days} onChange={(event) => setDays(event.target.value)}>{RANGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</StatusSelect>

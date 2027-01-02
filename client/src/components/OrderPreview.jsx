@@ -11,7 +11,7 @@ import { amountOf, assigneeNameOf, clientNameOf, dueDayOf, isOverdue, paymentMet
 // it can return ad credit and cannot be reopened.
 const QUICK_STATUSES = [
   { value: "pending", label: "Pending" },
-  { value: "processing", label: "Processing" },
+  { value: "processing", label: "Confirmed" },
   { value: "in_progress", label: "In progress" },
   { value: "on_hold", label: "On hold" },
   { value: "completed", label: "Completed" },

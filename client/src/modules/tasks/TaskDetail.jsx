@@ -8,7 +8,7 @@ import useAsyncResource from "../../hooks/useAsyncResource";
 import { useConfirm } from "../../components/confirmContext";
 import tasksService from "./tasksService";
 import TaskEditor from "./TaskEditor";
-import { PRIORITY, REPEAT, STATUS, errorText, formatDateTime, isConflict, moveTask, officeToday, relativeDay } from "./shared";
+import { PRIORITY, REPEAT, STATUS, errorText, formatDateTime, isConflict, moveTask, officeToday, relativeDay, useTasks } from "./shared";
 import { Avatar, DueLabel, StatusPill } from "./ui";
 
 /** The one obvious next step for a task, shown as the main button. */
@@ -26,6 +26,30 @@ function describe(entry) {
   if (entry.kind === "status") return <>moved it from <StatusPill status={entry.from} /> to <StatusPill status={entry.to} />{entry.text ? <span className="tk-muted"> · {entry.text}</span> : null}</>;
   if (entry.kind === "created") return entry.text || VERBS.created;
   return entry.text;
+}
+
+/** A comment with its @mentions in bold, for the names the server matched. */
+function CommentText({ entry }) {
+  const names = (entry.mentions || []).map((person) => `@${person.name}`);
+  if (!names.length) return entry.text;
+  const escaped = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return entry.text.split(new RegExp(`(${escaped.join("|")})`, "gi")).map((part, index) =>
+    (names.some((name) => name.toLowerCase() === part.toLowerCase()) ? <strong key={index} className="tk-mention">{part}</strong> : part));
+}
+
+/** After "@", up to five people who can open this task; a tap finishes the name. */
+function MentionSuggestions({ text, task, onPick }) {
+  const { people, me } = useTasks();
+  const match = /(^|\s)@([^@\n]{0,30})$/.exec(text);
+  if (!match) return null;
+  const typed = match[2].toLowerCase();
+  const onTask = new Set([...(task.assignees || []).map((person) => person.id), task.createdBy?.id]);
+  const options = people.filter((person) => person.id !== me.id && (person.seesAll || onTask.has(person.id)) && person.name.toLowerCase().startsWith(typed)).slice(0, 5);
+  if (!options.length) return null;
+  const pick = (person) => onPick(`${text.slice(0, text.length - match[2].length)}${person.name} `);
+  return <div className="tk-mentions" role="group" aria-label="Mention someone">
+    {options.map((person) => <button key={person.id} type="button" className="tk-shortcut" onClick={() => { pick(person); document.getElementById("tk-comment")?.focus(); }}>@{person.name}</button>)}
+  </div>;
 }
 
 /** One task: everything about it, its checklist, and the thread of updates and comments. */
@@ -159,14 +183,17 @@ export default function TaskDetail() {
               <Avatar name={entry.by?.name} size="sm" />
               <div className="min-w-0">
                 <p className="tk-thread__line"><strong>{entry.by?.name}</strong> {entry.kind === "comment" ? null : describe(entry)} <span className="tk-muted">{formatDateTime(entry.at)}</span></p>
-                {entry.kind === "comment" && <p className="tk-thread__comment">{entry.text}</p>}
+                {entry.kind === "comment" && <p className="tk-thread__comment"><CommentText entry={entry} /></p>}
               </div>
             </li>)}
           </ol>
           <form className="tk-comment" onSubmit={send}>
             <label className="sr-only" htmlFor="tk-comment">Comment</label>
-            <textarea id="tk-comment" rows={2} maxLength={2000} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Ask a question or share an update…"
-              onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) send(event); }} />
+            <div className="tk-comment__box">
+              <textarea id="tk-comment" rows={2} maxLength={2000} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Ask a question or share an update. Type @ to mention someone."
+                onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) send(event); }} />
+              <MentionSuggestions text={comment} task={task} onPick={setComment} />
+            </div>
             <button type="submit" className="dashboard-action dashboard-action--primary" disabled={!comment.trim() || busy === "comment"}>
               {busy === "comment" ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}Comment
             </button>

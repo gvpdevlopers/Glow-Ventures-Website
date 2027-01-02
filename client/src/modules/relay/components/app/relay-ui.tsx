@@ -9,7 +9,7 @@ import { STATUS_LABEL, type Status } from "@relay/lib/types";
     hub page tab that already shows its name, so the name is kept for screen readers only. */
 export function PageHead({ title, line, actions }: { title: string; line?: ReactNode; actions?: ReactNode }) {
   return <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-    <div className="min-w-0"><h1 className="sr-only">{title}</h1>{line && <p className="text-base text-muted">{line}</p>}</div>
+    <div className="min-w-0"><h1 className="sr-only">{title}</h1></div>
     {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
   </header>;
 }

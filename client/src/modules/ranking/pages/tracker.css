@@ -95,5 +95,5 @@
 .ranking-module .tracker-grid td.cell-quiet input{font-size:var(--type-meta);color:var(--color-text-subtle);font-weight:400}
 .ranking-module .tracker-grid td.cell-empty input::placeholder{letter-spacing:.02em}
 .ranking-module .cell-movement{font-weight:600}
-.ranking-module .tracker-grid tbody td.day-empty{background:var(--color-surface-muted)}
+/* A day with no checks shows NC in each cell, like any other unchecked cell, instead of a grey band. */
 .ranking-module .tracker-grid thead th.day-empty small{color:var(--color-text-muted)}

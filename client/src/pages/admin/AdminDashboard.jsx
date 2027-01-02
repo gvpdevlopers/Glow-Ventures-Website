@@ -81,7 +81,7 @@ const AdminDashboard = () => {
     const count = (statuses) => normalizedOrders.filter((order) => statuses.includes(order.normalizedOrderStatus)).length;
     return [
       { key: "pending", label: "Pending", value: count(["pending"]), tone: "warning", to: "/admin/orders?status=pending" },
-      { key: "processing", label: "Processing", value: count(["processing", "confirmed"]), tone: "info", to: "/admin/orders?status=processing" },
+      { key: "processing", label: "Confirmed", value: count(["processing", "confirmed"]), tone: "neutral", to: "/admin/orders?status=processing" },
       { key: "in_progress", label: "In progress", value: count(["in_progress"]), tone: "progress", to: "/admin/orders?status=in_progress" },
       { key: "on_hold", label: "On hold", value: count(["on_hold"]), tone: "neutral", to: "/admin/orders?status=on_hold" },
       { key: "completed", label: "Completed", value: count(["completed", "delivered"]), tone: "success", to: "/admin/orders?status=completed" },
@@ -176,7 +176,7 @@ function AttentionTable({ items, loading, failed, detail, onRetry }) {
 
 // The same colours as the order badges (components/OrderStatusBadge.jsx): amber while it waits or is
 // held, green while it is worked on or done, grey once stopped.
-const TONES = { pending: "warning", on_hold: "warning", processing: "info", in_progress: "info", completed: "success", cancelled: "neutral" };
+const TONES = { pending: "warning", on_hold: "warning", processing: "neutral", in_progress: "info", completed: "success", cancelled: "neutral" };
 
 // Every order now, by status, as one labelled bar; then the period's order value, collected, orders
 // and average. The period switch sits with the figures it changes.

@@ -295,3 +295,4 @@
 @media (max-width: 760px) { .v2-sheet-scroll__hint { display: none; } }
 /* Checkboxes keep their own size; the frame-wide input styling would stretch them across their cell. */
 .app-content input[type="checkbox"].dash-check { width: 16px; min-width: 16px; height: 16px; padding: 0; margin: 0; vertical-align: middle; accent-color: var(--ink); }
+.v2-head__actions { margin-left: auto; }

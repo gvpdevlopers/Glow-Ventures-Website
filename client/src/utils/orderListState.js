@@ -5,7 +5,7 @@ export const DEFAULT_FILTERS = { q: "", status: "all", payment: "all", range: "a
 
 export const STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
-  { value: "processing", label: "Processing" },
+  { value: "processing", label: "Confirmed" },
   { value: "in_progress", label: "In progress" },
   { value: "on_hold", label: "On hold" },
   { value: "completed", label: "Completed" },

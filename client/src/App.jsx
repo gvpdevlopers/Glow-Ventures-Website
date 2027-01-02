@@ -200,10 +200,9 @@ const App = () => {
             <Route path="/admin/cod" element={<CodManagement />} />
             <Route path="/admin/modules" element={<AdminModules />} />
             <Route path="/admin/activity" element={<AdminActivity />} />
-            <Route
-              path="/admin/contact-submissions"
-              element={<AdminContactSubmissions />}
-            />
+            <Route path="/admin/enquiries" element={<AdminContactSubmissions />} />
+            {/* The old address from the content dashboard still opens Enquiries. */}
+            <Route path="/admin/contact-submissions" element={<Navigate to="/admin/enquiries" replace />} />
           </Route>
         </Route>
 

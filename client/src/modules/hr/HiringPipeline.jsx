@@ -3,6 +3,7 @@ import { ChevronRight, Columns2, List, Pencil, Plus, Trash2, X } from "lucide-re
 import { toast } from "sonner";
 import { CompactBand, EmptyState, RefreshButton, SidePanel, SkeletonRows } from "../../components/dash";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import CustomSelect from "../../components/CustomSelect";
 import ModuleState from "../../components/dash/ModuleState";
 import { ListSearch } from "../../components/dash/list";
 import { useAuth } from "../../context/authSessionContext";
@@ -77,10 +78,8 @@ function CandidateDetail({ candidate, canEdit, onClose, onEdit, onStage, busy })
     </div>
     <dl className="hr-pipe-facts">
       <div><dt>Stage</dt><dd>{canEdit
-        ? <label className="hr-stage-select"><span className="sr-only">Move {candidate.name} to stage</span>
-          <select value={candidate.stage} disabled={busy} onChange={(event) => onStage(event.target.value)} data-stage={candidate.stage}>
-            {STAGES.map((stage) => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
-          </select></label>
+        ? <CustomSelect compact aria-label={`Move ${candidate.name} to stage`} value={candidate.stage} disabled={busy} onChange={onStage}
+          options={STAGES.map((stage) => ({ value: stage.id, label: stage.label }))} />
         : <StageMark stage={candidate.stage} />}</dd></div>
       <div><dt>Next step</dt><dd>{candidate.nextStep || (candidate.nextAt ? "Scheduled" : "None set")}</dd></div>
       {candidate.nextAt && <div><dt>When</dt><dd>{nextFull(candidate.nextAt)}</dd></div>}
@@ -161,8 +160,9 @@ function CandidateForm({ open, candidate, roles, canEdit, canManage, onClose, on
               <input id={id("email")} className="hr-control" type="email" value={draft.email} onChange={set("email")} maxLength={200} autoComplete="off" /></label>
             <label className="hr-label" htmlFor={id("phone")}>Phone
               <input id={id("phone")} className="hr-control" type="tel" inputMode="tel" value={draft.phone} onChange={set("phone")} maxLength={30} autoComplete="off" /></label>
-            <label className="hr-label" htmlFor={id("stage")}>Stage
-              <select id={id("stage")} className="hr-control" value={draft.stage} onChange={set("stage")}>{STAGES.map((stage) => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
+            <div className="hr-label"><span id={id("stage")}>Stage</span>
+              <CustomSelect aria-labelledby={id("stage")} value={draft.stage} onChange={(value) => setDraft((old) => ({ ...old, stage: value }))}
+                options={STAGES.map((stage) => ({ value: stage.id, label: stage.label }))} /></div>
             <label className="hr-label" htmlFor={id("nextAt")}>Next step on
               <input id={id("nextAt")} className="hr-control" type="datetime-local" value={draft.nextAt} onChange={set("nextAt")} /></label>
           </div>
@@ -224,7 +224,7 @@ export default function HiringPipeline() {
     } finally { setMoving(false); }
   };
 
-  if (error && !data) return <div className="hr-page"><CompactBand start title="Hiring process" line="Manage candidates and hiring stages." /><ModuleState compact what="the candidates" detail={error} onRetry={() => reload()} /></div>;
+  if (error && !data) return <div className="hr-page"><CompactBand start title="Hiring process" /><ModuleState compact what="the candidates" detail={error} onRetry={() => reload()} /></div>;
 
   // "Not moving forward" joins the stage strip once someone is in it (or it is the chosen filter).
   const stripIds = counts.closed || stage === "closed" ? [...STRIP, "closed"] : STRIP;
@@ -232,7 +232,7 @@ export default function HiringPipeline() {
   const none = Boolean(data) && !candidates.length;
 
   return <div className="hr-page">
-    <CompactBand start title="Hiring process" line="Manage candidates and hiring stages."
+    <CompactBand start title="Hiring process"
       actions={<>
         <RefreshButton auto={false} onClick={() => reload(true)} busy={loading && Boolean(data)} />
         {canEdit && <button type="button" className="hr-primary" onClick={() => openForm(null)}><Plus size={16} aria-hidden="true" />Add candidate</button>}
@@ -254,8 +254,8 @@ export default function HiringPipeline() {
       <section className="hr-pipe-main" aria-label="Candidates">
         {!none && <div className="hr-pipe-filters">
           <ListSearch className="hr-searchbox" value={query} onChange={setQuery} placeholder="Search candidates" label="Search candidates" />
-          {(roles.length > 1 || role !== "all") && <label className="hr-inline-select"><span>Role:</span>
-            <select value={role} onChange={(event) => setRole(event.target.value)}><option value="all">All roles</option>{roles.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>}
+          {(roles.length > 1 || role !== "all") && <div className="w-[190px]"><CustomSelect compact aria-label="Role" value={role} onChange={setRole}
+            options={[{ value: "all", label: "All roles" }, ...roles.map((item) => ({ value: item, label: item }))]} /></div>}
           <div className="hr-view-switch" role="group" aria-label="View">
             <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}><List size={16} aria-hidden="true" />List</button>
             <button type="button" aria-pressed={view === "board"} onClick={() => setView("board")}><Columns2 size={16} aria-hidden="true" />Board</button>

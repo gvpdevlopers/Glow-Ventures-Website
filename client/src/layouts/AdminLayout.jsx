@@ -1,5 +1,5 @@
 import "../styles/dashboard.css";
-import { BriefcaseBusiness, Boxes, History, House, Inbox, Layers3, ListChecks, MousePointerClick, Settings2, TrendingUp, Users, Wallet } from "lucide-react";
+import { BriefcaseBusiness, Boxes, History, Mail, House, Inbox, Layers3, ListChecks, MousePointerClick, Settings2, TrendingUp, Users, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import HubShell from "../components/shell/HubShell";
 import { useAuth } from "../context/authSessionContext";
@@ -39,7 +39,6 @@ function buildSections(user) {
       { to: "/admin", label: "Overview", end: true },
       { to: "/admin/orders", label: "Orders" },
       { to: "/admin/cod", label: "COD payments" },
-      { to: "/admin/contact-submissions", label: "Contact forms" },
       { to: "/admin/services", label: "Services" },
       { to: "/admin/packages", label: "Packages" },
       { to: "/admin/coupons", label: "Coupons" },
@@ -72,7 +71,8 @@ function buildSections(user) {
   ];
   // People is the one place to add someone and set which modules they get, at which level.
   const admin = [
-    ...(isAdmin ? [{ to: "/admin/users", label: "People", icon: Users }, { to: "/admin/modules", label: "Modules", icon: Boxes }] : []),
+    // Enquiries: sent from the website's contact page.
+    ...(isAdmin ? [{ to: "/admin/users", label: "People", icon: Users }, { to: "/admin/enquiries", label: "Enquiries", icon: Mail }, { to: "/admin/modules", label: "Modules", icon: Boxes }] : []),
     ...(isHubOwner(user) ? [{ to: "/admin/activity", label: "Activity log", icon: History }] : []),
   ];
 

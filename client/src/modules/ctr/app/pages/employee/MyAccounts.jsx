@@ -121,7 +121,7 @@ export default function MyAccounts() {
   return <div className="v2-page ctr-page">
     <SubTabs group="accounts" label="Account pages" />
     {deleting && <ConfirmDialog title="Delete this account?" description={`${deleting.username} (${PLATFORM_NAMES[deleting.platform] || deleting.platform}) will be removed from My accounts. This cannot be undone.`} onClose={() => setDeleting(null)} onConfirm={remove} />}
-    <PageHead title="My accounts" description="Platform accounts you use for your own work, apart from the shared team accounts. No passwords are kept here.">
+    <PageHead title="My accounts">
       <RefreshButton onClick={load} busy={loading} />
     </PageHead>
 

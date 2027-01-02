@@ -209,6 +209,10 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
 .tk-thread__line strong { font-weight: 600; color: var(--color-text-primary); }
 .tk-thread__comment { margin: 0.375rem 0 0; padding: 0.625rem 0.875rem; border-radius: 0 0.75rem 0.75rem 0.75rem; background: var(--color-surface-muted); font-size: 0.875rem; line-height: 1.55; color: var(--color-text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
 .tk-comment { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border-soft); }
+.tk-comment__box { min-width: 0; }
+.tk-comment__box textarea { width: 100%; }
+.tk-mentions { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
+.tk-mention { font-weight: 600; color: var(--color-text-primary); }
 .tk-series { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-border-soft); }
 .tk-series ul { display: grid; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; list-style: none; font-size: 0.8125rem; }
 .tk-series li { display: flex; align-items: center; gap: 0.5rem; }
@@ -342,6 +346,140 @@ a.tk-row__title:hover { text-decoration: underline; text-decoration-color: var(-
   .tk-board { grid-template-columns: repeat(5, minmax(78vw, 1fr)); }
 }
 
+/* Task number: after the title, small and quiet, so the work reads first. */
+.tk-label--after { margin: 0 0 0 0.5rem; font-size: 0.6875rem; font-weight: 400; vertical-align: 0.0625rem; }
+.tk-card__title .tk-label--after { display: inline; margin: 0 0 0 0.375rem; }
+/* Quick add: one line above the list. */
+.tk-quickadd { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.tk-quickadd__field { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; }
+.tk-quickadd__icon { position: absolute; left: 0.75rem; color: var(--color-text-muted); pointer-events: none; }
+.tk-module .tk-quickadd__field input { width: 100%; min-height: var(--ui-control-h); padding: 0 0.875rem 0 2.25rem; border: 1px solid var(--color-border); border-radius: var(--ui-control-radius); background: var(--color-surface); font-size: 0.9375rem; color: var(--color-text-primary); }
+.tk-module .tk-quickadd__field input:focus-visible { outline: 2px solid var(--color-focus, var(--color-border-strong)); outline-offset: 1px; }
+.tk-quickadd__field:has(.tk-quickadd__due) input { padding-right: 8rem; }
+.tk-quickadd__due { position: absolute; right: 0.75rem; font-size: 0.75rem; font-weight: 500; color: var(--color-text-secondary); white-space: nowrap; pointer-events: none; }
+.tk-quickadd__add { flex: none; }
+@media (max-width: 640px) {
+  /* Phones: no header row; Quick add holds Add, More (the full form) and Refresh. */
+  .tk-quickadd { margin-bottom: 0.75rem; gap: 0.375rem; }
+  .tk-quickadd__more-text { display: none; }
+  .tk-quickadd__more { width: var(--ui-control-h); padding: 0; justify-content: center; }
+  .tk-quickadd__due { display: none; }
+  .tk-quickadd__field:has(.tk-quickadd__due) input { padding-right: 0.875rem; }
+  /* Two-line rows: the title, then status and due day with the people and actions on one line. */
+  .tk-row { grid-template-columns: minmax(0, 1fr) auto auto auto; row-gap: 0.25rem; min-height: 0; padding-block: 0.5rem; }
+  .tk-row .tk-row__meta { grid-column: 1; grid-row: 2; margin-top: 0; }
+  .tk-row > .tk-people { grid-column: 2; grid-row: 2; }
+  .tk-row > .tk-quick { grid-column: 3; grid-row: 2; min-height: 2.25rem; }
+  .tk-row > .row-menu__trigger, .tk-row > :last-child:not(.tk-quick):not(.tk-row__main) { grid-column: 4; grid-row: 2; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tk-progress span, .tk-rate__bar span, .tk-card, .tk-column { transition: none; }
 }
+/* List selection for the bar that changes several tasks at once. */
+.tk-row__pick { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--color-text-primary); }
+.tk-row[data-selected] { background: var(--color-surface-hover); }
+@media (max-width: 640px) {
+  .tk-row:has(> .tk-row__pick) { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+  .tk-row > .tk-row__pick { grid-column: 1; grid-row: 1 / span 2; align-self: start; margin-top: 0.125rem; }
+  .tk-row:has(> .tk-row__pick) .tk-row__title { grid-column: 2 / -1; }
+  .tk-row:has(> .tk-row__pick) .tk-row__meta { grid-column: 2; }
+  .tk-row:has(> .tk-row__pick) > .tk-people { grid-column: 3; }
+  .tk-row:has(> .tk-row__pick) > .tk-quick { grid-column: 4; }
+  .tk-row:has(> .tk-row__pick) > .row-menu__trigger, .tk-row:has(> .tk-row__pick) > :last-child:not(.tk-quick):not(.tk-row__main) { grid-column: 5; }
+}
+
+/* Jan 2027 Tasks page: one toolbar, quick filters with counts, a real table for the list and
+   quieter cards. Status colour is only a small dot; blue stays "in progress". */
+.tk-page { max-width: var(--page-data); }
+.tk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.875rem; }
+.tk-bar__end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-left: auto; }
+.tk-bar .tk-search { width: 15rem; }
+.tk-bar__person { min-width: 11rem; }
+.tk-viewswitch { display: inline-flex; padding: 2px; border-radius: var(--ui-control-radius); background: var(--color-surface-muted); }
+.tk-viewswitch button { display: inline-flex; align-items: center; gap: 0.375rem; height: calc(var(--ui-control-h) - 4px); padding: 0 0.625rem; border: 0; border-radius: calc(var(--ui-control-radius) - 2px); background: none; font: inherit; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-secondary); cursor: pointer; }
+.tk-viewswitch button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text-primary); box-shadow: 0 1px 2px rgb(15 23 42 / 0.08); }
+.tk-viewswitch button:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: -2px; }
+
+.tk-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-bottom: 1rem; }
+.tk-filters__group { margin-left: auto; }
+.tk-chip { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2rem; padding: 0 0.75rem; border: 1px solid var(--color-border-soft); border-radius: 999px; background: var(--color-surface); font: inherit; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-secondary); cursor: pointer; transition: border-color var(--hub-fast, .15s) ease, background-color var(--hub-fast, .15s) ease; }
+@media (hover: hover) { .tk-chip:hover { border-color: var(--color-border-strong); color: var(--color-text-primary); } }
+.tk-chip[aria-pressed="true"] { border-color: var(--color-text-primary); background: var(--color-text-primary); color: var(--color-surface); }
+.tk-chip__count { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.tk-chip[aria-pressed="true"] .tk-chip__count { color: inherit; opacity: 0.75; }
+.tk-chip[data-tone="danger"]:not([aria-pressed="true"]) .tk-chip__count { color: var(--tk-danger-text); font-weight: 600; }
+.tk-chip:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+
+/* Status dots: the one place status has a colour on the board. */
+.tk-dot { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-text-muted); }
+.tk-dot[data-status="in_progress"] { background: var(--color-info); }
+.tk-dot[data-status="blocked"] { background: var(--color-danger); }
+.tk-dot[data-status="review"] { background: var(--color-warning); }
+.tk-dot[data-status="done"] { background: var(--color-success); }
+.tk-column { background: color-mix(in oklab, var(--color-surface-muted) 70%, transparent); }
+.tk-column__title { justify-content: flex-start; gap: 0.5rem; font-size: 0.875rem; }
+.tk-column__title .tk-column__count { margin-left: auto; min-width: 1.5rem; padding: 0 0.375rem; border-radius: 999px; background: var(--color-surface); text-align: center; font-size: 0.75rem; }
+.tk-column .tk-quickadd { margin-bottom: 0.5rem; }
+.tk-card { gap: 0.375rem; padding: 0.75rem; }
+.tk-card__top { display: flex; align-items: center; gap: 0.5rem; min-height: 1.5rem; }
+.tk-card__top .tk-label { margin: 0; }
+.tk-card__top .tk-card__more { margin-left: auto; }
+.tk-card .tk-card__more { position: static; }
+.tk-card__title { font-weight: 550; }
+.tk-card__tags { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.tk-card__meta { margin-top: 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--color-border-soft); }
+.tk-card__due { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--color-text-muted); }
+.tk-card__meta .tk-people { margin-left: auto; }
+.tk-tag { display: inline-flex; align-items: center; padding: 0 0.4375rem; min-height: 1.25rem; border-radius: 0.3125rem; background: var(--color-surface-muted); font-size: 0.6875rem; font-weight: 500; color: var(--color-text-secondary); }
+.tk-priority { display: inline-flex; align-items: center; gap: 0.25rem; }
+.tk-priority[data-priority="normal"] { font-weight: 500; color: var(--color-text-muted); }
+.tk-priority[data-priority="normal"] svg { opacity: 0.6; }
+
+/* The list as a table: task, people, due, priority, status. */
+.tk-table { border: 1px solid var(--color-border-soft); border-radius: var(--tk-radius); background: var(--color-surface); overflow: hidden; }
+.tk-table { --tk-cols: 1.25rem minmax(0, 1fr) 6.5rem 8.5rem 6.5rem 8.5rem; }
+.tk-table__head, .tk-row--cols { display: grid; grid-template-columns: var(--tk-cols); align-items: center; gap: 0.75rem; }
+.tk-table__head { padding: 0.625rem 1rem; border-bottom: 1px solid var(--color-border-soft); font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); }
+.tk-table > .tk-quickadd { margin: 0; padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--color-border-soft); }
+.tk-table__group { padding: 0.5rem 0.5rem 0.25rem; }
+.tk-table__group + .tk-table__group { border-top: 1px solid var(--color-border-soft); }
+.tk-table__group .tk-group__title { margin: 0.25rem 0.5rem 0.25rem; font-size: 0.8125rem; }
+.tk-row--cols { min-height: 3rem; padding: 0.5rem; border-radius: 0.5rem; }
+.tk-row--cols .tk-row__meta:empty { display: none; }
+.tk-col { display: flex; align-items: center; min-width: 0; font-size: 0.8125rem; }
+.tk-none, .tk-people--none { font-size: 0.75rem; color: var(--color-text-muted); }
+.tk-status-trigger { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem; border: 0; border-radius: 999px; background: none; color: var(--color-text-muted); cursor: pointer; }
+@media (hover: hover) { .tk-status-trigger:hover .tk-pill { box-shadow: inset 0 0 0 1px var(--color-border-strong); } }
+.tk-status-trigger:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 1px; }
+
+/* Quick add: a quiet line that looks like the next row. */
+.tk-quickadd[data-variant] .tk-quickadd__field input { border-color: transparent; background: transparent; }
+.tk-quickadd[data-variant] .tk-quickadd__field input:hover { background: var(--color-surface-hover); }
+.tk-quickadd[data-variant] .tk-quickadd__field input:focus { border-color: var(--color-border); background: var(--color-surface); }
+.tk-quickadd[data-variant="column"] .tk-quickadd__field input { min-height: 2.25rem; border: 1px dashed var(--color-border); background: color-mix(in oklab, var(--color-surface) 60%, transparent); }
+.tk-quickadd[data-variant="column"] .tk-quickadd__more { display: none; }
+.tk-quickadd[data-variant="column"] .tk-quickadd__add { min-height: 2.25rem; }
+.tk-quickadd .tk-quickadd__more { border-color: transparent; }
+
+@media (max-width: 1100px) { .tk-table { --tk-cols: 1.25rem minmax(0, 1fr) 5rem 7.5rem 7.5rem; } .tk-col--priority, .tk-table__head > :nth-child(5) { display: none; } }
+@media (max-width: 767px) {
+  .tk-bar { gap: 0.5rem; }
+  .tk-bar__end { width: 100%; margin-left: 0; }
+  .tk-bar .tk-search { flex: 1 1 100%; width: auto; order: 5; }
+  .tk-bar__new { display: none; }
+  .tk-viewswitch span { display: none; }
+  .tk-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--hub-pad-x)); padding-inline: var(--hub-pad-x); }
+  .tk-filters::-webkit-scrollbar { display: none; }
+  .tk-chip { flex: none; }
+  .tk-table__head { display: none; }
+  .tk-row--cols { grid-template-columns: 1.25rem minmax(0, 1fr) auto; grid-template-areas: "pick main status" "pick meta meta"; row-gap: 0.25rem; }
+  /* The older phone rules for compact rows do not apply to table rows. */
+  .tk-row--cols > .tk-row__pick { grid-area: pick !important; align-self: start; margin-top: 0.125rem; }
+  .tk-row--cols > .tk-row__main { display: block; grid-area: main !important; }
+  .tk-row--cols > .tk-col--status { grid-area: status !important; }
+  .tk-row--cols > .tk-col--due { grid-area: meta !important; }
+  .tk-row--cols .tk-row__meta { display: none; }
+  .tk-row--cols > .tk-col--people, .tk-row--cols > .tk-col--priority { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tk-chip { transition: none; } }

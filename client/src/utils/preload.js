@@ -40,7 +40,7 @@ const DATA = [
   [/^\/admin\/coupons/, ["/coupons/admin"]],
   [/^\/admin\/packages/, ["/packages/admin", "/services/admin"]],
   [/^\/admin\/cod/, ["/orders/admin/cod"]],
-  [/^\/admin\/contact/, ["/contact-submissions"]],
+  [/^\/admin\/(contact|enquiries)/, ["/contact-submissions"]],
   [/^\/admin\/modules/, ["/hub/admin/modules"]],
   [/^\/admin\/orders\/?$/, ["/orders/admin"]],
   [/^\/staff\/orders\/?$/, ["/orders/staff"]],

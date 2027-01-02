@@ -17,11 +17,11 @@ import "./dash.css";
 // On a page the tabs already name, the title is kept for screen readers only.
 export function PageHeader({ title, description, actions, children, record = false }) {
   const hideTitle = useOnTabPage() && !record;
-  if (hideTitle && !description && !actions && !children) return <h1 className="sr-only">{title}</h1>;
+  if (hideTitle && !actions && !children) return <h1 className="sr-only">{title}</h1>;
   return <header className={hideTitle ? "dash-header dash-header--untitled" : "dash-header"}>
     <div className="dash-header__text">
       <h1 className={hideTitle ? "sr-only" : undefined}>{record ? <span className="dash-header__record" data-record-target>{title}</span> : title}</h1>
-      {description && <p>{description}</p>}
+      {description && !hideTitle && <p>{description}</p>}
       {children}
     </div>
     {actions && <div className="dash-header__actions">{actions}</div>}

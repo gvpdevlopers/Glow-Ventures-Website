@@ -1,3 +1,4 @@
+import { Flag } from "lucide-react";
 import { DUE_TONE, PRIORITY, STATUS, initials, officeToday, relativeDay, timeLabel } from "./shared";
 
 // Small pieces every Team Tasks screen uses.
@@ -11,9 +12,10 @@ export function StatusPill({ status }) {
   return <span className="tk-pill" data-tone={meta.tone}>{meta.label}</span>;
 }
 
-export function PriorityMark({ priority }) {
-  if (priority === "normal" || !PRIORITY[priority]) return null;
-  return <span className="tk-priority" data-priority={priority}>{PRIORITY[priority].label}</span>;
+/** Urgent, high and low show a small flag; normal shows only where a column expects a value (`always`). */
+export function PriorityMark({ priority, always = false }) {
+  if (!PRIORITY[priority] || (priority === "normal" && !always)) return null;
+  return <span className="tk-priority" data-priority={priority}><Flag size={12} aria-hidden="true" />{PRIORITY[priority].label}</span>;
 }
 
 /** Due date in words, amber when today, red when overdue. */

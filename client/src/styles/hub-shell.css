@@ -5,7 +5,6 @@
 .hub-shell {
   --hub-sidebar: 248px;
   --hub-bar: 3.5rem;
-  --hub-subbar: 2.75rem;
   --hub-topbar: var(--hub-bar);
   --hub-pad-x: 1.25rem;
   --hub-pad-top: 1.5rem;
@@ -17,7 +16,6 @@
      keeps the sticky top bar working.) */
   overflow-x: clip;
 }
-.hub-shell--subnav { --hub-topbar: calc(var(--hub-bar) + var(--hub-subbar)); }
 /* --hub-sticky-top: where sticky panels stop. Under the header while the window scrolls (phones);
    at the top of the content area on desktop, where only that area scrolls (below). */
 .hub-shell { --hub-sticky-top: var(--hub-topbar); }
@@ -151,63 +149,8 @@
 .hub-brand__logo { width: 112px; height: auto; filter: invert(1); mix-blend-mode: screen; }
 @media (max-width: 1023px) { .hub-brand { margin-right: auto; } }
 
-.hub-modtabs { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.hub-modtabs::-webkit-scrollbar { display: none; }
-.hub-modtabs ul { display: flex; gap: 0.125rem; margin: 0; padding: 0; list-style: none; }
-.hub-modtab {
-  position: relative; display: inline-flex; align-items: center; gap: 0.5rem; height: var(--hub-bar); padding: 0 0.625rem;
-  font-size: 0.875rem; font-weight: 500; white-space: nowrap; color: var(--hub-on-ink-muted);
-  transition: color var(--hub-fast) var(--hub-ease);
-}
-@media (hover: hover) { .hub-modtab:hover { color: var(--hub-on-ink); } }
-.hub-modtab[aria-current] { color: var(--hub-on-ink); }
-.hub-modtab[aria-current]::after { content: ""; position: absolute; left: 0.625rem; right: 0.625rem; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--hub-on-ink); }
-.hub-modtab:focus-visible { outline-offset: -4px; border-radius: 0.5rem; }
-@media (max-width: 1023px) { .hub-modtabs { display: none; } }
-
-/* The current module's pages. */
-.hub-pagetabs {
-  display: flex; align-items: center; gap: 1rem; height: var(--hub-subbar); padding: 0 var(--hub-pad-x);
-  /* Solid, so scrolled text never shows through behind the tab labels. */
-  background: var(--hub-page);
-  border-bottom: 1px solid var(--color-border);
-}
-.hub-pagetabs__module { display: inline-flex; align-items: center; gap: 0.5rem; flex: none; font-family: var(--font-display); font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.01em; color: var(--color-text-primary); }
-.hub-pagetabs__strip { position: relative; display: flex; flex: 1; min-width: 0; --fade-left: 0px; --fade-right: 0px; }
-/* Only a side with tabs out of view fades. */
-.hub-pagetabs__strip[data-left] { --fade-left: 2.5rem; }
-.hub-pagetabs__strip[data-right] { --fade-right: 2.5rem; }
-.hub-pagetabs ul {
-  display: flex; gap: 0.25rem; min-width: 0; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
-}
-.hub-pagetabs__strip:not([data-left]):not([data-right]) ul { -webkit-mask-image: none; mask-image: none; }
-.hub-pagetabs ul::-webkit-scrollbar { display: none; }
-.hub-pagetabs li:first-child { padding-left: 0.75rem; }
-.hub-pagetabs li:last-child { padding-right: 0.75rem; }
-.hub-pagetabs__scroll {
-  position: absolute; top: 50%; z-index: 1; display: none; place-items: center; width: 1.75rem; height: 1.75rem; margin-top: -0.875rem;
-  border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-secondary);
-  transition: color var(--hub-fast) var(--hub-ease), border-color var(--hub-fast) var(--hub-ease);
-}
-.hub-pagetabs__scroll[data-side="left"] { left: 0; }
-.hub-pagetabs__scroll[data-side="right"] { right: 0; }
-/* Mouse and trackpad only: on touch the strip is swiped. */
-@media (hover: hover) and (pointer: fine) {
-  .hub-pagetabs__scroll { display: grid; }
-  .hub-pagetabs__scroll:hover { color: var(--color-text-primary); border-color: var(--color-border-strong); }
-}
-.hub-pagetab { position: relative; display: inline-flex; align-items: center; height: var(--hub-subbar); padding: 0 0.625rem; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; color: var(--color-text-muted); }
-@media (hover: hover) { .hub-pagetab:hover { color: var(--color-text-primary); } }
-.hub-pagetab[aria-current="page"] { color: var(--color-text-primary); }
-.hub-pagetab__line { position: absolute; left: 0.625rem; right: 0.625rem; bottom: -1px; height: 2px; border-radius: 2px; background: var(--color-text-primary); }
-.hub-pagetab:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: -6px; border-radius: 0.5rem; }
 @media (max-width: 1023px) {
-  .hub-pagetabs { padding: 0 0.5rem 0 1rem; gap: 0.5rem; }
-  .hub-pagetabs__module { font-size: 0.875rem; }
   /* A wider fade on the left, so a half-scrolled tab never reads as part of the module name. */
-  .hub-pagetabs__strip[data-left] { --fade-left: 3.5rem; }
 }
 
 /* Account menu (desktop). */
@@ -376,20 +319,12 @@ html:has(.hub-frame), .hub-main:has(.hub-frame) { overflow: hidden; }
    a divider before Search, two-letter avatar, and a taller page-tab strip whose tabs line up with
    the page. Phones keep the drawer and the module name in the strip. */
 @media (min-width: 1024px) {
-  .hub-shell { --hub-bar: 4.25rem; --hub-subbar: 3.625rem; }
+  .hub-shell { --hub-bar: 4rem; }
 }
 .hub-brand { gap: 0.625rem; height: 2.5rem; margin-right: 1.5rem; padding: 0 0.25rem; color: var(--hub-on-ink); text-decoration: none; }
 .hub-brand__mark { width: 40px; height: auto; filter: invert(1); mix-blend-mode: screen; }
 .hub-brand__name { font-family: var(--font-display); font-size: 1.375rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
 @media (max-width: 1279px) { .hub-brand__name { font-size: 1.125rem; } .hub-brand { margin-right: 0.75rem; } }
-
-.hub-modtabs ul { align-items: center; gap: 0.25rem; }
-/* Active module: white text with a line along the bottom of the bar; the others a step dimmer. */ .hub-modtab { height: var(--hub-bar); padding: 0 0.875rem; border-radius: 0; font-size: 1rem; color: var(--hub-on-ink-muted); transition: color var(--hub-fast) var(--hub-ease); }
-@media (hover: hover) { .hub-modtab:hover { background: none; color: var(--hub-on-ink); } }
-.hub-modtab[aria-current] { background: none; color: var(--hub-on-ink); font-weight: 600; }
-.hub-modtab[aria-current]::after { content: ""; left: 0.875rem; right: 0.875rem; height: 3px; border-radius: 3px 3px 0 0; background: var(--hub-on-ink); }
-.hub-modtab:focus-visible { outline-offset: -6px; border-radius: 0.5rem; }
-@media (max-width: 1365px) { .hub-modtab { padding: 0 0.625rem; font-size: 0.9375rem; } .hub-modtab[aria-current]::after { left: 0.625rem; right: 0.625rem; } }
 
 .hub-topbar__divider { flex: none; width: 1px; height: 2rem; margin: 0 0.5rem 0 0.75rem; background: var(--hub-ink-line); }
 @media (max-width: 1023px) { .hub-topbar__divider { display: none; } }
@@ -398,43 +333,69 @@ html:has(.hub-frame), .hub-main:has(.hub-frame) { overflow: hidden; }
 .hub-account .hub-avatar { width: 2.375rem; height: 2.375rem; background: #e5e5e5; color: var(--hub-ink); font-size: 0.875rem; font-weight: 700; letter-spacing: 0.01em; }
 .hub-account__button { height: 2.75rem; gap: 0.375rem; color: var(--hub-on-ink); }
 
-.hub-pagetabs { gap: 0; }
-.hub-pagetab { padding: 0 0.875rem; font-size: 1rem; color: var(--color-text-secondary); }
-.hub-pagetab[aria-current="page"] { font-weight: 600; color: var(--color-text-primary); }
-.hub-pagetab__line { left: 0.5rem; right: 0.5rem; height: 3px; border-radius: 3px 3px 0 0; }
 @media (min-width: 1024px) {
   /* The module name is in the top bar already; the tabs start where the page does. */
-  .hub-pagetabs__module { display: none; }
-  .hub-pagetabs ul { gap: 1rem; }
-  .hub-pagetabs li:first-child { padding-left: 0; }
-  .hub-pagetabs__strip { margin-left: -0.875rem; }
 }
-@media (max-width: 1023px) { .hub-pagetab { font-size: 0.9375rem; padding: 0 0.625rem; } }
 
 /* The full logo (Logo.png: black on transparent) shown pure white on the ink bar. */
 .hub-brand__logo { width: 120px; height: auto; filter: brightness(0) invert(1); mix-blend-mode: normal; }
 @media (max-width: 1279px) { .hub-brand__logo { width: 108px; } }
-/* Many pages: smaller tabs, closer together. */
-.hub-pagetabs[data-dense] .hub-pagetab { padding: 0 0.625rem; font-size: 0.875rem; }
-.hub-pagetabs[data-dense] .hub-pagetab__line { left: 0.375rem; right: 0.375rem; }
-@media (min-width: 1024px) {
-  .hub-pagetabs[data-dense] ul { gap: 0.25rem; }
-  .hub-pagetabs[data-dense] .hub-pagetabs__strip { margin-left: -0.625rem; }
-}
 
 /* A tab with a menu (CTR's Analytics and Accounts): the name opens the first page, the chevron lists them.
    The underline spans the name and the chevron. */
-.hub-tabmenu { position: relative; display: inline-flex; align-items: center; height: var(--hub-subbar); }
-.hub-tabmenu .hub-tabmenu__link { position: static; padding-right: 0.125rem; }
-.hub-tabmenu .hub-pagetab__line { right: 0.25rem; }
-.hub-tabmenu__toggle { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-right: 0.375rem; border: 0; border-radius: 0.375rem; background: none; color: var(--color-text-muted); cursor: pointer; }
-.hub-tabmenu__toggle svg { transition: transform var(--hub-fast, 0.15s) ease; }
-.hub-tabmenu[data-open] .hub-tabmenu__toggle svg { transform: rotate(180deg); }
-@media (hover: hover) { .hub-tabmenu__toggle:hover { color: var(--color-text-primary); background: var(--color-surface-hover); } }
-.hub-tabmenu__toggle:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: -2px; }
-.hub-tabmenu__list { position: fixed; z-index: 60; min-width: 13rem; margin: 0.25rem 0 0; padding: 0.375rem; list-style: none; border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); box-shadow: 0 12px 32px -12px rgb(24 24 27 / 0.25); }
-.hub-tabmenu__list a { display: flex; align-items: center; min-height: 2.5rem; padding: 0 0.75rem; border-radius: 0.5rem; font-size: 0.9375rem; color: var(--color-text-secondary); }
-.hub-tabmenu__list a[aria-current="page"] { font-weight: 600; color: var(--color-text-primary); background: var(--color-surface-muted); }
-@media (hover: hover) { .hub-tabmenu__list a:hover { color: var(--color-text-primary); background: var(--color-surface-hover); } }
-.hub-tabmenu__list a:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: -2px; }
-@media (prefers-reduced-motion: reduce) { .hub-tabmenu__toggle svg { transition: none; } }
+
+/* Jan 2027 unified header: one ink row. Logo, module switcher, the module's pages (extra ones in
+   More), then Search, notifications, theme and the account. Sizes come from these tokens only. */
+.hub-shell { --hub-nav-size: 0.875rem; --hub-nav-gap: 0.125rem; }
+.hub-brand { margin-right: 0.75rem; }
+.hub-brand picture { display: contents; }
+.hub-switch-wrap { flex: none; }
+.hub-switch { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.25rem; max-width: 14rem; padding: 0 0.625rem 0 0.75rem;
+  border: 1px solid var(--hub-ink-line); border-radius: 0.5rem; background: none; color: var(--hub-on-ink);
+  font: inherit; font-size: var(--hub-nav-size); font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--hub-fast) var(--hub-ease), border-color var(--hub-fast) var(--hub-ease); }
+.hub-switch__label { overflow: hidden; text-overflow: ellipsis; }
+.hub-switch__icon { flex: none; color: var(--hub-on-ink-muted); }
+.hub-switch__chevron { flex: none; color: var(--hub-on-ink-muted); transition: transform var(--hub-fast) var(--hub-ease); }
+.hub-switch[aria-expanded="true"] .hub-switch__chevron { transform: rotate(180deg); }
+@media (hover: hover) { .hub-switch:hover { background: var(--hub-ink-raised); } }
+.hub-switch--single { border-color: transparent; cursor: default; }
+.hub-context { position: relative; flex: 1; min-width: 0; height: 100%; margin-left: 0.75rem; }
+.hub-context ul { margin: 0; padding: 0; list-style: none; }
+.hub-context__row { display: flex; align-items: center; gap: var(--hub-nav-gap); height: 100%; }
+.hub-context__ruler { position: absolute; top: 0; left: 0; display: flex; gap: var(--hub-nav-gap); visibility: hidden; pointer-events: none; white-space: nowrap; }
+.hub-context__ruler li { flex: none; }
+.hub-context__link { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; height: 2.25rem; padding: 0 0.625rem;
+  border: 0; border-radius: 0.375rem; background: none; font: inherit; font-size: var(--hub-nav-size); font-weight: 500;
+  white-space: nowrap; color: var(--hub-on-ink-muted); cursor: pointer; transition: color var(--hub-fast) var(--hub-ease); }
+@media (hover: hover) { .hub-context__link:hover { color: var(--hub-on-ink); } }
+.hub-context__link:is([aria-current="page"], [data-current]) { color: var(--hub-on-ink); font-weight: 600; }
+/* The current page: a short line on the bar's bottom edge. */
+.hub-context__link:is([aria-current="page"], [data-current])::after { content: ""; position: absolute; left: 0.625rem; right: 0.625rem; bottom: calc((2.25rem - var(--hub-bar)) / 2); height: 2px; border-radius: 2px 2px 0 0; background: var(--hub-on-ink); }
+.hub-context__chevron { transition: transform var(--hub-fast) var(--hub-ease); }
+.hub-context__link[aria-expanded="true"] .hub-context__chevron { transform: rotate(180deg); }
+.hub-context__link:focus-visible, .hub-switch:focus-visible { outline: 2px solid var(--hub-on-ink); outline-offset: 1px; }
+.hub-context__link:is(:hover, [aria-current="page"]) { text-decoration: none; }
+/* Dropdowns from the bar use the page's own colours. */
+.hub-pop { position: fixed; z-index: 60; max-height: min(70vh, 32rem); overflow-y: auto; padding: 0.375rem; border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); box-shadow: 0 12px 32px -12px rgb(24 24 27 / 0.28); color: var(--color-text-primary); }
+.hub-pop ul { margin: 0; padding: 0; list-style: none; }
+.hub-pop__group + .hub-pop__group { margin-top: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--color-border-soft); }
+.hub-pop__heading { margin: 0; padding: 0.5rem 0.75rem 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); }
+.hub-pop__item { display: flex; align-items: center; gap: 0.625rem; min-height: 2.5rem; padding: 0 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; color: var(--color-text-secondary); text-decoration: none; }
+.hub-pop__item svg { flex: none; color: var(--color-text-muted); }
+.hub-pop__end { margin-left: auto; }
+.hub-pop__item[aria-current] { font-weight: 600; color: var(--color-text-primary); background: var(--color-surface-muted); }
+.hub-pop__item[aria-current] svg { color: var(--color-text-primary); }
+@media (hover: hover) { .hub-pop__item:hover { color: var(--color-text-primary); background: var(--color-surface-hover); } }
+.hub-pop__item:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: -2px; }
+.hub-pop__sub + li, li + .hub-pop__sub { margin-top: 0.25rem; }
+@media (max-width: 1279px) { .hub-brand { margin-right: 0.5rem; } .hub-context { margin-left: 0.5rem; } .hub-jump__text, .hub-jump kbd { display: none; } .hub-jump { padding: 0 0.625rem; } }
+@media (max-width: 1023px) { .hub-brand { margin-right: 0.25rem; } .hub-switch__icon { display: none; } }
+@media (max-width: 767px) {
+  .hub-brand__logo { width: 32px; }
+  .hub-switch { max-width: 9rem; padding: 0 0.5rem; }
+  .hub-context { margin-left: 0.25rem; }
+  .hub-theme-toggle { display: none; }
+}
+@media (pointer: coarse) { .hub-switch, .hub-context__link { min-height: 2.75rem; } }
+@media (prefers-reduced-motion: reduce) { .hub-switch, .hub-switch__chevron, .hub-context__link, .hub-context__chevron { transition: none; } }

@@ -38,7 +38,7 @@ export default function BillingFormPage() {
   const form = data?.form;
 
   return <div className="hr-page">
-    <CompactBand start title="Billing form" line="Collect billing details in one place."
+    <CompactBand start title="Billing form"
       actions={<>
         <a href={link} target="_blank" rel="noopener" className="hr-secondary"><ExternalLink size={16} aria-hidden="true" />Preview form<span className="sr-only"> (opens in a new tab)</span></a>
         {canEdit && <Link to="/m/hr/billing-form/edit" className="hr-primary"><Pencil size={16} aria-hidden="true" />Edit form</Link>}

@@ -1,18 +1,20 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ListChecks, Plus } from "lucide-react";
+import { CalendarDays, Columns3, List, ListChecks, MessageSquare, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { EmptyState, PageHeader, RecordLink, RefreshButton, Segmented, SkeletonRows } from "../../components/dash";
+import { EmptyState, RecordLink, RefreshButton, Segmented, SkeletonRows } from "../../components/dash";
 import CustomSelect from "../../components/CustomSelect";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import tasksService from "./tasksService";
 import TaskEditor from "./TaskEditor";
-import TaskRow, { TaskMoveMenu } from "./TaskRow";
+import QuickAdd from "./QuickAdd";
+import TaskBulkBar from "./TaskBulkBar";
+import TaskRow, { People, TaskMoveMenu } from "./TaskRow";
 import { BOARD_COLUMNS, PRIORITY, STATUS, addDays, moveTask, officeToday, useTasks } from "./shared";
-import { Avatar, DueLabel, PriorityMark } from "./ui";
+import { DueLabel, PriorityMark } from "./ui";
 import useEdgeFade from "../../hooks/useEdgeFade";
 import ModuleState from "../../components/dash/ModuleState";
-import { ListSearch, PhoneFilters } from "../../components/dash/list";
+import { ListSearch } from "../../components/dash/list";
 
 const byUrgency = (a, b) => (b.overdue - a.overdue) || (PRIORITY[a.priority].rank - PRIORITY[b.priority].rank)
   || String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")) || b.number - a.number;
@@ -59,12 +61,17 @@ export default function TaskBoard() {
   const [query, setQuery] = useState("");
   const [groupBy, setGroupBy] = useState("status");
   const [editing, setEditing] = useState(null);
+  // What Quick add had typed when "More" opened the full form.
+  const [newDefaults, setNewDefaults] = useState({});
+  // Tasks ticked in the list, by id, for the bar that changes several at once.
+  const [picked, setPicked] = useState(() => new Set());
+  const togglePick = (task) => setPicked((current) => { const next = new Set(current); if (next.has(task._id)) next.delete(task._id); else next.add(task._id); return next; });
   const boardFade = useEdgeFade();
   const [dragging, setDragging] = useState(null);
   // ?new=1 (Ctrl K "Add a task") opens the new-task form; closing it takes the flag off the address.
   const wantsNew = params.get("new") === "1";
   const editorTask = editing || (wantsNew ? "new" : null);
-  const closeEditor = () => { setEditing(null); if (wantsNew) setParam("new", ""); };
+  const closeEditor = () => { setEditing(null); setNewDefaults({}); if (wantsNew) setParam("new", ""); };
   const search = useDeferredValue(query.trim().toLowerCase());
   const today = officeToday();
 
@@ -108,35 +115,46 @@ export default function TaskBoard() {
     return BOARD_COLUMNS.map((status) => ({ key: status, title: STATUS[status].label, tasks: tasks.filter((task) => task.status === status) })).filter((group) => group.tasks.length);
   }, [tasks, groupBy, today]);
 
-  return <div className="max-w-(--page-data)">
-    <PageHeader title="Tasks" description={scope === "team" ? "Everyone's work, most urgent first." : scope === "created" ? "Tasks you gave to others or yourself." : "Tasks you're doing."}
-      actions={<>
-        <RefreshButton onClick={() => list.reload(true)} busy={list.refreshing} />
-        <button type="button" className="dashboard-action dashboard-action--primary" onClick={() => setEditing("new")}><Plus size={15} aria-hidden="true" />New task</button>
-      </>} />
+  // Counts for the quick filters, from everything loaded (before search and the filter itself).
+  const counts = useMemo(() => {
+    const all = (list.data?.tasks || []).filter((task) => task.status !== "cancelled");
+    return Object.fromEntries([["", all.filter((task) => task.status !== "done").length], ...SHOWS.map((option) => [option.value, all.filter((task) => SHOW_TEST[option.value](task, today)).length])]);
+  }, [list.data, today]);
+  const quickAdd = (variant) => <QuickAdd me={me} variant={variant} onAdded={afterChange} onMore={(parsed) => { setNewDefaults({ title: parsed.title, dueDate: parsed.dueDate }); setEditing("new"); }} />;
+  const onBlocked = (chosen) => setEditing({ ...chosen, status: "blocked" });
+  const showPeople = scope !== "mine";
 
-    <div className="tk-toolbar">
+  return <div className="tk-page">
+    <h1 className="sr-only">Tasks</h1>
+    <div className="tk-bar">
       <Segmented label="Whose tasks" value={scope} options={scopes} onChange={(value) => setParam("scope", value === (isLead ? "team" : "mine") ? "" : value)} />
-      {/* Phones: whose tasks and search stay in view; the rest fold behind one Filters button. */}
-      <PhoneFilters count={(show ? 1 : 0) + (person ? 1 : 0) + (view === "list" && groupBy !== "status" ? 1 : 0)}>
-      <Segmented label="View" value={view} options={[{ value: "board", label: "Board" }, { value: "list", label: "List" }]} onChange={chooseView} />
-      {view === "list" && <Segmented label="Group by" value={groupBy} options={[{ value: "status", label: "Status" }, { value: "person", label: "Person" }, { value: "due", label: "Due" }]} onChange={setGroupBy} />}
-      {isLead && scope === "team" && <div className="tk-toolbar__select">
-        <CustomSelect aria-label="Person" value={person} onChange={(value) => setParam("person", value)} searchable compact
-          options={[{ value: "", label: "Everyone" }, ...people.map((entry) => ({ value: entry.id, label: entry.id === me.id ? `${entry.name} (me)` : entry.name }))]} />
-      </div>}
-      <div className="tk-toolbar__select">
-        <CustomSelect aria-label="Show" value={show} onChange={(value) => setParam("show", value)} compact
-          options={[{ value: "", label: "All tasks" }, ...SHOWS]} />
+      <div className="tk-bar__end">
+        <ListSearch className="tk-search" value={query} onChange={setQuery} placeholder="Search tasks" label="Search tasks, people and labels" />
+        {isLead && scope === "team" && <div className="tk-toolbar__select tk-bar__person">
+          <CustomSelect aria-label="Person" value={person} onChange={(value) => setParam("person", value)} searchable compact
+            options={[{ value: "", label: "Everyone" }, ...people.map((entry) => ({ value: entry.id, label: entry.id === me.id ? `${entry.name} (me)` : entry.name }))]} />
+        </div>}
+        <div className="tk-viewswitch" role="group" aria-label="View">
+          {[["board", "Board", Columns3], ["list", "List", List]].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={view === value} onClick={() => chooseView(value)} title={label}>
+            <Icon size={15} aria-hidden="true" /><span>{label}</span></button>)}
+        </div>
+        <RefreshButton onClick={() => list.reload(true)} busy={list.refreshing} />
+        <button type="button" className="dashboard-action dashboard-action--primary" onClick={() => setEditing("new")}><Plus size={15} aria-hidden="true" /><span className="tk-bar__new">New task</span></button>
       </div>
-      </PhoneFilters>
-      <ListSearch className="tk-search" value={query} onChange={setQuery} placeholder="Search tasks, people, labels" label="Search tasks" />
+    </div>
+
+    <div className="tk-filters" role="group" aria-label="Show">
+      {[{ value: "", label: "Open" }, ...SHOWS].map((option) => <button key={option.value || "all"} type="button" className="tk-chip" data-tone={option.value === "overdue" && counts.overdue ? "danger" : undefined}
+        aria-pressed={show === option.value} onClick={() => setParam("show", option.value)}>
+        {option.label}<span className="tk-chip__count">{list.data ? counts[option.value] : "–"}</span>
+      </button>)}
+      {view === "list" && <span className="tk-filters__group"><Segmented label="Group by" value={groupBy} options={[{ value: "status", label: "Status" }, { value: "person", label: "Person" }, { value: "due", label: "Due" }]} onChange={setGroupBy} /></span>}
     </div>
 
     {list.loading && !list.data ? <SkeletonRows rows={6} />
       : list.error && !list.data ? <ModuleState compact what="the tasks" detail={list.error} onRetry={() => list.reload()} />
-        : !tasks.length ? <EmptyState icon={ListChecks} title={search || show ? "No tasks match" : "No tasks yet"}
-          description={search ? "Try another word." : show ? SHOWS.find((option) => option.value === show).empty : "Create one with New task."} />
+        : !tasks.length ? <>{!search && !show && quickAdd("inline")}<EmptyState icon={ListChecks} title={search || show ? "No tasks match" : "No tasks yet"}
+          description={search ? "Try another word." : show ? SHOWS.find((option) => option.value === show).empty : "Type one above and press Enter, or use New task."} /></>
           : view === "board" ? <div ref={boardFade} className="tk-board" aria-label="Task board">
             {BOARD_COLUMNS.map((status) => {
               const all = tasks.filter((task) => task.status === status);
@@ -146,18 +164,24 @@ export default function TaskBoard() {
               return <section key={status} className="tk-column" data-status={status} data-drop={dragging && dragging.status !== status ? "ready" : undefined}
                 aria-label={`${STATUS[status].label}, ${column.length}`}
                 onDragOver={(event) => { if (dragging) event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); drop(status); }}>
-                <h2 className="tk-column__title">{STATUS[status].label}<span>{column.length}</span></h2>
+                <h2 className="tk-column__title"><span className="tk-dot" data-status={status} aria-hidden="true" />{STATUS[status].label}<span className="tk-column__count">{column.length}</span></h2>
+                {status === "todo" && quickAdd("column")}
                 <ul className="tk-column__list">
-                  {column.map((task) => <li key={task._id} className="tk-card" data-saved-key={`task:${task._id}`} draggable={Boolean(task.rights)} data-dragging={dragging?._id === task._id || undefined}
+                  {column.map((task) => <li key={task._id} className="tk-card" data-saved-key={`task:${task._id}`} data-priority={task.priority} draggable={Boolean(task.rights)} data-dragging={dragging?._id === task._id || undefined}
                     onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; setDragging(task); }} onDragEnd={() => setDragging(null)}>
-                    <RecordLink to={`/m/tasks/t/${task._id}`} title={task.title} className="tk-card__title"><span className="tk-label">{task.label}</span><span data-record-title>{task.title}</span></RecordLink>
-                    {task.rights && <span className="tk-card__more"><TaskMoveMenu task={task} onChange={afterChange} onBlocked={(chosen) => setEditing({ ...chosen, status: "blocked" })} /></span>}
-                    {task.status === "blocked" && task.blockedReason && <p className="tk-card__note">{task.blockedReason}</p>}
-                    <div className="tk-card__meta">
+                    <div className="tk-card__top">
+                      <span className="tk-label">{task.label}</span>
                       <PriorityMark priority={task.priority} />
-                      <DueLabel task={task} today={today} />
-                      {task.checklist?.length > 0 && <span className="tk-meta">{task.checklistDone}/{task.checklist.length}</span>}
-                      <span className="tk-people">{task.assignees.slice(0, 3).map((entry) => <Avatar key={entry.id} name={entry.name} size="sm" />)}</span>
+                      {task.rights && <span className="tk-card__more"><TaskMoveMenu task={task} onChange={afterChange} onBlocked={onBlocked} /></span>}
+                    </div>
+                    <RecordLink to={`/m/tasks/t/${task._id}`} title={task.title} className="tk-card__title"><span data-record-title>{task.title}</span></RecordLink>
+                    {task.status === "blocked" && task.blockedReason && <p className="tk-card__note">{task.blockedReason}</p>}
+                    {task.labels?.length > 0 && <div className="tk-card__tags">{task.labels.slice(0, 3).map((label) => <span key={label} className="tk-tag">{label}</span>)}</div>}
+                    <div className="tk-card__meta">
+                      {task.dueDate ? <span className="tk-card__due"><CalendarDays size={13} aria-hidden="true" /><DueLabel task={task} today={today} /></span> : null}
+                      {task.checklist?.length > 0 && <span className="tk-meta"><ListChecks size={13} aria-hidden="true" />{task.checklistDone}/{task.checklist.length}</span>}
+                      {task.comments > 0 && <span className="tk-meta"><MessageSquare size={13} aria-hidden="true" />{task.comments}<span className="sr-only"> comments</span></span>}
+                      <People task={task} />
                     </div>
                   </li>)}
                   {!column.length && <li className="tk-column__empty">{dragging ? "Drop here" : "Nothing here"}</li>}
@@ -166,13 +190,20 @@ export default function TaskBoard() {
               </section>;
             })}
           </div>
-            : groups.map((group) => <section key={group.key} className="tk-panel tk-panel--flush">
-              <h2 className="tk-group__title" data-tone={group.tone}>{group.title}<span>{group.tasks.length}</span></h2>
-              <ul className="tk-rows">{group.tasks.map((task) => <TaskRow key={task._id} task={task} today={today} showPeople={scope !== "mine"} hideStatus={groupBy === "status"} onChange={afterChange} />)}</ul>
-            </section>)}
+            : <div className="tk-table">
+              <div className="tk-table__head" aria-hidden="true"><span className="tk-row__pick" /><span>Task</span><span>{showPeople ? "People" : ""}</span><span>Due</span><span>Priority</span><span>Status</span></div>
+              {quickAdd("inline")}
+              {groups.map((group) => <section key={group.key} className="tk-table__group" aria-label={`${group.title}, ${group.tasks.length}`}>
+                <h2 className="tk-group__title" data-tone={group.tone}>{groupBy === "status" && <span className="tk-dot" data-status={group.key} aria-hidden="true" />}{group.title}<span>{group.tasks.length}</span></h2>
+                <ul className="tk-rows">{group.tasks.map((task) => <TaskRow key={task._id} task={task} today={today} columns showPeople={showPeople} onChange={afterChange} onBlocked={onBlocked} selected={picked.has(task._id)} onSelect={togglePick} />)}</ul>
+              </section>)}
+            </div>}
     {list.data?.truncated && <p className="tk-hint">Showing the 500 most recently changed tasks. Search or choose a person to narrow it down.</p>}
 
-    {editorTask && <TaskEditor open task={editorTask === "new" ? null : editorTask} onClose={closeEditor}
+    {view === "list" && <TaskBulkBar selected={tasks.filter((task) => picked.has(task._id))} onClear={() => setPicked(new Set())}
+      onDone={(saved) => { for (const task of saved) replace(task); setPicked(new Set()); if (saved.some((task) => task.repeat && task.status === "done")) list.reload(true); }} />}
+
+    {editorTask && <TaskEditor open task={editorTask === "new" ? null : editorTask} defaults={editorTask === "new" ? newDefaults : undefined} onClose={closeEditor}
       onSaved={(saved) => { closeEditor(); afterChange(saved); }} />}
   </div>;
 }

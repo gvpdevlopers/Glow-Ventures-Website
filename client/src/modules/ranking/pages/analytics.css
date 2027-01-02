@@ -33,3 +33,17 @@
 @media (max-width: 700px) { .ranking-module .an-bands__body { grid-template-columns: 1fr; } .ranking-module .an-bands__legend { grid-auto-flow: column; justify-content: start; gap: 1rem; } .ranking-module .an-bands__chart { height: 15rem; } .ranking-module .an-head-actions .rk-field .custom-select-trigger { min-width: 0; } }
 :root:root .ranking-module .an-head-actions .an-export > summary.rk-primary, :root:root .ranking-module .an-head-actions .an-export[open] > summary.rk-primary { min-height: 2.75rem; padding: 0.625rem 1.125rem; border: 0; background: var(--color-slate-700); color: var(--color-white); font-weight: 600; box-shadow: none; }
 :root:root .ranking-module .an-head-actions .an-export > summary.rk-primary:hover { background: var(--color-slate-800); }
+
+/* Jan 2027: calmer movement bars (ink for up, soft orange for down), grow-in, one keyword picker. */
+.ranking-module .an-move__bar{transform-origin:left center;animation:an-grow .6s cubic-bezier(.2,.7,.2,1) both}
+.ranking-module .an-move__bar--up{background:var(--color-text-primary)}
+.ranking-module .an-move__bar--same{background:color-mix(in oklab,var(--color-text-primary) 22%,var(--color-surface));border:0}
+.ranking-module .an-move__bar--down{background:color-mix(in oklab,var(--color-orange-600,#ea580c) 55%,var(--color-surface))}
+.ranking-module .an-keyword-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ranking-module .an-keyword-pick input{min-height:38px;width:12rem;padding:8px 12px;border:1px solid var(--color-border);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text-primary);font:inherit;font-size:var(--type-body)}
+.ranking-module .an-rise{animation:an-rise .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes an-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes an-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (max-width:700px){.ranking-module .an-keyword-pick{width:100%}.ranking-module .an-keyword-pick input{flex:1 1 100%;width:auto}}
+@media (prefers-reduced-motion: reduce){.ranking-module .an-move__bar,.ranking-module .an-rise{animation:none}}
+.ranking-module .an-page .an-performance{margin-bottom:var(--space-4,16px)}

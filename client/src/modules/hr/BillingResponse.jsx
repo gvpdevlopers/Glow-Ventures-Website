@@ -4,6 +4,7 @@ import { Check, CircleCheck, CircleDot, ClipboardCopy, Copy, Loader2, Pencil, Tr
 import { toast } from "sonner";
 import { BackLink, PageHeader, Section, SkeletonRows } from "../../components/dash";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import CustomSelect from "../../components/CustomSelect";
 import RichParagraphs from "../../components/RichParagraphs";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
@@ -24,13 +25,10 @@ function AnswerEditor({ field, value, error, onChange }) {
   const id = `hr-answer-${field.id}`;
   if (field.type === "select") {
     return <div>
-      <label htmlFor={id} className="text-sm font-medium text-zinc-800">{field.label}</label>
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={error ? true : undefined}
-        className="hr-input mt-2 min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-900">
-        <option value="">Not answered</option>
-        {field.options.map((option) => <option key={option} value={option}>{option}</option>)}
-        {value && !field.options.includes(value) && <option value={value}>{value}</option>}
-      </select>
+      <span id={`${id}-label`} className="text-sm font-medium text-zinc-800">{field.label}</span>
+      <div className="mt-2"><CustomSelect aria-labelledby={`${id}-label`} value={value} onChange={onChange} aria-invalid={error ? true : undefined}
+        options={[{ value: "", label: "Not answered" }, ...field.options.map((option) => ({ value: option, label: option })),
+          ...(value && !field.options.includes(value) ? [{ value, label: value }] : [])]} /></div>
       {error && <p className="mt-1.5 text-xs text-red-700">{error}</p>}
     </div>;
   }

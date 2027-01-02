@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { BackLink, PageHeader, SkeletonRows } from "../../components/dash";
+import CustomSelect from "../../components/CustomSelect";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import { hasModule } from "../../utils/hubAccess";
@@ -230,12 +231,9 @@ export default function BillingFormEditor() {
                   <Field id={`${field.key}-label`} label="Question" required max={limits.fieldLabel} value={field.label}
                     onChange={(value) => updateItem("fields", index, () => ({ label: value }))} />
                   <div className="min-w-0">
-                    <label htmlFor={`${field.key}-type`} className="text-sm font-medium text-zinc-800">Answer type</label>
-                    <select id={`${field.key}-type`} value={field.type} onChange={(event) => setType(index, event.target.value)}
-                      aria-describedby={`${field.key}-type-note`} className={`${inputClass} min-h-11`}>
-                      {Object.entries(fieldTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                      {!fieldTypes[field.type] && <option value={field.type}>{field.type}</option>}
-                    </select>
+                    <span id={`${field.key}-type`} className="text-sm font-medium text-zinc-800">Answer type</span>
+                    <div className="mt-2"><CustomSelect aria-labelledby={`${field.key}-type`} aria-describedby={`${field.key}-type-note`} value={field.type} onChange={(value) => setType(index, value)}
+                      options={[...Object.entries(fieldTypes).map(([value, label]) => ({ value, label })), ...(!fieldTypes[field.type] ? [{ value: field.type, label: field.type }] : [])]} /></div>
                   </div>
                 </div>
                 <p id={`${field.key}-type-note`} className="-mt-2 text-xs leading-5 text-zinc-500">{TYPE_NOTES[field.type]}</p>

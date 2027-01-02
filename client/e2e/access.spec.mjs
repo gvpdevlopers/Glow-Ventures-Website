@@ -9,6 +9,8 @@ test("a client cannot open admin pages", async ({ page }) => {
 
 test("a view-only employee sees only their modules and no edit controls", async ({ page }) => {
   await login(page, "viewer");
+  // The module list sits in the switcher next to the logo.
+  await page.getByRole("button", { name: /switch module/ }).click();
   const nav = page.getByRole("navigation", { name: "Modules" });
   await expect(nav.getByText("SMM Support")).toBeVisible();
   await expect(nav.getByText("Cash Book")).toBeVisible();

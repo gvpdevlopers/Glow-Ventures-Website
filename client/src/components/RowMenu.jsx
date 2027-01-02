@@ -15,7 +15,7 @@ const GAP = 6;
  *
  * items: [{ key, label, icon: LucideIcon, onSelect, tone?: "danger", disabled? }]
  */
-export default function RowMenu({ label, items, disabled = false }) {
+export default function RowMenu({ label, items, disabled = false, trigger = null, triggerClassName = "" }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
   const triggerRef = useRef(null);
@@ -73,9 +73,9 @@ export default function RowMenu({ label, items, disabled = false }) {
     <button
       ref={triggerRef}
       type="button"
-      className="dashboard-action dashboard-action--icon row-menu__trigger"
+      className={trigger ? `row-menu__trigger row-menu__trigger--custom ${triggerClassName}` : "dashboard-action dashboard-action--icon row-menu__trigger"}
       aria-label={label}
-      title="More actions"
+      title={trigger ? undefined : "More actions"}
       aria-haspopup="menu"
       aria-expanded={open}
       aria-controls={open ? menuId : undefined}
@@ -84,7 +84,7 @@ export default function RowMenu({ label, items, disabled = false }) {
       onClick={(event) => { event.stopPropagation(); setOpen((value) => !value); }}
       onKeyDown={(event) => { if (event.key === "ArrowDown" && !open) { event.preventDefault(); setOpen(true); } }}
     >
-      <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
+      {trigger || <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />}
     </button>
     {open && typeof document !== "undefined" && createPortal(<>
       {phone && <div className="row-menu-backdrop" aria-hidden="true" />}

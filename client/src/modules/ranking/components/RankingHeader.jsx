@@ -11,7 +11,7 @@ export default function RankingHeader({ title, description, actions, figures, lo
   const { pathname } = useLocation()
   const page = pageFor(pathname)
   return <>
-    <CompactBand start title={title ?? page?.heading ?? page?.title ?? 'Rankings'} line={description === null ? undefined : description ?? page?.description}
+    <CompactBand start title={title ?? page?.heading ?? page?.title ?? 'Rankings'} line={description ?? undefined}
       actions={actions} figures={figures} loading={loading} placeholders={figures?.length || 4} />
     {children}
   </>

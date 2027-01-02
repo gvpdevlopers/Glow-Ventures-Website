@@ -242,7 +242,7 @@ const AdminContactSubmissions = () => {
 
   return (
     <>
-    <CompactBand start title="Contact forms"
+    <CompactBand start title="Enquiries"
       line={loading && !submissions.length ? <SkeletonLine label="Loading enquiries" /> : `${shown.length} ${shown.length === 1 ? "enquiry" : "enquiries"} · ${fresh} new`}
       actions={<RefreshButton onClick={() => loadSubmissions()} busy={loading} />} />
     <div className="w-full max-w-(--page-data)">

@@ -123,7 +123,6 @@ export default function AddAccountsPage() {
   return <div className="v2-page ctr-page">
     <h1 className="sr-only">Add accounts</h1>
     <SubTabs group="accounts" label="Account pages" />
-    <div className="v2-head"><p className="v2-head__line">Add shared accounts for the whole team, one at a time or as rows pasted from a spreadsheet.</p></div>
 
     <Card>
       <div className="v2-split v2-split--even">

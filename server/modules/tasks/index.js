@@ -141,7 +141,7 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
     const { schedules, meta } = await store.collections();
     const [team, schedule, settings] = await Promise.all([people(), schedules.findOne({ _id: me(req).id }), settingsOf(meta)]);
     res.json({
-      me: { ...me(req), level: level(req) }, people: team.map(({ id, name }) => ({ id, name })), settings, schedule,
+      me: { ...me(req), level: level(req) }, people: team.map(({ id, name, level: access }) => ({ id, name, ...(["edit", "manage"].includes(access) ? { seesAll: true } : {}) })), settings, schedule,
       today: R.officeClock(now()).date, templates: R.TEMPLATES, reportFields: R.REPORT_FIELDS, limits: R.LIMITS,
       statuses: R.STATUSES.map((value) => ({ value, label: R.STATUS_LABELS[value] })), priorities: R.PRIORITIES,
     });
@@ -273,7 +273,14 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
     const { items } = await store.collections();
     const task = await loadTask(items, req.params.id, req);
     const body = R.text(req.body?.text, R.LIMITS.comment, "Comment", { required: true });
-    const entry = { id: shortId(), kind: "comment", by: me(req), at: now(), text: body };
+    const self = me(req);
+    // "@Name" mentions someone who can open the task (edit or manage, or already on it), so the bell link works.
+    const lower = body.toLowerCase();
+    const onTask = new Set([...(task.assignees || []).map((person) => person.id), task.createdBy?.id]);
+    const mentions = (await people())
+      .filter((person) => person.id !== self.id && (["edit", "manage"].includes(person.level) || onTask.has(person.id)) && lower.includes(`@${person.name.toLowerCase()}`))
+      .map((person) => ({ id: person.id, name: person.name }));
+    const entry = { id: shortId(), kind: "comment", by: self, at: now(), text: body, ...(mentions.length ? { mentions } : {}) };
     await items.updateOne({ _id: task._id }, { $push: { updates: { $each: [entry], $slice: -UPDATES_KEPT } }, $set: { updatedAt: entry.at } });
     res.status(201).json({ entry });
   }));
@@ -670,7 +677,7 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
       schedules.findOne({ _id: self }), reports.find({ userId: self, date }).toArray(),
       days.find({ date, $or: [{ userId: self }, { kind: "holiday" }] }).toArray(), settingsOf(meta),
       items.find({ "assignees.id": self, assignedAt: { $gte: since }, "createdBy.id": { $ne: self }, status: { $in: R.OPEN_STATUSES } }, { projection: { updates: 0 } }).limit(20).toArray(),
-      items.find({ $or: [{ "assignees.id": self }, { "createdBy.id": self }], updatedAt: { $gte: since } }, { projection: { number: 1, title: 1, updates: { $slice: -10 } } }).limit(50).toArray(),
+      items.find({ $or: [{ "assignees.id": self }, { "createdBy.id": self }, { "updates.mentions.id": self }], updatedAt: { $gte: since } }, { projection: { number: 1, title: 1, assignees: 1, createdBy: 1, updates: { $slice: -10 } } }).limit(50).toArray(),
       nudges.find({ to: self, at: { $gte: since } }).sort({ at: -1 }).limit(10).toArray(),
       reports.find({ userId: self, date: { $gte: R.addDays(date, -NOTIFY_DAYS) }, "comments.0": { $exists: true } }, { projection: { comments: { $slice: -3 }, slotLabel: 1, date: 1 } }).limit(20).toArray(),
     ]);
@@ -684,7 +691,10 @@ function createTasksRouter({ store, listPeople, levelOf, logActivity = async () 
     for (const task of discussed) {
       for (const entry of task.updates || []) {
         if (entry.kind !== "comment" || entry.by?.id === self || new Date(entry.at) < since) continue;
-        notes.push({ id: `tasks-comment-${entry.id}`, module: "tasks", kind: "message", title: `${entry.by.name} commented on ${label(task)}`, detail: entry.text.slice(0, 120), at: entry.at, to: `/m/tasks/t/${task._id}` });
+        const mentioned = (entry.mentions || []).some((person) => person.id === self);
+        const involved = task.assignees?.some((person) => person.id === self) || task.createdBy?.id === self;
+        if (!mentioned && !involved) continue;
+        notes.push({ id: `tasks-comment-${entry.id}`, module: "tasks", kind: "message", title: mentioned ? `${entry.by.name} mentioned you on ${label(task)}` : `${entry.by.name} commented on ${label(task)}`, detail: entry.text.slice(0, 120), at: entry.at, to: `/m/tasks/t/${task._id}` });
       }
     }
     const askedFor = asks.some((nudge) => nudge.slot)

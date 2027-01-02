@@ -30,10 +30,11 @@
 .ranking-module .ov-bands b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
 .ranking-module .ov-band__track { height: 1.5rem; border-radius: 0.25rem; background: var(--color-surface-muted); overflow: hidden; }
 .ranking-module .ov-band__bar { display: block; height: 100%; min-width: 2px; border-radius: 0.25rem; background: var(--color-success); }
-/* One hue, darkest for the best band. */
-.ranking-module .ov-band__bar--1 { background: color-mix(in oklab, var(--color-success) 72%, var(--color-surface)); }
-.ranking-module .ov-band__bar--2 { background: color-mix(in oklab, var(--color-success) 48%, var(--color-surface)); }
-.ranking-module .ov-band__bar--3 { background: color-mix(in oklab, var(--color-success) 28%, var(--color-surface)); }
+/* One ink ramp, darkest for the best band. */
+.ranking-module .ov-band__bar { background: var(--color-text-primary); transform-origin: left center; animation: ov-grow .6s cubic-bezier(.2,.7,.2,1) both; }
+.ranking-module .ov-band__bar--1 { background: color-mix(in oklab, var(--color-text-primary) 68%, var(--color-surface)); }
+.ranking-module .ov-band__bar--2 { background: color-mix(in oklab, var(--color-text-primary) 42%, var(--color-surface)); }
+.ranking-module .ov-band__bar--3 { background: color-mix(in oklab, var(--color-text-primary) 22%, var(--color-surface)); }
 .ranking-module .ov-dist__note { margin-top: auto; padding-top: 1.25rem; font-size: 0.875rem; color: var(--color-text-secondary); }
 @media (max-width: 700px) { .ranking-module .ov .ov-chart-filters { width: 100%; } .ranking-module .ov .ov-chart-filters label { flex: 1 1 100%; } .ranking-module .ov .ov-chart { height: 14rem; } }
 
@@ -57,3 +58,17 @@
 .ranking-module .ov-moves--none{font-weight:400;color:var(--color-text-muted)}
 .ranking-module .ov-moves .is-zero{color:var(--color-text-muted);font-weight:400}
 .ranking-module .ov-attention a{align-items:flex-start}.ranking-module .ov-attention a>svg{margin-top:3px}
+
+/* Jan 2027: trend first, distribution and markets stacked beside it, attention only when needed. */
+.ranking-module .ov-side{display:grid;gap:var(--space-4,16px);align-content:start;min-width:0}
+.ranking-module .ov-bands{gap:1rem}
+.ranking-module .ov-bands li{font-size:var(--type-body)}
+.ranking-module .ov-band__track{height:.75rem;border-radius:999px}
+.ranking-module .ov-band__bar{border-radius:999px}
+.ranking-module .ov-dist__note{padding-top:1rem}
+.ranking-module .ov>.ov-clear{margin:0 0 var(--space-4,16px);padding:10px 14px;border:1px solid var(--color-border-soft);border-radius:var(--radius-control);background:var(--color-surface)}
+.ranking-module .ov>.ov-attention{margin-bottom:var(--space-4,16px)}
+.ranking-module .ov-rise{animation:ov-rise .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes ov-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes ov-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.ranking-module .ov-band__bar,.ranking-module .ov-rise{animation:none}}

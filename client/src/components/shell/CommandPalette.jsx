@@ -38,7 +38,7 @@ const matchesQuery = (entry, words) => {
   return words.every((word) => text.includes(word));
 };
 
-const STATUS_WORDS = { pending: "Pending", processing: "Processing", in_progress: "In progress", on_hold: "On hold", completed: "Completed", delivered: "Delivered", cancelled: "Cancelled", rejected: "Rejected" };
+const STATUS_WORDS = { pending: "Pending", processing: "Confirmed", in_progress: "In progress", on_hold: "On hold", completed: "Completed", delivered: "Delivered", cancelled: "Cancelled", rejected: "Rejected" };
 const ROLE_WORDS = { admin: "Admin", employee: "Staff", client: "Client" };
 
 /** Records from the server for what has been typed, as palette entries grouped by kind. */

@@ -7,12 +7,11 @@ import ModuleState from "../../../../components/dash/ModuleState";
 
 // Every CTR screen is a hub page tab, and the tab already shows its name, so the
 // title is kept for screen readers only.
-export function PageHead({ kicker, title, description, children }) {
+export function PageHead({ kicker, title, children }) {
   return <header className="ctr-page-head ctr-page-head--untitled">
     <div className="ctr-page-title">
       {kicker && <p className="ctr-kicker">{kicker}</p>}
       <h1 className="sr-only">{title}</h1>
-      {description && <p>{description}</p>}
     </div>
     {children && <div className="ctr-page-actions">{children}</div>}
   </header>;

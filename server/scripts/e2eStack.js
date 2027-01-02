@@ -75,7 +75,7 @@ async function seed(mongoose) {
     { name: "E2E Staff", email: "staff@e2e.invalid", username: "e2e.staff", password: hash, role: "employee", isActive: true,
       modules: [{ key: "content", level: "edit" }, { key: "cashbook", level: "edit" }, { key: "relay", level: "edit" }] },
     { name: "E2E Viewer", email: "viewer@e2e.invalid", username: "e2e.viewer", password: hash, role: "employee", isActive: true,
-      modules: [{ key: "relay", level: "view" }, { key: "cashbook", level: "view" }] },
+      modules: [{ key: "relay", level: "view" }, { key: "cashbook", level: "view" }, { key: "tasks", level: "view" }] },
     { name: "E2E Client", email: "client@e2e.invalid", username: "e2e.client", password: hash, role: "client", isActive: true, serviceAccess: everything },
     // For access tests: a second client who must never see the first client's orders,
     // and a staff member with no modules ticked.

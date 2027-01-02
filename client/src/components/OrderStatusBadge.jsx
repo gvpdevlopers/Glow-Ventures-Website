@@ -1,4 +1,4 @@
-import { Activity, CheckCircle2, Clock3, Settings2, XCircle } from "lucide-react";
+import { Activity, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import { useChangeCue } from "../hooks/useChangeCue";
 
 // Tinted labels, one rule hub-wide: amber while it waits or is held, blue while it is being worked on,
@@ -12,8 +12,8 @@ const statuses = {
   pending_start: ["Pending start", Clock3, WAITING],
   on_hold: ["On hold", Clock3, WAITING],
   scheduled: ["Scheduled", Clock3, STOPPED],
-  confirmed: ["Confirmed", CheckCircle2, MOVING],
-  processing: ["Processing", Settings2, MOVING],
+  confirmed: ["Confirmed", CheckCircle2, STOPPED],
+  processing: ["Confirmed", CheckCircle2, STOPPED],
   in_progress: ["In progress", Activity, MOVING],
   completed: ["Completed", CheckCircle2, DONE],
   delivered: ["Delivered", CheckCircle2, DONE],
@@ -23,7 +23,8 @@ const statuses = {
   period_ended: ["Period ended", Clock3, STOPPED],
 };
 
-// Clients see Processing and In progress as one step (owner decision D1); staff see both.
+// "processing" is shown as Confirmed: agreed, work not started. Clients see it and In progress as
+// one step (owner decision D1); staff see both.
 export default function OrderStatusBadge({ status, client = false }) {
   const cue = useChangeCue(String(status ?? ""));
   const raw = String(status || "unknown").toLowerCase();

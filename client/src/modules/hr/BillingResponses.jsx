@@ -145,7 +145,7 @@ export default function BillingResponses() {
   const filtered = Boolean(search) || Boolean(from) || Boolean(to);
 
   return <div className="hr-page">
-    <CompactBand start title="Billing responses" line="Review incoming billing submissions."
+    <CompactBand start title="Billing responses"
       actions={<>
         <RefreshButton auto={false} onClick={() => reload(true)} busy={loading && Boolean(data)} />
         <button type="button" className="hr-secondary" onClick={download} disabled={downloading || !responses.length}>
