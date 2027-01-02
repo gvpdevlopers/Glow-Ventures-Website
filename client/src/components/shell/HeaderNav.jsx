@@ -13,7 +13,7 @@ import { bestMatch, currentGroup, entriesOf } from "./navMatch";
 // Headings in the switcher. A module not named here is listed without one.
 const MODULE_GROUPS = [
   ["Workspace", ["Home", "Tasks"]],
-  ["Marketing & Operations", ["Content", "SMM Support", "Rankings", "CTR Monitor"]],
+  ["Marketing & Operations", ["Content", "SMM Support", "ETF", "Rankings", "CTR Monitor"]],
   ["Business Management", ["Cash Book", "HR"]],
   ["Administration", ["Admin"]],
 ];

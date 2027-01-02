@@ -32,7 +32,7 @@ const rupees = (n) => `${n < 0 ? "−" : ""}₹${Math.round(Math.abs(n || 0)).to
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
 const dayFull = (date) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const dayShort = (date) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-const MODULE_NAMES = { content: "Content", ranking: "Rankings", relay: "SMM Support", ctr: "CTR Monitor", cashbook: "Cash Book", hr: "HR", tasks: "Tasks" };
+const MODULE_NAMES = { content: "Content", ranking: "Rankings", relay: "SMM Support", ctr: "CTR Monitor", cashbook: "Cash Book", hr: "HR", tasks: "Tasks", etf: "ETF" };
 const settled = (result) => (result?.status === "fulfilled" ? result.value : null);
 
 const ago = (value) => {

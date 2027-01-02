@@ -33,6 +33,8 @@ const run = (middleware, req) => {
   return { passed, res };
 };
 const userId = "123456789012345678901234";
+// A key that is not an active module: a planned one if the registry has any.
+const inactiveKey = MODULES.find((module) => module.status !== "active")?.key || "not-a-module";
 const activeKeys = MODULES.filter((module) => module.status === "active").map((module) => module.key);
 
 test("owners open every active module at manage; planned modules never appear", () => {
@@ -45,7 +47,7 @@ test("admins always have Content at manage, plus only the modules ticked for the
   assert.deepEqual(effectiveModules({ role: "admin", modules: [] }), [{ key: "content", level: "manage" }]);
   assert.deepEqual(effectiveModules({ role: "admin", modules: [{ key: "content", level: "view" }] }), [{ key: "content", level: "manage" }]);
   // A planned module stored by mistake grants nothing until it is active.
-  assert.deepEqual(effectiveModules({ role: "admin", modules: [{ key: "email", level: "manage" }] }), [{ key: "content", level: "manage" }]);
+  assert.deepEqual(effectiveModules({ role: "admin", modules: [{ key: inactiveKey, level: "manage" }] }), [{ key: "content", level: "manage" }]);
 });
 
 test("staff made before Glow Hub keep Content edit; an explicit empty list removes it", () => {
@@ -76,7 +78,7 @@ test("module lists from admin screens are validated", () => {
   for (const [input, role, pattern] of [
     ["content", "employee", /must be a list/],
     [[{ key: "nope", level: "edit" }], "employee", /Unknown module/],
-    [[{ key: "email", level: "edit" }], "employee", /not available yet/],
+    [[{ key: inactiveKey, level: "edit" }], "employee", /not available yet|Unknown module/],
     [[{ key: "content", level: "owner" }], "employee", /view, edit or manage/],
     [[{ key: "content", level: "edit" }, { key: "content", level: "view" }], "employee", /listed twice/],
     [[{ key: "content", level: "edit" }], "client", /service access/],
@@ -165,7 +167,7 @@ test("only owners change an admin's modules; staff modules save and are logged",
   assert.deepEqual(logs[0].details.before, [{ key: "content", level: "edit" }]);
 
   res = response();
-  await controller.updateUserModules({ params: { id: userId }, body: { modules: [{ key: "email", level: "view" }] }, user: { role: "admin" } }, res);
+  await controller.updateUserModules({ params: { id: userId }, body: { modules: [{ key: inactiveKey, level: "view" }] }, user: { role: "admin" } }, res);
   assert.equal(res.statusCode, 400);
 });
 

@@ -184,6 +184,36 @@ app.use("/api/m/support", protect, requireModule("relay"), requireSetup("relay",
   }));
 }
 
+// ETF (Email Task Force): the team's Google Workspace mailboxes. Needs its own database
+// (MONGODB_URI_ETF) and a service account key with domain-wide delegation
+// (ETF_SERVICE_ACCOUNT_FILE or ETF_SERVICE_ACCOUNT_JSON); without them it says what is missing.
+{
+  const { createEtfRouter } = require("./modules/etf");
+  const { createMongoStore } = require("./modules/etf/store");
+  const { loadServiceAccount, createGmail } = require("./modules/etf/google");
+  const { getModuleConnection } = require("./db/connections");
+  const { logActivity } = require("./utils/activity");
+  const { moduleLevel } = require("./utils/moduleAccess");
+  if (!ownsDatabase("etf")) console.warn("ETF: MONGODB_URI_ETF is not set; the module stays offline.");
+  let setup;
+  const google = () => {
+    if (setup) return setup;
+    try {
+      const key = loadServiceAccount();
+      setup = key
+        ? { configured: true, clientEmail: key.client_email, clientId: key.client_id || "", gmail: createGmail(key) }
+        : { configured: false, problem: "Google isn't connected yet: the service account key is missing on the server." };
+    } catch (error) {
+      console.error("ETF: the service account key could not be read:", error.message);
+      setup = { configured: false, problem: "The service account key on the server can't be read. Ask the admin to check it." };
+    }
+    return setup;
+  };
+  const store = createMongoStore(() => (ownsDatabase("etf") ? getModuleConnection("etf") : null));
+  app.use("/api/m/etf", protect, requireModule("etf", "view"),
+    createEtfRouter({ store, google, logActivity, levelOf: (user) => moduleLevel(user, "etf") }));
+}
+
 // Signature verification must receive the exact bytes sent by Razorpay.
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json" }),
   require("./controllers/paymentController").razorpayWebhook);

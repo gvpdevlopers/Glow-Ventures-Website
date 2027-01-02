@@ -1,0 +1,14 @@
+/* ETF: Email accounts. Uses the shared dash pieces; only the bits they don't cover live here. */
+.etf-summary { margin: 0 0 1.25rem; font-size: 0.875rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.etf-email { display: block; color: var(--color-text); font-weight: 500; }
+.etf-error { display: block; max-width: 56ch; margin-top: 0.25rem; font-size: 0.8125rem; line-height: 1.4; color: var(--color-text-secondary); }
+.etf-table td { height: auto; min-height: 3.5rem; }
+.etf-row-actions { text-align: right; white-space: nowrap; }
+.etf-row-actions > * + * { margin-left: 0.25rem; }
+.etf-setup { padding: 1.25rem 1.5rem; font-size: 0.875rem; line-height: 1.6; color: var(--color-text-secondary); }
+.etf-setup ol { margin: 0; padding-left: 1.25rem; list-style: decimal; }
+.etf-setup li + li { margin-top: 0.5rem; }
+.etf-setup code { padding: 0.0625rem 0.375rem; border-radius: 0.375rem; background: var(--color-surface-muted); color: var(--color-text); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.etf-label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 500; color: var(--color-text-secondary); }
+.etf-textarea { width: 100%; padding: 0.625rem 0.75rem; border: 1px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); color: var(--color-text); font-size: 0.875rem; line-height: 1.5; resize: vertical; }
+.etf-textarea:focus { outline: none; border-color: var(--color-slate-400, #94a3b8); box-shadow: 0 0 0 3px var(--color-slate-100, #f1f5f9); }

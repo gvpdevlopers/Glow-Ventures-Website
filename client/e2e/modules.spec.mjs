@@ -150,3 +150,27 @@ test("SMM Support: log a request like a sheet row, work it, close it and its fla
   await expect(frame.getByRole("button", { name: /Open request for order 555001/ }).first()).toBeVisible();
   watch.check();
 });
+
+test("ETF adds mailboxes grouped by domain, and explains that Google isn't connected yet", async ({ page }) => {
+  const watch = watchErrors(page);
+  await login(page, "owner");
+  await page.goto(url("/m/etf"));
+  await expect(page).toHaveURL(/\/m\/etf\/accounts$/);
+  await expect(page.getByRole("heading", { name: "Connect Google" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Add mailboxes" }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Add mailboxes" });
+  await sheet.getByLabel("Addresses").fill("Sales@alpha-e2e.com, help@alpha-e2e.com\nhello@beta-e2e.in");
+  await sheet.getByRole("button", { name: "Add mailboxes" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "alpha-e2e.com" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "beta-e2e.in" })).toBeVisible();
+  await expect(page.getByText("sales@alpha-e2e.com")).toBeVisible();
+  // Without the Google key, testing is switched off rather than failing.
+  await expect(page.getByRole("button", { name: "Test connection" }).first()).toBeDisabled();
+
+  await page.getByRole("button", { name: "Remove hello@beta-e2e.in" }).click();
+  await page.getByRole("dialog", { name: "Remove this mailbox?" }).getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByRole("heading", { name: "beta-e2e.in" })).toHaveCount(0);
+  watch.check();
+});

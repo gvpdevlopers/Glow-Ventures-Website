@@ -31,6 +31,7 @@ const ROUTES = [
   [/^\/m\/ctr/, () => import("../modules/ctr/CtrModule")],
   [/^\/m\/hr/, () => import("../modules/hr/HrModule")],
   [/^\/m\/tasks/, () => import("../modules/tasks/TasksModule")],
+  [/^\/m\/etf/, () => import("../modules/etf/EtfModule")],
 ];
 
 // Each list page's first request, started on intent with its code (services/api.js prefetchGet).

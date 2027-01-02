@@ -53,6 +53,7 @@ const SupportModule = lazy(() => import("./modules/relay/SupportModule"));
 const CtrModule = lazy(() => import("./modules/ctr/CtrModule"));
 const HrModule = lazy(() => import("./modules/hr/HrModule"));
 const TasksModule = lazy(() => import("./modules/tasks/TasksModule"));
+const EtfModule = lazy(() => import("./modules/etf/EtfModule"));
 const MainHome = lazy(() => import("./pages/MainHome"));
 const Services = lazy(() => import("./pages/Services"));
 const About = lazy(() => import("./pages/About"));
@@ -159,6 +160,7 @@ const App = () => {
             <Route path="/m/ctr/*" element={<ModuleGate moduleKey="ctr" name="CTR Monitor"><CtrModule /></ModuleGate>} />
             <Route path="/m/hr/*" element={<ModuleGate moduleKey="hr" name="HR"><HrModule /></ModuleGate>} />
             <Route path="/m/tasks/*" element={<ModuleGate moduleKey="tasks" name="Tasks"><TasksModule /></ModuleGate>} />
+            <Route path="/m/etf/*" element={<ModuleGate moduleKey="etf" name="ETF"><EtfModule /></ModuleGate>} />
           </Route>
 
           {/* EMPLOYEE ORDER OPERATIONS */}

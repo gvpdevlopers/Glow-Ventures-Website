@@ -1,5 +1,5 @@
 import "../styles/dashboard.css";
-import { BriefcaseBusiness, Boxes, History, Mail, House, Inbox, Layers3, ListChecks, MousePointerClick, Settings2, TrendingUp, Users, Wallet } from "lucide-react";
+import { AtSign, BriefcaseBusiness, Boxes, History, Mail, House, Inbox, Layers3, ListChecks, MousePointerClick, Settings2, TrendingUp, Users, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import HubShell from "../components/shell/HubShell";
 import { useAuth } from "../context/authSessionContext";
@@ -10,6 +10,7 @@ import { ctrHash, ctrPages, ctrTabs } from "../modules/ctr/navigation";
 import { cashbookPages } from "../modules/cashbook/navigation";
 import { hrPages } from "../modules/hr/navigation";
 import { tasksPages } from "../modules/tasks/navigation";
+import { etfPages } from "../modules/etf/navigation";
 
 // Admins, staff and the hub share this frame. Each module is one tab in the top bar, and its
 // pages show as tabs under it. Admin pages sit in the account menu.
@@ -59,11 +60,15 @@ function buildSections(user) {
   const tasks = tasksPages.filter((page) => hasModule(user, "tasks", page.level))
     .map((page) => ({ to: page.path, label: page.title, end: page.end !== false, also: page.also?.map((extra) => ({ to: extra.path, label: extra.title })) }));
 
+  const etf = etfPages.filter((page) => hasModule(user, "etf", page.level))
+    .map((page) => ({ to: page.path, label: page.title, end: true }));
+
   const group = (label, icon, module, items) => (items.length ? [{ label, icon, module, items }] : []);
   const modules = [
     ...group("Tasks", ListChecks, "tasks", tasks),
     ...group("Content", Layers3, "content", content),
     ...group("SMM Support", Inbox, "relay", relay),
+    ...group("ETF", AtSign, "etf", etf),
     ...group("Rankings", TrendingUp, "ranking", ranking),
     ...group("CTR Monitor", MousePointerClick, "ctr", ctr),
     ...group("Cash Book", Wallet, "cashbook", cashbook),

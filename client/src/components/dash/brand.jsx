@@ -4,7 +4,7 @@ import { useOnTabPage } from "../shell/tabPage";
 
 // Brand pieces for the "Ink and tint" dashboards. Their look lives in styles/hub-brand.css.
 
-const MODULES = new Set(["content", "ranking", "ctr", "relay", "cashbook", "hr", "tasks"]);
+const MODULES = new Set(["content", "ranking", "ctr", "relay", "cashbook", "hr", "tasks", "etf"]);
 
 /** The module's tint as a small square. Decorative unless given a label. */
 export function ModuleMark({ module, size = "md", label }) {

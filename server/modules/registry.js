@@ -81,7 +81,17 @@ const MODULES = Object.freeze([
     dbEnv: "MONGODB_URI_TASKS",
     paths: { staff: "/m/tasks", admin: "/m/tasks" },
   },
-  { key: "email", name: "Email", description: "Email dashboard.", status: "planned", phase: 5, dbEnv: "MONGODB_URI_EMAIL" },
+  {
+    key: "etf",
+    name: "ETF",
+    description: "Every team mailbox in one place: client replies, sending and follow-ups.",
+    status: "active",
+    phase: 7,
+    // Needs its own database (MONGODB_URI_ETF) and a Google service account with domain-wide
+    // delegation (ETF_SERVICE_ACCOUNT_FILE or ETF_SERVICE_ACCOUNT_JSON): without them the module says what is missing.
+    dbEnv: "MONGODB_URI_ETF",
+    paths: { staff: "/m/etf", admin: "/m/etf" },
+  },
 ].map((module) => Object.freeze(module)));
 
 const MODULE_KEYS = Object.freeze(MODULES.map((module) => module.key));
