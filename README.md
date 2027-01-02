@@ -162,4 +162,5 @@ node check.mjs --all                # everything: type checks, production build,
 It stops at the first failing step and prints a pass/fail summary. No step touches a real database:
 server tests use fakes, and browser tests start a throwaway MongoDB (see `client/e2e/README.md`).
 When you add a feature, add its test next to the others (`server/tests`, `client/tests` or `client/e2e`)
-so the next run covers it.
+so the next run covers it. GitHub runs the quick checks, type checks and build on every push
+(`.github/workflows/checks.yml`); browser tests stay local.
