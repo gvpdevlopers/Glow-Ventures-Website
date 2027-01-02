@@ -47,8 +47,11 @@ function summarizeThread(thread, ours) {
   const external = Boolean(from.email) && !ours.has(domainOf(from.email));
   const inInbox = messages.some((message) => (message.labelIds || []).includes("INBOX"));
   const primary = ![...labels].some((label) => NOT_PRIMARY.has(label));
-  const lastClient = [...messages].reverse().map((message) => parseAddress(header(message, "From")))
-    .find((address) => address.email && !ours.has(domainOf(address.email)));
+  const outside = (address) => address.email && !ours.has(domainOf(address.email));
+  // The client: the last outside sender, or for mail only we have written, the first outside recipient.
+  const lastClient = [...messages].reverse().map((message) => parseAddress(header(message, "From"))).find(outside)
+    || messages.flatMap((message) => [...parseAddressList(header(message, "To")), ...parseAddressList(header(message, "Cc"))]).find(outside);
+  const lastFromUs = Boolean(from.email) && ours.has(domainOf(from.email));
   return {
     threadId: thread.id,
     subject: (header(first, "Subject") || "(no subject)").slice(0, 300),
@@ -59,6 +62,8 @@ function summarizeThread(thread, ours) {
     messageCount: messages.length,
     unread: labels.has("UNREAD"),
     fromClient: external && inInbox && primary && !AUTOMATED.test(from.email),
+    // We wrote last, to a client: after the follow-up days this shows under Follow up.
+    awaitingClient: lastFromUs && Boolean(lastClient) && !AUTOMATED.test(lastClient?.email || ""),
   };
 }
 
@@ -87,7 +92,7 @@ function messageBody(message) {
   let plain = ""; let html = ""; const attachments = [];
   const walk = (part) => {
     if (!part) return;
-    if (part.filename) attachments.push({ name: part.filename.slice(0, 200), size: part.body?.size || 0 });
+    if (part.filename) attachments.push({ name: part.filename.slice(0, 200), size: part.body?.size || 0, id: part.body?.attachmentId || "", type: part.mimeType || "" });
     else if (part.mimeType === "text/plain" && part.body?.data && !plain) plain = fromBase64Url(part.body.data);
     else if (part.mimeType === "text/html" && part.body?.data && !html) html = fromBase64Url(part.body.data);
     (part.parts || []).forEach(walk);
@@ -103,8 +108,12 @@ const clean = (value) => String(value || "").replace(/[\r\n]+/g, " ").trim();
 const encodeWord = (value) => (/^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`);
 const formatAddress = ({ name, email }) => (name ? `${encodeWord(`"${clean(name).replace(/"/g, "")}"`)} <${clean(email)}>` : clean(email));
 
-/** The message Gmail's send takes, base64url encoded. Header values can't carry new lines. */
-function buildRaw({ from, to = [], cc = [], subject, text, inReplyTo, references }) {
+const wrap76 = (base64) => base64.replace(/.{76}/g, "$&\r\n");
+const fileName = (name) => encodeWord(clean(name).replace(/["\\]/g, "").slice(0, 200) || "file");
+
+/** The message Gmail's send takes, base64url encoded. Header values can't carry new lines.
+ *  attachments: [{ name, type, data: Buffer }] makes it multipart/mixed. */
+function buildRaw({ from, to = [], cc = [], subject, text, inReplyTo, references, attachments = [] }) {
   const lines = [
     `From: ${formatAddress(from)}`,
     `To: ${to.map(formatAddress).join(", ")}`,
@@ -113,11 +122,21 @@ function buildRaw({ from, to = [], cc = [], subject, text, inReplyTo, references
     ...(inReplyTo ? [`In-Reply-To: ${clean(inReplyTo)}`] : []),
     ...(references ? [`References: ${clean(references)}`] : []),
     "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: base64",
-    "",
-    Buffer.from(String(text || "").replace(/\r?\n/g, "\r\n"), "utf8").toString("base64").replace(/.{76}/g, "$&\r\n"),
   ];
+  const body = wrap76(Buffer.from(String(text || "").replace(/\r?\n/g, "\r\n"), "utf8").toString("base64"));
+  if (!attachments.length) {
+    lines.push("Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", body);
+  } else {
+    const boundary = `glowhub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    lines.push(`Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`,
+      "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", body);
+    for (const file of attachments) {
+      const type = /^[\w.+-]+\/[\w.+-]+$/.test(file.type || "") ? file.type : "application/octet-stream";
+      lines.push(`--${boundary}`, `Content-Type: ${type}; name="${fileName(file.name)}"`, `Content-Disposition: attachment; filename="${fileName(file.name)}"`,
+        "Content-Transfer-Encoding: base64", "", wrap76(file.data.toString("base64")));
+    }
+    lines.push(`--${boundary}--`, "");
+  }
   return Buffer.from(lines.join("\r\n"), "utf8").toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 

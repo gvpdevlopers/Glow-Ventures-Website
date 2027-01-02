@@ -36,8 +36,11 @@ const getRelayNotifications = async () => (await api.get("/m/support/notificatio
 const getHrNotifications = async () => (await api.get("/m/hr/notifications")).data;
 const getTasksNotifications = async () => (await api.get("/m/tasks/notifications")).data;
 const getTasksSummary = async () => (await api.get("/m/tasks/summary")).data?.summary || null;
+const getEtfNotifications = async () => (await api.get("/m/etf/notifications")).data;
+const getEtfSummary = async () => (await api.get("/m/etf/summary")).data?.summary || null;
 
 const hubService = { getMyModules, getModuleStatus, getModuleOverview, getActivity, getContentSummary, getRelaySummary, getCashbookSummary, getHrSummary, getRankingSummary, getCtrToday,
-  getContentInsights, getContentBreakdown, getContentNotifications, getRelayNotifications, getHrNotifications, getTasksNotifications, getTasksSummary };
+  getContentInsights, getContentBreakdown, getContentNotifications, getRelayNotifications, getHrNotifications, getTasksNotifications, getTasksSummary,
+  getEtfNotifications, getEtfSummary };
 
 export default hubService;

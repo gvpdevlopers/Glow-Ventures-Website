@@ -69,7 +69,7 @@ const dueText = (date) => {
 async function loadFigures(modules, user) {
   const has = (key) => modules.some((module) => module.key === key);
   const level = (key) => modules.find((module) => module.key === key)?.level;
-  const [content, ranking, relay, ctr, cashbook, hr, tasks] = await Promise.allSettled([
+  const [content, ranking, relay, ctr, cashbook, hr, tasks, etf] = await Promise.allSettled([
     has("content") ? hubService.getContentSummary() : null,
     has("ranking") ? hubService.getRankingSummary() : null,
     has("relay") ? hubService.getRelaySummary() : null,
@@ -77,15 +77,18 @@ async function loadFigures(modules, user) {
     has("cashbook") ? hubService.getCashbookSummary() : null,
     has("hr") ? hubService.getHrSummary() : null,
     has("tasks") ? hubService.getTasksSummary() : null,
+    has("etf") ? hubService.getEtfSummary() : null,
   ]);
   const isAdmin = user?.role === "admin";
   return {
     // A module that failed this time would look like cleared work, so a partial answer is not counted.
-    partial: [content, ranking, relay, ctr, cashbook, hr, tasks].some((result) => result.status === "rejected"),
+    partial: [content, ranking, relay, ctr, cashbook, hr, tasks, etf].some((result) => result.status === "rejected"),
     // Modules whose work could not be loaded, so the queue can say so instead of looking empty.
     // "setup": the module answered that it is not set up on this server, so trying again won't help.
-    failed: Object.entries({ content, relay, ctr, hr, tasks }).filter(([, result]) => result.status === "rejected")
-      .map(([key, result]) => ({ key, setup: result.reason?.response?.status === 503 && /not set up/i.test(result.reason?.response?.data?.message || "") })),
+    failed: Object.entries({ content, relay, ctr, hr, tasks, etf }).filter(([, result]) => result.status === "rejected")
+      .map(([key, result]) => ({ key, setup: result.reason?.response?.status === 503 && /not set up/i.test(result.reason?.response?.data?.message || "") }))
+      // ETF before its database is added has nothing to count yet: no need to say so on every Home.
+      .filter((entry) => !(entry.key === "etf" && entry.setup)),
     content: settled(content) && { ...settled(content), ordersPath: isAdmin ? "/admin/orders?status=pending" : "/staff/orders?status=pending", orderRoot: isAdmin ? "/admin/orders" : "/staff/orders" },
     ranking: settled(ranking),
     relay: settled(relay),
@@ -93,6 +96,7 @@ async function loadFigures(modules, user) {
     cashbook: settled(cashbook),
     hr: settled(hr),
     tasks: settled(tasks),
+    etf: settled(etf),
   };
 }
 
@@ -136,6 +140,10 @@ function waitingRecords(key, figures) {
     title: [request.type, request.customer].filter(Boolean).join(" · ") || `Order ${request.orderId}`,
     detail: [`Order ${request.orderId}`, request.service, request.since && `Raised ${ago(request.since).replace(/^Just now$/, "just now")}`].filter(Boolean).join(" · "),
   }));
+  if (key === "etfMine") return (figures.etf?.mineList || []).map((thread) => ({
+    id: `etf:${thread.id}`, kind: "reply", target: thread, to: `/m/etf/t/${thread.id}`,
+    title: thread.client || thread.subject, detail: [thread.subject, thread.since && `Waiting since ${ago(thread.since).replace(/^Just now$/, "just now")}`].filter(Boolean).join(" · "),
+  }));
   if (key === "hr") return (hr?.waiting || []).map((response) => ({
     id: `hr:${response.id}`, kind: "review", target: response, to: `/m/hr/billing/${response.id}`,
     title: [response.reference, response.title].filter(Boolean).join(" · "), detail: `Sent ${ago(response.at).replace(/^Just now$/, "just now")}`,
@@ -150,7 +158,7 @@ function waitingRecords(key, figures) {
  */
 function waitingItems(figures, cleared = new Set()) {
   const items = [];
-  const { content, relay, ctr, hr, tasks } = figures;
+  const { content, relay, ctr, hr, tasks, etf } = figures;
 
   // label: the count's words; task: one record's kind, for the queue table; short: the strip's words.
   const add = (key, total, one, many, rest, to, module, mark, [shortOne, shortMany] = []) => {
@@ -166,6 +174,7 @@ function waitingItems(figures, cleared = new Set()) {
   add("overdue", tasks?.overdue, "overdue task", "overdue tasks", "of yours", "/m/tasks/board?scope=mine&show=overdue&view=list", "Tasks", "tasks", ["Overdue task", "Overdue tasks"]);
   add("assigned", content?.assignedToMe, "order", "orders", "assigned to you", content && `${content.orderRoot}?assignee=me`, "Content", "content", ["Assigned to you", "Assigned to you"]);
   add("relay", relay?.mine, "support request", "support requests", "assigned to you", "/m/support?queue=open&assignee=mine", "SMM Support", "relay", ["Support request", "Support requests"]);
+  add("etfMine", etf?.mine, "client email", "client emails", "given to you", "/m/etf?view=mine", "ETF", "etf", ["Email to answer", "Emails to answer"]);
   add("hr", hr?.newResponses, "billing response", "billing responses", "to review", "/m/hr/billing", "HR", "hr", ["Billing to review", "Billing to review"]);
   // The team's: work nobody has picked up, or that has gone late, for the people who hand it out.
   add("overdueOrders", content?.overdueOrders, "order", "orders", "past the due day", content && `${content.orderRoot}?due=overdue`, "Content", "content", ["Overdue order", "Overdue orders"]);
@@ -175,6 +184,7 @@ function waitingItems(figures, cleared = new Set()) {
   add("blocked", tasks?.blocked, "blocked task", "blocked tasks", "in the team", "/m/tasks/board?scope=team&show=blocked&view=list", "Tasks", "tasks", ["Blocked task", "Blocked tasks"]);
   add("relayAction", relay?.canManage ? relay?.needAction : 0, "support request", "support requests", "needing action", "/m/support?queue=action", "SMM Support", "relay", ["Support request", "Support requests"]);
   add("relayNone", relay?.canManage ? relay?.unassigned : 0, "open support request", "open support requests", "not assigned", "/m/support?queue=open&assignee=none", "SMM Support", "relay", ["Support not assigned", "Support not assigned"]);
+  add("etfOverdue", etf?.canReply ? etf?.overdue : 0, "client email", "client emails", `waiting over ${etf?.replyHours || 24} h`, "/m/etf?view=overdue", "ETF", "etf", ["Overdue email", "Overdue emails"]);
   add("cod", content?.codToCollect, "cash or cheque payment", "cash or cheque payments", "to collect", "/admin/cod?filter=pending", "Content", "content", ["Payment to collect", "Payments to collect"]);
   add("enquiries", content?.newEnquiries, "website enquiry", "website enquiries", "to answer", "/admin/enquiries?status=new", "Enquiries", "content", ["New enquiry", "New enquiries"]);
   add("ctr", ctr?.pending, "CTR check", "CTR checks", "to verify", "/m/ctr", "CTR Monitor", "ctr", ["CTR check", "CTR checks"]);
@@ -189,11 +199,12 @@ const ACTIONS = {
     send: (order, { staffMode }) => adminOrderService.updateOrderStatus(order.id, "in_progress", staffMode, { expectedStatus: "pending" }), after: notifyOrderStatusChange },
   done: { label: "Mark done", done: (task) => `${task.label} marked done.`,
     send: (task) => tasksService.updateTask(task.id, task.version, { status: "done" }) },
+  reply: { label: "Reply", link: true },
   // A billing response is read before it is marked reviewed, so Review opens it.
   review: { label: "Review", link: true },
 };
 /** The step for a row with no one-click action, named for what the person will do there. */
-const OPEN_LABEL = { unassigned: "Assign", cod: "Open payment", enquiries: "Reply", overdueOrders: "Review", teamOverdue: "Review", blocked: "Review", relayAction: "Review", relayNone: "Assign", team: "Follow up", ctr: "Verify" };
+const OPEN_LABEL = { unassigned: "Assign", cod: "Open payment", enquiries: "Reply", overdueOrders: "Review", teamOverdue: "Review", blocked: "Review", relayAction: "Review", relayNone: "Assign", team: "Follow up", ctr: "Verify", etfOverdue: "Reply" };
 const openLabel = (key) => OPEN_LABEL[key] || "Open";
 
 /**
@@ -314,7 +325,7 @@ function QueueAction({ row, onAct, first }) {
  */
 function MyWork({ figures, user, loading }) {
   const rows = [];
-  const tasks = figures.tasks, content = figures.content, relay = figures.relay;
+  const tasks = figures.tasks, content = figures.content, relay = figures.relay, etf = figures.etf;
   if (tasks) {
     rows.push({ key: "tasks", label: "Open tasks", value: tasks.open, to: "/m/tasks/board?scope=mine",
       note: tasks.overdue ? `${tasks.overdue} overdue` : tasks.dueToday ? `${tasks.dueToday} due today` : "Nothing overdue", tone: tasks.overdue ? "danger" : undefined });
@@ -324,6 +335,8 @@ function MyWork({ figures, user, loading }) {
   if (content && user?.role === "employee") rows.push({ key: "orders", label: "Your orders", value: content.assignedToMe ?? 0, to: "/staff/orders",
     note: content.assigned?.[0] ? `Next: ${content.assigned[0].number}${content.assigned[0].dueDate ? `, due ${content.assigned[0].dueDate.slice(8, 10)}/${content.assigned[0].dueDate.slice(5, 7)}` : ""}` : "None open" });
   if (relay) rows.push({ key: "relay", label: "Support requests", value: relay.mine ?? 0, to: "/m/support", note: relay.needAction ? `${relay.needAction} need action` : "None waiting" });
+  if (etf?.canReply) rows.push({ key: "etf", label: "Client emails", value: etf.needsReply ?? 0, to: "/m/etf",
+    note: etf.mine ? `${etf.mine} given to you` : etf.overdue ? `${etf.overdue} overdue` : "None overdue", tone: etf.overdue ? "warning" : undefined });
   const cleared = [tasks?.clearedToday, content?.clearedToday, relay?.clearedToday].reduce((sum, value) => sum + (Number(value) || 0), 0);
   return <section className="hh-panel hh-work" aria-labelledby="hh-work-title">
     <div className="hh-panel__head"><h2 id="hh-work-title">Your work</h2>{!loading && <span className="hh-work__cleared">{cleared ? `${cleared} done today` : "Nothing finished yet today"}</span>}</div>

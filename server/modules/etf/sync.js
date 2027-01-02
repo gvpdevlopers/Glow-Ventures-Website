@@ -28,11 +28,27 @@ function createSync({ store, google, now = () => new Date(), log = console }) {
   async function saveThread(threads, box, thread, ours) {
     const summary = summarizeThread(thread, ours);
     if (!summary) { await threads.deleteOne({ mailboxId: box._id, threadId: thread.id }); return; }
-    const existing = await threads.findOne({ mailboxId: box._id, threadId: thread.id }, { projection: { handledAt: 1 } });
+    const existing = await threads.findOne({ mailboxId: box._id, threadId: thread.id }, { projection: { handledAt: 1, waitingSince: 1, replyBy: 1 } });
     const handled = existing?.handledAt && existing.handledAt >= summary.lastMessageAt;
+    const needsReply = summary.fromClient && !handled;
+    // waitingSince: when the client's unanswered message arrived. Its end is a reply, timed for Reports.
+    let waitingSince = existing?.waitingSince || null;
+    const events = await store.events();
+    const event = (type, extra) => events.insertOne({ type, mailboxId: box._id, mailbox: box.email, threadId: thread.id, subject: summary.subject,
+      client: summary.client?.email || "", ...extra });
+    if (needsReply && !waitingSince) {
+      waitingSince = summary.lastMessageAt;
+      await event("received", { at: summary.lastMessageAt });
+    } else if (!needsReply && waitingSince && summary.lastFrom && !summary.fromClient && existing && !handled) {
+      await event("replied", { at: summary.lastMessageAt, clientAt: waitingSince,
+        minutes: Math.max(0, Math.round((summary.lastMessageAt - waitingSince) / 60000)), by: existing.replyBy || null });
+      waitingSince = null;
+    } else if (!needsReply) waitingSince = null;
+    // Who replied from the hub, kept until Gmail shows their message.
+    const replyBy = waitingSince ? existing?.replyBy || null : null;
     await threads.updateOne({ mailboxId: box._id, threadId: thread.id }, {
-      $set: { ...summary, mailbox: box.email, domain: box.domain, needsReply: summary.fromClient && !handled, syncedAt: now() },
-      $setOnInsert: { handledAt: null, handledBy: null },
+      $set: { ...summary, mailbox: box.email, domain: box.domain, needsReply: needsReply && !replyBy, waitingSince, replyBy, syncedAt: now() },
+      $setOnInsert: { handledAt: null, handledBy: null, assignee: null },
     }, { upsert: true });
   }
 

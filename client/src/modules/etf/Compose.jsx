@@ -3,14 +3,19 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { SidePanel } from "../../components/dash";
 import etfService from "./etfService";
-import { reason } from "./shared";
+import { fillTemplate, reason } from "./shared";
+import Attachments from "./Attachments";
+import TemplatePicker from "./TemplatePicker";
+import { useAuth } from "../../context/authSessionContext";
 
 const EMPTY = { mailboxId: "", to: "", cc: "", subject: "", text: "" };
 
 /** A new email from one team mailbox: one at a time, to at most 10 people. */
 export default function Compose({ open, onClose, mailboxes, onSent }) {
   const id = useId();
+  const { user } = useAuth();
   const [form, setForm] = useState(EMPTY);
+  const [files, setFiles] = useState([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   // Until someone picks one, it sends from the first connected mailbox.
@@ -22,9 +27,9 @@ export default function Compose({ open, onClose, mailboxes, onSent }) {
     if (!ready || sending) return;
     setSending(true); setError("");
     try {
-      await etfService.send({ ...form, mailboxId });
+      await etfService.send({ ...form, mailboxId, attachments: files.map(({ name, type, data }) => ({ name, type, data })) });
       toast.success(`Sent to ${form.to.trim()}.`);
-      setForm({ ...EMPTY, mailboxId });
+      setForm({ ...EMPTY, mailboxId }); setFiles([]);
       onSent?.(); onClose();
     } catch (problem) {
       setError(reason(problem, "Couldn't send this. Try again."));
@@ -47,8 +52,16 @@ export default function Compose({ open, onClose, mailboxes, onSent }) {
       <input id={`${id}-cc`} className="etf-control" value={form.cc} onChange={set("cc")} autoComplete="off" spellCheck={false} />
       <label className="etf-label" htmlFor={`${id}-subject`}>Subject</label>
       <input id={`${id}-subject`} className="etf-control" value={form.subject} onChange={set("subject")} maxLength={300} />
-      <label className="etf-label" htmlFor={`${id}-text`}>Message</label>
+      <div className="etf-label-row">
+        <label className="etf-label" htmlFor={`${id}-text`}>Message</label>
+        <TemplatePicker disabled={sending} onPick={(template) => setForm((current) => ({
+          ...current,
+          subject: current.subject || fillTemplate(template.subject, { mailbox: mailboxes.find((box) => box.id === mailboxId)?.email, me: user?.name }),
+          text: fillTemplate(template.text, { mailbox: mailboxes.find((box) => box.id === mailboxId)?.email, me: user?.name }) + (current.text ? `\n\n${current.text}` : ""),
+        }))} />
+      </div>
       <textarea id={`${id}-text`} className="etf-textarea" rows={10} value={form.text} onChange={set("text")} />
+      <Attachments files={files} onChange={setFiles} disabled={sending} />
       <p className="etf-hint">Up to 10 people, separated by commas. It sends from the chosen mailbox and shows in its Gmail Sent folder.</p>
       {error && <p className="dash-field-error" role="alert">{error}</p>}
     </div>

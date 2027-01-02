@@ -98,6 +98,7 @@ export default function EmailAccounts() {
   return <div className="etf-accounts">
     <PageHeader title="Email accounts" actions={actions} />
     {status && !status.configured && <SetupPanel status={status} />}
+    <TimesPanel />
     {status?.configured && <p className="etf-summary" aria-live="polite">
       {mailboxes.length} mailboxes · {counts.connected} connected{counts.failed ? ` · ${counts.failed} failed` : ""}
     </p>}
@@ -184,4 +185,41 @@ function AddMailboxes({ open, onClose, onAdded }) {
       onKeyDown={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && text.trim()) save(); }} />
     {error && <p className="dash-field-error" role="alert">{error}</p>}
   </SidePanel>;
+}
+
+/** How long a client may wait before a reply is overdue, and when our sent emails need a follow-up. */
+function TimesPanel() {
+  const load = useCallback(() => etfService.settings(), []);
+  const page = useAsyncResource(load, { errorMessage: "Couldn't load the times." });
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const saved = page.data?.settings;
+  const shown = draft || saved;
+  if (!shown) return null;
+  const dirty = draft && (draft.replyHours !== saved.replyHours || draft.followUpDays !== saved.followUpDays);
+  const save = async () => {
+    setSaving(true);
+    try {
+      const result = await etfService.saveSettings({ replyHours: Number(draft.replyHours), followUpDays: Number(draft.followUpDays) });
+      page.setData({ settings: result.settings }); setDraft(null);
+      toast.success("Times saved.");
+    } catch (error) {
+      toast.error(reason(error, "Couldn't save the times. Try again."));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const set = (key) => (event) => setDraft({ ...shown, [key]: event.target.value === "" ? "" : Number(event.target.value) });
+  return <Section title="Reply times" note="Used for Overdue, Follow up and Reports.">
+    <Panel className="etf-times">
+      <label className="etf-label" htmlFor="etf-reply-hours">A client's email is overdue after
+        <span className="etf-inline"><input id="etf-reply-hours" type="number" min={1} max={168} className="etf-control etf-control--number" value={shown.replyHours} onChange={set("replyHours")} /> hours</span></label>
+      <label className="etf-label" htmlFor="etf-follow-days">Follow up when a client hasn't answered us for
+        <span className="etf-inline"><input id="etf-follow-days" type="number" min={1} max={30} className="etf-control etf-control--number" value={shown.followUpDays} onChange={set("followUpDays")} /> days</span></label>
+      {dirty && <div className="etf-times__foot">
+        <button type="button" className="dashboard-action dashboard-action--secondary" onClick={() => setDraft(null)} disabled={saving}>Discard</button>
+        <button type="button" className="dashboard-action dashboard-action--primary" onClick={save} disabled={saving}>Save times</button>
+      </div>}
+    </Panel>
+  </Section>;
 }

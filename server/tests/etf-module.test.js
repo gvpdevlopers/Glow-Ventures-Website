@@ -216,17 +216,22 @@ test("ETF sync and replies: client threads, done, reply in thread, new email", {
     async send(email, { raw, threadId }) {
       sent.push({ email, threadId, text: Buffer.from(raw, "base64url").toString("utf8") });
       const id = threadId || "t9";
-      mail[email][id] = [...(mail[email][id] || []), message(`s${sent.length}`, email, ["SENT"], 10 + sent.length)];
+      const out = message(`s${sent.length}`, email, ["SENT"], 10 + sent.length);
+      out.payload.headers.find((item) => item.name === "To").value = sent[sent.length - 1].text.match(/^To: (.*)$/m)[1];
+      mail[email][id] = [...(mail[email][id] || []), out];
       return { id: `s${sent.length}`, threadId: id };
     },
   };
   const setup = { configured: true, gmail };
-  const sync = createSync({ store, google: () => setup, log: { warn() {} } });
+  const clock = { now: new Date("2027-01-02T06:00:00Z") };
+  const sync = createSync({ store, google: () => setup, log: { warn() {} }, now: () => clock.now });
+  gmail.getAttachment = async (email, messageId, id) => ({ data: Buffer.from(`file ${messageId}/${id}`).toString("base64url") });
   const app = express();
   const logged = [];
   let user = null;
   app.use("/api/m/etf", (req, res, next) => { req.user = user; next(); }, requireModule("etf", "view"), createEtfRouter({
-    store, google: () => setup, sync, levelOf: (who) => moduleLevel(who, "etf"),
+    store, google: () => setup, sync, levelOf: (who) => moduleLevel(who, "etf"), now: () => clock.now,
+    listPeople: async () => [manager, editor, viewer, outsider],
     logActivity: async (req, entry) => { logged.push(entry); },
   }));
   const server = app.listen(0, "127.0.0.1");
@@ -236,7 +241,8 @@ test("ETF sync and replies: client threads, done, reply in thread, new email", {
   const call = async (who, method, url, body) => {
     user = who;
     const response = await fetch(`${base}${url}`, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
-    return { status: response.status, body: await response.json() };
+    const type = response.headers.get("content-type") || "";
+    return { status: response.status, body: type.includes("json") ? await response.json() : Buffer.from(await response.arrayBuffer()), headers: response.headers };
   };
 
   await call(manager, "POST", "/mailboxes", { addresses: "sales@alpha.com" });
@@ -289,4 +295,63 @@ test("ETF sync and replies: client threads, done, reply in thread, new email", {
   assert.match(sent[1].text, /^To: new@client.com$/m);
   assert.match(sent[1].text, /^Cc: boss@alpha.com$/m);
   assert.deepEqual(logged.filter((entry) => ["etf.replied", "etf.sent"].includes(entry.action)).map((entry) => entry.action), ["etf.replied", "etf.sent"]);
+
+  // ---- follow-ups, overdue, assigning, saved replies, attachments, reports, bell ----
+  // t9 is the new email to new@client.com: we wrote last. After the follow-up days it shows under Follow up.
+  assert.equal((await call(viewer, "GET", "/threads?view=follow_up")).body.threads.length, 0);
+  clock.now = new Date(Date.parse("2027-01-02T06:00:00Z") + 4 * 86400000);
+  const followUps = (await call(viewer, "GET", "/threads?view=follow_up")).body.threads;
+  assert.ok(followUps.some((thread) => thread.subject === "Subject s2"), "the new email waits on the client");
+  assert.ok(followUps.some((thread) => thread.subject === "Subject m1"), "our reply to Asha waits on her too");
+  // t2 has waited on us for days: it is overdue.
+  const overdue = (await call(viewer, "GET", "/threads?view=overdue")).body.threads;
+  assert.deepEqual(overdue.map((thread) => thread.subject), ["Subject m2"]);
+  assert.equal(overdue[0].overdue, true);
+
+  assert.equal((await call(editor, "PUT", "/settings", { replyHours: 4, followUpDays: 2 })).status, 403);
+  assert.equal((await call(manager, "PUT", "/settings", { replyHours: 0, followUpDays: 2 })).status, 400);
+  assert.deepEqual((await call(manager, "PUT", "/settings", { replyHours: 4, followUpDays: 2 })).body.settings, { replyHours: 4, followUpDays: 2 });
+
+  const people = (await call(viewer, "GET", "/people")).body.people.map((person) => person.name);
+  assert.deepEqual(people, ["Esha Editor", "Meera Manager"], "only people who can reply");
+  assert.equal((await call(manager, "POST", `/threads/${overdue[0].id}/assign`, { userId: viewer._id })).status, 400);
+  const given = await call(manager, "POST", `/threads/${overdue[0].id}/assign`, { userId: editor._id });
+  assert.equal(given.body.thread.assignee.name, "Esha Editor");
+  assert.deepEqual((await call(editor, "GET", "/threads?view=mine")).body.threads.map((thread) => thread.subject), ["Subject m2"]);
+  const bell = (await call(editor, "GET", "/notifications")).body.items;
+  assert.ok(bell.some((item) => item.title === "Meera Manager gave you an email"));
+  assert.ok(bell.some((item) => /waited over 4 h/.test(item.title)));
+  const home = (await call(editor, "GET", "/summary")).body.summary;
+  assert.equal(home.mine, 1);
+  assert.equal(home.mineList[0].subject, "Subject m2");
+
+  assert.equal((await call(viewer, "POST", "/templates", { name: "Thanks", text: "Hi {client_first_name}" })).status, 403);
+  const saved = await call(editor, "POST", "/templates", { name: "Thanks", subject: "", text: "Hi {client_first_name}, thanks!" });
+  assert.equal(saved.status, 201);
+  await call(editor, "PUT", `/templates/${saved.body.template.id}`, { name: "Thanks", text: "Hi {client_first_name}, thank you!" });
+  assert.equal((await call(viewer, "GET", "/templates")).body.templates[0].text, "Hi {client_first_name}, thank you!");
+  assert.equal((await call(editor, "DELETE", `/templates/${saved.body.template.id}`)).status, 200);
+
+  // Attachments go out as multipart mail; programs are refused; downloads are never shown inline.
+  const file = { name: "quote.pdf", type: "application/pdf", data: Buffer.from("%PDF-1.4 test").toString("base64") };
+  assert.equal((await call(editor, "POST", `/threads/${overdue[0].id}/reply`, { text: "See attached", attachments: [{ ...file, name: "run.exe" }] })).status, 400);
+  const withFile = await call(editor, "POST", `/threads/${overdue[0].id}/reply`, { text: "See attached", attachments: [file] });
+  assert.equal(withFile.status, 200);
+  const last = sent[sent.length - 1].text;
+  assert.match(last, /Content-Type: multipart\/mixed/);
+  assert.match(last, /Content-Disposition: attachment; filename="quote.pdf"/);
+  assert.ok(last.includes(Buffer.from("%PDF-1.4 test").toString("base64")));
+  const download = await call(viewer, "GET", `/threads/${overdue[0].id}/attachments/m5/a1?name=<x>.html`);
+  assert.equal(download.headers.get("content-type"), "application/octet-stream");
+  assert.match(download.headers.get("content-disposition"), /^attachment; filename="_x_.html"$/);
+  assert.equal(download.body.toString(), "file m5/a1");
+
+  const report = (await call(viewer, "GET", "/report?days=7")).body;
+  assert.equal(report.totals.received, 2, "m1 and m5: t2 first ended with our message");
+  assert.equal(report.totals.done, 1, "t2 was marked done once");
+  assert.equal(report.totals.replied, 2, "both replies from the hub, timed");
+  const esha = report.byPerson.find((row) => row.name === "Esha Editor");
+  assert.equal(esha.replied, 2);
+  assert.equal(report.byMailbox[0].mailbox, "sales@alpha.com");
+  assert.equal(report.totals.waiting, 0);
 });

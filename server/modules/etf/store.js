@@ -24,6 +24,8 @@ function createMongoStore(getConnection) {
       db.collection("etf_threads").createIndex({ mailboxId: 1, threadId: 1 }, { unique: true }),
       db.collection("etf_threads").createIndex({ needsReply: 1, lastMessageAt: -1 }),
       db.collection("etf_threads").createIndex({ lastMessageAt: -1 }),
+      db.collection("etf_threads").createIndex({ "assignee.id": 1, lastMessageAt: -1 }),
+      db.collection("etf_events").createIndex({ at: -1 }),
     ]).catch((error) => { ready = null; throw error; });
     await ready;
     return db;
@@ -31,6 +33,9 @@ function createMongoStore(getConnection) {
   return {
     mailboxes: async () => (await database()).collection("etf_mailboxes"),
     threads: async () => (await database()).collection("etf_threads"),
+    events: async () => (await database()).collection("etf_events"),
+    templates: async () => (await database()).collection("etf_templates"),
+    meta: async () => (await database()).collection("etf_meta"),
   };
 }
 

@@ -171,8 +171,30 @@ test("ETF adds mailboxes grouped by domain, and explains that Google isn't conne
   // Without the Google key, testing is switched off rather than failing.
   await expect(page.getByRole("button", { name: "Test connection" }).first()).toBeDisabled();
 
+  // Reply times are set here, for Overdue, Follow up and Reports.
+  await page.getByLabel(/overdue after/).fill("6");
+  await page.getByRole("button", { name: "Save times" }).click();
+  await expect(page.getByRole("button", { name: "Save times" })).toHaveCount(0);
+
   await page.getByRole("button", { name: "Remove hello@beta-e2e.in" }).click();
   await page.getByRole("dialog", { name: "Remove this mailbox?" }).getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("heading", { name: "beta-e2e.in" })).toHaveCount(0);
+  watch.check();
+});
+
+test("ETF saved replies and reports open for the team", async ({ page }) => {
+  const watch = watchErrors(page);
+  await login(page, "owner");
+  await page.goto(url("/m/etf/templates"));
+  await page.getByRole("button", { name: "New saved reply" }).click();
+  const sheet = page.getByRole("dialog", { name: "New saved reply" });
+  await sheet.getByLabel("Name").fill("Price list e2e");
+  await sheet.getByLabel("Text").fill("Hi {client_first_name}, here is our price list.");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: /Price list e2e/ })).toBeVisible();
+
+  await page.goto(url("/m/etf/reports"));
+  await expect(page.getByRole("heading", { name: "By mailbox" })).toBeVisible();
+  await expect(page.getByText("No client emails in this period")).toBeVisible();
   watch.check();
 });

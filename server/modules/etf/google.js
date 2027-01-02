@@ -88,6 +88,7 @@ function createGmail(key) {
       { params: format === "metadata" ? { format, metadataHeaders: METADATA } : { format } }),
     listHistory: (email, { startHistoryId, pageToken }) => call(email, "/history",
       { params: { startHistoryId, pageToken, historyTypes: ["messageAdded", "labelAdded", "labelRemoved"], maxResults: 500 } }),
+    getAttachment: (email, messageId, id) => call(email, `/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(id)}`),
     send: (email, { raw, threadId }) => call(email, "/messages/send", { method: "POST", data: threadId ? { raw, threadId } : { raw } }),
     modifyThread: (email, id, { addLabelIds = [], removeLabelIds = [] }) => call(email, `/threads/${encodeURIComponent(id)}/modify`,
       { method: "POST", data: { addLabelIds, removeLabelIds } }),

@@ -17,8 +17,22 @@ const etfService = {
   listThreads: (params) => data(api.get(`${base}/threads`, { params })),
   getThread: (id) => data(api.get(`${base}/threads/${enc(id)}`)),
   setDone: (id, done) => data(api.post(`${base}/threads/${enc(id)}/done`, { done })),
-  reply: (id, text, replyAll) => data(api.post(`${base}/threads/${enc(id)}/reply`, { text, replyAll })),
-  send: (email) => data(api.post(`${base}/send`, email)),
+  reply: (id, text, replyAll, attachments) => data(api.post(`${base}/threads/${enc(id)}/reply`, { text, replyAll, attachments }, { timeout: 120000 })),
+  send: (email) => data(api.post(`${base}/send`, email, { timeout: 120000 })),
+  assign: (id, userId) => data(api.post(`${base}/threads/${enc(id)}/assign`, { userId })),
+  people: () => data(api.get(`${base}/people`)),
+  downloadAttachment: async (threadId, messageId, file) => {
+    const response = await api.get(`${base}/threads/${enc(threadId)}/attachments/${enc(messageId)}/${enc(file.id)}`, { params: { name: file.name }, responseType: "blob", timeout: 120000 });
+    return response.data;
+  },
+
+  templates: () => data(api.get(`${base}/templates`)),
+  saveTemplate: (template) => data(template.id ? api.put(`${base}/templates/${enc(template.id)}`, template) : api.post(`${base}/templates`, template)),
+  removeTemplate: (id) => data(api.delete(`${base}/templates/${enc(id)}`)),
+
+  settings: () => data(api.get(`${base}/settings`)),
+  saveSettings: (settings) => data(api.put(`${base}/settings`, settings)),
+  report: (days) => data(api.get(`${base}/report`, { params: { days } })),
 };
 
 export default etfService;

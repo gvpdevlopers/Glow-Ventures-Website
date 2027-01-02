@@ -212,7 +212,9 @@ app.use("/api/m/support", protect, requireModule("relay"), requireSetup("relay",
   const store = createMongoStore(() => (ownsDatabase("etf") ? getModuleConnection("etf") : null));
   const sync = require("./modules/etf/sync").createSync({ store, google });
   app.use("/api/m/etf", protect, requireModule("etf", "view"),
-    createEtfRouter({ store, google, sync, logActivity, levelOf: (user) => moduleLevel(user, "etf") }));
+    createEtfRouter({ store, google, sync, logActivity, levelOf: (user) => moduleLevel(user, "etf"),
+      listPeople: () => require("./models/User").find({ role: { $in: ["admin", "employee"] }, isActive: true })
+        .select("_id name username role isOwner modules").lean() }));
   // New mail is checked every ETF_SYNC_MINUTES (2 by default) while the key and database are set.
   // ETF_SYNC=off stops it, for a second server sharing the same database.
   const minutes = Math.max(1, Number(process.env.ETF_SYNC_MINUTES) || 2);

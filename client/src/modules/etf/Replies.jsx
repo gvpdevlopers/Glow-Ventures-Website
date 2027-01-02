@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Inbox, PenSquare, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import useAsyncResource from "../../hooks/useAsyncResource";
-import { EmptyState, LoadProblem, PageHeader, Panel, Segmented, SkeletonRows } from "../../components/dash";
+import { EmptyState, LoadProblem, PageHeader, Panel, Segmented, SkeletonRows, StatusDot } from "../../components/dash";
 import { ListSearch } from "../../components/dash/list";
 import { useAuth } from "../../context/authSessionContext";
 import { hasModule } from "../../utils/hubAccess";
@@ -11,13 +11,30 @@ import etfService from "./etfService";
 import Compose from "./Compose";
 import { mailTime, reason, who } from "./shared";
 
+const VIEWS = [
+  { key: "needs_reply", label: "Needs reply", count: "needsReply" },
+  { key: "overdue", label: "Overdue", count: "overdue" },
+  { key: "follow_up", label: "Follow up", count: "followUp" },
+  { key: "mine", label: "Mine", count: "mine" },
+  { key: "all", label: "All mail" },
+];
+const EMPTY = {
+  needs_reply: ["No client is waiting for a reply", "New client replies from every mailbox show here within a couple of minutes."],
+  overdue: ["Nothing is overdue", "Client emails waiting longer than the reply time show here."],
+  follow_up: ["Nobody to follow up with", "Emails we sent that a client hasn't answered for a few days show here."],
+  mine: ["Nothing is with you", "Conversations given to you show here."],
+  all: ["No mail yet", "Mail from the last 30 days shows here once the mailboxes are checked."],
+};
+
 // Every mailbox's conversations in one list. "Needs reply" is a conversation whose last
 // message came from a client (outside our domains) and that nobody has answered or marked done.
 export default function Replies() {
   const { user } = useAuth();
   const canSend = hasModule(user, "etf", "edit");
   const canSync = hasModule(user, "etf", "manage");
-  const [view, setView] = useState("needs_reply");
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.some((entry) => entry.key === params.get("view")) ? params.get("view") : "needs_reply";
+  const setView = (next) => setParams((current) => { const copy = new URLSearchParams(current); if (next === "needs_reply") copy.delete("view"); else copy.set("view", next); return copy; }, { replace: true });
   const [mailbox, setMailbox] = useState("");
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
@@ -81,10 +98,8 @@ export default function Replies() {
       action={canSync ? <Link className="dashboard-action dashboard-action--secondary" to="/m/etf/accounts">Open Email accounts</Link> : null} /></Panel>}
     {info?.configured && <>
       <div className="etf-bar">
-        <Segmented label="Show" value={view} onChange={setView} options={[
-          { value: "needs_reply", label: `Needs reply${info.needsReply ? ` ${info.needsReply}` : ""}` },
-          { value: "all", label: "All mail" },
-        ]} />
+        <Segmented label="Show" value={view} onChange={setView} options={VIEWS.map((entry) => ({ value: entry.key,
+          label: <>{entry.label}{entry.count && info[entry.count] ? <span className="dash-segmented__count">{info[entry.count]}</span> : null}</> }))} />
         <select className="etf-control etf-control--inline" aria-label="Mailbox" value={mailbox} onChange={(event) => setMailbox(event.target.value)}>
           <option value="">All mailboxes</option>
           {info.mailboxes.map((box) => <option key={box.id} value={box.id}>{box.email}</option>)}
@@ -95,15 +110,16 @@ export default function Replies() {
       <Panel>
         {list.error && !list.data ? <LoadProblem title="Couldn't load the conversations" reason={list.error} onRetry={list.reload} />
           : !list.data ? <SkeletonRows rows={6} label="Loading conversations" />
-          : !rows.length ? <EmptyState icon={Inbox} title={q ? "Nothing matches this search" : view === "needs_reply" ? "No client is waiting for a reply" : "No mail yet"}
-            description={q ? "Try a client's name, an address or part of the subject." : view === "needs_reply" ? "New client replies from every mailbox show here within a couple of minutes." : "Mail from the last 30 days shows here once the mailboxes are checked."} />
+          : !rows.length ? <EmptyState icon={Inbox} title={q ? "Nothing matches this search" : EMPTY[view][0]}
+            description={q ? "Try a client's name, an address or part of the subject." : EMPTY[view][1]} />
           : <ul className="etf-list">{rows.map((thread) => <li key={thread.id}>
             <Link to={`/m/etf/t/${thread.id}`} className="etf-row" data-unread={thread.unread || undefined}>
               <span className="etf-row__who">{who(thread.needsReply ? thread.client || thread.lastFrom : thread.lastFrom)}
                 {thread.messageCount > 1 && <span className="etf-row__count">{thread.messageCount}</span>}</span>
               <span className="etf-row__main"><span className="etf-row__subject">{thread.subject}</span>
                 <span className="etf-row__snippet">{thread.snippet}</span></span>
-              <span className="etf-row__box">{thread.mailbox}</span>
+              <span className="etf-row__box">{thread.overdue ? <StatusDot tone="warning">Over {info.settings?.replyHours || 24} h</StatusDot>
+                : thread.assignee ? <>With {thread.assignee.name}</> : thread.mailbox}</span>
               <time className="etf-row__time" dateTime={thread.lastMessageAt}>{mailTime(thread.lastMessageAt)}</time>
             </Link>
           </li>)}</ul>}
