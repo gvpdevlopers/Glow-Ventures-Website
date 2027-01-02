@@ -1280,4 +1280,8 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ submissionKey: 1 }, { unique: true, sparse: true });
+// A client's own orders, newest first: their dashboard and order list ask for this on every visit.
+orderSchema.index({ client: 1, createdAt: -1 });
+// The team's live list and the figures, newest first, without archived orders.
+orderSchema.index({ archivedAt: 1, createdAt: -1 });
 module.exports = mongoose.model("Order", orderSchema);

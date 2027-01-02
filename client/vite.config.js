@@ -46,10 +46,14 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
           includeDependenciesRecursively: false,
           groups: [
             { name: "icons", test: /node_modules[\\/]lucide-react[\\/]/, priority: 30 },
-            // Files the framed screens (CTR, Relay) use stay out of this group: the group also holds
-            // helpers that import the dashboard's main file, and loading it inside a frame starts the
-            // whole dashboard there (it then sends the frame to the public home page).
-            { name: "shared", test: /[\\/]src[\\/](?!modules[\\/](?:ctr|relay)[\\/]|theme[\\/]frame|hooks[\\/]|components[\\/]dash[\\/](?:DateField|Pagination|listMotion|usePaged|ModuleState|Skeleton)).*\.(?:js|jsx)$/, minShareCount: 2, maxModuleSize: 6 * 1024, priority: 10 },
+            // The two Tasks files Home and the menu need, on their own: grouped with the module they
+            // pulled its code and stylesheet into every first page load.
+            { name: "tasks-data", test: /[\\/]src[\\/]modules[\\/]tasks[\\/](?:navigation|tasksService)\.js$/, priority: 20 },
+            // Only plain helpers (utils, context, services) are grouped. Grouping components too made
+            // every first load carry screens it never shows (order messages, pricing, date fields):
+            // 38 files and 267 kB of script before, 18 files and 197 kB after. The frames guard below
+            // still stops the build if a framed screen (CTR, SMM Support) ends up loading the dashboard.
+            { name: "shared", test: /[\\/]src[\\/](?:utils|context|services|api)[\\/].*\.(?:js|jsx)$/, minShareCount: 2, maxModuleSize: 6 * 1024, priority: 10 },
           ],
         },
       },
