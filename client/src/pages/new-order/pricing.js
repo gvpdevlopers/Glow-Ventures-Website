@@ -1,3 +1,4 @@
+import { formatRupees } from "../../utils/money.js";
 // New order: pricing, quantities, fields and saved-order helpers. Moved verbatim from NewOrder.jsx.
 
 
@@ -6,12 +7,6 @@
 | Constants / Helpers
 |--------------------------------------------------------------------------
 */
-
-export const formatCurrency = (amount) => {
-  return `₹${Number(amount || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 2,
-  })}`;
-};
 
 export const isGridPostsService = (service) =>
   String(service?.slug || "").toLowerCase() === "social-media-grid-posts";
@@ -995,3 +990,5 @@ export const restoreOrderItems = (order, activeServices) => {
 
   return { items: restoredItems, issues };
 };
+
+export const formatCurrency = formatRupees;

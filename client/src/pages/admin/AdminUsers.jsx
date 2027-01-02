@@ -24,6 +24,7 @@ import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
 import { ListLoading, ListSearch, QuickViews, SortButton, PhoneFilters } from "../../components/dash/list";
 import { columnSort, sortItems, useListParams } from "../../components/dash/listState";
+import { formatDate } from "../../utils/dates";
 
 const DEFAULTS = { q: "", status: "all", role: "all", sort: "-joined" };
 const ALLOWED = { status: ["all", "active", "inactive"], role: ["all", "client", "employee", "admin"], sort: ["name", "-name", "joined", "-joined"] };
@@ -602,17 +603,5 @@ const EmptyUsers = ({ hasFilters, onClear }) => {
 /* =========================================================
    HELPERS
 ========================================================= */
-
-const formatDate = (date) => {
-  if (!date) {
-    return "—";
-  }
-
-  return new Date(date).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
 
 export default AdminUsers;

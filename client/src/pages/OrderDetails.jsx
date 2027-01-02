@@ -33,6 +33,7 @@ import { toast } from "sonner";
 import { BackLink, LoadProblem, RecordLoading, Section, Tabs } from "../components/dash";
 import { tabPanelProps, useTabParam } from "../components/dash/tabs";
 import { waitingReview as countWaitingReview } from "../utils/orderReview";
+import { formatRupees } from "../utils/money";
 
 const ORDER_TAB_KEYS = ["overview", "deliverables", "messages", "billing"];
 const PAYMENT_METHOD_LABEL = { month_end: "Pay at month end", online: "Pay online", cheque: "Cheque", cod: "Cash on delivery" };
@@ -255,7 +256,7 @@ const OrderDetailsContent = ({ id }) => {
         <Section title="Payment">
           <div className="od-total">
             <span className="od-total__label">Total</span>
-            <span className="od-total__value hub-figure-m">{formatCurrency(order.amount)}</span>
+            <span className="od-total__value hub-figure-m">{formatRupees(order.amount)}</span>
           </div>
           <AdCreditBreakdown order={order} />
           {order.paymentMethod === "month_end" && !["paid", "collected"].includes(order.paymentStatus) && (
@@ -265,13 +266,13 @@ const OrderDetailsContent = ({ id }) => {
           {isChequeOrder && <InfoRow label="Cheque type" value={order.chequeType === "with_gst" ? "With GST" : "Direct collection"} />}
           {order.couponSnapshot && (
             <>
-              <InfoRow label="Original subtotal" value={formatCurrency(order.originalSubtotal)} />
-              <InfoRow label={`Coupon (${order.couponSnapshot.code})`} value={`−${formatCurrency(order.discountTotal)}`} />
-              {order.couponSnapshots?.length > 1 && order.couponSnapshots.map(coupon => <InfoRow key={coupon.code} label={`${coupon.code}: ${coupon.serviceBreakdown.filter(line => line.discountAmount > 0).map(line => line.optionBreakdown?.length ? `${line.serviceName} (${line.optionBreakdown.map(option => option.label).join(", ")})` : line.serviceName).join("; ")}`} value={`-${formatCurrency(coupon.discountTotal)}`} />)}
+              <InfoRow label="Original subtotal" value={formatRupees(order.originalSubtotal)} />
+              <InfoRow label={`Coupon (${order.couponSnapshot.code})`} value={`−${formatRupees(order.discountTotal)}`} />
+              {order.couponSnapshots?.length > 1 && order.couponSnapshots.map(coupon => <InfoRow key={coupon.code} label={`${coupon.code}: ${coupon.serviceBreakdown.filter(line => line.discountAmount > 0).map(line => line.optionBreakdown?.length ? `${line.serviceName} (${line.optionBreakdown.map(option => option.label).join(", ")})` : line.serviceName).join("; ")}`} value={`-${formatRupees(coupon.discountTotal)}`} />)}
             </>
           )}
-          <InfoRow label={order.couponSnapshot ? "Taxable subtotal" : "Subtotal"} value={formatCurrency(order.subtotal)} />
-          <InfoRow label={`GST (${Number(order.gstRate || 0)}%)`} value={formatCurrency(order.gstAmount)} />
+          <InfoRow label={order.couponSnapshot ? "Taxable subtotal" : "Subtotal"} value={formatRupees(order.subtotal)} />
+          <InfoRow label={`GST (${Number(order.gstRate || 0)}%)`} value={formatRupees(order.gstAmount)} />
           <InfoRow label="Payment status" value={<PaymentStatus status={order.paymentStatus} codPinStatus={order.codPinStatus} paymentMethod={order.paymentMethod} />} />
           {hasPinVerification && order.codCollectedAt && <InfoRow label="Collected on" value={formatDateTime(order.codCollectedAt)} />}
         </Section>
@@ -303,14 +304,14 @@ const OrderSide = ({ order, onTab }) => {
       <section className="od-sum" aria-labelledby="od-sum-title">
         <h2 id="od-sum-title" className="od-sum__title">Order summary</h2>
         <ul className="od-sum__lines">
-          {lines.map((line) => <li key={line.key}><span>{line.name}</span><span>{formatCurrency(line.amount)}</span></li>)}
+          {lines.map((line) => <li key={line.key}><span>{line.name}</span><span>{formatRupees(line.amount)}</span></li>)}
         </ul>
         <dl className="od-sum__rows">
-          {Number(order.discountTotal) > 0 && <div><dt>Coupon{order.couponSnapshot?.code ? ` ${order.couponSnapshot.code}` : ""}</dt><dd>−{formatCurrency(order.discountTotal)}</dd></div>}
-          {Number(order.adCreditTotal) > 0 && <div><dt>Ad credit</dt><dd>−{formatCurrency(order.adCreditTotal)}</dd></div>}
-          <div><dt>Subtotal</dt><dd>{formatCurrency(order.subtotal)}</dd></div>
-          <div><dt>GST ({Number(order.gstRate || 0)}%)</dt><dd>{formatCurrency(order.gstAmount)}</dd></div>
-          <div className="od-sum__total"><dt>Total</dt><dd>{formatCurrency(order.amount)}</dd></div>
+          {Number(order.discountTotal) > 0 && <div><dt>Coupon{order.couponSnapshot?.code ? ` ${order.couponSnapshot.code}` : ""}</dt><dd>−{formatRupees(order.discountTotal)}</dd></div>}
+          {Number(order.adCreditTotal) > 0 && <div><dt>Ad credit</dt><dd>−{formatRupees(order.adCreditTotal)}</dd></div>}
+          <div><dt>Subtotal</dt><dd>{formatRupees(order.subtotal)}</dd></div>
+          <div><dt>GST ({Number(order.gstRate || 0)}%)</dt><dd>{formatRupees(order.gstAmount)}</dd></div>
+          <div className="od-sum__total"><dt>Total</dt><dd>{formatRupees(order.amount)}</dd></div>
         </dl>
         <p className="od-sum__pay">
           <span>{PAYMENT_METHOD_LABEL[order.paymentMethod] || "Cash on delivery"}</span>
@@ -352,7 +353,7 @@ const NextStep = ({ order, user, onPaid }) => {
   const status = String(order.orderStatus || "pending").toLowerCase();
   const closed = ["cancelled", "rejected"].includes(status);
   const paid = ["paid", "collected"].includes(order.paymentStatus);
-  const amount = formatCurrency(order.amount);
+  const amount = formatRupees(order.amount);
   const isClient = user?.role === "client";
   const payOnline = isClient && !closed && !paid && order.paymentMethod === "online";
   const payment = closed || paid ? null
@@ -638,12 +639,6 @@ const formatDateTime = (date) => {
     hour: "2-digit",
     minute: "2-digit",
   });
-};
-
-const formatCurrency = (amount) => {
-  return `₹${Number(amount || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 2,
-  })}`;
 };
 
 export default OrderDetails;

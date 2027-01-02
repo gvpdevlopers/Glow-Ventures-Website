@@ -76,6 +76,25 @@ export function ModuleSwitcher({ sections }) {
   const current = currentEntry(sections, pathname);
   const id = useId();
   const { open, box, toggle, button, panel } = usePopover(pathname);
+  // With a mouse the menu opens on hover, closing shortly after the pointer leaves (the delay lets
+  // it cross the gap to the menu). A click right after a hover-open keeps it open, not toggled shut.
+  const closeTimer = useRef(null);
+  const hoverOpened = useRef(false);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  const onEnter = (event) => {
+    if (event.pointerType !== "mouse") return;
+    clearTimeout(closeTimer.current);
+    if (!open) { hoverOpened.current = true; toggle({ detail: 1 }); }
+  };
+  const onLeave = (event) => {
+    if (event.pointerType !== "mouse" || !open) return;
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => { hoverOpened.current = false; toggle({ detail: 1 }); }, 200);
+  };
+  const onClick = (event) => {
+    if (hoverOpened.current && open) { hoverOpened.current = false; return; }
+    hoverOpened.current = false; toggle(event);
+  };
   const label = current?.label || entries[0]?.label || "Home";
   const Icon = current?.icon;
   if (entries.length < 2) return <span className="hub-switch hub-switch--single">{label}</span>;
@@ -84,8 +103,8 @@ export function ModuleSwitcher({ sections }) {
     ...MODULE_GROUPS.map(([heading, labels]) => [heading, entries.filter((entry) => labels.includes(entry.label))]),
     [null, entries.filter((entry) => !named.has(entry.label))],
   ].filter(([, list]) => list.length);
-  return <div className="hub-switch-wrap">
-    <button ref={button} type="button" className="hub-switch" aria-expanded={open} aria-controls={id} onClick={toggle}>
+  return <div className="hub-switch-wrap" onPointerEnter={onEnter} onPointerLeave={onLeave}>
+    <button ref={button} type="button" className="hub-switch" aria-expanded={open} aria-controls={id} onClick={onClick}>
       {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden="true" className="hub-switch__icon" />}
       <span className="hub-switch__label">{label}</span>
       <span className="sr-only">, switch module</span>

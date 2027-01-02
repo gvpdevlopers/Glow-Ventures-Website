@@ -28,6 +28,7 @@ import Pagination from "../../components/dash/Pagination";
 import usePaged from "../../components/dash/usePaged";
 import { showPage } from "../../components/dash/listMotion";
 import { SkeletonTable } from "../../components/dash/Skeleton";
+import { formatDate } from "../../utils/dates";
 
 const AdminUserDetails = () => {
   const { id } = useParams();
@@ -1005,25 +1006,6 @@ const formatStatus = (
       (letter) =>
         letter.toUpperCase()
     );
-};
-
-const formatDate = (
-  date
-) => {
-  if (!date) {
-    return "—";
-  }
-
-  return new Date(
-    date
-  ).toLocaleDateString(
-    "en-IN",
-    {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }
-  );
 };
 
 const formatDateTime = (

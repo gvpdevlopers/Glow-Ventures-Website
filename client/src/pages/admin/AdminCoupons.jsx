@@ -48,10 +48,7 @@ const emptyForm = {
 const errorMessage = (error) =>
   error?.response?.data?.message || error?.message || "Something went wrong.";
 
-const formatCurrency = (value) =>
-  `₹${Number(value || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 2,
-  })}`;
+const formatCurrency = formatRupees;
 
 const formatDate = (value) =>
   value

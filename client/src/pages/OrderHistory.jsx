@@ -20,6 +20,7 @@ import { showPage } from "../components/dash/listMotion";
 import usePaged from "../components/dash/usePaged";
 import { ListSearch } from "../components/dash/list";
 import "./order-list.css";
+import { formatDate } from "../utils/dates";
 
 // Status tabs for the client's own list. "Open" is anything still being worked on.
 const DONE = ["completed", "delivered"];
@@ -233,23 +234,6 @@ const isPaymentCompleted = (order) => {
     order?.paymentStatus === "collected"
   );
 };
-
-const formatDate = (date) => {
-  if (!date) return "—";
-
-  const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "—";
-  }
-
-  return parsedDate.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
-
 
 export default OrderHistory;
 

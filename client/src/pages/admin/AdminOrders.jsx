@@ -43,6 +43,7 @@ import {
   amountOf, applyOrderFilters, assigneeNameOf, clientNameOf, dueDayOf, exportFileName, filtersFromParams, filtersToParams, hasActiveFilters,
   isOverdue, isViewActive, OPEN_STATUSES, paymentMethodName, serviceNameOf, suggestViewName, viewFilters,
 } from "../../utils/orderListState";
+import { formatDate } from "../../utils/dates";
 
 // Desktop grid: select box, order, client, service, amount, payment, status, actions.
 const ROW_GRID = "grid-cols-[2rem_minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.75fr)_minmax(0,1fr)_minmax(0,1.1fr)_var(--orders-actions-width,0px)]";
@@ -827,23 +828,5 @@ const EmptyOrders = ({ hasFilters, onClear }) => (
 /* =========================================================
    HELPERS
 ========================================================= */
-
-const formatDate = (date) => {
-  if (!date) {
-    return "—";
-  }
-
-  const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "—";
-  }
-
-  return parsedDate.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
 
 export default AdminOrders;
