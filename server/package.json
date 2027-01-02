@@ -33,12 +33,14 @@
     "multer": "2.5.0",
     "node-cron": "4.6.0",
     "razorpay": "^2.9.8",
-    "unzipper": "0.10.14"
+    "unzipper": "0.12.5"
   },
   "devDependencies": {
     "jszip": "3.10.1"
   },
   "overrides": {
-    "basic-ftp": "6.2.6"
+    "basic-ftp": "6.2.6",
+    "unzipper": "0.12.5",
+    "uuid": "11.1.1"
   }
 }
