@@ -1,11 +1,12 @@
 import { useCallback } from "react";
+import { wholeRupees } from "../../utils/money";
 import { Link } from "react-router-dom";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
 import { useAuth } from "../../context/authSessionContext";
 import { Stats } from "./index";
 
-const rupees = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
+const rupees = wholeRupees;
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
 const daysText = (n) => (n < 1 ? "Under a day" : `${n.toLocaleString("en-IN", { maximumFractionDigits: 1 })} ${n === 1 ? "day" : "days"}`);
 

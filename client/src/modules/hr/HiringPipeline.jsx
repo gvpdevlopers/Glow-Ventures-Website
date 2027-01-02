@@ -8,7 +8,7 @@ import ModuleState from "../../components/dash/ModuleState";
 import { ListSearch } from "../../components/dash/list";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
-import { moduleLevel } from "../../utils/hubAccess";
+import { moduleLevel, atLeast } from "../../utils/hubAccess";
 import hrService from "./hrService";
 
 // HR > Hiring process: the candidates HR is talking to, the stage each one is at,
@@ -181,7 +181,7 @@ function CandidateForm({ open, candidate, roles, canEdit, canManage, onClose, on
 export default function HiringPipeline() {
   const { user } = useAuth();
   const level = moduleLevel(user, "hr");
-  const canEdit = level === "edit" || level === "manage", canManage = level === "manage";
+  const canEdit = atLeast(level, "edit"), canManage = atLeast(level, "manage");
   const load = useCallback(() => hrService.getCandidates(), []);
   const { data, loading, error, reload, setData } = useAsyncResource(load, { errorMessage: "Couldn't load the candidates." });
   const [query, setQuery] = useState("");

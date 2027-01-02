@@ -1,8 +1,9 @@
 import { RefreshCw } from "lucide-react";
+import { formatRupees } from "../utils/money";
 import { SkeletonLine } from "./dash/Skeleton";
 
 const labels = { metaAds: "Meta Ads", googleAds: "Google Ads" };
-const money = (value) => `\u20b9${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const money = formatRupees;
 
 export default function AdCreditCheckout({ platform, data, error, budgets, selected, onSelect, disabled, onRefresh }) {
   const label = labels[platform];

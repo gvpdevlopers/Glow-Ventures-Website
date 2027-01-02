@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { atLeast } from "../../utils/hubAccess";
 import { Check, Copy, ExternalLink, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog from "../../components/ConfirmDialog";
@@ -15,8 +16,8 @@ const messageOf = (error, fallback) => error?.response?.data?.message || fallbac
  * edit access can copy now; manage access connects, changes or disconnects the sheet.
  */
 export default function SheetBackup({ level, onChanged }) {
-  const canEdit = level === "edit" || level === "manage";
-  const canManage = level === "manage";
+  const canEdit = atLeast(level, "edit");
+  const canManage = atLeast(level, "manage");
   const load = useCallback(() => hrService.getSheetBackup(), []);
   const { data, loading, error, reload, setData } = useAsyncResource(load, { errorMessage: "Couldn't load the backup status." });
   const [editing, setEditing] = useState(false);

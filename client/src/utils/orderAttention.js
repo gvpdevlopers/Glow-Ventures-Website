@@ -1,4 +1,5 @@
 import { assigneeNameOf, dueDayOf, isOverdue } from "./orderListState";
+import { wholeRupees } from "./money.js";
 import { changesAsked, deliverablesOf } from "./orderReview";
 
 // What needs someone on the order side, for the admin overview and the managers' staff home.
@@ -12,7 +13,7 @@ const isPaid = (order) => ["paid", "collected"].includes(String(order?.paymentSt
 const idOf = (order) => order?._id || order?.id;
 const day = (value) => (value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
 const dueDay = (order) => new Date(`${dueDayOf(order)}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-const rupees = (value) => `₹${Math.round(Number(value) || 0).toLocaleString("en-IN")}`;
+const rupees = wholeRupees;
 const clientOf = (order) => order?.client?.name || order?.client?.username || "Client";
 const completedAt = (order) => (order?.statusHistory || []).filter((entry) => entry.newStatus === "completed").at(-1)?.changedAt || order?.updatedAt;
 

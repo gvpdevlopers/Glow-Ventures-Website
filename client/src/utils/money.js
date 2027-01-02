@@ -13,3 +13,6 @@ export const formatCompactRupees = (value) => {
   if (size >= 1e5) return `${sign}\u20b9${trim(size / 1e5)}L`;
   return `${sign}${formatRupees(Math.round(size))}`;
 };
+
+/** Rounded to the rupee, for figures and totals: "₹1,250". */
+export const wholeRupees = (value) => `\u20b9${Math.round(Number(value) || 0).toLocaleString("en-IN")}`;

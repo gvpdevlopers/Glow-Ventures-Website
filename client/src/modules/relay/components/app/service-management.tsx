@@ -78,7 +78,7 @@ export function ServiceManagement() {
 
   return <main className="min-h-dvh bg-bg text-fg">
     <div className="relay-page space-y-6">
-      <PageHead title="Services" line="The SMM services people can pick when they log a request." actions={<Button className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => setEditor({ serviceId: '', name: '' })}><Plus /> Add service</Button>} />
+      <PageHead title="Services" actions={<Button className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => setEditor({ serviceId: '', name: '' })}><Plus /> Add service</Button>} />
       <section aria-label="Services" className="overflow-hidden rounded-xl border border-border bg-surface lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav aria-label="Platforms" className="flex gap-1 overflow-x-auto border-b border-border p-3 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:p-4">
           {sideItem('all', 'All services', services.length)}

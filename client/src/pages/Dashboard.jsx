@@ -11,7 +11,7 @@ import ModuleState from "../components/dash/ModuleState";
 import { Panel, RecordLink, SectionHeader, SkeletonRows, SkeletonLine } from "../components/dash";
 import "./client-home.css";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, supportTel } from "../utils/support";
-import { formatCompactRupees } from "../utils/money";
+import { formatCompactRupees, wholeRupees } from "../utils/money";
 
 import { useAuth } from "../context/authSessionContext";
 import { Link } from "react-router-dom";
@@ -201,7 +201,7 @@ const CLOSED = ["cancelled", "rejected"];
 const DELIVERED_RECENTLY_DAYS = 14;
 const statusOf = (order) => String(order.orderStatus || "pending").toLowerCase();
 const isPaid = (order) => ["paid", "collected"].includes(String(order.paymentStatus || "").toLowerCase());
-const rupees = (value) => `₹${Math.round(Number(value) || 0).toLocaleString("en-IN")}`;
+const rupees = wholeRupees;
 const shortDate = (value) => new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const nameOf = (order) => order.serviceSnapshot?.name || order.service?.name || "your order";
 const idOf = (order) => order._id || order.id;

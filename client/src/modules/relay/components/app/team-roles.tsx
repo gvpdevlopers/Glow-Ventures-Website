@@ -62,7 +62,7 @@ export function TeamRoles() {
 
   return <main className="min-h-dvh bg-bg text-fg">
     <div className="relay-page space-y-6">
-      <PageHead title="Team roles" line="Who works requests, and whether they act as Team or Senior." actions={<Button asChild className="h-11 px-4 text-[15px] pointer-fine:h-11"><a href="/admin/users/new" target="_top"><Plus /> Add person</a></Button>} />
+      <PageHead title="Team roles" actions={<Button asChild className="h-11 px-4 text-[15px] pointer-fine:h-11"><a href="/admin/users/new" target="_top"><Plus /> Add person</a></Button>} />
       {error && <p role="alert" className="rounded-lg border border-danger/30 p-4 text-sm text-danger">{error}</p>}
       {!people && !error && <SkeletonTable rows={5} columns={3} label="Loading the team" />}
       {people && <section aria-label="Team roles" className="overflow-hidden rounded-xl border border-border bg-surface lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">

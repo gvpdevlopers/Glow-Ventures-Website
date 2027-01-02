@@ -34,7 +34,10 @@ export function moduleLevel(user, key) {
   return modules.find((entry) => entry.key === key)?.level || null;
 }
 
-export const hasModule = (user, key, level = "view") => (RANK[moduleLevel(user, key)] || 0) >= RANK[level];
+/** True when a level ("view" | "edit" | "manage") is at least the one asked for. */
+export const atLeast = (granted, level) => (RANK[granted] || 0) >= RANK[level];
+
+export const hasModule = (user, key, level = "view") => atLeast(moduleLevel(user, key), level);
 
 export const canOpenContent = (user) => hasModule(user, "content");
 

@@ -50,7 +50,7 @@ export function TeamActivity() {
   const capped = data?.since != null && (data?.recent.length ?? 0) >= 1000;
 
   return <main className="min-h-dvh bg-bg text-fg"><div className="relay-page space-y-6">
-    <PageHead title="Team activity" line="Who did what on each request, day by day." actions={<>
+    <PageHead title="Team activity" actions={<>
       <Select value={range} onValueChange={setRange}><SelectTrigger aria-label="Period" className="h-11 w-44 gap-2 text-[15px] pointer-fine:h-11"><CalendarDays className="size-4 text-muted" /><SelectValue /></SelectTrigger><SelectContent>{RANGES.map(r => <SelectItem key={r.id} value={r.id}>{r.label}</SelectItem>)}</SelectContent></Select>
       <Select value={member} onValueChange={setMember}><SelectTrigger aria-label="Member" className="h-11 w-52 gap-2 text-[15px] pointer-fine:h-11"><UserRound className="size-4 text-muted" /><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All members</SelectItem>{(data?.people ?? []).map(person => <SelectItem key={person.id} value={person.id}>{person.name}</SelectItem>)}</SelectContent></Select>
     </>} />

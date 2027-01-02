@@ -8,7 +8,7 @@ import { Link } from "react-router-dom";
 import { CompactBand, RefreshButton, Segmented } from "../../components/dash";
 import { attentionItems } from "../../utils/orderAttention";
 import ModuleState from "../../components/dash/ModuleState";
-import { formatCompactRupees } from "../../utils/money";
+import { formatCompactRupees, formatRupees } from "../../utils/money";
 import hubService from "../../services/hubService";
 import "./admin-overview.css";
 
@@ -123,7 +123,7 @@ const AdminDashboard = () => {
 };
 
 const clientOf = (order) => order.client?.name || order.client?.username || order.client?.email || "Client";
-const money = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const money = formatRupees;
 
 // How long something has waited: minutes, hours, days or weeks, as short as the design's "2h".
 const age = (date) => {

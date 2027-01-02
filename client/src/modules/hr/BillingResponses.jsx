@@ -7,7 +7,7 @@ import ModuleState from "../../components/dash/ModuleState";
 import { ListSearch } from "../../components/dash/list";
 import { useAuth } from "../../context/authSessionContext";
 import useAsyncResource from "../../hooks/useAsyncResource";
-import { moduleLevel } from "../../utils/hubAccess";
+import { moduleLevel, atLeast } from "../../utils/hubAccess";
 import hrService from "./hrService";
 import SheetBackup from "./SheetBackup";
 import { formatDateTime, STATUS_LABELS } from "./billingShared";
@@ -104,7 +104,7 @@ function ResponseDetail({ summary, canEdit, onChanged, onClose }) {
 export default function BillingResponses() {
   const { user } = useAuth();
   const level = moduleLevel(user, "hr");
-  const canEdit = level === "edit" || level === "manage";
+  const canEdit = atLeast(level, "edit");
   const load = useCallback(() => hrService.getBillingResponses(), []);
   const { data, loading, error, reload, setData } = useAsyncResource(load, { errorMessage: "Couldn't load the billing responses." });
   const [query, setQuery] = useState("");

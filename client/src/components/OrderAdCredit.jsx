@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatRupees } from "../utils/money";
 import adCreditService from "../services/adCreditService";
 import ConfirmDialog from "./ConfirmDialog";
 import { useConfirm } from "./confirmContext";
@@ -6,7 +7,7 @@ import AdCreditBreakdown from "./AdCreditBreakdown";
 import { SkeletonText } from "./dash/Skeleton";
 
 const platforms = { metaAds: "Meta Ads", googleAds: "Google Ads" };
-const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const money = formatRupees;
 
 export default function OrderAdCredit({ order, staffMode, onUpdated }) {
   const confirm = useConfirm();

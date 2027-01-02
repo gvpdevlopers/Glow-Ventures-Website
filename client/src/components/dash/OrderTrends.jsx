@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { wholeRupees } from "../../utils/money";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import useAsyncResource from "../../hooks/useAsyncResource";
 import hubService from "../../services/hubService";
@@ -10,7 +11,7 @@ const PERIODS = [{ value: 7, label: "7 days" }, { value: 30, label: "30 days" },
 // The ink of the text: near black on light pages, near white on dark ones.
 const INK = "var(--color-text-primary)";
 const BEFORE = "var(--color-text-subtle)";
-const rupees = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
+const rupees = wholeRupees;
 const compactRupees = (n) => (n >= 100000 ? `₹${(n / 100000).toFixed(n >= 1000000 ? 0 : 1)}L` : n >= 1000 ? `₹${Math.round(n / 1000)}k` : `₹${n}`);
 const dayLabel = (date) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const dayFull = (date) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));

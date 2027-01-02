@@ -182,7 +182,7 @@ function Home({ user }: { user: AppUser }) {
   return (
     <div className="min-h-dvh bg-bg text-fg">
       <main className="relay-page space-y-6">
-        <PageHead title="Requests" line="Order issues from intake to a fix: refills, speedups and cancellations." actions={<>
+        <PageHead title="Requests" actions={<>
           <Button variant="secondary" className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => { downloadCsv(`relay-desk-${filter}.csv`, requestsToCsv(list)); toast.success(`Exported ${list.length} row${list.length === 1 ? "" : "s"}`); }}><Download />Export CSV</Button>
           {user.role !== "viewer" && <Button className="h-11 px-4 text-[15px] pointer-fine:h-11" onClick={() => setOpenNew(true)}><Plus />New request</Button>}
         </>} />
