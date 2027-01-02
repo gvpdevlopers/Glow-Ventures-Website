@@ -149,3 +149,17 @@ content-dashboard
       └─ generateOrderNumber.js
 
 ```
+## Checking a change
+
+From the repo root:
+
+```sh
+node check.mjs                      # quick: lint, client unit tests, server, CTR and Rankings tests
+node check.mjs --e2e orders tasks   # quick, plus only the named browser test files
+node check.mjs --all                # everything: type checks, production build, all browser tests
+```
+
+It stops at the first failing step and prints a pass/fail summary. No step touches a real database:
+server tests use fakes, and browser tests start a throwaway MongoDB (see `client/e2e/README.md`).
+When you add a feature, add its test next to the others (`server/tests`, `client/tests` or `client/e2e`)
+so the next run covers it.

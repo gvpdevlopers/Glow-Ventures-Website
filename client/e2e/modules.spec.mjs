@@ -22,7 +22,7 @@ test("Ctrl K also works from inside a module frame", async ({ page }) => {
   await page.goto(url("/m/support"));
   const frame = page.frameLocator('iframe[src*="/hub-apps/support"]');
   // Click inside the frame so it has focus, as a person would before pressing the shortcut.
-  await frame.getByText(/Order issues from intake/).click();
+  await frame.locator("main, body").first().click({ position: { x: 20, y: 20 } });
   await page.keyboard.press("Control+k");
   await expect(page.locator(".hub-palette, [role=dialog]").first()).toBeVisible();
 });
